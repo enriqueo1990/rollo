@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { TEMAS, PRIMERO } from '../src/datos/temas.js'
 import { LIBROS } from '../src/datos/libros.js'
-import { leerRef } from '../src/lib/ref.js'
+import { leerRef, refValida } from '../src/lib/ref.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
@@ -63,4 +63,9 @@ test('la cita sigue el tema del pasaje y no se repite', () => {
   assert.notEqual(salen[4].tema, 'ansiedad')
   while (siguienteCita([], todos)) salen.push(1)
   assert.equal(salen.length, CITAS.length)
+})
+
+test('solo se abren referencias que existen', () => {
+  for (const r of [...TEMAS.flatMap((x) => x.refs), ...CITAS.map((c) => c.id)]) assert.ok(refValida(r), r)
+  for (const r of ['PSA.151.1', '__proto__', 'XXX.1.1', 'PSA.1.9-2', 'cita:nada', '', null, 3]) assert.ok(!refValida(r), String(r))
 })

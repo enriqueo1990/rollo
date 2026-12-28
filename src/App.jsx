@@ -2,22 +2,36 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
 import { PantallaTemas, PantallaLibros, PantallaGuardados } from './pantallas.jsx'
 import { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
-import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar } from './iconos.jsx'
+import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar, Mensaje } from './iconos.jsx'
 import { HojaCompartir } from './compartir.jsx'
+import { PantallaMensajes } from './mensajes.jsx'
+import { useCuenta, sinLeer } from './lib/api.js'
 import { useGuardado, guardar, leer, alternarCorazon } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
-import { leerRef } from './lib/ref.js'
+import { leerRef, refValida } from './lib/ref.js'
 import { PALETAS } from './lib/paletas.js'
 import { TEMA } from './datos/temas.js'
 
 const NAV = [
-  ['inicio', 'Inicio', Inicio], ['temas', 'Temas', Temas], ['libros', 'Libros', Libro], ['guardados', 'Guardados', Corazon],
+  ['inicio', 'Inicio', Inicio], ['temas', 'Temas', Temas], ['libros', 'Libros', Libro], ['mensajes', 'Mensajes', Mensaje], ['guardados', 'Guardados', Corazon],
 ]
 
+// Un enlace compartido, …/rollo/#p=JHN.3.16, abre ese pasaje.
+function enlazado() {
+  const ref = location.hash.match(/^#p=(.+)$/)?.[1]
+  if (!ref) return undefined
+  history.replaceState(null, '', location.pathname + location.search)
+  return refValida(ref) ? ref : undefined
+}
+const llegada = enlazado()
+
 export default function App() {
+  const { chats } = useCuenta()
+  const nuevos = sinLeer(chats)
+  const [con, setCon] = useState(null)
   const g = useGuardado()
   const [vista, setVista] = useState('inicio')
-  const [origen, setOrigen] = useState({ tipo: 'parati' })
+  const [origen, setOrigen] = useState({ tipo: 'parati', ref: llegada })
   const [paleta, setPaleta] = useState(PALETAS[0])
   const [hoja, setHoja] = useState(null)
   const [aviso, setAviso] = useState(null)
@@ -70,6 +84,11 @@ export default function App() {
   }), [])
 
   const abrir = (o) => { setOrigen(o); setVista('inicio'); setHoja(null) }
+  useEffect(() => {
+    const oir = () => { const ref = enlazado(); if (ref) abrir({ tipo: 'parati', ref }) }
+    addEventListener('hashchange', oir)
+    return () => removeEventListener('hashchange', oir)
+  }, [])
   const leerDesde = (ref) => {
     const { libro, cap, desde } = leerRef(ref)
     guardar({ lugar: { libro, cap, ver: desde } })
@@ -79,7 +98,7 @@ export default function App() {
   const seguirAqui = (cambio) => {
     const { tipo, ref } = actual.current?.unidad ?? {}
     guardar(cambio)
-    setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...leer().lugar } : { ...o, ref: tipo === 'verso' ? ref : undefined }))
+    setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...leer().lugar } : { ...o, de: undefined, ref: tipo === 'verso' ? ref : undefined }))
   }
   const pestaña = (tipo) => abrir(tipo === 'leer' ? { tipo, ...leer().lugar } : { tipo })
   const enInicio = vista === 'inicio'
@@ -120,12 +139,14 @@ export default function App() {
 
       {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} />}
       {vista === 'libros' && <PantallaLibros leerDesde={leerDesde} />}
+      {vista === 'mensajes' && <PantallaMensajes con={con} abrirChat={setCon} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
       {vista === 'guardados' && <PantallaGuardados acciones={acciones} />}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
         {NAV.map(([id, nombre, Icono]) => (
-          <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => setVista(id)}>
+          <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null) }}>
             <Icono lleno={vista === id && id !== 'libros'} />{nombre}
+            {id === 'mensajes' && nuevos > 0 && <i aria-label={`${nuevos} sin leer`}>{nuevos}</i>}
           </button>
         ))}
       </nav>
@@ -134,7 +155,7 @@ export default function App() {
 
       {hoja?.tipo === 'nota' && <HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'capitulo' && <HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
-      {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} irAMensajes={() => { setHoja(null); setVista('mensajes') }} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'ajustes' && <HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
   )

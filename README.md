@@ -8,7 +8,7 @@ El dedo hace lo mismo de siempre, pero cada tarjeta nueva revela la siguiente fr
 - **Para ti**: pasajes de los temas que sigues. Cada cinco, una cita breve sobre el mismo tema, en papel blanco para distinguirla de la Escritura (se puede apagar en Ajustes). **Leer**: la Biblia en orden, desde donde la dejaste.
 - Guardar (doble toque), notas y capítulo completo. Compartir como imagen (historia o publicación) o como texto.
 - Cada diez pasajes, y al final de cada capítulo, una pausa.
-- Sin cuentas ni servidor: todo queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
+- **Mensajes**: con una cuenta (usuario y contraseña) se envían pasajes a un amigo y se conversa. Es opcional: lo demás no pide cuenta y queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
 
 ## Desarrollo
 
@@ -26,7 +26,13 @@ npm test
 | `src/lib/trozos.js` | Divide los versículos en frases |
 | `src/lib/arte.js` | Paisajes generados; eligen motivo según el texto |
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
+| `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
+| `servidor/` | API de mensajes: un archivo PHP con SQLite |
 | `src/datos/temas.js` | Temas y sus pasajes |
+
+## Servidor
+
+`servidor/desplegar.sh` sube la API. Para desarrollar: `ROLLO_BD=/tmp/rollo.sqlite ROLLO_ORIGENES=http://localhost:5173 php -S localhost:5198 -t servidor/publico`. Si alguien olvida su contraseña, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
 
 ## Textos
 

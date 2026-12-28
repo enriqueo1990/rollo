@@ -1,0 +1,47 @@
+// Cuenta y mensajes. El servidor es servidor/publico/index.php.
+import { useSyncExternalStore } from 'react'
+
+const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://rollo.159-89-93-61.sslip.io/')
+const CLAVE = 'rollo-cuenta'
+
+let estado = { token: null, yo: null, chats: null }
+try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
+const oyentes = new Set()
+
+function poner(cambio) {
+  estado = { ...estado, ...cambio }
+  try { localStorage.setItem(CLAVE, JSON.stringify({ token: estado.token, yo: estado.yo })) } catch { /* vive en memoria */ }
+  oyentes.forEach((o) => o())
+}
+export const useCuenta = () => useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, () => estado)
+
+export async function pedir(accion, datos) {
+  const { token } = estado
+  let r
+  try {
+    // Texto plano a propósito: así el navegador no hace una consulta previa por cada pedido.
+    r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ accion, token, ...datos }), signal: AbortSignal.timeout(15000) })
+  } catch { throw new Error('No hay conexión. Prueba en un momento') }
+  const salida = await r.json().catch(() => ({ error: 'Algo falló en el servidor. Prueba en un momento' }))
+  if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null })
+  if (!r.ok) throw new Error(salida.error)
+  return salida
+}
+
+export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null }); refrescar() }
+export const salir = async () => { await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
+export const borrarCuenta = async (clave) => { await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
+
+export async function refrescar() {
+  const { token } = estado
+  if (!token || document.hidden) return
+  try {
+    const { chats } = await pedir('chats')
+    if (token === estado.token && JSON.stringify(chats) !== JSON.stringify(estado.chats)) poner({ chats })
+  } catch { /* se reintenta en la próxima vuelta */ }
+}
+setInterval(refrescar, 45000)
+document.addEventListener('visibilitychange', refrescar)
+refrescar()
+
+export const sinLeer = (chats) => chats?.reduce((n, c) => n + c.nuevos, 0) ?? 0

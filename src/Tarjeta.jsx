@@ -79,6 +79,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         <span>
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
+          {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
         </span>
       </header>
       <p ref={texto} className="verso" data-cita={cita || undefined} lang="es">

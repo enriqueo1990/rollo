@@ -5,6 +5,7 @@ import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
 import { barajar } from './azar.js'
 import { cargarLibro, textoDe } from './biblia.js'
 import { siguienteCita } from './citas.js'
+import { CITA } from '../datos/citas.js'
 
 const CADA = 10 // versículos entre pausas
 const CITA_TRAS = [3, 8] // en cada tanda: una cita cada cinco pasajes, lejos de la pausa
@@ -66,13 +67,14 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       previa = r
       elegidas.push(r)
     }
-    const unidades = await Promise.all(elegidas.map(async (ref) => ({ tipo: 'verso', ref, texto: await textoDe(version, ref) })))
+    const unidades = await Promise.all(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await textoDe(version, ref) })))
+    if (primera && origen.de) unidades[0].de = origen.de
     const conCitas = unidades.flatMap((u, i) => {
       if (!citas || !CITA_TRAS.includes(i + 1)) return [u]
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })
-    return [...conCitas, { tipo: 'pausa', refs: elegidas }]
+    return [...conCitas, { tipo: 'pausa', refs: elegidas.filter((r) => !CITA[r]) }]
   }
   return {
     inicio: async () => ({ unidades: await tanda(origen.ref ?? (primeraVez ? PRIMERO : undefined)), en: 0 }),

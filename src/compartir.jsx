@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hoja } from './hojas.jsx'
+import { EnviarAmigo } from './mensajes.jsx'
 import { Imagen, Texto, Copiar, Bajar } from './iconos.jsx'
 import { FORMATOS, dibujarLamina } from './lib/lamina.js'
 import { CITA } from './datos/citas.js'
@@ -8,7 +9,7 @@ import { VERSIONES } from './lib/biblia.js'
 import { leer } from './lib/guardado.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 
-export function HojaCompartir({ refe, texto, vista, avisar, cerrar }) {
+export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar }) {
   const [formato, setFormato] = useState('historia')
   const [lamina, setLamina] = useState(null)
   const [fallo, setFallo] = useState(false)
@@ -57,6 +58,8 @@ export function HojaCompartir({ refe, texto, vista, avisar, cerrar }) {
 
   return (
     <Hoja titulo="Compartir" cerrar={cerrar}>
+      <EnviarAmigo {...{ refe, irAMensajes, avisar, cerrar }} />
+      <h3>Fuera de Rollo</h3>
       <div className="vista">
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}
       </div>
@@ -71,6 +74,7 @@ export function HojaCompartir({ refe, texto, vista, avisar, cerrar }) {
         <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>
         {puede.copiar && <button disabled={!lamina} onClick={hacer(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': lamina.archivo })]), 'Imagen copiada')}><Copiar />Copiar imagen</button>}
         <button onClick={hacer(() => navigator.clipboard.writeText(mensaje), 'Texto copiado')}><Copiar />Copiar texto</button>
+        <button onClick={hacer(() => navigator.clipboard.writeText(`${location.origin}${location.pathname}#p=${refe}`), 'Enlace copiado')}><Copiar />Copiar enlace</button>
       </div>
     </Hoja>
   )

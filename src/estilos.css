@@ -92,7 +92,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 
 /* ── Navegación ── */
 .nav { grid-row: 2; display: flex; justify-content: center; background: var(--hondo); color: #fff; padding: 4px 8px calc(env(safe-area-inset-bottom) + 4px); transition: background-color .3s; z-index: 1; }
-.nav button { flex: 1; max-width: 170px; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 1px; font-size: 14px; line-height: 1.1; opacity: .78; }
+.nav button { position: relative; flex: 1; max-width: 170px; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 1px; font-size: 14px; line-height: 1.1; opacity: .78; }
 .nav [aria-current] { opacity: 1; font-weight: 800; }
 .nav[data-claro] { background: #fff; color: var(--texto); border-top: 1px solid #dbe2e9; }
 .tostada { position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 84px); display: grid; place-items: center; pointer-events: none; z-index: 2; }
@@ -165,6 +165,53 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
 .guardados [data-cita] { box-shadow: inset 0 0 0 2px var(--suave); }
 .guardados [data-cita] p { font-weight: 500; }
 .guardados [data-cita] strong { font-weight: 800; }
+
+/* ── Mensajes ── */
+.autor .de { display: block; font-weight: 700; }
+.nav i, .chats i { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d3203f; color: #fff; font: 800 13px/20px 'Alegreya Sans', sans-serif; text-align: center; }
+.nav i { position: absolute; top: 4px; left: calc(50% + 6px); }
+input:not([type=radio]) { font: inherit; font-size: 19px; color: inherit; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid #9aa8b6; border-radius: 12px; background: #fff; }
+.formulario { display: grid; gap: 12px; justify-items: start; max-width: 440px; }
+.hoja .formulario { max-width: none; }
+.formulario label { width: 100%; font-weight: 700; }
+.formulario label > * { font-weight: 500; }
+.boton:disabled { opacity: .55; }
+.peligro { background: #b3172f; }
+.error { color: #b3172f; font-weight: 700; }
+.enlace { min-height: 44px; margin-right: 18px; color: var(--boton); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.hoja h3 { font-size: 20px; font-weight: 800; padding-top: 14px; border-top: 1px solid #dbe2e9; }
+.buscar { display: flex; gap: 8px; margin: 14px 0; max-width: 520px; }
+.buscar input { flex: 1; min-width: 0; }
+.buscar .boton { flex: none; padding: 10px 18px; }
+.chats button { width: 100%; min-height: 66px; padding: 8px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; text-align: left; line-height: 1.25; border-bottom: 1px solid #dbe2e9; }
+.chats strong { font-size: 20px; }
+.chats strong, .chats span { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chats span { color: var(--tenue); }
+.chats [data-nuevo] span { color: var(--texto); font-weight: 700; }
+.chats i { grid-area: 1 / 2 / 3; }
+.amigos { display: flex; gap: 8px; width: 100%; overflow-x: auto; padding: 3px; }
+.amigos button { flex: none; min-height: 44px; padding: 6px 18px; border-radius: 22px; background: var(--suave); font-weight: 700; }
+.amigos [aria-pressed=true] { background: var(--boton); color: #fff; }
+.chat { display: flex; flex-direction: column; padding-bottom: 10px; overflow: hidden; }
+.chat header { display: flex; align-items: center; gap: 6px; margin-left: -10px; padding-bottom: 8px; border-bottom: 1px solid #dbe2e9; }
+.chat h1 { flex: 1; min-width: 0; font-size: 24px; margin: 0; letter-spacing: 0; overflow-wrap: anywhere; }
+.chat h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--tenue); }
+.chat header .enlace { margin: 0; }
+.atras svg { rotate: -90deg; }
+.hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
+.hilo li { align-self: flex-start; max-width: 84%; padding: 9px 15px; border-radius: 18px; background: var(--suave); overflow-wrap: anywhere; }
+.hilo li:first-child { margin-top: auto; }
+.hilo p { white-space: pre-wrap; line-height: 1.3; }
+.hilo [data-mio] { align-self: flex-end; background: var(--boton); color: #fff; }
+.hilo .vacio { align-self: center; background: none; color: var(--tenue); text-align: center; }
+.pasaje { display: block; text-align: left; line-height: 1.25; padding: 3px 0; }
+.pasaje strong { display: block; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.pasaje span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 700; }
+.pasaje + p { margin-top: 6px; }
+.chat form { display: flex; gap: 6px; align-items: flex-end; }
+.chat textarea { resize: none; field-sizing: content; max-height: 130px; }
+.chat form .icono { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--boton); color: #fff; }
+.chat form .icono:disabled { opacity: .5; }
 
 @media (prefers-reduced-motion: reduce) {
   .pista, .hoja { animation: none; }
