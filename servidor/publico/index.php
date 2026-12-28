@@ -55,6 +55,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS avances (lectura INTEGER NOT NULL REFERENCES lecturas ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, dia INTEGER NOT NULL, frase TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (lectura, usuario, dia)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS leidos (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, capitulo TEXT NOT NULL, PRIMARY KEY (usuario, capitulo)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
@@ -316,6 +317,20 @@ function seguir(int $id, mixed $mio, int $tope): object {
     return (object) $sigue;
 }
 
+// Los capítulos leídos solo se suman: lo leído en un dispositivo vale en todos.
+function leidos(int $id, mixed $nuevos): array {
+    $nuevos ??= [];
+    if (!is_array($nuevos) || count($nuevos) > 1300) fallar(400, 'Datos incompletos');
+    foreach ($nuevos as $c) if (!is_string($c) || !preg_match('/^[0-9A-Z]{3}\.([1-9]\d?|1[0-4]\d|150)$/D', $c)) fallar(400, 'Datos incompletos');
+    if ($nuevos) {
+        bd()->beginTransaction();
+        foreach ($nuevos as $c) correr('INSERT OR IGNORE INTO leidos VALUES (?, ?)', [$id, $c]);
+        if (fila('SELECT COUNT(*) n FROM leidos WHERE usuario = ?', [$id])['n'] > 2000) { bd()->rollBack(); fallar(400, 'Datos incompletos'); }
+        bd()->commit();
+    }
+    return correr('SELECT capitulo FROM leidos WHERE usuario = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
+}
+
 // Lo delicado pide la contraseña otra vez.
 function comprobar(array $e, array $yo): void {
     limitar("comprobar|{$yo['id']}", 10, 900);
@@ -411,7 +426,7 @@ function atender(array $e, string $ip): array {
             $n = fila('SELECT COUNT(*) n FROM guardados WHERE usuario = ?', [$id])['n'];
             if ($n > 20000) { bd()->rollBack(); fallar(400, 'Llegaste al máximo de guardados'); }
             bd()->commit();
-            return ['sigue' => seguir($id, $e['sigue'] ?? null, $tope), 'notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
+            return ['sigue' => seguir($id, $e['sigue'] ?? null, $tope), 'leidos' => leidos($id, $e['leidos'] ?? null), 'notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
         case 'guardarNotas':
             // Al apagarlo se borran de aquí; cada dispositivo conserva las suyas.
             limitar("guardarNotas|$id", 30, 3600);
