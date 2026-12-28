@@ -4,23 +4,23 @@ import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
-import { textoDe, VERSIONES } from './lib/biblia.js'
-import { aReceta, deReceta } from './lib/aspecto.js'
-import { dibujarLamina, rotulos } from './lib/lamina.js'
-import { CITA } from './datos/citas.js'
+import { aReceta } from './lib/aspecto.js'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
+import { Captura } from './captura.jsx'
+import { FilaHoy } from './hoy.jsx'
+import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
-import { Compartir, Flecha, Corazon, Cerrar, Responder } from './iconos.jsx'
+import { Compartir, Flecha, Corazon, Cerrar, Responder, Libro } from './iconos.jsx'
 
 const LARGO = 1000
 
-export function PantallaMensajes({ con, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
+export function PantallaMensajes({ con, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const { yo } = useCuenta()
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
   if (!yo) return <main className="pantalla"><Entrada luego={luego} /></main>
-  if (con) return <Chat key={con} con={con} volver={() => abrirChat(null)} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes }} />
-  return <main className="pantalla"><Lista abrirChat={abrirChat} /></main>
+  if (con) return <Chat key={con} con={con} volver={() => abrirChat(null)} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }} />
+  return <main className="pantalla"><Lista abrirChat={abrirChat} abrirHoja={abrirHoja} /></main>
 }
 
 // Un formulario que muestra su error y no se envía dos veces.
@@ -111,7 +111,7 @@ function Entrada({ luego }) {
   )
 }
 
-function Lista({ abrirChat }) {
+function Lista({ abrirChat, abrirHoja }) {
   const { yo, chats } = useCuenta()
   useEffect(() => { refrescar() }, [])
   const solicitudes = chats?.filter((c) => c.estado === 'recibida') ?? []
@@ -120,6 +120,7 @@ function Lista({ abrirChat }) {
   return (
     <>
       <h1>Mensajes</h1>
+      <FilaHoy abrirHoja={abrirHoja} />
       <form className="buscar" onSubmit={buscar.enviar}>
         <input name="con" required maxLength="21" aria-label="Usuario de tu amigo" placeholder="Usuario de tu amigo" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" />
         <button className="boton" disabled={buscar.ocupado}>Escribirle</button>
@@ -149,7 +150,7 @@ function Lista({ abrirChat }) {
               <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || undefined}>
                 <Retrato persona={c} medida={48} />
                 <strong>{c.nombre}</strong>
-                <span>{c.mio && 'Tú: '}{c.texto || (refValida(c.ref) ? tituloDe(c.ref) : 'Un pasaje')}</span>
+                <span>{c.mio && 'Tú: '}{resumen(c)}</span>
                 {c.nuevos > 0 && <i aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
             </li>
@@ -268,46 +269,12 @@ function Cuenta({ yo }) {
   )
 }
 
-const resumen = (m) => m.texto || (refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
-
-// La tarjeta tal como la veía quien la envió, dibujada aquí con su receta.
-const dibujos = new Map()
-function dibujo(refe, receta, propia) {
-  const enviada = receta?.split('.')[3]
-  const version = Object.hasOwn(VERSIONES, enviada ?? '') ? enviada : propia
-  const clave = `${refe}|${receta ?? version}`
-  if (!dibujos.has(clave)) {
-    const p = (async () => {
-      const texto = CITA[refe]?.texto ?? await textoDe(version, refe)
-      if (!texto) throw new Error('Sin texto')
-      const blob = await dibujarLamina({ texto, ...rotulos(refe, version), ...deReceta(refe, receta, texto) }, 'publicacion')
-      return { texto, url: URL.createObjectURL(blob) }
-    })()
-    p.catch(() => dibujos.delete(clave))
-    dibujos.set(clave, p)
-  }
-  return dibujos.get(clave)
-}
-
-function Captura({ refe, receta, abrir }) {
-  const { version } = useGuardado()
-  const [d, setD] = useState(null)
-  useEffect(() => {
-    let activo = true
-    dibujo(refe, receta, version).then((x) => activo && setD(x), () => activo && setD({ fallo: true }))
-    return () => { activo = false }
-  }, [refe, receta, version])
-  return (
-    <button className="captura" onClick={(e) => abrir(refe, e)}>
-      {d?.url ? <img src={d.url} alt={`${tituloDe(refe)}: ${d.texto}`} draggable="false" /> : <span>{tituloDe(refe)}</span>}
-    </button>
-  )
-}
+const resumen = (m) => m.texto || (m.lectura ? 'Leer juntos' : refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
 
 // Un globo: se desliza hacia el centro para responder, y dos toques le ponen un corazón.
 const DOBLE = 300
 const LLEGA = 54
-function Globo({ m, quien, amor, responder, amar, abrirPasaje, irA }) {
+function Globo({ m, quien, amor, responder, amar, abrirPasaje, abrirLectura, irA }) {
   const el = useRef(null)
   const g = useRef({ toque: 0 })
   useEffect(() => () => clearTimeout(g.current.espera), [])
@@ -347,7 +314,7 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, irA }) {
       if (e.type === 'pointerup' && s.avance >= LLEGA) responder(m)
       return
     }
-    if (s.fuera || e.type !== 'pointerup' || e.target.closest('.gestos, .citado')) return
+    if (s.fuera || e.type !== 'pointerup' || e.target.closest('.gestos, .citado, .invitacion')) return
     s.doble = e.timeStamp - s.toque < DOBLE
     s.toque = s.doble ? 0 : e.timeStamp
     if (s.doble) { clearTimeout(s.espera); amar(m) }
@@ -372,6 +339,11 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, irA }) {
           </button>
         )}
         {refValida(m.ref) && <Captura refe={m.ref} receta={m.vista} abrir={abrir} />}
+        {m.lectura && (
+          <button className="invitacion" onClick={() => abrirLectura(m.lectura.id)}>
+            <span>{m.mio ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'}</span><strong>{PLANES[m.lectura.plan]?.nombre}</strong><u>Abrir</u>
+          </button>
+        )}
         {m.texto && <p>{m.texto}</p>}
         {amor && <span className="amor" role="img" aria-label={amor.mio && amor.suyo ? 'Corazón de los dos' : amor.mio ? 'Tu corazón' : `Corazón de ${quien}`}><Corazon lleno />{amor.mio && amor.suyo && 2}</span>}
         <span className="gestos">
@@ -383,7 +355,7 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, irA }) {
   )
 }
 
-function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
+function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const [persona, setPersona] = useState(null)
   const [mensajes, setMensajes] = useState([])
   const [bloqueado, setBloqueado] = useState(false)
@@ -501,7 +473,7 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
       <ul ref={lista} className="hilo" aria-live="polite" onScroll={({ currentTarget: l }) => { alFinal.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
         {estado === 'amigos' && !mensajes.length && <li className="vacio">Escríbele, o envíale un pasaje desde el botón de compartir.</li>}
         {mensajes.map((m) => (
-          <Globo key={m.id} m={m} quien={persona.nombre} amor={corazones[m.id]} responder={responder} amar={amar} irA={irA}
+          <Globo key={m.id} m={m} quien={persona.nombre} amor={corazones[m.id]} responder={responder} amar={amar} irA={irA} abrirLectura={(id) => abrirHoja({ tipo: 'lectura', id })}
             abrirPasaje={(ref) => abrirPasaje(ref, m.mio ? undefined : persona.nombre)} />
         ))}
         {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón.</li>}
@@ -531,6 +503,7 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
       )}
       {puede && (
         <form onSubmit={enviar}>
+          <button type="button" className="icono suave" aria-label="Leer juntos" onClick={() => abrirHoja({ tipo: 'planes', con, nombre: persona.nombre })}><Libro /></button>
           <textarea ref={campo} rows="1" maxLength={LARGO} aria-label="Mensaje" placeholder="Mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit() } }} />
           <button className="icono" aria-label="Enviar mensaje" disabled={!texto.trim() || ocupado}><Compartir /></button>
@@ -608,6 +581,14 @@ export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
     cerrar()
   })
   if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo</button>
+  const ponerHoy = async () => {
+    try {
+      await pedir('ponerHoy', { ref: refe, vista: aReceta(refe, vista, leer().version) })
+      refrescar()
+      avisar('Tus amigos lo verán hoy')
+      cerrar()
+    } catch (x) { avisar(x.message) }
+  }
   const alternar = (u) => setElegidos((l) => (l.includes(u) ? l.filter((x) => x !== u) : l.length < 20 ? [...l, u] : l))
   return (
     <form className="formulario" onSubmit={envio.enviar}>
@@ -630,6 +611,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
       {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>}
       {envio.error}
       {(elegidos.length > 0 || conNuevo) && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
+      {!!amigos.length && !elegidos.length && !nuevo && <button type="button" className="boton claro" onClick={ponerHoy}>Es mi versículo de hoy</button>}
     </form>
   )
 }

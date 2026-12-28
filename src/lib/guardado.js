@@ -16,6 +16,9 @@ const INICIAL = {
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   aprendio: false,
+  vistos: {}, // ref → último día que salió en Para ti
+  diaVisto: null, // último pasaje del día que se mostró
+  juntos: null, // { id, libro, cap, nombre }: capítulo de una lectura de a dos que se está leyendo
   invita: null, // { de, ref? }: llegó por el enlace de alguien y todavía no conectaron
   gestos: false, // ya respondió deslizando o puso un corazón
 }

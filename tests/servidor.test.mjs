@@ -1,5 +1,7 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { PLANES } from '../src/datos/planes.js'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
 import { spawn } from 'node:child_process'
@@ -305,4 +307,42 @@ test('bloquear corta de verdad y se puede deshacer', async () => {
   await api('bloquear', { token: vera, con: 'walter', valor: false })
   assert.ok((await api('enviar', { token: walter, con: 'vera', texto: 'perdón' })).id)
   assert.ok((await api('enviar', { token: vera, con: 'walter', texto: 'está bien' })).id)
+})
+
+test('leer juntos: de a dos, y lo que escribió el otro se ve después de leer', async () => {
+  const enServidor = readFileSync(new URL('../servidor/publico/index.php', import.meta.url), 'utf8').match(/const PLANES = \[(.+?)\]/)[1]
+  assert.deepEqual(Object.fromEntries([...enServidor.matchAll(/'(\w+)' => (\d+)/g)].map((m) => [m[1], +m[2]])), Object.fromEntries(Object.entries(PLANES).map(([k, p]) => [k, p.dias.length])))
+
+  const luz = await alta('lucia'); const teo = await alta('teo'); const ajeno = await alta('ajeno')
+  assert.equal((await api('leerJuntos', { token: luz, con: 'teo', plan: 'rut' })).estado, 403, 'solo entre amigos')
+  await amistar(luz, 'lucia', teo, 'teo')
+  assert.equal((await api('leerJuntos', { token: luz, con: 'teo', plan: 'otro' })).estado, 400)
+  const { id } = await api('leerJuntos', { token: luz, con: 'teo', plan: 'rut' })
+  assert.equal((await api('leerJuntos', { token: teo, con: 'lucia', plan: 'rut' })).id, id, 'no se empieza dos veces')
+  assert.deepEqual((await api('chat', { token: teo, con: 'lucia' })).mensajes.at(-1).lectura, { id, plan: 'rut' })
+
+  assert.equal((await api('avance', { token: luz, id, dia: 4, frase: '' })).estado, 400)
+  await api('avance', { token: luz, id, dia: 0, frase: 'Me quedo con Noemí' })
+  let l = await api('lectura', { token: teo, id })
+  assert.deepEqual([l.plan, l.mias, l.suyas], ['rut', {}, { 0: null }], 'sabe que leyó, no qué puso')
+  l = await api('avance', { token: teo, id, dia: 0, frase: '' })
+  assert.deepEqual([l.mias, l.suyas], [{ 0: '' }, { 0: 'Me quedo con Noemí' }])
+  for (const a of ['lectura', 'avance']) assert.equal((await api(a, { token: ajeno, id, dia: 0, frase: 'x' })).estado, 404, 'nadie más entra')
+  await api('bloquear', { token: luz, con: 'teo', valor: true })
+  assert.equal((await api('lectura', { token: teo, id })).estado, 403)
+})
+
+test('el versículo de hoy lo ven solo los amigos', async () => {
+  const gil = await alta('gil'); const hue = await alta('hue'); const ivo = await alta('ivo')
+  await amistar(gil, 'gil', hue, 'hue')
+  await api('enviar', { token: gil, con: 'ivo', ref: 'GEN.1.1' })
+  assert.equal((await api('ponerHoy', { token: gil, ref: '<b>' })).estado, 400)
+  await api('ponerHoy', { token: gil, ref: 'PSA.23.1', vista: '3.mar.1.vbl' })
+  await api('ponerHoy', { token: gil, ref: 'JHN.3.16', vista: '' })
+  const de = async (t) => (await api('chats', { token: t })).chats[0].hoy
+  assert.equal((await de(hue)).ref, 'JHN.3.16', 'uno por persona, el último')
+  assert.equal(await de(ivo), null, 'quien no aceptó no lo ve')
+  assert.equal((await api('chats', { token: gil })).hoy.ref, 'JHN.3.16')
+  await api('ponerHoy', { token: gil, ref: '' })
+  assert.equal(await de(hue), null)
 })

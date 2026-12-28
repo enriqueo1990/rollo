@@ -5,7 +5,7 @@ import { quitarSuscripcion } from './avisos.js'
 const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
-let estado = { token: null, yo: null, chats: null }
+let estado = { token: null, yo: null, chats: null, hoy: null }
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
 const oyentes = new Set()
 
@@ -25,27 +25,27 @@ export async function pedir(accion, datos) {
     r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ accion, token, ...datos }), signal: AbortSignal.timeout(15000) })
   } catch { throw new Error('No hay conexión. Prueba en un momento') }
   const salida = await r.json().catch(() => ({ error: 'Algo falló en el servidor. Prueba en un momento' }))
-  if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null })
+  if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null, hoy: null })
   if (!r.ok) throw new Error(salida.error)
   return salida
 }
 
-export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null }); refrescar() }
+export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null, hoy: null }); refrescar() }
 export const urlFoto = (id) => `${URL_API}?foto=${id}`
 export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
 // Las fotos de los amigos no quedan en el dispositivo de quien ya no está.
 const olvidarFotos = () => globalThis.caches?.delete('fotos').catch(() => {})
-export const salir = async () => { olvidarFotos(); await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
-export const borrarCuenta = async (clave) => { olvidarFotos(); await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
+export const salir = async () => { olvidarFotos(); await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null, hoy: null }) }
+export const borrarCuenta = async (clave) => { olvidarFotos(); await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null, hoy: null }) }
 
 export async function refrescar() {
   const { token } = estado
   if (!token || document.hidden) return
   try {
-    const { chats, yo } = await pedir('chats')
+    const { chats, yo, hoy } = await pedir('chats')
     // `yo` también viene: el perfil pudo cambiar en otro dispositivo.
-    if (token === estado.token && JSON.stringify([chats, yo]) !== JSON.stringify([estado.chats, estado.yo])) poner({ chats, yo })
+    if (token === estado.token && JSON.stringify([chats, yo, hoy]) !== JSON.stringify([estado.chats, estado.yo, estado.hoy])) poner({ chats, yo, hoy })
   } catch { /* se reintenta en la próxima vuelta */ }
 }
 setInterval(refrescar, 45000)

@@ -2,8 +2,9 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
-import { barajar } from './azar.js'
 import { cargarLibro, textoDe } from './biblia.js'
+import { leer } from './guardado.js'
+import { fechaDe, ordenar, pasajeDelDia } from './dia.js'
 import { siguienteCita } from './citas.js'
 import { CITA } from '../datos/citas.js'
 
@@ -61,7 +62,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   const tanda = async (primera) => {
     const elegidas = primera ? [primera] : []
     while (elegidas.length < CADA) {
-      if (!cola.length) cola = barajar(refs)
+      if (!cola.length) cola = ordenar(refs, leer().vistos)
       const r = cola.shift()
       if (r === previa || (refs.length > CADA && elegidas.includes(r))) continue
       previa = r
@@ -81,7 +82,15 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     return [...conCitas, { tipo: 'pausa', ayuda: origen.tipo === 'tema' && ['ansiedad', 'sufrimiento'].includes(origen.id), refs: unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])) }]
   }
   return {
-    inicio: async () => ({ unidades: await tanda(origen.ref ?? (primeraVez ? PRIMERO : undefined)), en: 0 }),
+    async inicio() {
+      // Una vez por día, Para ti empieza con el pasaje de hoy y pregunta cómo llegas.
+      const suelto = origen.tipo === 'parati' && !origen.ref
+      const deHoy = suelto && !primeraVez && leer().diaVisto !== fechaDe()
+      const unidades = await tanda(origen.ref ?? (suelto && primeraVez ? PRIMERO : deHoy ? pasajeDelDia() : undefined))
+      if (deHoy || origen.deHoy) unidades[0].deHoy = true
+      if (deHoy || (suelto && primeraVez)) unidades.splice(1, 0, { tipo: 'animo' })
+      return { unidades, en: 0 }
+    },
     despues: () => tanda(),
     antes: async () => [],
   }

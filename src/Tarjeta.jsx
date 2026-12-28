@@ -4,6 +4,7 @@ import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { VERSIONES } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
+import { ANIMOS } from './datos/animos.js'
 import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
 
 const cuerpos = new Map()
@@ -79,6 +80,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         <span>
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
+          {unidad.deHoy && <small className="de">Pasaje de hoy</small>}
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
           {unidad.invita && <small className="de">Te lo comparte @{unidad.invita}</small>}
         </span>
@@ -102,13 +104,24 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
 }
 
 function Pausa({ unidad, acciones }) {
-  const { corazones } = useGuardado()
+  const { corazones, juntos } = useGuardado()
+  if (unidad.tipo === 'animo') {
+    return (
+      <div className="pausa">
+        <h2>¿Cómo llegas hoy?</h2>
+        <ul>{ANIMOS.map(([t, id]) => <li key={t}><button className="ficha" onClick={() => acciones.tema(id)}>{t}</button></li>)}</ul>
+        <p>O sigue deslizando.</p>
+      </div>
+    )
+  }
   if (unidad.tipo === 'fin') {
+    const deDos = juntos?.libro === unidad.libro && juntos.cap === unidad.cap && juntos
     return (
       <div className="pausa">
         <h2>Terminaste {LIBRO[unidad.libro].nombre} {unidad.cap}</h2>
         <p>Antes de seguir, cuéntale a Dios lo que acabas de leer.</p>
-        <button className="boton" onClick={() => acciones.nota(`${unidad.libro}.${unidad.cap}.1`)}>Escribir una nota</button>
+        {deDos ? <button className="boton" onClick={() => acciones.lectura(deDos.id)}>Contarle a {deDos.nombre}</button>
+          : <button className="boton" onClick={() => acciones.nota(`${unidad.libro}.${unidad.cap}.1`)}>Escribir una nota</button>}
       </div>
     )
   }

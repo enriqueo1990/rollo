@@ -6,6 +6,9 @@ import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerr
 import { PantallaPerfil, HojaPerfil, HojaGuardado, HojaPersona } from './perfil.jsx'
 import { HojaAyuda } from './ayuda.jsx'
 import { HojaEnlace, HojaConectar } from './invitar.jsx'
+import { HojaHoy } from './hoy.jsx'
+import { HojaPlanes, HojaLectura } from './juntos.jsx'
+import { conVisto, fechaDe } from './lib/dia.js'
 import { HojaCompartir } from './compartir.jsx'
 import { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
 import { useCuenta, cuenta, sinLeer, refrescar } from './lib/api.js'
@@ -96,9 +99,14 @@ export default function App() {
       if (!leer().aprendio) guardar({ aprendio: true })
     }
     actual.current = { unidad, s }
-    if (origen.tipo !== 'leer') return
+    if (origen.tipo !== 'leer') {
+      const hoy = fechaDe()
+      if (unidad.deHoy && leer().diaVisto !== hoy) guardar({ diaVisto: hoy })
+      if (unidad.tipo === 'verso' && leer().vistos[unidad.ref] !== hoy) guardar((e) => ({ vistos: conVisto(e.vistos, unidad.ref, hoy) }))
+      return
+    }
     if (unidad.tipo === 'fin') guardar((e) => ({ capitulos: { ...e.capitulos, [`${unidad.libro}.${unidad.cap}`]: true } }))
-    else {
+    else if (!origen.juntos) { // leer con un amigo no mueve el lugar propio
       const { libro, cap, desde } = leerRef(unidad.ref)
       guardar({ lugar: { libro, cap, ver: desde } })
     }
@@ -110,7 +118,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'perfil', 'enlace', 'conectar'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'perfil', 'enlace', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al entrar en la cuenta, y poco después de cada cambio.
   useEffect(() => { if (yo) sincronizar().catch(() => {}) }, [yo?.usuario])
@@ -134,6 +142,8 @@ export default function App() {
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
     ayuda: () => setHoja({ tipo: 'ayuda' }),
     conectar: () => conCuenta({ tipo: 'conectar' }),
+    lectura: (id) => conCuenta({ tipo: 'lectura', id }),
+    tema: (id) => { setOrigen({ tipo: 'tema', id }); setVista('inicio') },
     contexto: (ref) => setHoja({ tipo: 'capitulo', ref }),
     compartir: (ref, texto, vista) => setHoja({ tipo: 'compartir', ref, texto, vista }),
   }), [])
@@ -169,7 +179,7 @@ export default function App() {
   const seguirAqui = (cambio) => {
     const { tipo, ref } = actual.current?.unidad ?? {}
     guardar(cambio)
-    setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...leer().lugar } : { ...o, de: undefined, invita: undefined, ref: tipo === 'verso' ? ref : undefined }))
+    setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...leer().lugar } : { ...o, de: undefined, invita: undefined, deHoy: undefined, ref: tipo === 'verso' ? ref : undefined }))
   }
   const pestaña = (tipo) => abrir(tipo === 'leer' ? { tipo, ...leer().lugar } : { tipo })
   const enInicio = vista === 'inicio'
@@ -208,9 +218,9 @@ export default function App() {
         {latido && <span key={latido.id} className="latido" style={{ left: latido.x, top: latido.y }} onAnimationEnd={() => setLatido(null)}><Corazon lleno /></span>}
       </main>
 
-      {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} verAyuda={acciones.ayuda} />}
+      {vista === 'temas' && <PantallaTemas abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} verAyuda={acciones.ayuda} />}
       {vista === 'libros' && <PantallaLibros leerDesde={leerDesde} />}
-      {vista === 'mensajes' && <PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
+      {vista === 'mensajes' && <PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
       {vista === 'perfil' && <PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} />}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
@@ -231,6 +241,15 @@ export default function App() {
       {hoja?.tipo === 'enlace' && yo && <HojaEnlace avisar={setAviso} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'conectar' && yo && g.invita && (
         <HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
+      )}
+      {hoja?.tipo === 'hoy' && yo && (
+        <HojaHoy usuario={hoja.usuario} avisar={setAviso} cerrar={() => setHoja(null)} abrirChat={irAChat}
+          abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} irAPasajes={() => { setHoja(null); setVista('inicio') }} />
+      )}
+      {hoja?.tipo === 'planes' && yo && <HojaPlanes con={hoja.con} nombre={hoja.nombre} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })} />}
+      {hoja?.tipo === 'lectura' && yo && (
+        <HojaLectura key={hoja.id} id={hoja.id} cerrar={() => setHoja(null)}
+          leer={(j) => { guardar({ juntos: j }); abrir({ tipo: 'leer', libro: j.libro, cap: j.cap, ver: 1, juntos: true }) }} />
       )}
       {hoja?.tipo === 'ayuda' && <HojaAyuda cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'persona' && <HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} />}

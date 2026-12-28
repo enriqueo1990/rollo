@@ -3,17 +3,20 @@ import { TEMAS } from './datos/temas.js'
 import { LIBROS } from './datos/libros.js'
 import { arte } from './lib/arte.js'
 import { hash } from './lib/azar.js'
+import { pasajeDelDia } from './lib/dia.js'
 import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
 import { useGuardado, guardar } from './lib/guardado.js'
 
-export function PantallaTemas({ abrir, verAyuda }) {
+export function PantallaTemas({ abrir, abrirHoy, verAyuda }) {
   const { temas } = useGuardado()
+  const hoy = pasajeDelDia()
   const seguir = (id) => guardar({ temas: temas.includes(id) ? temas.filter((t) => t !== id) : [...temas, id] })
   return (
     <main className="pantalla">
       <h1>Temas</h1>
       <p className="entrada">{temas.length ? 'Para ti se arma con los temas que sigues.' : 'Sigue los que te interesan y Para ti se armará con ellos.'}</p>
+      <button className="boton pasaje-hoy" onClick={() => abrirHoy(hoy)}>Pasaje de hoy: {nombreRef(hoy)}</button>
       <ul className="temas">
         {TEMAS.map((t) => {
           const p = PALETAS[t.color]

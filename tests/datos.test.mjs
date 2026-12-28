@@ -6,6 +6,9 @@ import { LIBROS } from '../src/datos/libros.js'
 import { leerRef, refValida } from '../src/lib/ref.js'
 import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
+import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
+import { ANIMOS } from '../src/datos/animos.js'
+import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño } from '../src/lib/guardado.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
@@ -114,4 +117,24 @@ test('la ayuda reconoce el peligro y no salta con la Biblia', () => {
   for (const t of ['Cristo murió por mí', 'quiero vivir para él', 'me toca leer mañana', 'el morir es ganancia', '', null]) assert.ok(!pideAyuda(t), String(t))
   assert.equal(paisProbable(['es-MX', 'en-US']), 'MX'); assert.equal(paisProbable(['es-ES']), 'ES'); assert.equal(paisProbable(['es']), '')
   for (const [id, p] of Object.entries(PAISES)) for (const n of p.lineas.map(([t]) => t)) assert.match(n, /^\*?[\d ]{3,14}$/, id)
+})
+
+test('el pasaje del día es el mismo para todos y no se repite pronto', () => {
+  assert.equal(pasajeDelDia('2026-12-28'), pasajeDelDia('2026-12-28'))
+  const dias = Array.from({ length: 200 }, (_, i) => pasajeDelDia(fechaDe(new Date(2027, 0, 1 + i, 23, 59))))
+  assert.equal(new Set(dias).size, 200)
+  for (const r of dias) assert.ok(refValida(r))
+})
+
+test('Para ti trae primero lo que no salió y después lo más viejo', () => {
+  const o = ordenar(['a', 'b', 'c', 'd'], { a: '2026-12-02', c: '2026-12-01' })
+  assert.deepEqual(new Set(o.slice(0, 2)), new Set(['b', 'd'])); assert.deepEqual(o.slice(2), ['c', 'a'])
+  let v = {}
+  for (let i = 0; i < 900; i++) v = conVisto(v, `r${i}`, '2027-01-01')
+  assert.equal(Object.keys(v).length, 800); assert.ok(!v.r0 && v.r899)
+})
+
+test('los ánimos llevan a temas que existen y los planes a capítulos que existen', () => {
+  for (const [, id] of ANIMOS) assert.ok(TEMAS.some((t) => t.id === id), id)
+  for (const p of Object.values(PLANES)) for (const { libro: l, cap } of p.dias) for (const v of VERSIONES) assert.ok(libro(v, l)[cap - 1]?.length, `${l} ${cap}`)
 })
