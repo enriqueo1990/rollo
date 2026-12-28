@@ -34,8 +34,10 @@ export const acceder = async (accion, datos) => { const { token, yo } = await pe
 export const urlFoto = (id) => `${URL_API}?foto=${id}`
 export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
-export const salir = async () => { await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
-export const borrarCuenta = async (clave) => { await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
+// Las fotos de los amigos no quedan en el dispositivo de quien ya no está.
+const olvidarFotos = () => globalThis.caches?.delete('fotos').catch(() => {})
+export const salir = async () => { olvidarFotos(); await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
+export const borrarCuenta = async (clave) => { olvidarFotos(); await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
 
 export async function refrescar() {
   const { token } = estado

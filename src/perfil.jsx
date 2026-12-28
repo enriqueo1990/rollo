@@ -18,7 +18,7 @@ export function Retrato({ persona, medida = 48 }) {
   const p = PALETAS[hash(persona?.usuario ?? '') % PALETAS.length]
   return (
     <span className="retrato" aria-hidden="true" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }}>
-      {persona?.foto ? <img src={urlFoto(persona.foto)} alt="" /> : persona?.nombre ? [...persona.nombre][0].toUpperCase() : <Perfil lleno />}
+      {persona?.foto ? <img src={urlFoto(persona.foto)} alt="" crossOrigin="anonymous" /> : persona?.nombre ? [...persona.nombre][0].toUpperCase() : <Perfil lleno />}
     </span>
   )
 }
