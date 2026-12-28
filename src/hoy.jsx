@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura, adelantar } from './captura.jsx'
@@ -52,18 +53,71 @@ const hace = (t) => {
   return min < 60 ? `Hace ${min} min` : `Hace ${Math.round(min / 60)} h`
 }
 
-function Historia({ persona, subtitulo, hoy, cerrar, tocar, children }) {
+// Deslizar de lado pasa de una historia a otra: a la izquierda la siguiente, a la derecha la anterior.
+function useDeslizar(el, hay, pasar) {
+  const g = useRef({})
+  const mover = (desde, hasta, listo) => {
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const a = el.current.animate([{ transform: `translateX(${desde}px)` }, { transform: `translateX(${hasta}px)` }], { duration: quieto ? 0 : 180, easing: 'cubic-bezier(.2, .85, .25, 1)', fill: 'forwards' })
+    a.onfinish = () => { if (!el.current) return; el.current.style.transform = ''; listo?.(); a.cancel() }
+  }
+  const soltar = (e) => {
+    const s = g.current
+    if (s.id !== e.pointerId) return
+    s.id = null
+    if (!s.corre) return
+    const ancho = el.current.clientWidth, n = s.dx < 0 ? 1 : -1
+    const rapido = Math.abs(s.dx) > 30 && Math.abs(s.dx) / (e.timeStamp - s.t) > .4
+    if (e.type !== 'pointerup' || !hay(n) || (Math.abs(s.dx) < ancho * .25 && !rapido)) return mover(s.avance, 0)
+    s.pasando = true
+    mover(s.avance, -n * ancho, () => {
+      flushSync(() => pasar(n))
+      s.pasando = false
+      if (el.current) mover(n * ancho, 0)
+    })
+  }
+  return {
+    onPointerDown: (e) => {
+      const s = g.current
+      s.corre = false
+      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input')) return
+      Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, avance: 0 })
+    },
+    onPointerMove: (e) => {
+      const s = g.current
+      if (s.id !== e.pointerId) return
+      const dx = e.clientX - s.x, dy = e.clientY - s.y
+      if (!s.corre) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { s.id = null; return }
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return
+        s.corre = true
+        el.current.setPointerCapture(e.pointerId)
+      }
+      s.dx = dx
+      s.avance = hay(dx < 0 ? 1 : -1) ? dx : dx / 4 // en la primera, resiste
+      el.current.style.transform = `translateX(${s.avance}px)`
+    },
+    onPointerUp: soltar,
+    onPointerCancel: soltar,
+    // Después de deslizar no cuenta como toque.
+    onClickCapture: (e) => { if (g.current.corre && e.detail) { g.current.corre = false; e.stopPropagation(); e.preventDefault() } },
+    onDragStart: (e) => e.preventDefault(),
+  }
+}
+
+function Historia({ persona, subtitulo, hoy, cerrar, hay, tocar, children }) {
   const el = useRef(null)
   useEffect(() => { el.current.showModal() }, [])
+  const gestos = useDeslizar(el, hay, tocar)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
-    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={`Lo que le quedó hoy a ${persona.nombre}`} onClose={cerrar}>
+    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={`Lo que le quedó hoy a ${persona.nombre}`} onClose={cerrar} {...gestos}>
       <header>
         <Retrato persona={persona} medida={40} />
         <p><strong>{persona.nombre}</strong><small>{subtitulo}</small></p>
         <button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button>
       </header>
-      <div className="escenario" onClick={(e) => { if (tocar) { const r = e.currentTarget.getBoundingClientRect(); tocar(e.clientX - r.left < r.width / 3 ? -1 : 1) } }}>
+      <div className="escenario" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); tocar(e.clientX - r.left < r.width / 3 ? -1 : 1) }}>
         <Captura key={`${hoy.ref}${hoy.t}`} refe={hoy.ref} receta={hoy.vista} formato="historia" />
       </div>
       <footer>{children}</footer>
@@ -99,31 +153,37 @@ function Publicar({ cerrar, avisar }) {
 
 export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje }) {
   const { yo, chats, hoy: mio } = useCuenta()
-  // El orden se fija al abrir, para que tocar pase siempre al siguiente.
-  const [orden] = useState(() => conHoy(chats).map((c) => c.usuario))
-  const [quien, setQuien] = useState(usuario)
+  // El orden se fija al abrir, para que pasar lleve siempre al siguiente. La propia ('') va primero.
+  const [orden] = useState(() => [...(mio ? [''] : []), ...conHoy(chats).map((c) => c.usuario)])
+  const [quien, setQuien] = useState(usuario ?? '')
   const persona = quien && chats?.find((c) => c.usuario === quien)
   const [texto, setTexto] = useState('')
   const [enviado, setEnviado] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const [vuela, setVuela] = useState(null)
-  const ultima = !usuario && mio?.respuestas[0]?.id
+  const ultima = !quien && mio?.respuestas[0]?.id
   useEffect(() => { if (ultima > leer().respuestasVistas) guardar({ respuestasVistas: ultima }) }, [ultima])
   const t = persona?.hoy?.t
   useEffect(() => { if (quien && t) guardar((e) => ({ historias: { ...e.historias, [quien]: t } })) }, [quien, t])
 
   const { version } = useGuardado()
-  const siguiente = quien && chats?.find((c) => c.usuario === orden[orden.indexOf(quien) + 1])?.hoy
-  useEffect(() => { if (quien && siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [quien])
+  const siguiente = chats?.find((c) => c.usuario === orden[orden.indexOf(quien) + 1])?.hoy
+  useEffect(() => { if (siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [quien])
 
-  if (!usuario) {
+  const hay = (n) => n > 0 || orden.indexOf(quien) > 0 // después de la última, se cierra
+  const tocar = (n) => {
+    const sigue = orden[orden.indexOf(quien) + n]
+    if (sigue !== undefined) { setQuien(sigue); setTexto(''); setEnviado(null); setVuela(null) } else if (n > 0) cerrar()
+  }
+
+  if (!quien) {
     if (!mio) return <Publicar cerrar={cerrar} avisar={avisar} />
     const quitar = async () => {
       setOcupado(true)
       try { await pedir('ponerHoy', { ref: '' }); await refrescar(); cerrar() } catch (x) { avisar(x.message); setOcupado(false) }
     }
     return (
-      <Historia persona={yo} subtitulo={`${hace(mio.t)}. Lo ven tus amigos durante un día`} hoy={mio} cerrar={cerrar}>
+      <Historia persona={yo} subtitulo={`${hace(mio.t)}. Lo ven tus amigos durante un día`} hoy={mio} cerrar={cerrar} hay={hay} tocar={tocar}>
         {mio.respuestas.length > 0 ? (
           <ul className="respuestas" aria-label="Respuestas">
             {mio.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
@@ -147,12 +207,8 @@ export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje }) {
     } catch (x) { avisar(x.message) }
     setOcupado(false)
   }
-  const tocar = (n) => {
-    const sigue = orden[orden.indexOf(quien) + n]
-    if (sigue) { setQuien(sigue); setTexto(''); setEnviado(null); setVuela(null) } else if (n > 0) cerrar()
-  }
   return (
-    <Historia persona={persona} subtitulo={hace(persona.hoy.t)} hoy={persona.hoy} cerrar={cerrar} tocar={tocar}>
+    <Historia persona={persona} subtitulo={hace(persona.hoy.t)} hoy={persona.hoy} cerrar={cerrar} hay={hay} tocar={tocar}>
       {vuela && <span key={vuela.id} className="vuela" aria-hidden="true">{vuela.r}</span>}
       {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : (
         <div className="reacciones" role="group" aria-label="Reaccionar">
