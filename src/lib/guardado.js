@@ -16,6 +16,7 @@ const INICIAL = {
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   aprendio: false,
+  invita: null, // { de, ref? }: llegó por el enlace de alguien y todavía no conectaron
   gestos: false, // ya respondió deslizando o puso un corazón
 }
 

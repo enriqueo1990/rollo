@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { EnviarAmigo } from './mensajes.jsx'
-import { Imagen, Texto, Copiar, Bajar } from './iconos.jsx'
+import { Imagen, Texto, Copiar, Bajar, Compartir } from './iconos.jsx'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { leer } from './lib/guardado.js'
+import { cuenta } from './lib/api.js'
 import { enlaceA } from './lib/enlace.js'
 
 // En iPhone, sumarle texto a una imagen hace que algunas apps manden solo una de las dos cosas:
@@ -20,7 +21,7 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
   const [fallo, setFallo] = useState(false)
   const { pregunta, titulo, subtitulo, sello } = rotulos(refe, leer().version)
   const mensaje = `${pregunta ? `${pregunta}\n` : ''}${texto}\n\n${titulo} (${subtitulo})`
-  const enlace = enlaceA(refe, leer().version)
+  const enlace = enlaceA(refe, leer().version, cuenta().yo?.usuario)
   const conEnlace = `${mensaje}\n\nLéelo deslizando: ${enlace}`
   const nombre = `${titulo.replace(/[:. ]+/g, '-')}.png`
 
@@ -66,19 +67,27 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
       <div className="vista">
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}
       </div>
-      <div className="formatos" role="radiogroup" aria-label="Formato de la imagen">
-        {Object.entries(FORMATOS).map(([id, f]) => (
-          <label key={id}><input type="radio" name="formato" checked={formato === id} onChange={() => setFormato(id)} /><span>{f.nombre}</span></label>
-        ))}
-      </div>
       <div className="salidas">
-        {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
-        {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: conEnlace }))}><Texto />Compartir texto</button>}
-        <button onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>
-        <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>
-        {puede.copiar && <button disabled={!lamina} onClick={hacer(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': lamina.archivo })]), 'Imagen copiada')}><Copiar />Copiar imagen</button>}
-        <button onClick={hacer(() => navigator.clipboard.writeText(conEnlace), 'Texto copiado')}><Copiar />Copiar texto</button>
+        {puede.texto && <button className="principal" onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}
+        {puede.imagen && <button className={puede.texto ? undefined : 'principal'} disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
+        {!puede.texto && <button className="principal" onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>}
+        {!puede.imagen && <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>}
       </div>
+      <details>
+        <summary>Más opciones</summary>
+        <div className="formatos" role="radiogroup" aria-label="Formato de la imagen">
+          {Object.entries(FORMATOS).map(([id, f]) => (
+            <label key={id}><input type="radio" name="formato" checked={formato === id} onChange={() => setFormato(id)} /><span>{f.nombre}</span></label>
+          ))}
+        </div>
+        <div className="salidas">
+          {puede.texto && <button onClick={hacer(() => navigator.share({ text: conEnlace }))}><Texto />Compartir texto</button>}
+          <button onClick={hacer(() => navigator.clipboard.writeText(conEnlace), 'Texto copiado')}><Copiar />Copiar texto</button>
+          {puede.texto && <button onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>}
+          {puede.imagen && <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>}
+          {puede.copiar && <button disabled={!lamina} onClick={hacer(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': lamina.archivo })]), 'Imagen copiada')}><Copiar />Copiar imagen</button>}
+        </div>
+      </details>
     </Hoja>
   )
 }

@@ -15,10 +15,10 @@ import { Compartir, Flecha, Corazon, Cerrar, Responder } from './iconos.jsx'
 
 const LARGO = 1000
 
-export function PantallaMensajes({ con, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
+export function PantallaMensajes({ con, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
   const { yo } = useCuenta()
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
-  if (!yo) return <main className="pantalla"><Entrada /></main>
+  if (!yo) return <main className="pantalla"><Entrada luego={luego} /></main>
   if (con) return <Chat key={con} con={con} volver={() => abrirChat(null)} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes }} />
   return <main className="pantalla"><Lista abrirChat={abrirChat} /></main>
 }
@@ -82,7 +82,8 @@ function Olvido({ volver }) {
   )
 }
 
-function Entrada() {
+function Entrada({ luego }) {
+  const { invita } = useGuardado()
   const [nueva, setNueva] = useState(true)
   const [olvido, setOlvido] = useState(false)
   const { enviar, error, ocupado } = useEnvio((d) => acceder(nueva ? 'registro' : 'entrar', d))
@@ -90,7 +91,9 @@ function Entrada() {
   return (
     <>
       <h1>Mensajes</h1>
-      <p className="entrada">Envía pasajes a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.</p>
+      <p className="entrada">{luego?.tipo === 'compartir' ? `Crea tu cuenta y sigues enviando ${tituloDe(luego.ref)}.`
+        : luego?.tipo === 'conectar' && invita ? `Crea tu cuenta para conectar con @${invita.de}.`
+          : 'Envía pasajes a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
       <form className="formulario" onSubmit={enviar}>
         {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" /></label>}
         <Usuario />
@@ -152,7 +155,7 @@ function Lista({ abrirChat }) {
             </li>
           ))}
         </ul>
-      ) : !solicitudes.length && <p className="entrada">{chats ? `Pídele su usuario a un amigo, o pásale el tuyo: @${yo.usuario}` : 'Cargando'}</p>}
+      ) : !solicitudes.length && <p className="entrada">{chats ? 'Suma a un amigo con tu enlace o tu código QR, en Mi perfil.' : 'Cargando'}</p>}
       <Avisos soloOfrecer />
     </>
   )
@@ -580,32 +583,53 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
   )
 }
 
-// En la hoja de compartir: a quién, y con qué palabras.
+// En la hoja de compartir: a quiénes, y con qué palabras.
 export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
   const { yo, chats } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
-  const [con, setCon] = useState(null)
-  const envio = useEnvio(async ({ otro, texto }) => {
-    const para = con ?? otro?.trim()
-    if (!para) throw new Error('Elige a quién enviárselo')
-    await pedir('enviar', { con: para, ref: refe, texto: con ? texto : '', vista: aReceta(refe, vista, leer().version) })
+  const [elegidos, setElegidos] = useState([])
+  const [nuevo, setNuevo] = useState(false)
+  const conNuevo = nuevo || (chats && !amigos.length)
+  const envio = useEnvio(async ({ otro, texto = '' }) => {
+    const alguien = conNuevo && otro?.trim()
+    if (!elegidos.length && !alguien) throw new Error('Elige a quién enviárselo')
+    const receta = aReceta(refe, vista, leer().version)
+    const faltan = []
+    let error
+    for (const con of elegidos) {
+      try { await pedir('enviar', { con, ref: refe, texto, vista: receta }) } catch (x) { faltan.push(con); error = x }
+    }
+    // Lo que ya salió no se repite si hay que volver a intentar.
+    setElegidos(faltan)
+    if (error) throw new Error(`${elegidos.length > faltan.length ? 'A algunos les llegó. ' : ''}${error.message}`)
+    if (alguien) await pedir('enviar', { con: alguien, ref: refe, texto: '', vista: receta })
     refrescar()
-    avisar(con ? 'Enviado' : 'Enviado. Podrán escribirse cuando te acepte')
+    avisar(alguien ? 'Enviado. Podrán escribirse cuando te acepte' : elegidos.length > 1 ? `Enviado a ${elegidos.length} amigos` : 'Enviado')
     cerrar()
   })
   if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo</button>
+  const alternar = (u) => setElegidos((l) => (l.includes(u) ? l.filter((x) => x !== u) : l.length < 20 ? [...l, u] : l))
   return (
     <form className="formulario" onSubmit={envio.enviar}>
       {!!amigos.length && (
-        <div className="amigos" role="group" aria-label="Enviar a">
-          {amigos.map((c) => <button type="button" key={c.usuario} aria-pressed={con === c.usuario} onClick={() => setCon(con === c.usuario ? null : c.usuario)}><Retrato persona={c} medida={30} />{c.nombre}</button>)}
+        <div className="caras" role="group" aria-label="Enviar a">
+          {amigos.map((c) => (
+            <button type="button" key={c.usuario} aria-pressed={elegidos.includes(c.usuario)} onClick={() => alternar(c.usuario)}>
+              <Retrato persona={c} medida={62} /><span>{c.nombre}</span>
+            </button>
+          ))}
+          <button type="button" aria-pressed={nuevo} onClick={() => setNuevo(!nuevo)}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Alguien más</span></button>
         </div>
       )}
-      {!con && <label>{amigos.length ? 'O el usuario de alguien nuevo' : 'Usuario de tu amigo'}<input name="otro" maxLength="21" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" /></label>}
-      {con ? <label>Mensaje<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>
-        : <p className="menor">La primera vez le llega solo el pasaje. Cuando te acepte, podrán escribirse.</p>}
+      {conNuevo && (
+        <>
+          <label>Usuario de tu amigo<input name="otro" maxLength="21" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" /></label>
+          <p className="menor">La primera vez le llega solo el pasaje. Cuando te acepte, podrán escribirse.</p>
+        </>
+      )}
+      {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>}
       {envio.error}
-      <button className="boton" disabled={envio.ocupado}>Enviar</button>
+      {(elegidos.length > 0 || conNuevo) && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
     </form>
   )
 }

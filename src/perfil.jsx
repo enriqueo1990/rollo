@@ -41,6 +41,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
             <>
               <button className="boton" onClick={() => abrirHoja({ tipo: 'perfil' })}>Editar perfil</button>
               <button className="boton claro" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cuenta y avisos</button>
+              <button className="boton claro ancho" onClick={() => abrirHoja({ tipo: 'enlace' })}>Sumar a un amigo</button>
             </>
           ) : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
         </div>

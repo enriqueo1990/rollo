@@ -18,7 +18,7 @@ npm run dev
 npm test
 ```
 
-`npm run citas -- ../leetubiblia` vuelve a extraer `src/datos/citas.js` de las obras traducidas en Lee Tu Biblia. `npm run biblia` vuelve a generar `public/biblia/` desde [open-bibles](https://github.com/seven1m/open-bibles).
+`npm run citas -- ../leetubiblia` vuelve a extraer `src/datos/citas.js` de las obras traducidas en Lee Tu Biblia. `npm run build` también crea `dist/p/`, una página por cada pasaje de los temas, para que WhatsApp muestre el versículo al pegar el enlace (`scripts/paginas.mjs`). `npm run biblia` vuelve a generar `public/biblia/` desde [open-bibles](https://github.com/seven1m/open-bibles).
 
 | Archivo | Qué hace |
 | --- | --- |

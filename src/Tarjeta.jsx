@@ -80,6 +80,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
+          {unidad.invita && <small className="de">Te lo comparte @{unidad.invita}</small>}
         </span>
       </header>
       <p ref={texto} className="verso" data-cita={cita || undefined} lang="es">
@@ -95,6 +96,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         {!cita && <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>}
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
+      {unidad.invita && s === frases.length - 1 && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
   )
 }

@@ -27,6 +27,8 @@ export default defineConfig({
       workbox: {
         importScripts: ['avisos.js'],
         globIgnores: ['avisos.js'],
+        // Las páginas de vista previa son del servidor: la app guardada no debe responder por ellas.
+        navigateFallbackDenylist: [/^\/p\//, /\.html$/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Cada libro queda disponible sin conexión después de abrirlo una vez.
         runtimeCaching: [{

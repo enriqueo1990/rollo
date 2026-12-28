@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { TEMAS, PRIMERO } from '../src/datos/temas.js'
 import { LIBROS } from '../src/datos/libros.js'
 import { leerRef, refValida } from '../src/lib/ref.js'
-import { enlaceA, leerEnlace } from '../src/lib/enlace.js'
+import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
 import { cambiarDueño } from '../src/lib/guardado.js'
 import { trozos } from '../src/lib/trozos.js'
@@ -83,12 +83,17 @@ test('la receta de una tarjeta la reproduce igual', () => {
   for (const mala of [null, '99.camino.1.vbl', '1.nada.1.vbl', 'x']) assert.deepEqual(deReceta('PSA.23.1', mala, 'x'), aspectoDe('PSA.23.1', 'x'))
 })
 
-test('un enlace lleva el pasaje y la versión', () => {
-  const de = (ref, v) => leerEnlace(new URL(enlaceA(ref, v, 'https://rollobiblia.com/')).hash)
-  assert.deepEqual(de('PHP.4.6-7', 'vbl'), { ref: 'PHP.4.6-7', version: 'vbl' })
-  assert.deepEqual(de('cita:H1', 'rv1909'), { ref: 'cita:H1', version: 'rv1909' })
-  assert.deepEqual(leerEnlace('#p=JHN.3.16'), { ref: 'JHN.3.16', version: undefined }, 'los enlaces de antes siguen sirviendo')
-  for (const h of ['#p=', '#p=XXX.1.1', '#p=JHN.3.16&v=<b>', '#otra']) assert.equal(leerEnlace(h), null, h)
+test('un enlace lleva el pasaje, la versión y quién lo comparte', () => {
+  const B = 'https://rollobiblia.com'
+  assert.equal(enlaceA('PSA.23.1', 'rv1909', 'ana', B), `${B}/p/PSA.23.1/?de=ana`)
+  assert.equal(enlaceA('PHP.4.6-7', 'vbl', undefined, B), `${B}/p/PHP.4.6-7/vbl/`)
+  assert.equal(enlaceA('cita:H1', 'vbl', 'ana', B), `${B}/p/cita-H1/?de=ana`)
+  assert.equal(enlaceA('GEN.5.1', 'vbl', 'ana', B), `${B}/#p=GEN.5.1&v=vbl&de=ana`, 'los versículos sin página siguen por la app')
+  assert.deepEqual(leerEnlace('#p=GEN.5.1&v=vbl&de=ana'), { ref: 'GEN.5.1', version: 'vbl', de: 'ana' })
+  assert.deepEqual(leerEnlace('#p=JHN.3.16'), { ref: 'JHN.3.16', version: undefined, de: undefined }, 'los enlaces de antes siguen sirviendo')
+  assert.deepEqual(leerEnlace(new URL(invitacionDe('ana.p', B)).hash), { de: 'ana.p' })
+  assert.deepEqual(leerEnlace('#p=JHN.3.16&v=<b>&de=<script>'), { ref: 'JHN.3.16', version: undefined, de: undefined })
+  for (const h of ['#p=', '#p=XXX.1.1', '#p=XXX.1.1&de=ana', '#de=<b>', '#otra', '']) assert.equal(leerEnlace(h), null, h)
 })
 
 test('las notas de una persona nunca se le muestran a otra', () => {

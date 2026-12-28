@@ -72,6 +72,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
     if (primera && origen.de) unidades[0].de = origen.de
+    if (primera && origen.invita) unidades[0].invita = origen.invita
     const conCitas = unidades.flatMap((u, i) => {
       if (!citas || !CITA_TRAS.includes(i + 1)) return [u]
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
