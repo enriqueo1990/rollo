@@ -8,7 +8,7 @@ import { aReceta } from './lib/aspecto.js'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
-import { FilaHoy } from './hoy.jsx'
+import { FilaHoy, REACCIONES } from './hoy.jsx'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas } from './iconos.jsx'
@@ -269,7 +269,7 @@ function Cuenta({ yo }) {
   )
 }
 
-const resumen = (m) => m.texto || (m.lectura ? 'Leer juntos' : refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
+const resumen = (m) => (m.hoy && REACCIONES.includes(m.texto) ? `Reaccionó ${m.texto} al versículo de hoy` : m.texto) || (m.lectura ? 'Leer juntos' : refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
 
 // Con segundo valor, deja el mensaje empezado en lugar de mandarlo.
 const RAPIDAS = [['Amén'], ['Lo necesitaba'], ['Me quedo con…', 'Me quedo con '], ['No entiendo…', 'Hay algo que no entiendo: '], ['¿Oramos por esto?']]
@@ -363,13 +363,14 @@ function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abri
   return (
     <li id={`m${m.id}`} data-mio={m.mio || undefined} data-amor={!!amor || undefined}>
       <span className="flecha-responder" aria-hidden="true"><Responder /></span>
-      <div ref={el} className="globo" data-captura={refValida(m.ref) || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
+      <div ref={el} className="globo" data-captura={refValida(m.ref) || undefined} data-hoy={m.hoy || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
         {m.responde && (
           <button className="citado" onClick={() => irA(m.responde.id)}>
             <strong>{m.responde.mio ? 'Tú' : quien}</strong><span>{resumen(m.responde)}</span>
           </button>
         )}
+        {m.hoy && <span className="pedido de-hoy">{m.mio ? 'Respondiste a su versículo de hoy' : 'Respondió a tu versículo de hoy'}</span>}
         {refValida(m.ref) && <Captura refe={m.ref} receta={m.vista} abrir={abrir} />}
         {m.lectura && (
           <button className="invitacion" onClick={() => abrirLectura(m.lectura.id)}>
@@ -377,7 +378,7 @@ function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abri
           </button>
         )}
         {m.oracion > 0 && <strong className="pedido">{m.mio ? 'Pediste oración' : 'Te pide oración'}</strong>}
-        {m.texto && <p>{m.texto}</p>}
+        {m.texto && <p className={m.hoy && REACCIONES.includes(m.texto) ? 'reaccion' : undefined}>{m.texto}</p>}
         {m.oracion > 0 && (orado ? <span className="pedido">{m.mio ? `${quien} oró por ti` : 'Oraste por esto'}</span>
           : !m.mio && <button className="ore" onClick={() => orar(m.id)}>Oré por {quien}</button>)}
         {amor && <span className="amor" role="img" aria-label={amor.mio && amor.suyo ? 'Corazón de los dos' : amor.mio ? 'Tu corazón' : `Corazón de ${quien}`}><Corazon lleno />{amor.mio && amor.suyo && 2}</span>}
@@ -480,7 +481,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   }
   // Te mandaron un pasaje y no sabes qué decir: algo para empezar.
   const final = mensajes.at(-1)
-  const sugerir = puede && !texto && !aQuien && final && !final.mio && refValida(final.ref)
+  const sugerir = puede && !texto && !aQuien && final && !final.mio && !final.hoy && refValida(final.ref)
   const responder = (m) => {
     if (!puede) return
     setAQuien(m)
