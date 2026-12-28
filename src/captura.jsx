@@ -12,8 +12,24 @@ const listos = new Map() // los que ya terminaron, para mostrarlos sin pasar por
 // Se dibuja al tamaño en que se ve, no al de compartir: tarda mucho menos y se ve igual.
 const ANCHO = 260 // la más ancha del chat y del perfil, en puntos
 const escalaDe = (formato) => Math.min(1, (devicePixelRatio * (formato === 'historia' ? innerHeight / FORMATOS.historia.H : ANCHO / FORMATOS[formato].W)))
-let turno = Promise.resolve() // de a una y en los ratos libres, para no trabar el desplazamiento
+// Se dibujan de a una y en los ratos libres, para no trabar el desplazamiento. Va primero la última que se pidió.
+const pila = []
+let dibujando = false
 const rato = () => new Promise((r) => (globalThis.requestIdleCallback ? requestIdleCallback(r, { timeout: 800 }) : setTimeout(r, 0)))
+
+async function vaciar() {
+  if (dibujando) return
+  dibujando = true
+  while (pila.length) {
+    await rato()
+    await pila.pop().hacer()
+  }
+  dibujando = false
+}
+const enTurno = (clave, pintar) => new Promise((ok, mal) => {
+  pila.push({ clave, hacer: () => pintar().then(ok, mal) })
+  vaciar()
+})
 
 function versionDe(receta, propia) {
   const enviada = receta?.split('.')[3]
@@ -24,14 +40,14 @@ const claveDe = (refe, receta, propia, formato) => `${refe}|${receta ?? versionD
 function dibujo(refe, receta, propia, formato) {
   const version = versionDe(receta, propia)
   const clave = claveDe(refe, receta, propia, formato)
+  const espera = pila.findIndex((x) => x.clave === clave)
+  if (espera >= 0) pila.push(...pila.splice(espera, 1))
   if (!dibujos.has(clave)) {
     const p = (async () => {
       const texto = CITA[refe]?.texto ?? await textoDe(version, refe)
       if (!texto) throw new Error('Sin texto')
       const pintar = () => dibujarLamina({ texto, ...rotulos(refe, version), ...deReceta(refe, receta, texto) }, formato, escalaDe(formato))
-      const lista = turno.then(rato).then(pintar)
-      turno = lista.catch(() => {})
-      const d = { texto, url: URL.createObjectURL(await lista) }
+      const d = { texto, url: URL.createObjectURL(await enTurno(clave, pintar)) }
       listos.set(clave, d)
       return d
     })()
@@ -51,14 +67,17 @@ export function Captura({ refe, receta, abrir, formato = 'publicacion' }) {
   const [d, setD] = useState(() => listos.get(claveDe(refe, receta, version, formato)))
   useEffect(() => {
     let activo = true
-    // En una conversación larga, solo las que están por verse.
+    const pedir = () => dibujo(refe, receta, version, formato).then((x) => activo && setD(x), () => activo && setD({ fallo: true }))
+    // En una conversación larga, primero las que están por verse; las demás, cuando ya se puede leer.
+    const luego = setTimeout(pedir, 1500)
     const ojo = new IntersectionObserver((vistas) => {
       if (!vistas.some((v) => v.isIntersecting)) return
       ojo.disconnect()
-      dibujo(refe, receta, version, formato).then((x) => activo && setD(x), () => activo && setD({ fallo: true }))
+      clearTimeout(luego)
+      pedir()
     }, { root: caja.current.closest('.hilo'), rootMargin: '1000px 0px' })
     ojo.observe(caja.current)
-    return () => { activo = false; ojo.disconnect() }
+    return () => { activo = false; clearTimeout(luego); ojo.disconnect() }
   }, [refe, receta, version, formato])
   return (
     <Caja ref={caja} className="captura" onClick={abrir && ((e) => abrir(refe, e))}>
