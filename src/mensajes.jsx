@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useCuenta, pedir, acceder, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, limpiarAviso } from './lib/avisos.js'
@@ -306,7 +306,7 @@ function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
 // Un globo: se desliza hacia el centro para responder, y dos toques le ponen un corazón.
 const DOBLE = 300
 const LLEGA = 54
-function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abrirLectura, irA }) {
+const Globo = memo(function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abrirLectura, irA }) {
   const el = useRef(null)
   const g = useRef({ toque: 0 })
   useEffect(() => () => clearTimeout(g.current.espera), [])
@@ -354,10 +354,10 @@ function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abri
   // Abrir el pasaje espera un instante, por si el toque era el primero de dos.
   const abrir = (ref, e) => {
     const s = g.current
-    if (!e.detail) return abrirPasaje(ref)
+    if (!e.detail) return abrirPasaje(ref, m)
     if (s.corre || s.doble) return
     clearTimeout(s.espera)
-    s.espera = setTimeout(() => abrirPasaje(ref), DOBLE)
+    s.espera = setTimeout(() => abrirPasaje(ref, m), DOBLE)
   }
 
   return (
@@ -389,7 +389,7 @@ function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abri
       </div>
     </li>
   )
-}
+})
 
 function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const [persona, setPersona] = useState(null)
@@ -427,7 +427,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     try {
       const r = await pedir('chat', { con, desde: ultimo.current })
       const nuevos = r.mensajes.filter((m) => m.id > ultimo.current)
-      setPersona(r.persona)
+      setPersona((v) => (JSON.stringify(v) === JSON.stringify(r.persona) ? v : r.persona))
       setBloqueado(r.bloqueado)
       setEstado(r.estado)
       setOrados((v) => (v.join() === r.orados.join() ? v : r.orados))
@@ -514,6 +514,14 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       else await traer()
     } catch (x) { setError(x.message) }
   }
+  // Los globos reciben siempre las mismas funciones: escribir una letra no vuelve a armar toda la conversación.
+  const vivas = useRef({})
+  vivas.current = {
+    responder, amar, irA, orar,
+    abrirLectura: (id) => abrirHoja({ tipo: 'lectura', id }),
+    abrirPasaje: (ref, m) => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined),
+  }
+  const fijas = useMemo(() => Object.fromEntries(Object.keys(vivas.current).map((k) => [k, (...a) => vivas.current[k](...a)])), [])
   // Solo mira lo último que se dijo o se está escribiendo, y solo aquí.
   const alerta = pideAyuda(texto) || mensajes.slice(-6).some((m) => pideAyuda(m.texto))
 
@@ -530,9 +538,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
         {mensajes.map((m, i) => (
           <Fragment key={m.id}>
           {(!i || m.t - mensajes[i - 1].t > 3600) && <li className="hora">{cuando(m.t)}</li>}
-          <Globo m={m} quien={persona.nombre} amor={corazones[m.id]} responder={responder} amar={amar} irA={irA} abrirLectura={(id) => abrirHoja({ tipo: 'lectura', id })}
-            abrirPasaje={(ref) => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined)}
-            orado={orados.includes(m.id)} orar={orar} />
+          <Globo m={m} quien={persona.nombre} amor={corazones[m.id]} orado={orados.includes(m.id)} {...fijas} />
           </Fragment>
         ))}
         {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón.</li>}
