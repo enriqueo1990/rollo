@@ -368,10 +368,23 @@ function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
 // Un globo: se desliza hacia el centro para responder, y dos toques le ponen un corazón.
 const DOBLE = 300
 const LLEGA = 54
-const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, responder, amar, abrirPasaje, abrirLectura, irA }) {
+const APRETADO = 450
+// Al levantar el dedo, ese toque no tiene que elegir nada del menú que se abrió debajo.
+function sinToque() {
+  const tragar = (e) => { e.preventDefault(); e.stopPropagation() }
+  const fin = () => {
+    removeEventListener('pointerup', fin, true)
+    removeEventListener('pointercancel', fin, true)
+    setTimeout(() => removeEventListener('click', tragar, true), 250)
+  }
+  addEventListener('click', tragar, true)
+  addEventListener('pointerup', fin, true)
+  addEventListener('pointercancel', fin, true)
+}
+const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, verOpciones, responder, amar, abrirPasaje, abrirLectura, irA }) {
   const el = useRef(null)
   const g = useRef({ toque: 0 })
-  useEffect(() => () => clearTimeout(g.current.espera), [])
+  useEffect(() => () => { clearTimeout(g.current.espera); clearTimeout(g.current.apretado) }, [])
   const sentido = m.mio ? -1 : 1
 
   const correrse = (x, suave) => {
@@ -382,12 +395,21 @@ const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, responde
   const abajo = (e) => {
     if (e.button || !e.isPrimary) return
     Object.assign(g.current, { x: e.clientX, y: e.clientY, id: e.pointerId, corre: false, fuera: false, avance: 0 })
+    clearTimeout(g.current.apretado)
+    // Con mouse están los botones al costado, y apretar sirve para seleccionar.
+    if (e.pointerType !== 'mouse') g.current.apretado = setTimeout(() => {
+      Object.assign(g.current, { id: null, toque: 0 })
+      sinToque()
+      navigator.vibrate?.(12)
+      verOpciones(m)
+    }, APRETADO)
   }
   const mover = (e) => {
     const s = g.current
     if (s.id !== e.pointerId || s.fuera) return
     const dx = (e.clientX - s.x) * sentido
     const dy = Math.abs(e.clientY - s.y)
+    if (dy > 10 || Math.abs(dx) > 10) clearTimeout(s.apretado)
     if (!s.corre) {
       if (dy > 10 || dx < -10) { s.fuera = true; return } // está leyendo o seleccionando
       if (dx < 10) return
@@ -401,6 +423,7 @@ const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, responde
   }
   const soltar = (e) => {
     const s = g.current
+    clearTimeout(s.apretado)
     if (s.id !== e.pointerId) return
     s.id = null
     if (s.corre) {
@@ -426,6 +449,7 @@ const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, responde
     <li id={`m${m.id}`} data-mio={m.mio || undefined} data-amor={!!amor || undefined}>
       <span className="flecha-responder" aria-hidden="true"><Responder /></span>
       <div ref={el} className="globo" data-captura={refValida(m.ref) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
+        onContextMenu={(e) => { if (e.nativeEvent.pointerType !== 'mouse' && matchMedia('(hover: none)').matches) e.preventDefault() }}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
         {m.responde && (
           <button className="citado" onClick={() => irA(m.responde.id)}>
@@ -464,6 +488,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const [bloqueado, setBloqueado] = useState(false)
   const [estado, setEstado] = useState(previa?.estado ?? null)
   const [opciones, setOpciones] = useState(false)
+  const [apretado, setApretado] = useState(null)
   const puede = estado === 'amigos' && !bloqueado
   const [error, setError] = useState(null)
   // Llega de tocar «Responder a esta frase» mientras se leía.
@@ -594,6 +619,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const vivas = useRef({})
   vivas.current = {
     responder, amar, irA, orar,
+    verOpciones: (m) => { if (puede || m.texto) setApretado(m) },
     abrirLectura: (id) => abrirHoja({ tipo: 'lectura', id }),
     abrirPasaje: (ref, m) => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined),
   }
@@ -622,7 +648,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           <Globo m={m} quien={persona.nombre} amor={corazones[m.id]} orado={orados.includes(m.id)} frase={frases[m.id]} {...fijas} />
           </Fragment>
         ))}
-        {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón.</li>}
+        {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón, o mantenlo apretado para ver más.</li>}
       </ul>
       {error && <p className="error" role="alert">{error}</p>}
       {alerta && <p className="alerta">Si tú o tu amigo están en peligro, no lo lleven solos. <button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
@@ -667,11 +693,35 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
         </form>
       )}
       {mas && <HojaMas con={con} nombre={persona.nombre} cerrar={() => setMas(false)} listo={() => { setMas(false); traer() }} leerJuntos={() => { setMas(false); abrirHoja({ tipo: 'planes', con, nombre: persona.nombre }) }} />}
+      {apretado && (
+        <HojaMensaje m={apretado} frase={frases[apretado.id]} amado={!!corazones[apretado.id]?.mio} puede={puede} cerrar={() => setApretado(null)}
+          responder={() => { setApretado(null); requestAnimationFrame(() => responder(apretado)) }} amar={() => { setApretado(null); amar(apretado) }} />
+      )}
       {opciones && (
         <HojaOpciones {...{ con, bloqueado }} cerrar={() => setOpciones(false)} salir={volver}
           verPerfil={persona && (() => verPersona(persona))} hayMensajes={mensajes.length > 0} />
       )}
     </main>
+  )
+}
+
+// Al mantener apretado un mensaje.
+function HojaMensaje({ m, frase, amado, puede, responder, amar, cerrar }) {
+  const [aviso, setAviso] = useState(null)
+  const texto = [frase, m.texto].filter(Boolean).join('\n')
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(texto); cerrar() } catch { setAviso('No se pudo copiar en este navegador') }
+  }
+  return (
+    <Hoja titulo={m.mio ? 'Tu mensaje' : 'Mensaje'} cerrar={cerrar}>
+      <p className="cita resumen">{resumen(m)}</p>
+      <ul className="opciones">
+        {puede && <li><button onClick={responder}>Responder</button></li>}
+        {puede && <li><button onClick={amar}>{amado ? 'Quitar mi corazón' : 'Ponerle un corazón'}</button></li>}
+        {texto && <li><button onClick={copiar}>Copiar texto</button></li>}
+      </ul>
+      {aviso && <p className="error" role="alert">{aviso}</p>}
+    </Hoja>
   )
 }
 

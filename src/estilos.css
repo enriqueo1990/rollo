@@ -484,3 +484,5 @@ details .formatos { margin: 4px 0 12px; }
 .previa .captura { width: min(62vw, 250px, 31dvh); aspect-ratio: 9 / 16; }
 .mi-foto { display: block; margin: 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .globo .dejo { margin-top: 6px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+@media (hover: none) { .globo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+.resumen { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

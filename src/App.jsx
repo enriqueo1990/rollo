@@ -6,7 +6,7 @@ import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { useCuenta, cuenta, sinLeer, porVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
-import { useGuardado, guardar, leer, alternarCorazon } from './lib/guardado.js'
+import { useGuardado, guardar, leer, alternarCorazon, conLugar } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
@@ -14,7 +14,7 @@ import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
-import { iniciarSincronia, sincronizar, pronto } from './lib/sincronia.js'
+import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
 
 iniciarSincronia()
 
@@ -117,10 +117,9 @@ export default function App() {
   const rollo = useRef(null)
   const actual = useRef(null)
 
-  const seguidos = g.temas.join()
   const fuente = useMemo(() => crearFuente(origen, {
-    version: g.version, seguidos: seguidos ? seguidos.split(',') : [], citas: g.citas, primeraVez: !leer().aprendio,
-  }), [origen, g.version, g.citas, seguidos])
+    version: g.version, seguidos: leer().temas, citas: g.citas, primeraVez: !leer().aprendio,
+  }), [origen, g.version, g.citas, g.temasAqui])
 
   useEffect(() => {
     // Safari toma el color de sus barras del fondo del documento.
@@ -169,9 +168,10 @@ export default function App() {
     else if (!origen.juntos) { // leer con un amigo no mueve el lugar propio
       const { libro, cap, desde } = leerRef(unidad.ref)
       leidos.current = otra ? leidos.current + 1 : 0
-      guardar({ lugar: { libro, cap, ver: desde }, ...(leidos.current >= 3 && { leyo: true, asoma: null }) })
+      guardar((e) => ({ ...conLugar(e, { libro, cap, ver: desde }), ...(leidos.current >= 3 && { leyo: true, asoma: null }) }))
+      if (yo) prontoLugar()
     }
-  }, [origen, fuente])
+  }, [origen, fuente, !!yo])
 
   // Ya conectaron por otro lado: la invitación no hace falta.
   const conecto = !!g.invita && hoja?.tipo !== 'conectar' && chats?.some((c) => c.usuario === g.invita.de && ['amigos', 'enviada'].includes(c.estado))
@@ -288,7 +288,7 @@ export default function App() {
   }, [])
   const leerDesde = (ref) => {
     const { libro, cap, desde } = leerRef(ref)
-    guardar({ lugar: { libro, cap, ver: desde } })
+    guardar((e) => conLugar(e, { libro, cap, ver: desde }))
     abrir({ tipo: 'leer', libro, cap, ver: desde })
   }
   // Cambia lo que trae el rollo sin perder el pasaje en pantalla.

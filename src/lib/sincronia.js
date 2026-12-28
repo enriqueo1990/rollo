@@ -3,6 +3,7 @@
 import { guardar, leer, cambiarDueño, activarNotas } from './guardado.js'
 import { cuenta, pedir, salir, borrarCuenta } from './api.js'
 import { refValida } from './ref.js'
+import { loMio, mezclarSigue } from './sigue.js'
 import { mezclarNotas, tandaNotas } from './notas.js'
 
 const TANDA = 300
@@ -52,9 +53,9 @@ async function vuelta() {
     const { corazones, quitados, pendientes } = leer()
     const cambios = Object.keys(pendientes).slice(0, TANDA)
       .map((ref) => ({ ref, t: corazones[ref] ?? quitados[ref] ?? Date.now(), si: ref in corazones }))
-    const { guardados, notas } = await pedir('sincronizar', { cambios })
+    const { guardados, notas, sigue } = await pedir('sincronizar', { cambios, sigue: loMio(leer()) })
     if (cuenta().token !== token) return // cambió la cuenta mientras tanto
-    guardar((e) => mezclar(e, cambios, guardados))
+    guardar((e) => ({ ...mezclar(e, cambios, guardados), ...mezclarSigue(e, sigue) }))
     if (notas !== undefined && notas !== leer().notasCuenta) guardar((e) => activarNotas(e, notas)) // se cambió en otro dispositivo
     if (primera === false && cambios.every(({ ref }) => leer().pendientes[ref])) break // no avanza: otra vez será
   }
@@ -77,8 +78,17 @@ const enSilencio = () => sincronizar().catch(() => {
 })
 export function pronto() { clearTimeout(espera); espera = setTimeout(enSilencio, 1200) }
 
+// Leyendo, el lugar cambia a cada rato: se manda al hacer una pausa o al dejar la app.
+let paso
+export function prontoLugar() { clearTimeout(paso); paso = setTimeout(() => { paso = null; enSilencio() }, 8000) }
+
 export function iniciarSincronia() {
-  const alVolver = () => { if (!document.hidden) enSilencio() }
+  const alVolver = () => {
+    if (document.hidden && !paso) return
+    clearTimeout(paso)
+    paso = null
+    enSilencio()
+  }
   document.addEventListener('visibilitychange', alVolver)
   addEventListener('online', enSilencio)
   enSilencio()

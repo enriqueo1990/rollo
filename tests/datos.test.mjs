@@ -10,6 +10,8 @@ import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
 import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
+import { conLugar } from '../src/lib/guardado.js'
+import { loMio, mezclarSigue } from '../src/lib/sigue.js'
 import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
@@ -111,6 +113,20 @@ test('las notas de una persona nunca se le muestran a otra', () => {
   e = cambiarDueño(e, 'ana') // la sesión anterior venció sin salir
   assert.deepEqual([e.notas, e.corazones], [{ a: 'antes', b: 'secreta' }, {}])
   assert.deepEqual(cambiarDueño(e, '__proto__').notas, { a: 'suelta' })
+})
+
+test('los temas y el lugar viajan, y al salir no pasan a otra persona', () => {
+  const R = { libro: 'ROM', cap: 8, ver: 1 }, base = { temas: [], temasT: 0, lugar: R, lugarT: 0, leyo: null }
+  assert.deepEqual(loMio(base), {}, 'asomarse no cuenta')
+  assert.deepEqual(loMio({ ...base, temas: ['gozo'], leyo: true }), { temas: { v: ['gozo'], t: 1 }, lugar: { v: R, t: 1 } })
+  assert.deepEqual(conLugar(base, { ...R }), {}); assert.ok(conLugar(base, { ...R, ver: 2 }).lugarT > 0)
+  assert.deepEqual(mezclarSigue({ temasT: 5, lugarT: 5 }, { temas: { v: ['x'], t: 5 }, lugar: { v: R, t: 4 } }), {})
+  assert.deepEqual(mezclarSigue({ temasT: 0, lugarT: 0 }, { temas: { v: ['gozo', 'inventado'], t: 1 }, lugar: { v: { libro: 'XXX', cap: 1, ver: 1 }, t: 9 } }), { temas: ['gozo'], temasT: 1 })
+  assert.deepEqual(mezclarSigue({ temasT: 0, lugarT: 0 }, undefined), {})
+  const suyo = { dueño: 'ana', corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, temas: ['ansiedad'], lugar: R, leyo: true }
+  const e = cambiarDueño(suyo, null)
+  assert.deepEqual([e.temas, e.lugar.libro, e.leyo], [[], 'JHN', null])
+  assert.ok(!('temas' in cambiarDueño({ ...suyo, dueño: null }, 'ana')), 'lo elegido sin cuenta sigue ahí')
 })
 
 test('las notas de la cuenta no pisan lo que se está escribiendo', () => {

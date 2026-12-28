@@ -68,9 +68,9 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}
       </div>
       <div className="salidas">
-        {puede.texto && <button className="principal" onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}
-        {puede.imagen && <button className={puede.texto ? undefined : 'principal'} disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
-        {!puede.texto && <button className="principal" onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>}
+        {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
+        {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}
+        {!puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>}
         {!puede.imagen && <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>}
       </div>
       <details>

@@ -261,6 +261,20 @@ test('los guardados viajan entre dispositivos y gana lo más nuevo', async () =>
   assert.equal((await api('sincronizar', { token, cambios: Array.from({ length: 300 }, (_, i) => ({ ref: `PSA.119.${i + 1}`, t: Date.now(), si: true })) })).guardados.length, 303)
 })
 
+test('los temas y el lugar de lectura siguen a la persona, y gana lo último', async () => {
+  const token = await alta('sara'); const ajena = await alta('saul')
+  const s = (sigue, t = token) => api('sincronizar', { token: t, cambios: [], sigue })
+  const lugar = (cap, t) => ({ lugar: { v: { libro: 'ROM', cap, ver: 1 }, t } })
+  assert.deepEqual((await api('sincronizar', { token, cambios: [] })).sigue, {}, 'una app vieja no manda nada')
+  await s({ temas: { v: ['gozo'], t: 100 }, ...lugar(8, 100) })
+  const r = (await s(lugar(3, 50))).sigue
+  assert.deepEqual([r.lugar.v.cap, r.temas.v], [8, ['gozo']])
+  assert.deepEqual((await s({ ...lugar(9, 200), temas: { v: [], t: 200 } })).sigue, { temas: { v: [], t: 200 }, lugar: { v: { libro: 'ROM', cap: 9, ver: 1 }, t: 200 } })
+  assert.deepEqual((await s(undefined, ajena)).sigue, {})
+  assert.ok((await s(lugar(10, 9e15))).sigue.lugar.t < Date.now() + 120000)
+  for (const x of [{ temas: { v: ['<b>'], t: 1 } }, { temas: { v: ['gozo'] } }, { temas: 'x' }, { lugar: { v: { libro: 'ROM', cap: '1', ver: 1 }, t: 1 } }, { lugar: { v: { libro: 'x', cap: 1, ver: 1 }, t: 1 } }]) assert.equal((await s(x)).estado, 400)
+})
+
 test('las notas se guardan en la cuenta solo si la persona lo pide', async () => {
   const token = await alta('nora'); const ajena = await alta('nico')
   const s = (cambios, desde = 0, t = token) => api('sincronizarNotas', { token: t, cambios, desde })

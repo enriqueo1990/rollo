@@ -9,6 +9,8 @@ const INICIAL = {
   letra: 1,
   citas: true, // una cita breve cada cinco pasajes de Para ti
   temas: [],
+  temasT: 0, // cuándo los cambió; con eso la cuenta sabe cuál es el cambio más nuevo
+  temasAqui: 0, // sube solo al tocarlos aquí: lo que llega de otro dispositivo no reinicia Para ti
   corazones: {}, // ref (o id de cita) → fecha
   vistas: {}, // ref → cómo se veía la tarjeta al guardarla
   notas: {}, // ref → texto
@@ -22,6 +24,7 @@ const INICIAL = {
   notasDe: {}, // "@usuario" → notas de quien salió de su cuenta; vuelven cuando entra
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
+  lugarT: 0, // cuándo llegó a ese lugar
   leyo: null, // ya leyó de verdad en Leer, no solo se asomó
   asoma: null, // por dónde va Para ti con ese libro; el lugar de Leer no se mueve
   aprendio: false,
@@ -62,6 +65,12 @@ export const leer = () => estado
 export const useGuardado = () =>
   useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, leer)
 
+// Siempre más nuevo que lo anterior, aunque el reloj del dispositivo atrase.
+const ahora = (antes) => Math.max(Date.now(), antes + 1)
+export const seguirTema = (id) => guardar(({ temas, temasT, temasAqui }) => ({ temas: temas.includes(id) ? temas.filter((t) => t !== id) : [...temas, id], temasT: ahora(temasT), temasAqui: temasAqui + 1 }))
+// Volver a ver el mismo versículo no es avanzar.
+export const conLugar = ({ lugar: a, lugarT }, b) => (a.libro === b.libro && a.cap === b.cap && a.ver === b.ver ? {} : { lugar: b, lugarT: ahora(lugarT) })
+
 export function alternarCorazon(ref, forzar, receta) {
   navigator.storage?.persist?.().catch(() => {}) // que el navegador no borre lo guardado por falta de uso
   guardar(({ corazones, quitados, pendientes, vistas }) => {
@@ -95,7 +104,7 @@ export const activarNotas = ({ notas }, si) => ({
 
 // Cambia de quién es lo que se ve en este dispositivo (null: nadie). Lo escrito sin cuenta
 // pasa a la primera que entra; lo de otra persona se aparta y nunca se mezcla.
-export function cambiarDueño({ dueño, corazones, notas, notasDe, vistas, planes, notasCuenta, notasPend }, nuevo) {
+export function cambiarDueño({ dueño, temasAqui = 0, corazones, notas, notasDe, vistas, planes, notasCuenta, notasPend }, nuevo) {
   const apartadas = { ...notasDe }
   // Si ya están todas en la cuenta, no hace falta dejarlas aquí.
   if (dueño && !(notasCuenta && !Object.keys(notasPend).length)) apartadas[`@${dueño}`] = notas
@@ -108,6 +117,8 @@ export function cambiarDueño({ dueño, corazones, notas, notasDe, vistas, plane
   }
   const guardados = dueño ? {} : corazones
   return {
+    // Lo elegido sin cuenta acompaña a quien entra, si en su cuenta no hay nada. Lo de otra persona no pasa.
+    temasT: 0, lugarT: 0, ...(dueño && { temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null }),
     vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {}, ...activarNotas({ notas: {} }, false),
     dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),

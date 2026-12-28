@@ -71,6 +71,7 @@ function actualizar(PDO $bd): void {
     if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
     // Las notas solo se reciben si la persona lo pidió.
     if (!in_array('notas', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN notas INTEGER NOT NULL DEFAULT 0');
+    if (!in_array('sigue', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN sigue TEXT NOT NULL DEFAULT '{}'"); // sus temas y por dónde va leyendo
     if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
@@ -295,6 +296,26 @@ function visto(array $u, string $estado): array {
     return $estado === 'amigos' ? $p : ['foto' => null, 'bio' => '', 'fijados' => []] + $p;
 }
 
+// Los temas que sigue y por dónde va leyendo: de cada cosa vale lo último que hizo, en el dispositivo que sea.
+function seguir(int $id, mixed $mio, int $tope): object {
+    if (!is_array($mio)) $mio = [];
+    $sigue = json_decode(fila('SELECT sigue FROM usuarios WHERE id = ?', [$id])['sigue'], true) ?: [];
+    $antes = $sigue;
+    foreach (['temas', 'lugar'] as $que) {
+        if (!isset($mio[$que])) continue;
+        $t = $mio[$que]['t'] ?? null;
+        $v = $mio[$que]['v'] ?? null;
+        $bien = is_int($t) && $t > 0 && is_array($v) && ($que === 'temas'
+            ? array_is_list($v) && count($v) <= 30 && !array_filter($v, fn ($x) => !is_string($x) || !preg_match('/^[a-z]{2,20}$/D', $x))
+            : is_string($v['libro'] ?? null) && preg_match('/^[0-9A-Z]{3}$/D', $v['libro']) && is_int($v['cap'] ?? null) && is_int($v['ver'] ?? null) && min($v['cap'], $v['ver']) > 0 && max($v['cap'], $v['ver']) < 200);
+        if (!$bien) fallar(400, 'Datos incompletos');
+        if ($que === 'lugar') $v = ['libro' => $v['libro'], 'cap' => $v['cap'], 'ver' => $v['ver']];
+        if ($t > ($sigue[$que]['t'] ?? 0)) $sigue[$que] = ['v' => $v, 't' => min($t, $tope)];
+    }
+    if ($sigue !== $antes) correr('UPDATE usuarios SET sigue = ? WHERE id = ?', [json_encode($sigue), $id]);
+    return (object) $sigue;
+}
+
 // Lo delicado pide la contraseña otra vez.
 function comprobar(array $e, array $yo): void {
     limitar("comprobar|{$yo['id']}", 10, 900);
@@ -390,7 +411,7 @@ function atender(array $e, string $ip): array {
             $n = fila('SELECT COUNT(*) n FROM guardados WHERE usuario = ?', [$id])['n'];
             if ($n > 20000) { bd()->rollBack(); fallar(400, 'Llegaste al máximo de guardados'); }
             bd()->commit();
-            return ['notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
+            return ['sigue' => seguir($id, $e['sigue'] ?? null, $tope), 'notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
         case 'guardarNotas':
             // Al apagarlo se borran de aquí; cada dispositivo conserva las suyas.
             limitar("guardarNotas|$id", 30, 3600);
@@ -743,7 +764,7 @@ try {
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fallar(405, 'Rollo');
     $cuerpo = file_get_contents('php://input', length: 220001);
-    $entrada = strlen($cuerpo) > 220000 ? null : json_decode($cuerpo, true, 4);
+    $entrada = strlen($cuerpo) > 220000 ? null : json_decode($cuerpo, true, 5);
     if (!is_array($entrada)) fallar(400, 'Datos incompletos');
     // nginx pasa por un proxy interno: la dirección de verdad solo se le cree a él.
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';

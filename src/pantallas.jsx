@@ -9,7 +9,8 @@ import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
-import { useGuardado, guardar } from './lib/guardado.js'
+import { useGuardado, seguirTema } from './lib/guardado.js'
+import { pronto } from './lib/sincronia.js'
 
 const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
 
@@ -61,7 +62,7 @@ function Plan({ id, van, detalle, abrir }) {
 
 function Temas({ abrir }) {
   const { temas } = useGuardado()
-  const seguir = (id) => guardar({ temas: temas.includes(id) ? temas.filter((t) => t !== id) : [...temas, id] })
+  const seguir = (id) => { seguirTema(id); pronto() }
   return (
     <>
       <p className="entrada">{temas.length ? 'Para ti se arma con los temas que sigues.' : 'Sigue los que te interesan y Para ti se armará con ellos.'}</p>
