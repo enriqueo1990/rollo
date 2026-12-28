@@ -25,12 +25,21 @@ function enlazado() {
 }
 const llegada = enlazado()
 
+// …/#clave=… viene del correo para elegir una contraseña nueva.
+function codigoDeClave() {
+  const codigo = location.hash.match(/^#clave=([0-9a-f]{64})$/)?.[1]
+  if (codigo) history.replaceState(null, '', location.pathname + location.search)
+  return codigo
+}
+const codigoInicial = codigoDeClave()
+
 export default function App() {
   const { chats } = useCuenta()
   const nuevos = sinLeer(chats)
   const [con, setCon] = useState(null)
+  const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const [vista, setVista] = useState('inicio')
+  const [vista, setVista] = useState(codigoInicial ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState({ tipo: 'parati', ref: llegada })
   const [paleta, setPaleta] = useState(PALETAS[0])
   const [hoja, setHoja] = useState(null)
@@ -85,7 +94,12 @@ export default function App() {
 
   const abrir = (o) => { setOrigen(o); setVista('inicio'); setHoja(null) }
   useEffect(() => {
-    const oir = () => { const ref = enlazado(); if (ref) abrir({ tipo: 'parati', ref }) }
+    const oir = () => {
+      const c = codigoDeClave()
+      if (c) { setCodigo(c); setVista('mensajes'); return }
+      const ref = enlazado()
+      if (ref) abrir({ tipo: 'parati', ref })
+    }
     addEventListener('hashchange', oir)
     return () => removeEventListener('hashchange', oir)
   }, [])
@@ -139,7 +153,7 @@ export default function App() {
 
       {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} />}
       {vista === 'libros' && <PantallaLibros leerDesde={leerDesde} />}
-      {vista === 'mensajes' && <PantallaMensajes con={con} abrirChat={setCon} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
+      {vista === 'mensajes' && <PantallaMensajes con={con} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
       {vista === 'guardados' && <PantallaGuardados acciones={acciones} />}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">

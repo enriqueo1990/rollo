@@ -26,7 +26,10 @@ function bd(): PDO {
         CREATE TABLE IF NOT EXISTS bloqueos (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (de, a));
         CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, t INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS intentos_clave ON intentos (clave, t);
+        CREATE TABLE IF NOT EXISTS recuperos (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
     ');
+    // Opcional, y solo para recuperar la contraseña.
+    if (!in_array('correo', $bd->query('PRAGMA table_info(usuarios)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
     return $bd;
 }
 function correr(string $sql, array $v = []): PDOStatement { $s = bd()->prepare($sql); $s->execute($v); return $s; }
@@ -51,10 +54,37 @@ function campo(array $e, string $k, int $max): string {
 const publico = ['usuario' => 1, 'nombre' => 1];
 function nombreUsuario(array $e, string $k): string { return ltrim(mb_strtolower(campo($e, $k, 40)), '@'); }
 
+function propio(array $u): array { return array_intersect_key($u, publico) + ['correo' => $u['correo']]; }
+function claveNueva(array $e, string $k): string {
+    $clave = $e[$k] ?? '';
+    if (!is_string($clave) || strlen($clave) < 8 || strlen($clave) > 72) fallar(400, 'La contraseña lleva al menos 8 caracteres');
+    return password_hash($clave, PASSWORD_BCRYPT);
+}
+function correo(array $e): ?string {
+    $c = campo($e, 'correo', 254);
+    if ($c !== '' && !filter_var($c, FILTER_VALIDATE_EMAIL)) fallar(400, 'Revisa el correo: no parece completo');
+    return $c ?: null;
+}
+
+// Brevo. Va en texto plano: así no reescribe el enlace para medir clics.
+function mandarCorreo(string $para, string $asunto, string $texto): void {
+    $llave = getenv('ROLLO_BREVO') ?: trim((string) @file_get_contents(__DIR__ . '/../../datos/brevo.clave'));
+    if ($llave === '') fallar(503, 'Por ahora no podemos enviar correos. Pídele ayuda a quien te invitó');
+    $r = @file_get_contents(getenv('ROLLO_BREVO_URL') ?: 'https://api.brevo.com/v3/smtp/email', false, stream_context_create(['http' => [
+        'method' => 'POST', 'timeout' => 12, 'ignore_errors' => true,
+        'header' => ['Content-Type: application/json', 'Accept: application/json', "api-key: $llave"],
+        'content' => json_encode(['sender' => ['name' => 'Rollo', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto]),
+    ]]));
+    if (!preg_match('/^HTTP\S* 2\d\d/', http_get_last_response_headers()[0] ?? '')) {
+        error_log('Brevo: ' . substr((string) $r, 0, 300));
+        fallar(502, 'No pudimos enviar el correo. Prueba en un momento');
+    }
+}
+
 function abrirSesion(array $u): array {
     $token = bin2hex(random_bytes(32));
     correr('INSERT INTO sesiones VALUES (?, ?, ?)', [hash('sha256', $token), $u['id'], time()]);
-    return ['token' => $token, 'yo' => array_intersect_key($u, publico)];
+    return ['token' => $token, 'yo' => propio($u)];
 }
 
 function quien(array $e): array {
@@ -69,6 +99,11 @@ function otro(array $e, array $yo): array {
     if (!$u || $u['id'] === $yo['id']) fallar(404, 'No hay nadie con ese usuario');
     return $u;
 }
+// Lo delicado pide la contraseña otra vez.
+function comprobar(array $e, array $yo): void {
+    limitar("comprobar|{$yo['id']}", 10, 900);
+    if (!is_string($e['clave'] ?? null) || !password_verify($e['clave'], $yo['clave'])) fallar(403, 'La contraseña no coincide');
+}
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
 
 function atender(array $e, string $ip): array {
@@ -76,13 +111,14 @@ function atender(array $e, string $ip): array {
     if ($accion === 'registro') {
         $usuario = nombreUsuario($e, 'usuario');
         $nombre = campo($e, 'nombre', 40);
-        $clave = $e['clave'] ?? '';
         if (!preg_match('/^[a-z0-9._]{3,20}$/D', $usuario)) fallar(400, 'El usuario lleva de 3 a 20 letras sin tilde, números, puntos o guiones bajos');
         if ($nombre === '') fallar(400, 'Escribe tu nombre');
-        if (!is_string($clave) || strlen($clave) < 8 || strlen($clave) > 72) fallar(400, 'La contraseña lleva al menos 8 caracteres');
+        if (empty($e['edad'])) fallar(400, 'Para tener cuenta hay que tener 13 años o más y aceptar el aviso de privacidad');
+        $correo = correo($e);
+        $clave = claveNueva($e, 'clave');
         limitar("registro|$ip", 10, 3600);
         try {
-            correr('INSERT INTO usuarios (usuario, nombre, clave, creado) VALUES (?, ?, ?, ?)', [$usuario, $nombre, password_hash($clave, PASSWORD_BCRYPT), time()]);
+            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado) VALUES (?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time()]);
         } catch (PDOException $x) {
             if ($x->getCode() === '23000') fallar(409, 'Ese usuario ya está en uso. Prueba con otro');
             throw $x;
@@ -101,15 +137,49 @@ function atender(array $e, string $ip): array {
         return abrirSesion($u);
     }
 
+    if ($accion === 'recuperar') {
+        $usuario = nombreUsuario($e, 'usuario');
+        limitar("recuperar|$ip", 10, 3600);
+        limitar("recuperar|$usuario", 3, 3600);
+        $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
+        if ($u && $u['correo']) {
+            $codigo = bin2hex(random_bytes(32));
+            correr('DELETE FROM recuperos WHERE usuario_id = ? OR vence < ?', [$u['id'], time()]);
+            correr('INSERT INTO recuperos VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3600]);
+            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo', "Hola:\n\nPediste una contraseña nueva para @{$u['usuario']}. Elígela aquí:\n\nhttps://rollobiblia.com/#clave=$codigo\n\nEl enlace sirve durante una hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.\n\nRollo");
+        }
+        return [];
+    }
+    if ($accion === 'restablecer') {
+        limitar("restablecer|$ip", 20, 3600);
+        $hash = hash('sha256', is_string($e['codigo'] ?? null) ? $e['codigo'] : '');
+        $u = fila('SELECT u.* FROM recuperos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.hash = ? AND r.vence > ?', [$hash, time()]);
+        if (!$u) fallar(410, 'Ese enlace ya no sirve. Pide otro desde Olvidé mi contraseña');
+        correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $u['id']]);
+        correr('DELETE FROM recuperos WHERE usuario_id = ?', [$u['id']]);
+        correr('DELETE FROM sesiones WHERE usuario_id = ?', [$u['id']]);
+        return abrirSesion($u);
+    }
+
     $yo = quien($e);
     $id = $yo['id'];
     switch ($accion) {
         case 'salir':
             correr('DELETE FROM sesiones WHERE hash = ?', [$yo['hash']]);
             return [];
+        case 'cambiarClave':
+            comprobar($e, $yo);
+            correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $id]);
+            correr('DELETE FROM sesiones WHERE usuario_id = ? AND hash <> ?', [$id, $yo['hash']]);
+            correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+            return [];
+        case 'cambiarCorreo':
+            comprobar($e, $yo);
+            correr('UPDATE usuarios SET correo = ? WHERE id = ?', [correo($e), $id]);
+            correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+            return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'borrarCuenta':
-            limitar("borrar|$id", 10, 900);
-            if (!is_string($e['clave'] ?? null) || !password_verify($e['clave'], $yo['clave'])) fallar(403, 'La contraseña no coincide');
+            comprobar($e, $yo);
             correr('DELETE FROM usuarios WHERE id = ?', [$id]);
             return [];
         case 'buscar':

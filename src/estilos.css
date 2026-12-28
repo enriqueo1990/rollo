@@ -170,11 +170,15 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
 .autor .de { display: block; font-weight: 700; }
 .nav i, .chats i { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d3203f; color: #fff; font: 800 13px/20px 'Alegreya Sans', sans-serif; text-align: center; }
 .nav i { position: absolute; top: 4px; left: calc(50% + 6px); }
-input:not([type=radio]) { font: inherit; font-size: 19px; color: inherit; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid #9aa8b6; border-radius: 12px; background: #fff; }
+input:not([type=radio], [type=checkbox]) { font: inherit; font-size: 19px; color: inherit; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid #9aa8b6; border-radius: 12px; background: #fff; }
 .formulario { display: grid; gap: 12px; justify-items: start; max-width: 440px; }
 .hoja .formulario { max-width: none; }
 .formulario label { width: 100%; font-weight: 700; }
 .formulario label > * { font-weight: 500; }
+.formulario .acepto { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; }
+.acepto input { width: 24px; height: 24px; flex: none; accent-color: var(--boton); }
+a { color: var(--boton); font-weight: 700; }
+.cuenta > p { margin-bottom: 6px; }
 .boton:disabled { opacity: .55; }
 .peligro { background: #b3172f; }
 .error { color: #b3172f; font-weight: 700; }

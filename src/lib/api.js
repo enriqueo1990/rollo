@@ -29,6 +29,7 @@ export async function pedir(accion, datos) {
 }
 
 export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null }); refrescar() }
+export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
 export const salir = async () => { await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
 export const borrarCuenta = async (clave) => { await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
 
