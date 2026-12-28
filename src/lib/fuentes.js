@@ -59,6 +59,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   const refs = [...new Set(ids.flatMap((id) => TEMA[id].refs))]
   let cola = []
   let previa
+  let siguen // lo que va detrás de la primera tarjeta, que se muestra sin esperarlo
   const tanda = async (primera) => {
     const elegidas = primera ? [primera] : []
     while (elegidas.length < CADA) {
@@ -94,12 +95,19 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       // Recién llegado: ve el mismo versículo en cada versión y elige cómo leer.
       if (suelto && primeraVez) {
         const ids = Object.keys(VERSIONES)
-        const textos = await Promise.all(ids.map((v) => textoDe(v, PRIMERO))).catch(() => null)
-        if (textos) unidades.splice(1, 0, { tipo: 'version', muestras: ids.map((id, i) => ({ id, nombre: VERSIONES[id].nombre, texto: textos[i] })) })
+        const [primera, ...resto] = unidades
+        siguen = Promise.all(ids.map((v) => textoDe(v, PRIMERO))).then((textos) => [
+          { tipo: 'version', muestras: ids.map((id, i) => ({ id, nombre: VERSIONES[id].nombre, texto: textos[i] })) }, ...resto,
+        ], () => resto)
+        return { unidades: [primera], en: 0 }
       }
       return { unidades, en: 0 }
     },
-    despues: () => tanda(),
+    despues() {
+      const listas = siguen ?? tanda()
+      siguen = undefined
+      return listas
+    },
     antes: async () => [],
   }
 }
