@@ -6,6 +6,9 @@ import { LIBROS } from '../src/datos/libros.js'
 import { leerRef } from '../src/lib/ref.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
+import { CITAS } from '../src/datos/citas.js'
+import { siguienteCita } from '../src/lib/citas.js'
+import { aspecto } from '../src/lib/aspecto.js'
 
 const libro = (v, c) => JSON.parse(readFileSync(new URL(`../public/biblia/${v}/${c}.json`, import.meta.url)))
 const VERSIONES = ['rv1909', 'vbl']
@@ -37,8 +40,27 @@ test('el texto contrasta con el fondo en cada paleta (AA o mejor)', () => {
       .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
-  for (const p of PALETAS) {
+  for (const p of [...PALETAS, ...[0, 1, 2, 3, 4].map((base) => aspecto({ tipo: 'cita', base, semilla: 1 }, 0).paleta)]) {
     const [x, y] = [lum(p.campo), lum(p.tinta)].sort((a, b) => b - a)
     assert.ok((x + 0.05) / (y + 0.05) >= 7, `${p.campo}: ${(x + 0.05) / (y + 0.05)}`)
   }
+})
+
+test('cada tema tiene citas con fuente, sin repetir y de largo razonable', () => {
+  assert.equal(new Set(CITAS.map((c) => c.id)).size, CITAS.length)
+  for (const { id } of TEMAS) assert.equal(CITAS.filter((c) => c.tema === id).length, 4, id)
+  for (const c of CITAS) {
+    assert.ok(c.autor && c.detalle && c.texto, c.id)
+    assert.ok(`${c.pregunta ?? ''} ${c.texto}`.length <= 420, `${c.id} es demasiado larga`)
+    assert.match(c.texto, /[.!?]$/, c.id)
+  }
+})
+
+test('la cita sigue el tema del pasaje y no se repite', () => {
+  const todos = TEMAS.map((t) => t.id)
+  const salen = Array.from({ length: 5 }, () => siguienteCita(['ansiedad'], todos))
+  assert.ok(salen.slice(0, 4).every((c) => c.tema === 'ansiedad'))
+  assert.notEqual(salen[4].tema, 'ansiedad')
+  while (siguienteCita([], todos)) salen.push(1)
+  assert.equal(salen.length, CITAS.length)
 })

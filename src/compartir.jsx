@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { Imagen, Texto, Copiar, Bajar } from './iconos.jsx'
 import { FORMATOS, dibujarLamina } from './lib/lamina.js'
+import { CITA } from './datos/citas.js'
 import { LIBRO } from './datos/libros.js'
 import { VERSIONES } from './lib/biblia.js'
 import { leer } from './lib/guardado.js'
@@ -11,10 +12,13 @@ export function HojaCompartir({ refe, texto, vista, avisar, cerrar }) {
   const [formato, setFormato] = useState('historia')
   const [lamina, setLamina] = useState(null)
   const [fallo, setFallo] = useState(false)
-  const titulo = nombreRef(refe)
-  const version = VERSIONES[leer().version].nombre
-  const mensaje = `${texto}\n\n${titulo} (${version})`
-  const nombre = `${titulo.replace(/[: ]+/g, '-')}.png`
+  const cita = CITA[refe]
+  const pregunta = cita?.pregunta
+  const titulo = cita?.autor ?? nombreRef(refe)
+  const subtitulo = cita?.detalle ?? VERSIONES[leer().version].nombre
+  const sello = cita ? null : LIBRO[leerRef(refe).libro].abrev
+  const mensaje = `${pregunta ? `${pregunta}\n` : ''}${texto}\n\n${titulo} (${subtitulo})`
+  const nombre = `${titulo.replace(/[:. ]+/g, '-')}.png`
 
   // La imagen se prepara antes del toque: iOS solo deja compartir justo al tocar.
   useEffect(() => {
@@ -22,13 +26,13 @@ export function HojaCompartir({ refe, texto, vista, avisar, cerrar }) {
     let url
     setLamina(null)
     setFallo(false)
-    dibujarLamina({ texto, titulo, subtitulo: version, sello: LIBRO[leerRef(refe).libro].abrev, ...vista }, formato).then((blob) => {
+    dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, ...vista }, formato).then((blob) => {
       if (!activo) return
       url = URL.createObjectURL(blob)
       setLamina({ url, archivo: new File([blob], nombre, { type: 'image/png' }) })
     }, () => activo && setFallo(true))
     return () => { activo = false; if (url) URL.revokeObjectURL(url) }
-  }, [formato, refe, texto, vista, titulo, version, nombre])
+  }, [formato, refe, texto, vista, pregunta, titulo, subtitulo, sello, nombre])
 
   const puede = useMemo(() => {
     const prueba = new File([''], 'a.png', { type: 'image/png' })

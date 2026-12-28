@@ -27,8 +27,8 @@ export default function App() {
 
   const seguidos = g.temas.join()
   const fuente = useMemo(() => crearFuente(origen, {
-    version: g.version, seguidos: seguidos ? seguidos.split(',') : [], primeraVez: !leer().aprendio,
-  }), [origen, g.version, seguidos])
+    version: g.version, seguidos: seguidos ? seguidos.split(',') : [], citas: g.citas, primeraVez: !leer().aprendio,
+  }), [origen, g.version, g.citas, seguidos])
 
   useEffect(() => {
     // Safari toma el color de sus barras del fondo del documento.
@@ -75,10 +75,11 @@ export default function App() {
     guardar({ lugar: { libro, cap, ver: desde } })
     abrir({ tipo: 'leer', libro, cap, ver: desde })
   }
-  // Otra versión, mismo lugar.
-  const cambiarVersion = (version) => {
-    guardar({ version })
-    setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...leer().lugar } : { ...o, ref: actual.current?.unidad.ref }))
+  // Cambia lo que trae el rollo sin perder el pasaje en pantalla.
+  const seguirAqui = (cambio) => {
+    const { tipo, ref } = actual.current?.unidad ?? {}
+    guardar(cambio)
+    setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...leer().lugar } : { ...o, ref: tipo === 'verso' ? ref : undefined }))
   }
   const pestaña = (tipo) => abrir(tipo === 'leer' ? { tipo, ...leer().lugar } : { tipo })
   const enInicio = vista === 'inicio'
@@ -134,7 +135,7 @@ export default function App() {
       {hoja?.tipo === 'nota' && <HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'capitulo' && <HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
       {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja(null)} />}
-      {hoja?.tipo === 'ajustes' && <HojaAjustes cambiarVersion={cambiarVersion} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'ajustes' && <HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
   )
 }

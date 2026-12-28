@@ -3,12 +3,15 @@ import { hash } from './azar.js'
 import { NOMBRES_MOTIVO, motivoDe } from './arte.js'
 import { PALETAS } from './paletas.js'
 
+// Las citas van sobre papel blanco: de un vistazo se nota que no son Escritura.
+const EN_BLANCO = [0, 1, 4, 7, 8].map((i) => ({ ...PALETAS[i], campo: '#ffffff', tinta: PALETAS[i].hondo }))
+
 const modulo = (n, m) => ((n % m) + m) % m
 
 export function aspecto(u, s) {
   const n = u.base + s
   return {
-    paleta: PALETAS[modulo(n * 3, PALETAS.length)],
+    paleta: u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[modulo(n * 3, PALETAS.length)],
     motivo: (s === 0 && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)],
     semilla: u.semilla + s * 7919,
   }
@@ -17,5 +20,6 @@ export function aspecto(u, s) {
 // Fuera del rollo no hay posición: el aspecto sale de la propia referencia.
 export function aspectoDe(ref, texto) {
   const h = hash(ref)
-  return { paleta: PALETAS[h % PALETAS.length], motivo: motivoDe(texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length], semilla: h }
+  const paletas = ref.startsWith('cita:') ? EN_BLANCO : PALETAS
+  return { paleta: paletas[h % paletas.length], motivo: motivoDe(texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length], semilla: h }
 }

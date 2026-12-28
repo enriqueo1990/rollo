@@ -5,7 +5,7 @@ Desliza la Palabra: la Biblia con el gesto de una red social.
 El dedo hace lo mismo de siempre, pero cada tarjeta nueva revela la siguiente frase del **mismo versículo**. El paisaje cambia y el texto se queda en su sitio.
 
 - **Revelar**: cada deslizamiento cambia la tarjeta y descubre una frase más. **Completo**: un versículo entero por tarjeta.
-- **Para ti**: pasajes de los temas que sigues. **Leer**: la Biblia en orden, desde donde la dejaste.
+- **Para ti**: pasajes de los temas que sigues. Cada cinco, una cita breve sobre el mismo tema, en papel blanco para distinguirla de la Escritura (se puede apagar en Ajustes). **Leer**: la Biblia en orden, desde donde la dejaste.
 - Guardar (doble toque), notas y capítulo completo. Compartir como imagen (historia o publicación) o como texto.
 - Cada diez pasajes, y al final de cada capítulo, una pausa.
 - Sin cuentas ni servidor: todo queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
@@ -18,7 +18,7 @@ npm run dev
 npm test
 ```
 
-`npm run biblia` vuelve a generar `public/biblia/` desde [open-bibles](https://github.com/seven1m/open-bibles).
+`npm run citas -- ../leetubiblia` vuelve a extraer `src/datos/citas.js` de las obras traducidas en Lee Tu Biblia. `npm run biblia` vuelve a generar `public/biblia/` desde [open-bibles](https://github.com/seven1m/open-bibles).
 
 | Archivo | Qué hace |
 | --- | --- |
@@ -32,4 +32,5 @@ npm test
 
 - **Reina Valera 1909**, dominio público. Cambios solo ortográficos: se quitó la tilde de monosílabos (á, fué, dió…), las capitulares pasaron a mayúscula normal y los títulos de los Salmos van aparte.
 - **Versión Biblia Libre**, © 2025 Jonathan Gallagher; traducción de Jonathan Gallagher y Shelly Barrios de Avila, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Convertida a JSON sin cambiar el texto.
+- **Citas**: catecismos de Heidelberg y de Spurgeon, y frases de Spurgeon, Ryle y Calvino. Originales de dominio público, en la traducción propia de Lee Tu Biblia.
 - Tipografía: Alegreya Sans, de Juan Pablo del Peral (OFL).

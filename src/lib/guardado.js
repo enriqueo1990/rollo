@@ -5,8 +5,9 @@ const INICIAL = {
   version: 'rv1909',
   modo: 'revelar', // o 'completo'
   letra: 1,
+  citas: true, // una cita breve cada cinco pasajes de Para ti
   temas: [],
-  corazones: {}, // ref → fecha
+  corazones: {}, // ref (o id de cita) → fecha
   notas: {}, // ref → texto
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },

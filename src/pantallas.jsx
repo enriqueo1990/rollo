@@ -6,6 +6,7 @@ import { hash } from './lib/azar.js'
 import { PALETAS } from './lib/paletas.js'
 import { textoDe } from './lib/biblia.js'
 import { nombreRef } from './lib/ref.js'
+import { CITA, esCita } from './datos/citas.js'
 import { useGuardado, guardar } from './lib/guardado.js'
 import { aspectoDe } from './lib/aspecto.js'
 import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
@@ -80,19 +81,24 @@ export function PantallaLibros({ leerDesde }) {
 
 function Guardado({ refe, acciones }) {
   const { version, notas, corazones } = useGuardado()
-  const [texto, setTexto] = useState('')
-  useEffect(() => { textoDe(version, refe).then(setTexto, () => setTexto('No se pudo cargar el texto.')) }, [version, refe])
+  const cita = CITA[refe]
+  const [texto, setTexto] = useState(cita?.texto ?? '')
+  useEffect(() => {
+    if (!cita) textoDe(version, refe).then(setTexto, () => setTexto('No se pudo cargar el texto.'))
+  }, [version, refe, cita])
   const vista = aspectoDe(refe, texto)
   const p = vista.paleta
   return (
-    <li style={{ background: p.campo, color: p.tinta }}>
-      <h2>{nombreRef(refe)}</h2>
+    <li data-cita={!!cita || undefined} style={{ background: p.campo, color: p.tinta }}>
+      <h2>{cita?.autor ?? nombreRef(refe)}</h2>
+      {cita && <p className="menor">{cita.detalle}</p>}
+      {cita?.pregunta && <p><strong>{cita.pregunta}</strong></p>}
       <p>{texto}</p>
       {notas[refe] && <p className="mi-nota" style={{ borderColor: p.a }}>{notas[refe]}</p>}
       <div className="fila">
         <button className="icono" aria-pressed={!!corazones[refe]} aria-label={corazones[refe] ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe)}><Corazon lleno={!!corazones[refe]} /></button>
-        <button className="icono" aria-label="Editar nota" onClick={() => acciones.nota(refe)}><Nota lleno={!!notas[refe]} /></button>
-        <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>
+        {!cita && <button className="icono" aria-label="Editar nota" onClick={() => acciones.nota(refe)}><Nota lleno={!!notas[refe]} /></button>}
+        {!cita && <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>}
         <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista)}><Compartir /></button>
       </div>
     </li>
@@ -102,7 +108,7 @@ function Guardado({ refe, acciones }) {
 export function PantallaGuardados({ acciones }) {
   const { corazones, notas } = useGuardado()
   // Se fija al entrar: quitar un corazón por error no hace desaparecer la tarjeta.
-  const [refs] = useState(() => [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])])
+  const [refs] = useState(() => [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])].filter((r) => !esCita(r) || CITA[r]))
   return (
     <main className="pantalla">
       <h1>Guardados</h1>

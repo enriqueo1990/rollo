@@ -1,14 +1,16 @@
-// Una fuente sabe qué tarjetas vienen después (y antes). Hoy solo hay Biblia, pero una unidad
-// es cualquier { tipo, ref?, texto? }, así que otros contenidos entran por aquí.
+// Una fuente sabe qué tarjetas vienen después (y antes). Una unidad es
+// cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
 import { barajar } from './azar.js'
 import { cargarLibro, textoDe } from './biblia.js'
+import { siguienteCita } from './citas.js'
 
 const CADA = 10 // versículos entre pausas
+const CITA_TRAS = [3, 8] // en cada tanda: una cita cada cinco pasajes, lejos de la pausa
 
-export function crearFuente(origen, { version, seguidos, primeraVez }) {
-  return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, primeraVez)
+export function crearFuente(origen, { version, seguidos, citas, primeraVez }) {
+  return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, citas, primeraVez)
 }
 
 function lectura({ libro, cap, ver }, version) {
@@ -50,7 +52,7 @@ function lectura({ libro, cap, ver }, version) {
   }
 }
 
-function mezcla(origen, version, seguidos, primeraVez) {
+function mezcla(origen, version, seguidos, citas, primeraVez) {
   const ids = origen.tipo === 'tema' ? [origen.id] : seguidos.length ? seguidos : TEMAS.map((t) => t.id)
   const refs = [...new Set(ids.flatMap((id) => TEMA[id].refs))]
   let cola = []
@@ -60,12 +62,17 @@ function mezcla(origen, version, seguidos, primeraVez) {
     while (elegidas.length < CADA) {
       if (!cola.length) cola = barajar(refs)
       const r = cola.shift()
-      if (r === previa || (r === primera && refs.length > 1)) continue
+      if (r === previa || (refs.length > CADA && elegidas.includes(r))) continue
       previa = r
       elegidas.push(r)
     }
     const unidades = await Promise.all(elegidas.map(async (ref) => ({ tipo: 'verso', ref, texto: await textoDe(version, ref) })))
-    return [...unidades, { tipo: 'pausa', refs: elegidas }]
+    const conCitas = unidades.flatMap((u, i) => {
+      if (!citas || !CITA_TRAS.includes(i + 1)) return [u]
+      const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
+      return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
+    })
+    return [...conCitas, { tipo: 'pausa', refs: elegidas }]
   }
   return {
     inicio: async () => ({ unidades: await tanda(origen.ref ?? (primeraVez ? PRIMERO : undefined)), en: 0 }),

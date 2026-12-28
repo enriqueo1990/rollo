@@ -13,7 +13,7 @@ function ajustar(el, clave, W, letra) {
   if (!cuerpos.has(clave)) {
     let px = Math.round(Math.min(W * 0.112, 66) * letra)
     el.style.fontSize = `${px}px`
-    while (px > 17 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+    while (px > 14 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
       px -= px > 30 ? 2 : 1
       el.style.fontSize = `${px}px`
     }
@@ -53,7 +53,7 @@ function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, 
         dangerouslySetInnerHTML={{ __html: arte(motivo, paleta, semilla, ancho) }}
       />
       <div ref={fijo} className="fijo" style={{ height: H }}>
-        {unidad.tipo === 'verso'
+        {unidad.texto
           ? <Verso {...{ unidad, s, modo, version, texto, acciones }} vista={{ paleta, motivo, semilla }} />
           : <Pausa {...{ unidad, acciones }} />}
       </div>
@@ -64,7 +64,7 @@ function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, 
 function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
   const { corazones, notas } = useGuardado()
   const { ref, frases } = unidad
-  const { libro } = leerRef(ref)
+  const cita = unidad.tipo === 'cita'
   const tope = modo === 'revelar' ? s : frases.length - 1
   const amado = !!corazones[ref]
   return (
@@ -75,23 +75,23 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         </div>
       )}
       <header className="autor">
-        <span className="sello" aria-hidden="true">{LIBRO[libro].abrev}</span>
+        {!cita && <span className="sello" aria-hidden="true">{LIBRO[leerRef(ref).libro].abrev}</span>}
         <span>
-          <strong>{nombreRef(ref)}</strong>
-          <small>{VERSIONES[version].nombre}</small>
+          <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
+          <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
         </span>
       </header>
-      <p ref={texto} className="verso" lang="es">
+      <p ref={texto} className="verso" data-cita={cita || undefined} lang="es">
         {frases.map((f, i) => (
-          <span key={i} className={i > tope ? 'oculta' : undefined}>
+          <span key={i} data-pregunta={(i === 0 && !!unidad.pregunta) || undefined} className={i > tope ? 'oculta' : undefined}>
             {f.map((w, j) => <span key={j} data-nueva={i === s && modo === 'revelar' ? '' : undefined}>{w} </span>)}
           </span>
         ))}
       </p>
       <div className="acciones">
         <button onClick={() => acciones.corazon(ref)} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
-        <button onClick={() => acciones.nota(ref)} aria-label="Escribir una nota"><Nota lleno={!!notas[ref]} /></button>
-        <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>
+        {!cita && <button onClick={() => acciones.nota(ref)} aria-label="Escribir una nota"><Nota lleno={!!notas[ref]} /></button>}
+        {!cita && <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>}
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
     </>

@@ -12,7 +12,7 @@ let contador = 0
 // seguidas nunca compartan paleta, tampoco entre versículos distintos.
 function preparar(unidades, vecina, antes) {
   const listas = unidades.map((u) => {
-    const frases = u.texto ? trozos(u.texto) : [[]]
+    const frases = u.texto ? [...(u.pregunta ? [u.pregunta.split(/\s+/)] : []), ...trozos(u.texto)] : [[]]
     return { ...u, uid: ++contador, frases, motivo: u.texto && motivoDe(u.texto), semilla: hash(u.ref ?? `${u.tipo}${contador}`) }
   })
   if (antes) {
@@ -269,7 +269,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     return () => removeEventListener('keydown', tecla)
   }, [ir])
 
-  const leido = actual?.texto && (modo === 'revelar' ? actual.frases[pos.s].join(' ') : actual.texto)
+  const leido = actual?.texto && (modo === 'revelar' ? actual.frases[pos.s].join(' ') : actual.frases.flat().join(' '))
 
   return (
     <div

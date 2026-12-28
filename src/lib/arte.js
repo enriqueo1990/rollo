@@ -10,7 +10,7 @@ const elipse = (x, y, rx, ry, c, giro = 0) =>
 const trazo = (d, c) => `<path d="${d}" fill="${c}"/>`
 const linea = (d, c, g) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${g}" stroke-linecap="round"/>`
 // El recorte más claro: en campos claros la tinta es oscura, así que se usa blanco.
-const claro = (p) => (parseInt(p.campo.slice(1, 3), 16) > 160 ? '#ffffff' : p.tinta)
+const claro = (p) => (p.campo === '#ffffff' ? p.c : parseInt(p.campo.slice(1, 3), 16) > 160 ? '#ffffff' : p.tinta)
 const entre = (r, a, b) => a + r() * (b - a)
 
 // Hoja de papel: dos curvas que se encuentran en las puntas.
@@ -229,7 +229,7 @@ export const motivoDe = (texto) => PISTAS.find(([, re]) => re.test(texto.toLower
 
 const cache = new Map()
 export function arte(motivo, paleta, semilla, W) {
-  const clave = `${motivo}|${paleta.campo}|${semilla}|${W}`
+  const clave = `${motivo}|${paleta.campo}${paleta.hondo}|${semilla}|${W}`
   if (!cache.has(clave)) {
     if (cache.size > 60) cache.clear()
     cache.set(clave, MOTIVOS[motivo](azar(semilla), W, paleta))

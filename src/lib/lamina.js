@@ -1,4 +1,4 @@
-// Dibuja en un canvas la misma tarjeta que se ve en pantalla, con el versículo completo.
+// Dibuja en un canvas la misma tarjeta que se ve en pantalla, con el texto completo.
 import { arte } from './arte.js'
 
 export const FORMATOS = {
@@ -27,7 +27,7 @@ function imagenDe(svg) {
   })
 }
 
-export async function dibujarLamina({ texto, titulo, subtitulo, sello, paleta, motivo, semilla }, formato) {
+export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta, motivo, semilla }, formato) {
   const { W, H, arriba, arte: parte } = FORMATOS[formato]
   const lienzo = document.createElement('canvas')
   lienzo.width = W
@@ -52,34 +52,54 @@ export async function dibujarLamina({ texto, titulo, subtitulo, sello, paleta, m
 
   // Encabezado: sello, referencia y versión
   const r = 58
-  ctx.fillStyle = paleta.hondo
-  ctx.beginPath()
-  ctx.arc(MARGEN + r, arriba + r, r, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#fff'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = letra(800, 42)
-  ctx.fillText(sello, MARGEN + r, arriba + r + 2)
+  const x = sello ? MARGEN + r * 2 + 28 : MARGEN
+  if (sello) {
+    ctx.fillStyle = paleta.hondo
+    ctx.beginPath()
+    ctx.arc(MARGEN + r, arriba + r, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#fff'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = letra(800, 42)
+    ctx.fillText(sello, MARGEN + r, arriba + r + 2)
+  }
   ctx.fillStyle = paleta.tinta
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
   ctx.font = letra(800, 54)
-  ctx.fillText(titulo, MARGEN + r * 2 + 28, arriba + 54)
+  ctx.fillText(titulo, x, arriba + 54)
   ctx.font = letra(500, 38)
-  ctx.fillText(subtitulo, MARGEN + r * 2 + 28, arriba + 102)
+  ctx.fillText(subtitulo, x, arriba + 102)
 
-  // Versículo: el cuerpo más grande que quepa sobre el paisaje
+  // Texto: el cuerpo más grande que quepa sobre el paisaje. La pregunta va en negrita, aparte.
   const y0 = arriba + r * 2 + 44
   const sitio = H - suelo - alto - y0 - 10
+  const partes = pregunta ? [[pregunta, 800], [texto, 500]] : [[texto, sello ? 800 : 500]]
+  const util = W - MARGEN * 2
   let px = 124
-  let lineas
+  let filas
+  let cabe
   do {
     px -= 2
-    ctx.font = letra(800, px)
-    lineas = renglones(ctx, texto, W - MARGEN * 2)
-  } while (px > 30 && (lineas.length * px * 1.08 > sitio || lineas.some((l) => ctx.measureText(l).width > W - MARGEN * 2)))
-  lineas.forEach((l, i) => ctx.fillText(l, MARGEN, y0 + px * 0.86 + i * px * 1.08))
+    let y = 0
+    cabe = true
+    filas = partes.flatMap(([t, peso], i) => {
+      ctx.font = letra(peso, px)
+      if (i) y += px * 0.4
+      return renglones(ctx, t, util).map((l) => {
+        if (ctx.measureText(l).width > util) cabe = false
+        const fila = { l, peso, y }
+        y += px * 1.08
+        return fila
+      })
+    })
+    if (y > sitio) cabe = false
+  } while (px > 30 && !cabe)
+  for (const { l, peso, y } of filas) {
+    ctx.font = letra(peso, px)
+    ctx.fillText(l, MARGEN, y0 + px * 0.86 + y)
+  }
 
   ctx.fillStyle = '#fff'
   ctx.font = letra(700, 36)
