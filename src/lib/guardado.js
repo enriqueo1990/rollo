@@ -91,6 +91,12 @@ export function alternarCorazon(ref, forzar, receta) {
   })
 }
 
+// La tarjeta que alguien armó queda guardada tal como la dejó.
+export function guardarTarjeta(ref, receta) {
+  alternarCorazon(ref, true, receta)
+  guardar(({ vistas }) => ({ vistas: { ...vistas, [ref]: receta } }))
+}
+
 // "desdeN" es la versión que se estaba viendo al empezar a escribir: si llegó otra mientras tanto, se juntan.
 export function guardarNota(ref, texto, desdeN) {
   guardar(({ notas: { [ref]: _, ...resto }, notasCuenta, notasPend, notasN }) => ({

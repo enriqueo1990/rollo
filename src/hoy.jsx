@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura, adelantar } from './captura.jsx'
-import { Cerrar, Compartir } from './iconos.jsx'
+import { Brillo, Cerrar, Compartir } from './iconos.jsx'
 import { useCuenta, pedir, refrescar, porVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
@@ -136,7 +136,7 @@ function Historia({ persona, subtitulo, hoy, cerrar, hay, tocar, verPersona, chi
 }
 
 // Elegir el de hoy o algo que ya guardó, ver cómo queda y recién ahí publicarlo.
-function Publicar({ cerrar, avisar }) {
+function Publicar({ cerrar, avisar, personalizar }) {
   const { corazones, vistas } = useGuardado()
   const [ocupado, setOcupado] = useState(false)
   const [ref, setRef] = useState(null)
@@ -155,7 +155,7 @@ function Publicar({ cerrar, avisar }) {
     return (
       <Hoja key="previa" titulo="Así se verá" cerrar={cerrar}>
         <div className="previa"><Captura refe={ref} receta={vistas[ref]} formato="historia" /></div>
-        <div className="botones"><button className="boton" disabled={ocupado} onClick={publicar}>Agregar a mi historia</button><button className="boton claro" disabled={ocupado} onClick={() => setRef(null)}>Elegir otro</button></div>
+        <div className="botones"><button className="boton" disabled={ocupado} onClick={publicar}>Agregar a mi historia</button><button className="boton claro" disabled={ocupado} onClick={() => setRef(null)}>Elegir otro</button><button className="boton claro ancho" disabled={ocupado} onClick={() => personalizar(ref, vistas[ref])}><Brillo />Personalizar con stickers</button></div>
       </Hoja>
     )
   }
@@ -170,7 +170,7 @@ function Publicar({ cerrar, avisar }) {
   )
 }
 
-export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje, verPersona }) {
+export function HojaHoy({ usuario, personalizar, cerrar, avisar, abrirPasaje, verPersona }) {
   const { yo, chats, hoy: mio } = useCuenta()
   // El orden se fija al abrir, para que pasar lleve siempre al siguiente. La propia ('') va primero.
   const [orden] = useState(() => [...(mio ? [''] : []), ...conHoy(chats).map((c) => c.usuario)])
@@ -196,7 +196,7 @@ export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje, verPersona }) {
   }
 
   if (!quien) {
-    if (!mio) return <Publicar cerrar={cerrar} avisar={avisar} />
+    if (!mio) return <Publicar cerrar={cerrar} avisar={avisar} personalizar={personalizar} />
     const quitar = async () => {
       setOcupado(true)
       try { await pedir('ponerHoy', { ref: '' }); await refrescar(); cerrar() } catch (x) { avisar(x.message); setOcupado(false) }

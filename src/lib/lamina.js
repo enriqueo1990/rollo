@@ -4,6 +4,7 @@ import { CITA } from '../datos/citas.js'
 import { LIBRO } from '../datos/libros.js'
 import { VERSIONES } from './biblia.js'
 import { leerRef, nombreRef } from './ref.js'
+import { dibujarAdorno, imagenDe, ladoDe } from './adornos.js'
 
 // Lo que va escrito alrededor del texto.
 export function rotulos(ref, version) {
@@ -31,17 +32,19 @@ function renglones(ctx, texto, ancho) {
   return [...salida, actual]
 }
 
-function imagenDe(svg) {
-  return new Promise((ok, mal) => {
-    const img = new Image()
-    img.onload = () => ok(img)
-    img.onerror = () => mal(new Error('No se pudo dibujar el paisaje'))
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-  })
+// Se personaliza sobre la historia. En la publicación, más baja, lo de arriba sigue junto al título
+// y lo de abajo, sobre el paisaje.
+const SUELO = 88 // bajo el paisaje queda una franja para la firma
+const marcas = ({ H, arriba, arte: parte }) => [0, arriba / H, 1 - Math.round(H * parte) / H, 1]
+export function yEn(formato, y) {
+  const a = marcas(FORMATOS.historia), b = marcas(FORMATOS[formato])
+  const i = y < a[1] ? 0 : y < a[2] ? 1 : 2
+  return b[i] + ((y - a[i]) / (a[i + 1] - a[i])) * (b[i + 1] - b[i])
 }
 
-export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta, motivo, semilla }, formato, escala = 1) {
+export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta: suya, motivo, semilla, adornos = [], foto }, formato, escala = 1) {
   const { W, H, arriba, arte: parte } = FORMATOS[formato]
+  const paleta = foto ? { ...suya, tinta: '#ffffff' } : suya
   const lienzo = document.createElement('canvas')
   lienzo.width = W
   lienzo.height = H
@@ -50,18 +53,34 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
 
   ctx.fillStyle = paleta.campo
   ctx.fillRect(0, 0, W, H)
-  // Bajo el paisaje queda una franja de suelo para la firma.
-  const suelo = 88
+  const suelo = SUELO
   ctx.fillStyle = paleta.hondo
   ctx.fillRect(0, H - suelo - 2, W, suelo + 2)
   const alto = Math.round(H * parte) - suelo
   const ancho = Math.round((W / alto) * 360)
   const aire = 60 // algunos dibujos asoman por encima de su marco
   const altoTotal = Math.round((alto * (360 + aire)) / 360)
-  const img = await imagenDe(
+  if (foto) {
+    // La foto llena la tarjeta, oscurecida para que se lea encima.
+    const k = Math.max(W / foto.width, (H - suelo) / foto.height)
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, W, H - suelo)
+    ctx.clip()
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(foto, (W - foto.width * k) / 2, (H - suelo - foto.height * k) / 2, foto.width * k, foto.height * k)
+    const sombra = ctx.createLinearGradient(0, 0, 0, H - suelo)
+    sombra.addColorStop(0, 'rgb(0 0 0 / .58)')
+    sombra.addColorStop(0.6, 'rgb(0 0 0 / .52)')
+    sombra.addColorStop(1, 'rgb(0 0 0 / .1)')
+    ctx.fillStyle = sombra
+    ctx.fillRect(0, 0, W, H - suelo)
+    ctx.restore()
+  }
+  const img = !foto && await imagenDe(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${altoTotal}" viewBox="0 ${-aire} ${ancho} ${360 + aire}" preserveAspectRatio="none">${arte(motivo, paleta, semilla, ancho)}</svg>`,
   )
-  ctx.drawImage(img, 0, H - suelo - altoTotal, W, altoTotal)
+  if (img) ctx.drawImage(img, 0, H - suelo - altoTotal, W, altoTotal)
 
   // Encabezado: sello, referencia y versión
   const r = 58
@@ -121,6 +140,16 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
     ctx.fillText(l, MARGEN, y0 + px * 0.86 + y)
   }
 
+  for (const a of adornos) {
+    const d = await dibujarAdorno(a.id, ladoDe(a.t))
+    ctx.save()
+    ctx.translate(a.x * W, yEn(formato, a.y) * H)
+    ctx.rotate((a.g * Math.PI) / 180)
+    ctx.drawImage(d, -d.width / 2, -d.height / 2)
+    ctx.restore()
+  }
+
+  ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = '#fff'
   ctx.font = letra(800, 54)
   ctx.textAlign = 'center'

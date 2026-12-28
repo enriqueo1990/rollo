@@ -4,6 +4,7 @@ import { NOMBRES_MOTIVO, motivoDe } from './arte.js'
 import { marcar } from './capas.js'
 import { PALETAS } from './paletas.js'
 import { escenaDe } from '../datos/escenas.js'
+import { aTexto, deTexto } from './adornos.js'
 
 // Las citas van sobre papel blanco: de un vistazo se nota que no son Escritura.
 const EN_BLANCO = [0, 1, 4, 7, 8].map((i) => ({ ...PALETAS[i], campo: '#ffffff', tinta: PALETAS[i].hondo }))
@@ -36,13 +37,14 @@ export function aspectoDe(ref, texto) {
 }
 
 // La receta de una tarjeta, para mandarla en un mensaje: el otro teléfono la dibuja igual.
-const paletasDe = (ref) => (ref.startsWith('cita:') ? EN_BLANCO : PALETAS)
-export const aReceta = (ref, { paleta, motivo, semilla }, version) =>
-  `${Math.max(0, paletasDe(ref).indexOf(paleta))}.${motivo}.${semilla}.${version}`
+export const paletasDe = (ref) => (ref.startsWith('cita:') ? EN_BLANCO : PALETAS)
+export const aReceta = (ref, { paleta, motivo, semilla, adornos }, version) =>
+  `${Math.max(0, paletasDe(ref).indexOf(paleta))}.${motivo}.${semilla}.${version}${adornos?.length ? `.${aTexto(adornos)}` : ''}`
 
 export function deReceta(ref, receta, texto) {
-  const [p, motivo, semilla, version] = receta?.split('.') ?? []
+  const [p, motivo, semilla, version, pegado] = receta?.split('.') ?? []
   const paleta = paletasDe(ref)[p]
   if (!paleta || !NOMBRES_MOTIVO.includes(motivo)) return aspectoDe(ref, texto)
-  return { paleta, motivo, semilla: Number(semilla), version }
+  const adornos = deTexto(pegado)
+  return { paleta, motivo, semilla: Number(semilla), version, ...(adornos.length && { adornos }) }
 }

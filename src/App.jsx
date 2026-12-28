@@ -4,9 +4,9 @@ import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } f
 import { convieneOfrecer } from './lib/instalacion.js'
 import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { useCuenta, cuenta, sinLeer, porVer, pedir, refrescar } from './lib/api.js'
-import { aReceta, aspectoDe } from './lib/aspecto.js'
+import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
-import { useGuardado, guardar, leer, alternarCorazon, conLugar, conLeido } from './lib/guardado.js'
+import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
@@ -360,7 +360,15 @@ export default function App() {
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
-      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} irAMensajes={() => conCuenta(hoja)} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'editor' && (
+        <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
+          listo={(vista) => {
+            // La foto no se guarda: es solo para compartirla ahora.
+            if (!vista.foto) { guardarTarjeta(hoja.ref, aReceta(hoja.ref, vista, leer().version)); setAviso('Guardada en Mi perfil') }
+            setHoja({ ...hoja, tipo: 'compartir', vista })
+          }} />
+      )}
       {P && hoja?.tipo === 'perfil' && yo && <P.HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'enlace' && yo && <P.HojaEnlace avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
@@ -368,7 +376,9 @@ export default function App() {
       )}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
-        <P.HojaHoy usuario={hoja.usuario} avisar={setAviso} cerrar={() => setHoja(null)}
+        <P.HojaHoy usuario={hoja.usuario} personalizar={async (ref, receta) => {
+          try { const texto = CITA[ref]?.texto ?? await textoDe(g.version, ref); setHoja({ tipo: 'editor', ref, texto, vista: deReceta(ref, receta, '') }) } catch { setAviso('No se pudo cargar el pasaje. Revisa tu conexión') }
+        }} avisar={setAviso} cerrar={() => setHoja(null)}
           abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })}
           verPersona={(persona) => { if (persona) setHoja({ tipo: 'persona', persona }); else { setHoja(null); setVista('perfil') } }} />
       )}

@@ -268,3 +268,24 @@ test('buscar: palabras sin tildes, en cualquier orden, y marcadas en su lugar', 
 test('sin tildes que hoy no se usan', () => {
   for (const l of LIBROS) assert.doesNotMatch(readFileSync(`public/biblia/rv1909/${l.codigo}.json`, 'utf8'), /(?<!\p{L})(fué|fuí|dió|vió|dí|ví|crió|guió|pié|piés|hé|fuése|fuéles?)(?!\p{L})/iu)
 })
+
+test('lo que se pega en una tarjeta viaja en la receta y vuelve igual', async () => {
+  const { STICKERS, EMOJIS, PALABRAS, MAXIMO, aTexto, deTexto, idSticker, idEmoji, idPalabra, queEs } = await import('../src/lib/adornos.js')
+  const ids = [...STICKERS.map((_, i) => idSticker(i)), ...EMOJIS.map((_, i) => idEmoji(i)), ...PALABRAS.map((_, i) => idPalabra(i))]
+  assert.ok(STICKERS.length <= 36 && EMOJIS.length <= 72 && PALABRAS.length <= 36)
+  assert.equal(new Set(ids).size, ids.length)
+  assert.equal(new Set(EMOJIS).size, EMOJIS.length)
+  EMOJIS.forEach((e, i) => assert.equal(queEs(idEmoji(i)).nombre, e))
+  for (const [n, svg] of STICKERS) assert.doesNotMatch(svg, /NaN|undefined/, n)
+  const muchos = ids.slice(0, 20).map((id, i) => ({ id, x: i / 20, y: 1, t: 35, g: -10 }))
+  const s = aTexto(muchos)
+  assert.equal(s.length, MAXIMO * 8)
+  assert.equal(aTexto(deTexto(s)), s)
+  assert.equal(deTexto(s)[0].g, 350)
+  assert.deepEqual(deTexto('zz000000'), [])
+  assert.deepEqual(deTexto('<b>'), [])
+  const vista = { ...aspecto({ tipo: 'pasaje', base: 3, semilla: 9 }, 0), adornos: deTexto(s) }
+  const receta = aReceta('JHN.3.16', vista, 'rv1909')
+  assert.ok(receta.length <= 160)
+  assert.equal(aReceta('JHN.3.16', deReceta('JHN.3.16', receta, ''), 'rv1909'), receta)
+})

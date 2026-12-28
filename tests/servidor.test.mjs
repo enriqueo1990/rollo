@@ -223,6 +223,10 @@ test('responder a un mensaje y ponerle un corazón', async () => {
   assert.equal((await api('corazon', { token: mar, id, valor: true })).estado, 403, 'antes de aceptar no se reacciona')
   await api('aceptar', { token: mar, con: 'lia' })
   assert.equal((await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', vista: '3.<b>.1.vbl' })).estado, 400)
+  const pegado = `3.camino.123.rv1909.${'s0iiiig0'.repeat(12)}`
+  assert.ok((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: pegado })).estado !== 400, 'con stickers')
+  assert.equal((await api('chats', { token: mar })).chats[0].hoy.vista, pegado)
+  for (const mala of [`${pegado}s0iiiig0`, `${pegado}a`, '3.camino.123.rv1909.', '3.camino.123.rv1909.S0IIIIG0']) assert.equal((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
   const { id: ajeno } = await api('enviar', { token: lia, con: 'noe', ref: 'GEN.1.1' })
   assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: ajeno })).estado, 404, 'no se cita otra conversación')
   assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: 'x' })).estado, 404)

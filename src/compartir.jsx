@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { EnviarAmigo } from './mensajes.jsx'
-import { Imagen, Texto, Copiar, Bajar, Compartir } from './iconos.jsx'
+import { Brillo, Imagen, Texto, Copiar, Bajar, Compartir } from './iconos.jsx'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { leer } from './lib/guardado.js'
 import { cuenta } from './lib/api.js'
@@ -15,7 +15,7 @@ function conImagen(archivo, text) {
   return !esApple && navigator.canShare(todo) ? todo : { files: [archivo] }
 }
 
-export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar }) {
+export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMensajes, avisar, cerrar }) {
   const [formato, setFormato] = useState('historia')
   const [lamina, setLamina] = useState(null)
   const [fallo, setFallo] = useState(false)
@@ -62,11 +62,13 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
 
   return (
     <Hoja titulo="Compartir" cerrar={cerrar}>
-      <EnviarAmigo {...{ refe, vista, irAMensajes, avisar, cerrar }} />
-      <h3>Fuera de Rollo</h3>
       <div className="vista">
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}
       </div>
+      <button className="boton claro personalizar" onClick={personalizar}><Brillo />{vista.adornos?.length || vista.foto ? 'Seguir personalizando' : 'Personalizar con stickers'}</button>
+      {vista.foto ? <p className="menor">Con tu foto puedes compartirla fuera de Rollo. A tu historia y a tus amigos les llega con un paisaje. <button className="enlace" onClick={sinFoto}>Usar un paisaje</button></p>
+        : <EnviarAmigo {...{ refe, vista, irAMensajes, avisar, cerrar }} />}
+      <h3>Fuera de Rollo</h3>
       <div className="salidas">
         {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
         {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}

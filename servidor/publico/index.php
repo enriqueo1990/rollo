@@ -6,7 +6,7 @@ declare(strict_types=1);
 const TEXTO = 1000;
 const PLANES = ['calma' => 3, 'jonas' => 4, 'rut' => 4, 'filipenses' => 4, 'santiago' => 5, 'juan' => 5]; // id => capítulos (src/datos/planes.js)
 const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' => 'Rut', 'filipenses' => 'Filipenses', 'santiago' => 'Santiago', 'juan' => '1 Juan'];
-const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla y versión
+const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
 
 final class Fallo extends Exception {}
@@ -246,7 +246,7 @@ function empujar(array $aparatos, array $aviso, int $dura = 259200): void {
     }
 }
 // De qué versión de la Biblia era la tarjeta.
-function versionDe(?string $vista): ?string { return $vista ? substr($vista, strrpos($vista, '.') + 1) : null; }
+function versionDe(?string $vista): ?string { return $vista ? explode('.', $vista)[3] ?? null : null; }
 $despues = null;
 
 function abrirSesion(array $u): array {
@@ -620,7 +620,7 @@ function atender(array $e, string $ip): array {
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
-            $vista = $ref ? (campo($e, 'vista', 60) ?: null) : null;
+            $vista = $ref ? (campo($e, 'vista', 160) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             if (bloqueado($o['id'], $id)) fallar(403, 'No puedes escribirle a esta persona');
             if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
@@ -672,7 +672,7 @@ function atender(array $e, string $ip): array {
             $fijados = [];
             foreach ($lista as $f) {
                 $ref = is_array($f) ? campo($f, 'ref', 30) : '';
-                $vista = is_array($f) ? campo($f, 'vista', 60) : '';
+                $vista = is_array($f) ? campo($f, 'vista', 160) : '';
                 if (!preg_match(REF, $ref) || ($vista !== '' && !preg_match(VISTA, $vista))) fallar(400, 'Ese pasaje no existe');
                 $fijados[$ref] = ['ref' => $ref, 'vista' => $vista ?: null];
             }
@@ -682,7 +682,7 @@ function atender(array $e, string $ip): array {
         case 'ponerHoy':
             // Uno por persona. Lo ven sus amigos durante un día; no se guarda historial.
             $ref = campo($e, 'ref', 30);
-            $vista = campo($e, 'vista', 60) ?: null;
+            $vista = campo($e, 'vista', 160) ?: null;
             if ($ref === '') { correr('DELETE FROM hoy WHERE usuario = ?', [$id]); return []; }
             if (!preg_match(REF, $ref) || ($vista && !preg_match(VISTA, $vista))) fallar(400, 'Ese pasaje no existe');
             limitar("hoy|$id", 40, 3600);

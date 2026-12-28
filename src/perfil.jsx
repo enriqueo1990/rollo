@@ -110,7 +110,8 @@ function useTexto(refe) {
 function Ficha({ refe, abrir }) {
   const { corazones, notas, vistas } = useGuardado()
   const texto = useTexto(refe)
-  const { paleta: p, motivo, semilla } = deReceta(refe, vistas[refe], texto)
+  const { paleta: p, motivo, semilla, adornos } = deReceta(refe, vistas[refe], texto)
+  if (adornos?.length) return <li className="armada" data-suelta={!corazones[refe] && !notas[refe] || undefined}><Captura refe={refe} receta={vistas[refe]} abrir={abrir} />{notas[refe] && <i role="img" aria-label="Con nota" style={{ background: p.hondo }}><Nota lleno /></i>}</li>
   return (
     <li data-suelta={!corazones[refe] && !notas[refe] || undefined}>
       <button onClick={abrir} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>

@@ -509,3 +509,40 @@ details .formatos { margin: 4px 0 12px; }
   .hoja-cuerpo { overscroll-behavior: contain; }
   .hoja-cuerpo::before { content: ''; flex: none; align-self: center; width: 40px; height: 5px; margin: -6px 0 -4px; border-radius: 3px; background: #c6d0da; }
 }
+
+/* Personalizar una tarjeta */
+.personalizar { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.hoja .personalizar { align-self: center; }
+.cuadricula .armada .captura { width: 100%; height: 100%; border-radius: inherit; }
+.editor header { justify-content: space-between; }
+.editor header .enlace { color: inherit; }
+.editor :disabled { opacity: .4; cursor: default; }
+.editor .boton { background: #fff; color: #14202e; padding: 9px 22px; }
+.mesa { container-type: size; display: grid; place-items: center; min-height: 0; }
+.lienzo { position: relative; width: min(100cqw, 56.25cqh); aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; touch-action: none; }
+.lienzo .base { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pegado { position: absolute; cursor: grab; touch-action: none; }
+.pegado::before { content: ''; position: absolute; inset: 50%; min-width: 44px; min-height: 44px; translate: -50% -50%; }
+.pegado img { display: block; width: 100%; pointer-events: none; }
+.pegado:focus-visible { outline: none; }
+.pegado[data-elegido] { outline: 2px dashed #fff; outline-offset: 3px; border-radius: 6px; box-shadow: 0 0 0 5px rgb(0 0 0 / .35); }
+.editor footer { gap: 8px; min-width: 0; }
+.mando { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; font-size: 16px; }
+.mando button { min-width: 46px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: rgb(255 255 255 / .16); font-size: 19px; font-weight: 700; }
+.solapas, .tira { display: flex; width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
+.solapas { gap: 4px; }
+.solapas button { flex: none; min-height: 44px; padding: 0 13px; border-radius: 22px; font-weight: 700; opacity: .8; }
+.solapas [aria-pressed=true] { background: #fff; color: #14202e; opacity: 1; }
+.tira { height: 124px; display: grid; grid-auto-flow: column; grid-template-rows: 1fr 1fr; grid-auto-columns: max-content; gap: 6px 8px; justify-content: start; align-items: center; padding: 3px; }
+.tira button { touch-action: pan-x; }
+.tira button svg { display: block; width: 54px; height: 54px; }
+.tira[data-que=emojis] button { width: 52px; height: 54px; font-size: 37px; line-height: 1; }
+.tira[data-que=palabras] button { min-height: 48px; padding: 0 16px; border: 3px solid #fff; border-radius: 20px; color: #fff; font-weight: 800; }
+.tira[data-que=color], .tira[data-que=paisaje] { grid-template-rows: 1fr; }
+.tira[data-que=color] button { width: 62px; height: 96px; border-radius: 14px; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .5); }
+.tira[data-que=paisaje] button { width: 92px; height: 108px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px rgb(255 255 255 / .35); }
+.tira[data-que=paisaje] button svg { width: 100%; height: 100%; }
+.tira [aria-pressed=true] { outline: 3px solid #fff; outline-offset: -1px; }
+.tira[data-que=foto] { display: block; }
+.con-foto { display: grid; justify-items: center; gap: 8px; padding-top: 4px; font-size: 16px; line-height: 1.3; }
+.con-foto .enlace { color: inherit; }
