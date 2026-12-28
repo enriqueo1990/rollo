@@ -104,7 +104,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .nav { --fondo-icono: var(--hondo); }
 .nav[data-claro] { --fondo-icono: #fff; background: #fff; color: var(--texto); border-top: 1px solid #dbe2e9; }
 .tostada { position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 84px); display: grid; place-items: center; pointer-events: none; z-index: 2; }
-.tostada span { background: #fff; color: var(--texto); font-weight: 700; padding: 9px 20px; border-radius: 24px; }
+.tostada span { background: #fff; color: var(--texto); font-weight: 700; margin: 0 16px; padding: 9px 20px; border-radius: 24px; }
 
 /* ── Pantallas ── */
 .pantalla { background: #fff; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 26px) max(18px, calc(50% - 420px)) 36px; z-index: 1; }
