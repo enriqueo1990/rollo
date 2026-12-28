@@ -14,7 +14,7 @@ import { useGuardado, guardar, leer } from './lib/guardado.js'
 // En Inicio, arriba: los amigos con algo nuevo.
 export function Caritas({ personas, abrir }) {
   return (
-    <button className="caritas" onClick={abrir} aria-label={`Ver lo que les quedó hoy a ${personas.map((c) => primerNombre(c.nombre)).join(', ')}`}>
+    <button className="caritas" onClick={abrir} aria-label={`Ver la historia de ${personas.map((c) => primerNombre(c.nombre)).join(', ')}`}>
       {personas.slice(0, 2).map((c) => <Retrato key={c.usuario} persona={c} medida={34} />)}
     </button>
   )
@@ -22,7 +22,7 @@ export function Caritas({ personas, abrir }) {
 
 const conHoy = (chats) => chats?.filter((c) => c.estado === 'amigos' && c.hoy) ?? []
 
-// El versículo que le quedó a cada amigo, arriba de los mensajes. Dura un día.
+// La historia de cada amigo, un versículo, arriba de los mensajes. Dura un día.
 export function FilaHoy({ abrirHoja }) {
   const { yo, chats, hoy } = useCuenta()
   const { historias, respuestasVistas, version } = useGuardado()
@@ -32,10 +32,10 @@ export function FilaHoy({ abrirHoja }) {
   useEffect(() => { if (sigue) adelantar(sigue.ref, sigue.vista, version, 'historia') }, [sigue?.ref, sigue?.vista, version])
   if (!chats?.some((c) => c.estado === 'amigos')) return null
   return (
-    <ul className="caras fila-hoy" aria-label="Lo que les quedó hoy">
+    <ul className="caras fila-hoy" aria-label="Historias">
       <li>
         <button onClick={() => abrirHoja({ tipo: 'hoy' })} data-hoy={hoy ? 'visto' : undefined}>
-          <Retrato persona={yo} medida={62} /><span>{hoy ? 'Lo mío' : 'Comparte'}</span>
+          <Retrato persona={yo} medida={62} /><span>Tu historia</span>
           {!hoy && <b aria-hidden="true">+</b>}
           {sinVer > 0 && <i aria-label={`${sinVer} respuestas nuevas`}>{sinVer}</i>}
         </button>
@@ -53,12 +53,14 @@ const hace = (t) => {
   return min < 60 ? `Hace ${min} min` : `Hace ${Math.round(min / 60)} h`
 }
 
-// Deslizar de lado pasa de una historia a otra: a la izquierda la siguiente, a la derecha la anterior.
+// Como en las historias que ya conocen: de lado pasa de una a otra (a la izquierda la siguiente), hacia abajo
+// la cierra, y mantenerla apretada la deja quieta: al soltar no pasa.
+const APRETADO = 350
 function useDeslizar(el, hay, pasar) {
   const g = useRef({})
-  const mover = (desde, hasta, listo) => {
+  const mover = (desde, hasta, listo, eje = 'X') => {
     const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const a = el.current.animate([{ transform: `translateX(${desde}px)` }, { transform: `translateX(${hasta}px)` }], { duration: quieto ? 0 : 180, easing: 'cubic-bezier(.2, .85, .25, 1)', fill: 'forwards' })
+    const a = el.current.animate([{ transform: `translate${eje}(${desde}px)` }, { transform: `translate${eje}(${hasta}px)` }], { duration: quieto ? 0 : 180, easing: 'cubic-bezier(.2, .85, .25, 1)', fill: 'forwards' })
     a.onfinish = () => { if (!el.current) return; el.current.style.transform = ''; listo?.(); a.cancel() }
   }
   const soltar = (e) => {
@@ -66,6 +68,10 @@ function useDeslizar(el, hay, pasar) {
     if (s.id !== e.pointerId) return
     s.id = null
     if (!s.corre) return
+    if (s.baja) {
+      const cierra = e.type === 'pointerup' && (s.avance > 120 || (s.avance > 40 && s.avance / (e.timeStamp - s.t) > .5))
+      return cierra ? mover(s.avance, el.current.clientHeight, () => el.current.close(), 'Y') : mover(s.avance, 0, null, 'Y')
+    }
     const ancho = el.current.clientWidth, n = s.dx < 0 ? 1 : -1
     const rapido = Math.abs(s.dx) > 30 && Math.abs(s.dx) / (e.timeStamp - s.t) > .4
     if (e.type !== 'pointerup' || !hay(n) || (Math.abs(s.dx) < ancho * .25 && !rapido)) return mover(s.avance, 0)
@@ -79,28 +85,32 @@ function useDeslizar(el, hay, pasar) {
   return {
     onPointerDown: (e) => {
       const s = g.current
-      s.corre = false
-      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input')) return
-      Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, avance: 0 })
+      s.corre = s.baja = false
+      s.t = e.timeStamp
+      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas')) return
+      Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, avance: 0 })
     },
     onPointerMove: (e) => {
       const s = g.current
       if (s.id !== e.pointerId) return
       const dx = e.clientX - s.x, dy = e.clientY - s.y
       if (!s.corre) {
-        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { s.id = null; return }
-        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return
+        if (dy < -12 && -dy > Math.abs(dx)) { s.id = null; return }
+        s.baja = dy > 12 && dy > Math.abs(dx)
+        if (!s.baja && (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3)) return
         s.corre = true
         el.current.setPointerCapture(e.pointerId)
       }
+      if (s.baja) { s.avance = Math.max(0, dy); el.current.style.transform = `translateY(${s.avance}px)`; return }
       s.dx = dx
       s.avance = hay(dx < 0 ? 1 : -1) ? dx : dx / 4 // en la primera, resiste
       el.current.style.transform = `translateX(${s.avance}px)`
     },
     onPointerUp: soltar,
     onPointerCancel: soltar,
-    // Después de deslizar no cuenta como toque.
-    onClickCapture: (e) => { if (g.current.corre && e.detail) { g.current.corre = false; e.stopPropagation(); e.preventDefault() } },
+    // Después de deslizar, o de mantener apretada la tarjeta, no cuenta como toque.
+    onClickCapture: (e) => { if (e.detail && (g.current.corre || (e.target.closest('.escenario') && e.timeStamp - g.current.t > APRETADO))) { g.current.corre = false; e.stopPropagation(); e.preventDefault() } },
+    onContextMenu: (e) => { if (e.target.closest('.escenario')) e.preventDefault() },
     onDragStart: (e) => e.preventDefault(),
   }
 }
@@ -111,7 +121,7 @@ function Historia({ persona, subtitulo, hoy, cerrar, hay, tocar, children }) {
   const gestos = useDeslizar(el, hay, tocar)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
-    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={`Lo que le quedó hoy a ${persona.nombre}`} onClose={cerrar} {...gestos}>
+    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={`Historia de ${persona.nombre}`} onClose={cerrar} {...gestos}>
       <header>
         <Retrato persona={persona} medida={40} />
         <p><strong>{persona.nombre}</strong><small>{subtitulo}</small></p>
@@ -136,17 +146,17 @@ function Publicar({ cerrar, avisar }) {
     try {
       await pedir('ponerHoy', { ref, vista: vistas[ref] ?? aReceta(ref, aspectoDe(ref, ''), leer().version) })
       refrescar()
-      avisar('Tus amigos lo verán hoy')
+      avisar('Está en tu historia')
       cerrar()
     } catch (x) { avisar(x.message); setOcupado(false) }
   }
   return (
-    <Hoja titulo="Lo que me quedó" cerrar={cerrar}>
-      <p>¿Qué versículo te quedó dando vueltas? Tócalo y tus amigos lo ven durante un día.</p>
+    <Hoja titulo="Agregar a tu historia" cerrar={cerrar}>
+      <p>Toca un versículo y tus amigos lo ven durante un día.</p>
       <ul className="publicar">
-        {refs.map((r, i) => <li key={r}><Captura refe={r} receta={vistas[r]} abrir={() => ocupado || publicar(r)} /><span>{i ? tituloDe(r) : 'El de hoy'}</span></li>)}
+        {refs.map((r, i) => <li key={r}><Captura refe={r} receta={vistas[r]} abrir={() => ocupado || publicar(r)} /><span>{i ? tituloDe(r) : 'Pasaje de hoy'}</span></li>)}
       </ul>
-      <p className="menor">También puedes elegir otro mientras deslizas: toca Compartir y «Es lo que me quedó hoy».</p>
+      <p className="menor">También puedes elegir otro mientras deslizas: toca Compartir y «Agregar a mi historia».</p>
     </Hoja>
   )
 }
@@ -194,7 +204,7 @@ export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje }) {
     )
   }
 
-  if (!persona?.hoy) return <Hoja titulo="Versículo de hoy" cerrar={cerrar}><p>Ya pasó un día y no se ve más.</p></Hoja>
+  if (!persona?.hoy) return <Hoja titulo="Historia" cerrar={cerrar}><p>Ya pasó un día y no se ve más.</p></Hoja>
   const mandar = async (que) => {
     if (!que.trim() || ocupado) return
     setOcupado(true)

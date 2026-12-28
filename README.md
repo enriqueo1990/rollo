@@ -40,6 +40,6 @@ npm test
 ## Textos
 
 - **Reina Valera 1909**, dominio público. Cambios solo ortográficos: se quitó la tilde de monosílabos (á, fué, dió…), las capitulares pasaron a mayúscula normal y los títulos de los Salmos van aparte.
-- **Versión Biblia Libre**, © 2025 Jonathan Gallagher; traducción de Jonathan Gallagher y Shelly Barrios de Avila, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Convertida a JSON sin cambiar el texto.
+- **Versión Biblia Libre**, © 2025 Jonathan Gallagher; traducción de Jonathan Gallagher y Shelly Barrios de Avila, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Edición oficial de [eBible](https://ebible.org/details.php?id=spavbl) del 25 de diciembre de 2026, convertida a JSON. En las dos versiones se corrigieron unas pocas erratas de letras, listadas en `ERRATAS` de `scripts/importar-biblia.mjs`; la redacción no se tocó.
 - **Citas**: catecismos de Heidelberg y de Spurgeon, y frases de Spurgeon, Ryle y Calvino. Originales de dominio público, en la traducción propia de Lee Tu Biblia.
 - Tipografía: Alegreya Sans, de Juan Pablo del Peral (OFL).

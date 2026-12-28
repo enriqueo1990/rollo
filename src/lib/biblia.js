@@ -11,7 +11,7 @@ const memoria = new Map()
 
 function pedir(ruta) {
   if (!memoria.has(ruta)) {
-    const p = fetch(`${import.meta.env.BASE_URL}biblia/${ruta}.json`).then((r) => {
+    const p = fetch(`${import.meta.env?.BASE_URL ?? '/'}biblia/${ruta}.json`).then((r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       return r.json()
     })

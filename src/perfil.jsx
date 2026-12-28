@@ -172,7 +172,7 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
         <div className="botones">
           <button className="boton" onClick={() => irAChat(persona.usuario)}>Escribirle</button>
           <button className="boton claro" onClick={() => abrirHoja({ tipo: 'planes', con: persona.usuario, nombre: persona.nombre })}>Leer juntos</button>
-          {chat.hoy && <button className="boton claro ancho" onClick={() => abrirHoja({ tipo: 'hoy', usuario: persona.usuario })}>Lo que le quedó hoy a {primerNombre(persona.nombre)}</button>}
+          {chat.hoy && <button className="boton claro ancho" onClick={() => abrirHoja({ tipo: 'hoy', usuario: persona.usuario })}>Ver la historia de {primerNombre(persona.nombre)}</button>}
         </div>
       )}
       {persona.fijados?.length > 0 && <section className="fijados"><h3>Sus versículos</h3><Fijados lista={persona.fijados} abrir={abrirPasaje} /></section>}

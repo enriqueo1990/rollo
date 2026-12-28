@@ -21,6 +21,8 @@ const INICIAL = {
   notasDe: {}, // "@usuario" → notas de quien salió de su cuenta; vuelven cuando entra
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
+  leyo: null, // ya leyó de verdad en Leer, no solo se asomó
+  asoma: null, // por dónde va Para ti con ese libro; el lugar de Leer no se mueve
   aprendio: false,
   historias: {}, // usuario → t del último versículo de hoy que se le vio
   vistos: {}, // ref → último día que salió en Para ti
@@ -34,7 +36,7 @@ const INICIAL = {
   juntos: null, // { id, libro, cap, nombre }: capítulo de una lectura de a dos que se está leyendo
   lado: false, // ya sabe que deslizar de lado pasa al siguiente pasaje
   instalar: 0, // última vez que se ofreció instalarla
-  invita: null, // { de, ref? }: llegó por el enlace de alguien y todavía no conectaron
+  invita: null, // { de, ref?, t }: llegó por el enlace de alguien y todavía no conectaron
   gestos: false, // ya respondió deslizando o puso un corazón
 }
 

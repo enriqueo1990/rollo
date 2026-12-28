@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { REACCIONES, primerNombre } from './datos/reacciones.js'
 
-// En el rollo, sobre el versículo que le quedó a un amigo.
+// En el rollo, sobre la historia de un amigo.
 export function Reaccionar({ amigo, responder }) {
   const { chats } = useCuenta()
   const [mia, setMia] = useState(chats?.find((c) => c.usuario === amigo.usuario)?.hoy?.mia ?? null)
@@ -17,7 +17,7 @@ export function Reaccionar({ amigo, responder }) {
     try { await pedir('responderHoy', { con: amigo.usuario, texto: r }); setLlego(true); refrescar() } catch { setMia(antes); setError(true) }
   }
   return (
-    <div className="reaccionar" role="group" aria-label={`Reaccionar al versículo de ${amigo.nombre}`}>
+    <div className="reaccionar" role="group" aria-label={`Reaccionar a la historia de ${amigo.nombre}`}>
       {REACCIONES.map((r) => <button key={r} aria-pressed={mia === r} aria-label={`Reaccionar con ${r}`} onClick={() => mandar(r)}><span key={mia === r}>{r}</span></button>)}
       <button className="palabras" onClick={responder}><span aria-live="polite">{error ? 'No se pudo. Abrir' : llego ? `Le llegó a ${nombre}. Escribirle` : `Decirle algo a ${nombre}`}</span></button>
     </div>

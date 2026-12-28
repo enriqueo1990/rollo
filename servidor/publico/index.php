@@ -284,8 +284,10 @@ function lectura(array $e, int $yo): array {
         else $suyas[$a['dia']] = $a['frase'];
     }
     // Primero el texto: lo que escribió la otra persona se ve después de leer ese capítulo.
-    foreach ($suyas as $dia => $f) if (!isset($mias[$dia])) $suyas[$dia] = null;
-    return ['id' => $l['id'], 'plan' => $l['plan'], 'persona' => visto($o, 'amigos'), 'mias' => (object) $mias, 'suyas' => (object) $suyas];
+    // Sí se dice si hay una frase esperando, para no prometer lo que no existe.
+    $dejo = [];
+    foreach ($suyas as $dia => $f) if (!isset($mias[$dia])) { if ($f !== '') $dejo[] = $dia; $suyas[$dia] = null; }
+    return ['id' => $l['id'], 'plan' => $l['plan'], 'persona' => visto($o, 'amigos'), 'mias' => (object) $mias, 'suyas' => (object) $suyas, 'dejo' => $dejo];
 }
 // La foto y la bio son para quien ya fue aceptado.
 function visto(array $u, string $estado): array {
@@ -514,11 +516,12 @@ function atender(array $e, string $ip): array {
                 unset($c['hoyRef'], $c['hoyVista'], $c['hoyT'], $c['hoyMia']);
                 foreach (['oculto', 'hablo', 'deHoy', 'pide'] as $k) $c[$k] = (bool) $c[$k];
                 $c['mio'] = (bool) $c['mio'];
-                unset($c['mia'], $c['suya']);
+                $c['lectura'] = $c['lectura'] ? ['id' => $c['lectura'], 'plan' => $c['plan']] : null;
+                unset($c['mia'], $c['suya'], $c['plan']);
                 return $c;
             }, correr('
-                SELECT u.usuario, u.nombre, u.foto, h.ref AS hoyRef, h.vista AS hoyVista, h.t AS hoyT, m.texto, m.ref, m.lectura, m.oracion, m.hoy AS deHoy, m.avance, m.t, m.de = :yo AS mio,
-                    (SELECT texto FROM mensajes r WHERE r.de = :yo AND r.para = u.id AND r.hoy = 1 AND r.ref = h.ref AND r.t >= h.t ORDER BY r.id DESC LIMIT 1) AS hoyMia,
+                SELECT u.usuario, u.nombre, u.foto, h.ref AS hoyRef, h.vista AS hoyVista, h.t AS hoyT, m.texto, m.ref, m.lectura, (SELECT plan FROM lecturas WHERE id = m.lectura) AS plan, m.oracion, m.hoy AS deHoy, m.avance, m.t, m.de = :yo AS mio,
+                    (SELECT texto FROM mensajes r WHERE r.de = :yo AND r.para = u.id AND r.hoy = 1 AND r.ref = h.ref AND r.t >= h.t AND LENGTH(r.texto) <= 8 AND r.texto NOT GLOB \'*[a-zA-Z0-9]*\' ORDER BY r.id DESC LIMIT 1) AS hoyMia,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo) AS hablo,
                     EXISTS (SELECT 1 FROM ocultos WHERE de = :yo AND a = u.id AND hasta >= m.id) AS oculto,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1 AND r.t > :mes) AS pide,
@@ -538,8 +541,10 @@ function atender(array $e, string $ip): array {
             if ($estado === 'nueva') limitar("buscar|$id", 40, 600); // mirar perfiles uno por uno también es buscar
             $oculto = fila('SELECT hasta FROM ocultos WHERE de = ? AND a = ?', [$id, $o['id']])['hasta'] ?? 0;
             $desde = max($desde, $oculto);
-            $ms = correr('SELECT m.id, m.texto, m.ref, m.t, m.de = :yo AS mio, m.vista, m.oracion, m.hoy, m.avance, m.lectura, l.plan, m.responde, c.texto AS cTexto, c.ref AS cRef, c.de = :yo AS cMio
-                FROM mensajes m LEFT JOIN mensajes c ON c.id = m.responde LEFT JOIN lecturas l ON l.id = m.lectura
+            $ms = correr('SELECT m.id, m.texto, m.ref, m.t, m.de = :yo AS mio, m.vista, m.oracion, m.hoy, m.avance, m.lectura, l.plan, m.responde, c.texto AS cTexto, c.ref AS cRef, c.de = :yo AS cMio,
+                c.oracion AS cOracion, c.hoy AS cHoy, c.avance AS cAvance, c.lectura AS cLectura, cl.plan AS cPlan,
+                EXISTS (SELECT 1 FROM avances v WHERE v.lectura = m.lectura AND v.usuario = m.de AND v.dia = m.avance - 1 AND LENGTH(v.frase) > 0) AS conFrase
+                FROM mensajes m LEFT JOIN mensajes c ON c.id = m.responde LEFT JOIN lecturas l ON l.id = m.lectura LEFT JOIN lecturas cl ON cl.id = c.lectura
                 WHERE m.id > :desde AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY m.id DESC LIMIT 200',
                 ['yo' => $id, 'otro' => $o['id'], 'desde' => $desde])->fetchAll();
             // Los corazones van enteros cada vez: pueden caer sobre mensajes ya leídos.
@@ -549,8 +554,9 @@ function atender(array $e, string $ip): array {
             return ['persona' => visto($o, bloqueado($o['id'], $id) ? 'nueva' : $estado), 'estado' => $estado, 'bloqueado' => bloqueado($id, $o['id']),
                 'orados' => correr('SELECT id FROM mensajes WHERE oracion = 2 AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo)) ORDER BY id DESC LIMIT 200', ['yo' => $id, 'otro' => $o['id']])->fetchAll(PDO::FETCH_COLUMN),
                 'corazones' => array_map(fn ($c) => ['id' => $c['mensaje'], 'mio' => (bool) $c['mio']], $corazones),
-                'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 'oracion' => $m['oracion'], 'hoy' => (bool) $m['hoy'], 'avance' => $m['avance'], 'lectura' => $m['lectura'] ? ['id' => $m['lectura'], 'plan' => $m['plan']] : null, 't' => $m['t'], 'mio' => (bool) $m['mio'],
-                    'responde' => $m['responde'] ? ['id' => $m['responde'], 'texto' => $m['cTexto'], 'ref' => $m['cRef'], 'mio' => (bool) $m['cMio']] : null], array_reverse($ms))];
+                'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 'oracion' => $m['oracion'], 'hoy' => (bool) $m['hoy'], 'avance' => $m['avance'], 'conFrase' => (bool) $m['conFrase'], 'lectura' => $m['lectura'] ? ['id' => $m['lectura'], 'plan' => $m['plan']] : null, 't' => $m['t'], 'mio' => (bool) $m['mio'],
+                    'responde' => $m['responde'] ? ['id' => $m['responde'], 'texto' => $m['cTexto'], 'ref' => $m['cRef'], 'mio' => (bool) $m['cMio'],
+                        'oracion' => $m['cOracion'], 'hoy' => (bool) $m['cHoy'], 'avance' => $m['cAvance'], 'lectura' => $m['cLectura'] ? ['id' => $m['cLectura'], 'plan' => $m['cPlan']] : null] : null], array_reverse($ms))];
         case 'corazon':
             $m = is_int($e['id'] ?? null) ? fila('SELECT id, CASE WHEN de = :yo THEN para ELSE de END AS otro FROM mensajes WHERE id = :id AND (de = :yo OR para = :yo)', ['yo' => $id, 'id' => $e['id']]) : null;
             if (!$m) fallar(404, 'Ese mensaje ya no está');
@@ -637,7 +643,7 @@ function atender(array $e, string $ip): array {
                 correr('INSERT INTO intentos VALUES (?, ?)', ["historia|$id", time()]);
                 $amigos = correr('SELECT x.a FROM aceptados x JOIN aceptados y ON y.de = x.a AND y.a = x.de WHERE x.de = ? LIMIT 200', [$id])->fetchAll(PDO::FETCH_COLUMN);
                 $GLOBALS['despues'] = function () use ($amigos, $yo, $ref, $vista) {
-                    foreach ($amigos as $a) notificar($a, ['hoy' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Hoy le quedó', 'ref' => $ref, 'version' => versionDe($vista)]);
+                    foreach ($amigos as $a) notificar($a, ['hoy' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Subió a su historia', 'ref' => $ref, 'version' => versionDe($vista)]);
                 };
             }
             return [];
@@ -661,8 +667,8 @@ function atender(array $e, string $ip): array {
             }
             correr('INSERT INTO mensajes (de, para, texto, ref, vista, t, hoy) VALUES (?, ?, ?, ?, ?, ?, 1)', [$id, $o['id'], $texto, $h['ref'], $h['vista'], time()]);
             $n = (int) bd()->lastInsertId();
-            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
-                : ['texto' => 'Respondió a tu versículo', 'dice' => $texto]));
+            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a tu historia:", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
+                : ['texto' => 'Respondió a tu historia', 'dice' => $texto]));
             return ['id' => $n];
         case 'leerJuntos':
             $o = otro($e, $yo);

@@ -9,7 +9,7 @@ export const TEMAS = [
   { id: 'ansiedad', nombre: 'Ansiedad', motivo: 'ovejas', color: 6, refs: refs(`
     PHP.4.6-7 1PE.5.6-7 MAT.6.25-26 MAT.6.33-34 PSA.55.22 PSA.94.19 ISA.41.10 JHN.14.27 PSA.23.4 PSA.46.1-2
     ISA.26.3 PSA.34.4 PSA.56.3 MAT.11.28-30 PSA.62.5-6 DEU.31.8 PSA.121.1-2 PSA.4.8
-    ISA.35.4 PSA.3.5 PSA.16.8 PSA.37.7 PSA.131.2 2TI.1.7 HEB.13.5-6 MAT.10.29-31 JOS.1.9`) },
+    PSA.3.5 PSA.16.8 PSA.37.7 PSA.131.2 2TI.1.7 HEB.13.5-6 MAT.10.29-31 JOS.1.9`) },
   { id: 'esperanza', nombre: 'Esperanza', motivo: 'colinas', color: 2, refs: refs(`
     ROM.15.13 LAM.3.21-23 ROM.8.18 1PE.1.3 HEB.6.19 ISA.40.31 PSA.42.11 ROM.5.3-5 JER.29.11 REV.21.4
     2CO.4.16-18 TIT.2.13 PSA.130.5 HEB.10.23 ROM.8.24-25 PSA.27.13-14 JHN.11.25 1TH.4.16-17

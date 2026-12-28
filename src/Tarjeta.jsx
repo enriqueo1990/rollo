@@ -1,9 +1,10 @@
-import { memo, useLayoutEffect, useRef } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { arte } from './lib/arte.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { VERSIONES } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
+import { useCuenta } from './lib/api.js'
 import { Reaccionar } from './reaccionar.jsx'
 import { primerNombre } from './datos/reacciones.js'
 import { ANIMOS } from './datos/animos.js'
@@ -83,11 +84,11 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
           {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
-          {unidad.amigo && <small className="de">A {primerNombre(unidad.amigo.nombre)} le quedó este hoy</small>}
+          {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}</small>}
           {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
           {unidad.recuerdo && <small className="de">{unidad.recuerdo}</small>}
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
-          {unidad.invita && <small className="de">Te lo comparte @{unidad.invita}</small>}
+          {unidad.invita && <small className="de">{unidad.suelta ? 'Te invita' : 'Te lo comparte'} @{unidad.invita}</small>}
         </span>
       </header>
       <p ref={texto} className="verso" data-cita={cita || undefined} lang="es">
@@ -105,13 +106,13 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
       </div>
       {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario)} />}
       {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
-      {unidad.invita && s === frases.length - 1 && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
+      {unidad.invita && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
   )
 }
 
 function Pausa({ unidad, acciones }) {
-  const { corazones, juntos } = useGuardado()
+  const { juntos } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
       <div className="pausa">
@@ -131,7 +132,7 @@ function Pausa({ unidad, acciones }) {
     )
   }
   if (unidad.tipo === 'fin') {
-    const deDos = juntos?.libro === unidad.libro && juntos.cap === unidad.cap && juntos
+    const deDos = juntos && (unidad.dia !== undefined || (juntos.libro === unidad.libro && juntos.cap === unidad.cap)) && juntos
     return (
       <div className="pausa">
         <h2>Terminaste {LIBRO[unidad.libro].nombre} {unidad.cap}</h2>
@@ -142,14 +143,40 @@ function Pausa({ unidad, acciones }) {
       </div>
     )
   }
+  return <Elegir {...{ unidad, acciones }} />
+}
+
+// Elegir uno: queda guardado, se lee entero y se puede compartir. De a uno; «Elegir otro» deshace.
+function Elegir({ unidad, acciones }) {
+  const { corazones } = useGuardado()
+  const { chats } = useCuenta()
+  const [ref, setRef] = useState(null)
+  const [nuevo, setNuevo] = useState(false) // lo guardó esta elección, no estaba de antes
+  const [subida, setSubida] = useState(false)
+  if (ref) {
+    const elegirOtro = () => { if (nuevo && corazones[ref]) acciones.corazon(ref); setRef(null); setSubida(false) }
+    return (
+      <div className="pausa elegido">
+        <h2>{nombreRef(ref)}</h2>
+        <p className="texto" lang="es">{unidad.textos[ref]}</p>
+        <p role="status">{corazones[ref] ? 'Lo guardaste en Mi perfil.' : 'Ya no está guardado.'}</p>
+        <div className="botones">
+          {chats?.some((c) => c.estado === 'amigos') && <button className="boton" disabled={subida} onClick={async () => { setSubida(true); if (!await acciones.subir(ref)) setSubida(false) }}>{subida ? 'En tu historia' : 'Agregar a mi historia'}</button>}
+          <button className="boton" onClick={() => acciones.compartir(ref, unidad.textos[ref])}>Compartir</button>
+        </div>
+        <button className="enlace" onClick={elegirOtro}>Elegir otro</button>
+      </div>
+    )
+  }
+  const elegir = (r) => { setNuevo(!corazones[r]); if (!corazones[r]) acciones.corazon(r); setRef(r) }
   return (
     <div className="pausa">
       <h2>¿Con cuál te quedas?</h2>
-      <p>Pasaron {unidad.refs.length} pasajes. Elige uno para llevarte hoy.</p>
+      <p>Pasaron {unidad.refs.length} pasajes. Toca uno para leerlo de nuevo y guardarlo.</p>
       <ul>
         {unidad.refs.map((r) => (
           <li key={r}>
-            <button className="ficha" aria-pressed={!!corazones[r]} onClick={() => acciones.corazon(r)}>{nombreRef(r)}</button>
+            <button className="ficha" onClick={() => elegir(r)}>{nombreRef(r)}</button>
           </li>
         ))}
       </ul>

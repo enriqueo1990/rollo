@@ -17,14 +17,19 @@ export function crearFuente(origen, { version, seguidos, citas, primeraVez }) {
   return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, citas, primeraVez)
 }
 
-function lectura({ libro, cap, ver }, version) {
+function lectura({ libro, cap, ver, dias }, version) {
+  const enPlan = (i, c) => dias?.findIndex((d) => d.libro === LIBROS[i].codigo && d.cap === c)
   const capitulo = async (i, c) => {
     const { codigo } = LIBROS[i]
     const versos = (await cargarLibro(version, codigo))[c - 1]
     const unidades = versos.flatMap((texto, v) => (texto ? [{ tipo: 'verso', ref: `${codigo}.${c}.${v + 1}`, texto }] : []))
-    return [...unidades, { tipo: 'fin', libro: codigo, cap: c }]
+    return [...unidades, { tipo: 'fin', libro: codigo, cap: c, dia: enPlan(i, c) }]
   }
   const mover = ([i, c], n) => {
+    if (dias) { // en una lectura, lo que sigue es su próximo capítulo
+      const d = dias[enPlan(i, c) + n]
+      return d ? [LIBROS.indexOf(LIBRO[d.libro]), d.cap] : null
+    }
     c += n
     if (c > LIBROS[i].capitulos) return i + 1 < LIBROS.length ? [i + 1, 1] : null
     if (c < 1) return i > 0 ? [i - 1, LIBROS[i - 1].capitulos] : null
@@ -60,6 +65,12 @@ const AJENAS = [2, 5, 8] // con temas elegidos, estos lugares de cada tanda trae
 const DESCANSO = 14 // días antes de repetir un pasaje
 const SEGUIDOS = 5 // versículos de Leer que se intercalan
 
+// «Sigues leyendo» es para quien leyó: haber abierto Leer una vez no alcanza.
+function leyoAlgo() {
+  const { leyo, lugar } = leer()
+  return leyo ?? !(lugar.libro === 'JHN' && lugar.cap === 1 && lugar.ver === 1)
+}
+
 function mezcla(origen, version, seguidos, citas, primeraVez) {
   const deTema = origen.tipo === 'tema'
   const ids = deTema ? [origen.id] : seguidos.length ? seguidos : TEMAS.map((t) => t.id)
@@ -83,7 +94,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   let pausada = false
   let cursor // por dónde va lo que se intercala de Leer
   const deLeer = async () => {
-    let { libro, cap, ver } = cursor ?? leer().lugar
+    let { libro, cap, ver } = cursor ?? leer().asoma ?? leer().lugar
     if (cursor || ver > 1) ver++
     const capitulo = async () => (await cargarLibro(version, libro))[cap - 1]
     let versos = await capitulo()
@@ -113,7 +124,6 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
     guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
     if (primera && origen.de) unidades[0].de = origen.de
-    if (primera && origen.invita) unidades[0].invita = origen.invita
     if (primera && origen.responde) unidades[0].responde = origen.responde
     const conCitas = unidades.flatMap((u, i) => {
       if (!citas || !CITA_TRAS.includes(i + 1)) return [u]
@@ -121,13 +131,14 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })
     // Unos versículos seguidos de donde va en Leer: siempre hay algo que no vio.
-    if (origen.tipo === 'parati' && !primeraVez) {
+    if (origen.tipo === 'parati' && !primeraVez && leyoAlgo()) {
       const seguidosDe = await deLeer().catch(() => [])
       conCitas.splice(Math.ceil(conCitas.length / 2), 0, ...seguidosDe)
     }
     if (pausada) return conCitas
     pausada = true
-    return [...conCitas, { tipo: 'pausa', refs: unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])) }]
+    const pasaron = unidades.filter((u) => u.tipo === 'verso')
+    return [...conCitas, { tipo: 'pausa', refs: pasaron.map((u) => u.ref), textos: Object.fromEntries(pasaron.map((u) => [u.ref, u.texto])) }]
   }
   return {
     async inicio() {
@@ -136,6 +147,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       const deHoy = suelto && !primeraVez && leer().diaVisto !== fechaDe()
       const unidades = await tanda(origen.ref ?? (suelto && primeraVez ? PRIMERO : deHoy ? pasajeDelDia() : undefined))
       if (deHoy || origen.deHoy) unidades[0].deHoy = true
+      if (origen.invita) Object.assign(unidades[0], { invita: origen.invita, suelta: !origen.ref })
       const recuerdo = deHoy && await recordar(version)
       if (recuerdo) unidades.splice(2, 0, recuerdo)
       if (suelto && (primeraVez || (deHoy && hace(leer().animoVisto, 7)))) unidades.splice(1, 0, { tipo: 'animo' })

@@ -63,11 +63,11 @@ export function HojaLectura({ id, cerrar, leer, abrirLectura }) {
           <li key={i} data-leido={i in l.mias || undefined}>
             <h3>{nombreDe(d)}</h3>
             {i in l.mias && l.mias[i] && <p><strong>Tú:</strong> {l.mias[i]}</p>}
-            {i in l.suyas && (l.suyas[i] === null ? <p className="menor">{nombre} ya lo leyó. Cuando lo leas, verás lo que te dejó.</p>
+            {i in l.suyas && (l.suyas[i] === null ? <p className="menor">{nombre} ya lo leyó.{l.dejo?.includes(i) && ' Te dejó una frase: la ves cuando lo leas.'}</p>
               : <p>{l.suyas[i] ? <><strong>{nombre}:</strong> {l.suyas[i]}</> : <span className="menor">{nombre} también lo leyó.</span>}</p>)}
             {i === sigue && (
               <form className="formulario" onSubmit={marcar}>
-                <button type="button" className="boton" onClick={() => leer({ id, ...d, nombre })}>Leer {nombreDe(d)}</button>
+                <button type="button" className="boton" onClick={() => leer({ id, ...d, nombre, dias: plan.dias })}>Leer {nombreDe(d)}</button>
                 <label>{preguntaDe(i)}<textarea rows="2" maxLength="280" value={frase} onChange={(e) => setFrase(e.target.value)} placeholder={`Si quieres, déjale una frase a ${nombre}`} /></label>
                 {error && <p className="error" role="alert">{error}</p>}
                 <button className="boton claro" disabled={ocupado}>Ya lo leí</button>
@@ -79,7 +79,7 @@ export function HojaLectura({ id, cerrar, leer, abrirLectura }) {
       {terminada && (
         <div className="cierre">
           {losDos && <div className="lomas" aria-hidden="true"><i style={{ background: paletaDe(l.persona.usuario).campo }} /><i style={{ background: paletaDe(l.plan).campo }} /></div>}
-          <p><strong>{losDos ? `Terminaron ${plan.nombre} juntos.` : `Terminaste ${plan.nombre}.`}</strong> {losDos ? `Cuando se vean, cuéntense qué les quedó.` : `Cuando ${nombre} termine, vas a ver lo que te dejó.`}</p>
+          <p><strong>{losDos ? `Terminaron ${plan.nombre} juntos.` : `Terminaste ${plan.nombre}.`}</strong> {losDos ? `Cuando se vean, cuéntense qué les quedó.` : `Cuando ${nombre} termine, lo verás aquí.`}</p>
           <p>¿Seguimos con otra?</p>
           <div className="botones">{otras(l.plan).map((x) => <button key={x} className="boton claro" onClick={async () => { try { abrirLectura((await pedir('leerJuntos', { con: l.persona.usuario, plan: x })).id) } catch (e) { setError(e.message) } }}>{PLANES[x].nombre}</button>)}</div>
           {error && <p className="error" role="alert">{error}</p>}
@@ -103,7 +103,7 @@ export function HojaLeccion({ plan: id, cerrar, leer, abrirPlan }) {
         {plan.dias.map((d, i) => (
           <li key={i} data-leido={hechos.includes(i) || undefined}>
             <h3>{nombreDe(d)}</h3>
-            {i === sigue && <><p>{preguntaDe(i)}</p><button className="boton" onClick={() => leer({ solo: true, plan: id, dia: i, ...d, nombre: plan.nombre })}>Leer {nombreDe(d)}</button></>}
+            {i === sigue && <><p>{preguntaDe(i)}</p><button className="boton" onClick={() => leer({ solo: true, plan: id, dia: i, ...d, nombre: plan.nombre, dias: plan.dias })}>Leer {nombreDe(d)}</button></>}
           </li>
         ))}
       </ol>

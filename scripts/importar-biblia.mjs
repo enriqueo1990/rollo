@@ -1,11 +1,35 @@
-// Convierte los USFX de open-bibles en un JSON por libro: [[v1, v2, …], …] por capítulo.
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+// Convierte las dos versiones en un JSON por libro: [[v1, v2, …], …] por capítulo.
+// La Reina Valera sale de open-bibles (USFX); la Versión Biblia Libre, de su edición oficial en eBible (USFM).
+import { execFileSync } from 'node:child_process'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { existsSync, mkdtempSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { LIBROS } from '../src/datos/libros.js'
 
 const ORIGEN = 'https://raw.githubusercontent.com/seven1m/open-bibles/master/'
-const VERSIONES = { rv1909: 'spa-rv1909.usfx.xml', vbl: 'spa-vbl.usfx.xml' }
+const VERSIONES = { rv1909: 'spa-rv1909.usfx.xml', vbl: 'spavbl_usfm.zip' }
+const OFICIAL = 'https://ebible.org/Scriptures/'
 const raiz = new URL('../', import.meta.url)
+
+// Erratas de letras que siguen en las fuentes. Solo lo evidente: la redacción de cada traducción no se toca.
+const ERRATAS = {
+  rv1909: { 'PSA.66.19': ['antendió', 'atendió'], 'PSA.62.6': ['mí salud', 'mi salud'] },
+  vbl: { 'PSA.23.5': ['en presencia mis', 'en presencia de mis'], 'PSA.71.14': ['En cuanto a mi,', 'En cuanto a mí,'],
+    'ISA.21.2': ['aataquen', 'ataquen'], 'JOS.10.25': ['Nuncatengan', 'Nunca tengan'], 'NUM.6.4': ['nada Sque', 'nada que'] },
+}
+
+// Pasa el USFM a las mismas marcas que usa el resto: <c/>, <v/> y <d>.
+function deUsfm(t) {
+  return t
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/\\(f|x|fe) [\s\S]*?\\\1\*/g, '')
+    .replace(/^\\d (.*)$/gm, '<d>$1</d>')
+    .replace(/^\\(id|ide|rem|h|toc\d?|mt\d?|mte\d?|ms\d?|mr|s\d?|sr|r|sp|qa|cl|cp|cd|ip|is\d?|ib|iot)(?= |$).*$/gm, '')
+    .replace(/\\\+?w ([^|\\]*)(\|[^\\]*)?\\\+?w\*/g, '$1')
+    .replace(/\\c (\d+)/g, '<c id="$1"/>')
+    .replace(/\\v (\d+)\S*/g, '<v id="$1"/>')
+    .replace(/\\\+?[a-z]+\d*\*?/g, ' ')
+}
 
 const entidades = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" }
 
@@ -56,18 +80,24 @@ for (const [version, archivo] of Object.entries(VERSIONES)) {
   const local = new URL(`.fuentes/${archivo}`, raiz)
   if (!existsSync(local)) {
     await mkdir(new URL('.fuentes/', raiz), { recursive: true })
-    const r = await fetch(ORIGEN + archivo)
+    const r = await fetch((version === 'vbl' ? OFICIAL : ORIGEN) + archivo)
     if (!r.ok) throw new Error(`${archivo}: HTTP ${r.status}`)
-    await writeFile(local, await r.text())
+    await writeFile(local, Buffer.from(await r.arrayBuffer()))
   }
-  const xml = await readFile(local, 'utf8')
+  const xml = version === 'vbl' ? '' : await readFile(local, 'utf8')
+  const usfm = version === 'vbl' && mkdtempSync(fileURLToPath(new URL('.fuentes/vbl-', raiz)))
+  if (usfm) execFileSync('unzip', ['-q', fileURLToPath(local), '-d', usfm])
+  const oficiales = usfm ? Object.fromEntries(await Promise.all((await readdir(usfm)).filter((f) => f.endsWith('.usfm')).map(async (f) => {
+    const t = (await readFile(`${usfm}/${f}`, 'utf8')).replace(/^\uFEFF/, '')
+    return [t.match(/^\\id (\w+)/)[1], deUsfm(t)]
+  }))) : null
   const destino = new URL(`public/biblia/${version}/`, raiz)
   await mkdir(destino, { recursive: true })
   let total = 0
   const huecos = []
   const titulos = {}
   for (const { codigo, capitulos } of LIBROS) {
-    const libro = xml.match(new RegExp(`<book id="${codigo}">([\\s\\S]*?)</book>`))?.[1]
+    const libro = oficiales ? oficiales[codigo] : xml.match(new RegExp(`<book id="${codigo}">([\\s\\S]*?)</book>`))?.[1]
     if (!libro) throw new Error(`Falta ${codigo} en ${version}`)
     const caps = libro.split(/<c id="\d+"\s*\/>/).slice(1).map((cap, c) => {
       const versos = []
@@ -88,6 +118,11 @@ for (const [version, archivo] of Object.entries(VERSIONES)) {
           if (['LUK.1.5', 'LUK.17.1', 'PRO.10.1'].includes(`${codigo}.${c + 1}.${id[1]}`)) {
             t = t.replace(/(?<!\p{L})(HUBO|A SUS|EL)(?!\p{L})/u, (w) => SUELTAS[w])
           }
+        }
+        const errata = ERRATAS[version][`${codigo}.${c + 1}.${id[1]}`]
+        if (errata) {
+          if (!t.includes(errata[0])) throw new Error(`${version} ${codigo}.${c + 1}.${id[1]}: ya no tiene «${errata[0]}»`)
+          t = t.replace(...errata)
         }
         versos[id[1] - 1] = t
       }
