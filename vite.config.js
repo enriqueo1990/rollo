@@ -1,11 +1,38 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { EN_TEMAS, VERSIONES, cortar } from './src/lib/biblia.js'
+import { leerRef } from './src/lib/ref.js'
+
+// biblia/<versión>/temas.json: el texto de todos los pasajes de los temas (unos 23 KB comprimido).
+function pasajesDeTemas() {
+  const armar = (version) => {
+    const libros = {}
+    const libro = (l) => (libros[l] ??= JSON.parse(readFileSync(new URL(`public/biblia/${version}/${l}.json`, import.meta.url))))
+    return JSON.stringify(Object.fromEntries([...EN_TEMAS].map((ref) => [ref, cortar(libro(leerRef(ref).libro), leerRef(ref))])))
+  }
+  return {
+    name: 'pasajes-de-temas',
+    configureServer({ middlewares }) {
+      middlewares.use((pedido, respuesta, seguir) => {
+        const version = pedido.url.match(/\/biblia\/(\w+)\/temas\.json/)?.[1]
+        if (!Object.hasOwn(VERSIONES, version ?? '')) return seguir()
+        respuesta.setHeader('Content-Type', 'application/json')
+        respuesta.end(armar(version))
+      })
+    },
+    generateBundle() {
+      for (const version of Object.keys(VERSIONES)) this.emitFile({ type: 'asset', fileName: `biblia/${version}/temas.json`, source: armar(version) })
+    },
+  }
+}
 
 export default defineConfig({
   base: './',
   plugins: [
     react(),
+    pasajesDeTemas(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icono.svg', 'icono-180.png'],
@@ -29,7 +56,7 @@ export default defineConfig({
         globIgnores: ['avisos.js'],
         // Las páginas de vista previa son del servidor: la app guardada no debe responder por ellas.
         navigateFallbackDenylist: [/^\/p\//, /\.html$/],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'biblia/*/temas.json'],
         // Cada libro queda disponible sin conexión después de abrirlo una vez.
         runtimeCaching: [{
           urlPattern: /\/biblia\/.*\.json$/,

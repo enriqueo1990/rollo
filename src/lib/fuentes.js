@@ -2,7 +2,7 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
-import { cargarLibro, textoDe, VERSIONES } from './biblia.js'
+import { cargarLibro, guardarLibros, textoDe, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, ordenar, pasajeDelDia } from './dia.js'
 import { siguienteCita } from './citas.js'
@@ -72,6 +72,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     // Sin conexión, sigue con los libros que ya están en el dispositivo. El pasaje pedido sí es imprescindible.
     const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
+    guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
     if (primera && origen.de) unidades[0].de = origen.de
     if (primera && origen.invita) unidades[0].invita = origen.invita
     if (primera && origen.responde) unidades[0].responde = origen.responde
