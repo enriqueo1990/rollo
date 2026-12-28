@@ -403,3 +403,13 @@ test('muchos pedidos a la vez pueden estrenar una base vieja', async () => {
     assert.equal(salida, '1 hola', 'y conserva lo que había')
   } finally { process.kill(-p2.pid) }
 })
+
+test('una cuenta nueva no hereda los límites de una borrada', async () => {
+  // Cada vuelta reutiliza el mismo número interno; el tope de solicitudes nuevas es 10 por día.
+  await alta('destino')
+  for (let i = 0; i < 14; i++) {
+    const token = await alta(`fugaz${i}`)
+    assert.equal((await api('enviar', { token, con: 'destino', ref: 'GEN.1.1' })).estado, 200, `vuelta ${i}`)
+    assert.equal((await api('borrarCuenta', { token, clave })).estado, 200, `vuelta ${i}`)
+  }
+})

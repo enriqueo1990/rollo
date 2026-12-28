@@ -415,6 +415,8 @@ function atender(array $e, string $ip): array {
         case 'borrarCuenta':
             comprobar($e, $yo);
             correr('DELETE FROM usuarios WHERE id = ?', [$id]);
+            // El número puede volver a usarse: que la próxima persona no herede estos límites.
+            correr("DELETE FROM intentos WHERE clave LIKE '%|' || ? AND clave NOT LIKE 'entrar|%' AND clave NOT LIKE 'recuperar|%'", [$id]);
             return [];
         case 'buscar':
             limitar("buscar|$id", 40, 600);
