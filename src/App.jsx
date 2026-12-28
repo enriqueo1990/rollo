@@ -31,7 +31,10 @@ export default function App() {
   }), [origen, g.version, seguidos])
 
   useEffect(() => {
-    document.querySelector('meta[name=theme-color]').content = vista === 'inicio' ? paleta.campo : '#ffffff'
+    // Safari toma el color de sus barras del fondo del documento.
+    const color = vista === 'inicio' ? paleta.campo : '#ffffff'
+    document.querySelector('meta[name=theme-color]').content = color
+    document.documentElement.style.background = document.body.style.background = color
   }, [paleta, vista])
 
   useEffect(() => {
