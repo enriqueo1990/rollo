@@ -148,3 +148,10 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
   .pista, .hoja { animation: none; }
   .latido { animation-timing-function: step-end; }
 }
+
+/* ── Instalada en iOS ──
+   El viewport descuenta la barra de estado aunque la app se dibuje debajo de ella, y deja una
+   franja vacía al pie. 100vh sí mide la pantalla; `absolute` escapa del recorte de body. */
+.instalada .app { position: absolute; inset: 0 0 auto; height: 100vh; }
+.instalada .hoja { inset: auto 0 calc(100% - 100vh); margin: 0 auto; }
+.instalada .hoja::backdrop { inset: 0 0 auto; height: 100vh; }
