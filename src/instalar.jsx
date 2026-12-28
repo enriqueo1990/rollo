@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { useCuenta } from './lib/api.js'
+import { useGuardado } from './lib/guardado.js'
 import { sePuedeInstalar, abrirInstalador } from './lib/instalacion.js'
 
 export function HojaInstalar({ cerrar }) {
   const { yo } = useCuenta()
+  const { notasCuenta } = useGuardado()
   const [como] = useState(sePuedeInstalar)
   const instalar = () => { cerrar(); abrirInstalador() }
   return (
@@ -18,7 +20,7 @@ export function HojaInstalar({ cerrar }) {
           <li>Elige «Agregar a inicio».</li>
         </ol>
       )}
-      {como === 'iphone' && <p className="menor">{yo ? 'Al abrirla desde el ícono tendrás que entrar otra vez con tu cuenta.' : 'La app del ícono empieza vacía: crea tu cuenta para llevar tus guardados.'} Las notas que escribiste aquí se quedan en Safari.</p>}
+      {como === 'iphone' && <p className="menor">{yo ? 'Al abrirla desde el ícono tendrás que entrar otra vez con tu cuenta.' : 'La app del ícono empieza vacía: crea tu cuenta para llevar tus guardados.'} {!notasCuenta && 'Las notas que escribiste aquí se quedan en Safari.'}</p>}
       <button className="enlace" onClick={cerrar}>Ahora no</button>
     </Hoja>
   )

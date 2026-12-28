@@ -261,6 +261,30 @@ test('los guardados viajan entre dispositivos y gana lo más nuevo', async () =>
   assert.equal((await api('sincronizar', { token, cambios: Array.from({ length: 300 }, (_, i) => ({ ref: `PSA.119.${i + 1}`, t: Date.now(), si: true })) })).guardados.length, 303)
 })
 
+test('las notas se guardan en la cuenta solo si la persona lo pide', async () => {
+  const token = await alta('nora'); const ajena = await alta('nico')
+  const s = (cambios, desde = 0, t = token) => api('sincronizarNotas', { token: t, cambios, desde })
+  const nota = (texto, base = 0, ref = 'PSA.23.1') => [{ ref, texto, base }]
+  assert.deepEqual(await s(nota('secreta')), { estado: 200, activas: false, notas: [] })
+  assert.equal((await api('sincronizar', { token, cambios: [] })).notas, false)
+  await api('guardarNotas', { token, si: true })
+  assert.deepEqual((await s([])).notas, [], 'lo enviado antes de pedirlo no se guardó')
+  assert.equal((await api('sincronizar', { token, cambios: [] })).notas, true)
+  const uno = (await s(nota('hola'))).notas[0]
+  const dos = (await s(nota('hola a todos', uno.n), uno.n)).notas
+  assert.deepEqual(dos.map((x) => x.texto), ['hola a todos']); assert.ok(dos[0].n > uno.n)
+  assert.equal((await s(nota('desde otro lado', uno.n))).notas[0].texto, 'hola a todos\n\ndesde otro lado', 'no se pierde ninguna')
+  const tres = (await s(nota('', uno.n))).notas[0]
+  assert.match(tres.texto, /desde otro lado/, 'borrar algo que cambió no lo borra')
+  assert.equal((await s(nota('', tres.n))).notas[0].texto, '')
+  await s(nota('queda'))
+  await api('guardarNotas', { token: ajena, si: true })
+  assert.deepEqual((await s([], 0, ajena)).notas, [])
+  for (const cambios of [null, [1], nota('x', 'a'), nota('x', 0, '<b>'), nota('x'.repeat(40001)), Array(101).fill(nota('x')[0])]) assert.equal((await s(cambios)).estado, 400)
+  await api('guardarNotas', { token, si: false }); await api('guardarNotas', { token, si: true })
+  assert.deepEqual((await s([])).notas, [], 'al apagarlo se borran del servidor')
+})
+
 test('perfil: foto, nombre y bio', async () => {
   const token = await alta('rita'); const sol = await alta('sol')
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='

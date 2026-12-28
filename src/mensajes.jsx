@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
-import { cerrarSesion, eliminarCuenta } from './lib/sincronia.js'
+import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, paletaDe } from './lib/aspecto.js'
 import { Hoja } from './hojas.jsx'
@@ -175,7 +175,7 @@ function Lista({ abrirChat, abrirHoja }) {
 // En Mi perfil: datos de la cuenta y avisos.
 export function HojaCuenta({ cerrar }) {
   const { yo } = useCuenta()
-  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Cuenta yo={yo} /></Hoja>
+  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Notas /><Cuenta yo={yo} /></Hoja>
 }
 
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
@@ -216,6 +216,25 @@ function Avisos({ soloOfrecer }) {
   )
 }
 
+function Notas() {
+  const { notasCuenta } = useGuardado()
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const cambiar = async (e) => {
+    setError(null)
+    setOcupado(true)
+    try { await llevarNotas(e.target.checked) } catch (x) { setError(x.message) }
+    setOcupado(false)
+  }
+  return (
+    <section className="cuenta">
+      <h3>Notas</h3>
+      <label className="opcion"><input type="checkbox" checked={notasCuenta} disabled={ocupado} onChange={cambiar} /><span>Guardar mis notas en mi cuenta<small>Las verás en todos tus dispositivos. Tus amigos no las ven, pero quien administra el servidor podría leerlas. Si lo apagas, se borran de la cuenta y siguen en este dispositivo.</small></span></label>
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  )
+}
+
 function Bloqueados() {
   const [personas, setPersonas] = useState(null)
   const [error, setError] = useState(null)
@@ -236,6 +255,7 @@ function Bloqueados() {
 }
 
 function Cuenta({ yo }) {
+  const { notasCuenta } = useGuardado()
   const [abierto, setAbierto] = useState(null)
   const [hecho, setHecho] = useState(null)
   const abrir = (que) => { setAbierto(que); setHecho(null) }
@@ -260,7 +280,7 @@ function Cuenta({ yo }) {
           <button className="enlace" onClick={() => abrir('bloqueados')}>Personas bloqueadas</button>
           <button className="enlace" disabled={saliendo} onClick={irse}>Salir</button>
           <button className="enlace" onClick={() => abrir('borrar')}>Borrar mi cuenta</button>
-          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. Las notas están solo aquí: no se copian a otros dispositivos. Lee el <Privacidad />.</p>
+          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos. '}Lee el <Privacidad />.</p>
         </>
       )}
       {abierto === 'correo' && (

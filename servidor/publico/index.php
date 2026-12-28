@@ -55,6 +55,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS avances (lectura INTEGER NOT NULL REFERENCES lecturas ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, dia INTEGER NOT NULL, frase TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (lectura, usuario, dia)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
     // "de" acepta conversar con "a". Son amigos cuando los dos se aceptaron.
@@ -68,6 +69,8 @@ function actualizar(PDO $bd): void {
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
     if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
+    // Las notas solo se reciben si la persona lo pidió.
+    if (!in_array('notas', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN notas INTEGER NOT NULL DEFAULT 0');
     if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
@@ -111,6 +114,12 @@ function campo(array $e, string $k, int $max): string {
 const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1, 'fijados' => 1];
 function ficha(array $u): array { return ['fijados' => json_decode($u['fijados'], true) ?: []] + array_intersect_key($u, publico); }
 function nombreUsuario(array $e, string $k): string { return ltrim(mb_strtolower(campo($e, $k, 40)), '@'); }
+
+// Dos versiones de la misma nota: no se pierde ninguna.
+function juntarNotas(string $a, string $b): string {
+    if ($b === '' || str_contains($a, $b)) return $a;
+    return $a === '' || str_contains($b, $a) ? $b : "$a\n\n$b";
+}
 
 function propio(array $u): array { return ficha($u) + ['correo' => $u['correo']]; }
 
@@ -379,7 +388,38 @@ function atender(array $e, string $ip): array {
             $n = fila('SELECT COUNT(*) n FROM guardados WHERE usuario = ?', [$id])['n'];
             if ($n > 20000) { bd()->rollBack(); fallar(400, 'Llegaste al máximo de guardados'); }
             bd()->commit();
-            return ['guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
+            return ['notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
+        case 'guardarNotas':
+            // Al apagarlo se borran de aquí; cada dispositivo conserva las suyas.
+            limitar("guardarNotas|$id", 30, 3600);
+            $si = !empty($e['si']);
+            correr('UPDATE usuarios SET notas = ? WHERE id = ?', [(int) $si, $id]);
+            if (!$si) correr('DELETE FROM notas WHERE usuario = ?', [$id]);
+            return ['notas' => $si];
+        case 'sincronizarNotas':
+            // "n" es el número de cada cambio y nunca baja. "base" es el último que vio quien escribe:
+            // si la nota cambió desde entonces en otro dispositivo, quedan los dos textos.
+            [$cambios, $desde] = [$e['cambios'] ?? null, $e['desde'] ?? 0];
+            if (!is_array($cambios) || count($cambios) > 100 || !is_int($desde)) fallar(400, 'Datos incompletos');
+            foreach ($cambios as $c) {
+                if (!is_array($c) || !is_string($c['ref'] ?? null) || !preg_match(REF, $c['ref']) || !is_int($c['base'] ?? null)
+                    || !is_string($c['texto'] ?? null) || !mb_check_encoding($c['texto'], 'UTF-8') || mb_strlen($c['texto']) > 40000) fallar(400, 'Datos incompletos');
+            }
+            limitar("sincronizarNotas|$id", 300, 600);
+            bd()->exec('BEGIN IMMEDIATE');
+            try {
+                $activas = (bool) fila('SELECT notas FROM usuarios WHERE id = ?', [$id])['notas'];
+                $n = max((int) (microtime(true) * 1e6), (int) fila('SELECT MAX(n) n FROM notas WHERE usuario = ?', [$id])['n']);
+                foreach ($activas ? $cambios : [] as $c) {
+                    $hay = fila('SELECT texto, n FROM notas WHERE usuario = ? AND ref = ?', [$id, $c['ref']]);
+                    correr('INSERT INTO notas VALUES (?, ?, ?, ?) ON CONFLICT (usuario, ref) DO UPDATE SET texto = excluded.texto, n = excluded.n',
+                        [$id, $c['ref'], $hay && $hay['n'] !== $c['base'] ? juntarNotas($hay['texto'], $c['texto']) : $c['texto'], ++$n]);
+                }
+                if (fila('SELECT COUNT(*) n FROM notas WHERE usuario = ?', [$id])['n'] > 5000) fallar(400, 'Llegaste al máximo de notas');
+                $filas = $activas ? correr('SELECT ref, texto, n FROM notas WHERE usuario = ? AND n > ? ORDER BY n', [$id, $desde])->fetchAll() : [];
+                bd()->exec('COMMIT');
+            } catch (Throwable $x) { bd()->exec('ROLLBACK'); throw $x; }
+            return ['activas' => $activas, 'notas' => $filas];
         case 'llaveAvisos':
             return ['llave' => b64(punto(llaveAvisos()))];
         case 'recibirAvisos':

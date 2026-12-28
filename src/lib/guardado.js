@@ -11,6 +11,10 @@ const INICIAL = {
   corazones: {}, // ref (o id de cita) → fecha
   vistas: {}, // ref → cómo se veía la tarjeta al guardarla
   notas: {}, // ref → texto
+  notasCuenta: false, // la persona pidió guardarlas en su cuenta
+  notasN: {}, // ref → número del último cambio que se conoce del servidor
+  notasPend: {}, // ref → true: falta subirla
+  notasHasta: 0, // último cambio recibido
   quitados: {}, // ref → fecha en que se quitó; hace falta para avisar a los otros dispositivos
   pendientes: {}, // ref → true: falta subirlo a la cuenta
   dueño: null, // la cuenta a la que pertenece lo guardado
@@ -68,11 +72,26 @@ export function alternarCorazon(ref, forzar, receta) {
   })
 }
 
+// "desdeN" es la versión que se estaba viendo al empezar a escribir: si llegó otra mientras tanto, se juntan.
+export function guardarNota(ref, texto, desdeN) {
+  guardar(({ notas: { [ref]: _, ...resto }, notasCuenta, notasPend, notasN }) => ({
+    notas: texto ? { ...resto, [ref]: texto } : resto,
+    ...(notasCuenta && { notasPend: { ...notasPend, [ref]: true }, notasN: { ...notasN, [ref]: desdeN ?? 0 } }),
+  }))
+}
+
+// Empieza o deja de llevar las notas a la cuenta. Las de este dispositivo no se tocan.
+export const activarNotas = ({ notas }, si) => ({
+  notasCuenta: si, notasN: {}, notasHasta: 0,
+  notasPend: si ? Object.fromEntries(Object.keys(notas).map((r) => [r, true])) : {},
+})
+
 // Cambia de quién es lo que se ve en este dispositivo (null: nadie). Lo escrito sin cuenta
 // pasa a la primera que entra; lo de otra persona se aparta y nunca se mezcla.
-export function cambiarDueño({ dueño, corazones, notas, notasDe, vistas, planes }, nuevo) {
+export function cambiarDueño({ dueño, corazones, notas, notasDe, vistas, planes, notasCuenta, notasPend }, nuevo) {
   const apartadas = { ...notasDe }
-  if (dueño) apartadas[`@${dueño}`] = notas
+  // Si ya están todas en la cuenta, no hace falta dejarlas aquí.
+  if (dueño && !(notasCuenta && !Object.keys(notasPend).length)) apartadas[`@${dueño}`] = notas
   let mias = dueño ? {} : notas
   if (nuevo) {
     const { [`@${nuevo}`]: suyas = {} } = apartadas
@@ -82,7 +101,7 @@ export function cambiarDueño({ dueño, corazones, notas, notasDe, vistas, plane
   }
   const guardados = dueño ? {} : corazones
   return {
-    vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {},
+    vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {}, ...activarNotas({ notas: {} }, false),
     dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),
   }

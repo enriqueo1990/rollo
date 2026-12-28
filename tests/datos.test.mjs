@@ -9,7 +9,8 @@ import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
 import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
 import { PLANES } from '../src/datos/planes.js'
-import { cambiarDueño } from '../src/lib/guardado.js'
+import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
+import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
@@ -110,6 +111,22 @@ test('las notas de una persona nunca se le muestran a otra', () => {
   e = cambiarDueño(e, 'ana') // la sesión anterior venció sin salir
   assert.deepEqual([e.notas, e.corazones], [{ a: 'antes', b: 'secreta' }, {}])
   assert.deepEqual(cambiarDueño(e, '__proto__').notas, { a: 'suelta' })
+})
+
+test('las notas de la cuenta no pisan lo que se está escribiendo', () => {
+  const base = { notas: { a: 'uno', b: 'dos' }, notasN: { a: 1 }, notasPend: { a: true }, notasHasta: 1 }
+  assert.deepEqual(tandaNotas(base), [{ ref: 'a', texto: 'uno', base: 1 }])
+  const f = (ref, texto, n) => ({ ref, texto, n })
+  const P = 'PSA.23.1', J = 'JHN.3.16'
+  const e = { notas: { [P]: 'nuevo' }, notasN: { [P]: 1 }, notasPend: { [P]: true }, notasHasta: 1 }
+  assert.deepEqual(mezclarNotas(e, [{ ref: P, texto: 'viejo' }], [f(P, 'viejo', 5), f(J, 'otra', 6)]),
+    { notas: { [P]: 'nuevo', [J]: 'otra' }, notasN: { [P]: 5, [J]: 6 }, notasPend: { [P]: true }, notasHasta: 6 })
+  assert.deepEqual(mezclarNotas(e, [{ ref: P, texto: 'nuevo' }], [f(P, 'ajeno\n\nnuevo', 7)]).notas, { [P]: 'ajeno\n\nnuevo' })
+  assert.deepEqual(mezclarNotas({ ...e, notasPend: {} }, [], [f(P, '', 8)]).notas, {}, 'borrada en otro dispositivo')
+  assert.equal(tandaNotas({ notas: { a: 'x'.repeat(29000), b: 'x'.repeat(2000) }, notasN: {}, notasPend: { a: true, b: true } }).length, 1)
+  const yo = { dueño: 'ana', corazones: {}, notas: { [P]: 'mía' }, notasDe: {}, ...activarNotas({ notas: {} }, true) }
+  assert.deepEqual(cambiarDueño(yo, null).notasDe, {}, 'si ya está en la cuenta no queda aquí')
+  assert.deepEqual(cambiarDueño({ ...yo, notasPend: { [P]: true } }, null).notasDe, { '@ana': { [P]: 'mía' } }, 'si falta subirla, se aparta')
 })
 
 test('la ayuda reconoce el peligro y no salta con la Biblia', () => {

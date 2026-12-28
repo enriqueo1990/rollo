@@ -34,7 +34,7 @@ function Papel({ usuario }) {
   return <svg className="papel" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ background: p.campo }} dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
 }
 
-// Las notas no se suben a ningún lado: esta es la forma de llevárselas.
+// Una copia de las notas para guardar donde cada uno quiera.
 async function guardarNotas(notas) {
   const texto = Object.entries(notas).map(([r, n]) => `${tituloDe(r)}\n${n}`).join('\n\n')
   const archivo = new File([texto], 'notas-rollo.txt', { type: 'text/plain' })
@@ -48,7 +48,7 @@ async function guardarNotas(notas) {
 
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { yo } = useCuenta()
-  const { dueño, notas } = useGuardado()
+  const { dueño, notas, notasCuenta } = useGuardado()
   return (
     <main className="pantalla con-papel">
       <Papel usuario={yo?.usuario} />
@@ -70,7 +70,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
       )}
       <h2>Guardados</h2>
       <Guardados key={dueño} abrirHoja={abrirHoja} />
-      {Object.keys(notas).length > 0 && <p className="pie-ayuda">Tus notas viven solo en este dispositivo. <button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
+      {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'} {yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
       {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo en mi pantalla de inicio</button></p>}
     </main>
   )

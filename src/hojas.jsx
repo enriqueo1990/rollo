@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useGuardado, guardar } from './lib/guardado.js'
+import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
+import { pronto } from './lib/sincronia.js'
 import { VERSIONES, cargarLibro, tituloSalmo, textoDe } from './lib/biblia.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
@@ -19,21 +20,22 @@ export function Hoja({ titulo, cerrar, children }) {
 }
 
 export function HojaNota({ refe, cerrar }) {
-  const { notas, version } = useGuardado()
+  const { notas, version, notasCuenta } = useGuardado()
+  const [desdeN] = useState(() => leer().notasN[refe])
   const [valor, setValor] = useState(notas[refe] ?? '')
   const [texto, setTexto] = useState('')
   useEffect(() => { textoDe(version, refe).then(setTexto, () => {}) }, [version, refe])
-  const guardarNota = () => {
-    guardar(({ notas: { [refe]: _, ...resto } }) => ({ notas: valor.trim() ? { ...resto, [refe]: valor.trim() } : resto }))
+  const listo = () => {
+    if (valor.trim() !== (notas[refe] ?? '')) { guardarNota(refe, valor.trim(), desdeN); pronto() }
     cerrar()
   }
   return (
     <Hoja titulo={nombreRef(refe)} cerrar={cerrar}>
       <p className="cita">{texto}</p>
       <label htmlFor="nota">¿Qué te dice este pasaje?</label>
-      <textarea id="nota" rows="5" value={valor} onChange={(e) => setValor(e.target.value)} />
-      <button className="boton" onClick={guardarNota}>Guardar nota</button>
-      <p className="menor">Tus notas se quedan en este dispositivo.</p>
+      <textarea id="nota" rows="5" maxLength="10000" value={valor} onChange={(e) => setValor(e.target.value)} />
+      <button className="boton" onClick={listo}>Guardar nota</button>
+      <p className="menor">{notasCuenta ? 'Se guarda en tu cuenta. Tus amigos no la ven.' : 'Tus notas se quedan en este dispositivo.'}</p>
     </Hoja>
   )
 }

@@ -1,8 +1,9 @@
 // Lleva los guardados a la cuenta y los trae a cada dispositivo. Gana siempre el cambio más nuevo.
-// Las notas no viajan: se quedan en el dispositivo.
-import { guardar, leer, cambiarDueño } from './guardado.js'
+// Las notas viajan solo si la persona lo pidió; si no, se quedan en el dispositivo.
+import { guardar, leer, cambiarDueño, activarNotas } from './guardado.js'
 import { cuenta, pedir, salir, borrarCuenta } from './api.js'
 import { refValida } from './ref.js'
+import { mezclarNotas, tandaNotas } from './notas.js'
 
 const TANDA = 300
 let corriendo = null
@@ -23,6 +24,26 @@ export function mezclar({ corazones, quitados, pendientes }, enviados, filas) {
   return { corazones: c, quitados: q, pendientes: p }
 }
 
+async function vueltaNotas(token) {
+  for (let primera = true; primera || Object.keys(leer().notasPend).length; primera = false) {
+    const cambios = tandaNotas(leer())
+    const { activas, notas } = await pedir('sincronizarNotas', { cambios, desde: leer().notasHasta })
+    if (cuenta().token !== token) return
+    if (!activas) { guardar((e) => activarNotas(e, false)); return }
+    guardar((e) => mezclarNotas(e, cambios, notas))
+    if (!primera && cambios.every(({ ref }) => leer().notasPend[ref])) return
+  }
+}
+
+const faltaSubir = () => Object.keys(leer().pendientes).length + Object.keys(leer().notasPend).length > 0
+
+export async function llevarNotas(si) {
+  if (!si) await sincronizar() // antes de borrarlas de la cuenta, que este dispositivo las tenga todas
+  const { notas } = await pedir('guardarNotas', { si })
+  guardar((e) => activarNotas(e, notas))
+  if (notas) await sincronizar()
+}
+
 async function vuelta() {
   const { yo, token } = cuenta()
   if (!yo) return
@@ -31,11 +52,13 @@ async function vuelta() {
     const { corazones, quitados, pendientes } = leer()
     const cambios = Object.keys(pendientes).slice(0, TANDA)
       .map((ref) => ({ ref, t: corazones[ref] ?? quitados[ref] ?? Date.now(), si: ref in corazones }))
-    const { guardados } = await pedir('sincronizar', { cambios })
+    const { guardados, notas } = await pedir('sincronizar', { cambios })
     if (cuenta().token !== token) return // cambió la cuenta mientras tanto
     guardar((e) => mezclar(e, cambios, guardados))
-    if (primera === false && cambios.every(({ ref }) => leer().pendientes[ref])) return // no avanza: otra vez será
+    if (notas !== undefined && notas !== leer().notasCuenta) guardar((e) => activarNotas(e, notas)) // se cambió en otro dispositivo
+    if (primera === false && cambios.every(({ ref }) => leer().pendientes[ref])) break // no avanza: otra vez será
   }
+  if (leer().notasCuenta) await vueltaNotas(token)
 }
 
 export function sincronizar() {
@@ -48,7 +71,7 @@ export function sincronizar() {
 }
 // Sin conexión queda pendiente. Si dice que hay y falló igual, la red recién vuelve: se prueba otra vez.
 const enSilencio = () => sincronizar().catch(() => {
-  if (!navigator.onLine || !cuenta().yo || !Object.keys(leer().pendientes).length) return
+  if (!navigator.onLine || !cuenta().yo || !faltaSubir()) return
   clearTimeout(espera)
   espera = setTimeout(enSilencio, 10000)
 })
@@ -66,7 +89,7 @@ export function iniciarSincronia() {
 export async function cerrarSesion() {
   clearTimeout(espera)
   await sincronizar()
-  if (Object.keys(leer().pendientes).length) await sincronizar()
+  if (faltaSubir()) await sincronizar()
   await salir()
   guardar((e) => cambiarDueño(e, null))
 }
@@ -74,5 +97,5 @@ export async function cerrarSesion() {
 // Al borrar la cuenta, lo guardado sigue en este dispositivo.
 export async function eliminarCuenta(clave) {
   await borrarCuenta(clave)
-  guardar({ quitados: {}, pendientes: {}, dueño: null })
+  guardar((e) => ({ quitados: {}, pendientes: {}, dueño: null, ...activarNotas(e, false) }))
 }
