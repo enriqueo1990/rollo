@@ -46,7 +46,12 @@ export function sincronizar() {
   })
   return corriendo
 }
-const enSilencio = () => sincronizar().catch(() => {}) // sin conexión: queda pendiente
+// Sin conexión queda pendiente. Si dice que hay y falló igual, la red recién vuelve: se prueba otra vez.
+const enSilencio = () => sincronizar().catch(() => {
+  if (!navigator.onLine || !cuenta().yo || !Object.keys(leer().pendientes).length) return
+  clearTimeout(espera)
+  espera = setTimeout(enSilencio, 10000)
+})
 export function pronto() { clearTimeout(espera); espera = setTimeout(enSilencio, 1200) }
 
 export function iniciarSincronia() {
