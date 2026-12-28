@@ -6,7 +6,7 @@ import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { useCuenta, cuenta, sinLeer, porVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
-import { useGuardado, guardar, leer, alternarCorazon, conLugar } from './lib/guardado.js'
+import { useGuardado, guardar, leer, alternarCorazon, conLugar, conLeido } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
@@ -134,7 +134,10 @@ export default function App() {
     return () => clearTimeout(t)
   }, [aviso])
 
+  const dueño = useRef(g.dueño)
   const alCambiar = useCallback((unidad, s, p) => {
+    // Acaba de salir: lo que quedó en pantalla era de esa persona y ya no se anota.
+    if (dueño.current && dueño.current !== leer().dueño) return
     setPaleta(p)
     setCargada(fuente)
     const otra = actual.current && actual.current.unidad !== unidad
@@ -159,7 +162,8 @@ export default function App() {
       return
     }
     if (unidad.tipo === 'fin') {
-      guardar((e) => ({ capitulos: { ...e.capitulos, [`${unidad.libro}.${unidad.cap}`]: true } }))
+      guardar((e) => conLeido(e, `${unidad.libro}.${unidad.cap}`))
+      if (cuenta().yo) pronto()
       if (!origen.juntos) guardar({ leyo: true })
       const j = leer().juntos
       const dia = unidad.dia ?? (j?.libro === unidad.libro && j.cap === unidad.cap ? j.dia : undefined)
@@ -169,9 +173,9 @@ export default function App() {
       const { libro, cap, desde } = leerRef(unidad.ref)
       leidos.current = otra ? leidos.current + 1 : 0
       guardar((e) => ({ ...conLugar(e, { libro, cap, ver: desde }), ...(leidos.current >= 3 && { leyo: true, asoma: null }) }))
-      if (yo) prontoLugar()
+      if (cuenta().yo) prontoLugar()
     }
-  }, [origen, fuente, !!yo])
+  }, [origen, fuente])
 
   // Ya conectaron por otro lado: la invitación no hace falta.
   const conecto = !!g.invita && hoja?.tipo !== 'conectar' && chats?.some((c) => c.usuario === g.invita.de && ['amigos', 'enviada'].includes(c.estado))
@@ -187,6 +191,12 @@ export default function App() {
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
   if (!yo && ['cuenta', 'perfil', 'enlace', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+
+  // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
+  useEffect(() => {
+    if (dueño.current && dueño.current !== g.dueño) { actual.current = null; setOrigen({ tipo: 'parati' }) }
+    dueño.current = g.dueño
+  }, [g.dueño])
 
   // Al entrar en la cuenta, y poco después de cada cambio.
   useEffect(() => { if (yo) sincronizar().catch(() => {}) }, [yo?.usuario])

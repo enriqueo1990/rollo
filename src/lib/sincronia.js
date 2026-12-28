@@ -3,7 +3,7 @@
 import { guardar, leer, cambiarDueño, activarNotas } from './guardado.js'
 import { cuenta, pedir, salir, borrarCuenta } from './api.js'
 import { refValida } from './ref.js'
-import { loMio, mezclarSigue } from './sigue.js'
+import { loMio, mezclarSigue, porSubir, mezclarLeidos } from './sigue.js'
 import { mezclarNotas, tandaNotas } from './notas.js'
 
 const TANDA = 300
@@ -36,7 +36,7 @@ async function vueltaNotas(token) {
   }
 }
 
-const faltaSubir = () => Object.keys(leer().pendientes).length + Object.keys(leer().notasPend).length > 0
+const faltaSubir = () => Object.keys(leer().pendientes).length + Object.keys(leer().notasPend).length + porSubir(leer()).length > 0
 
 export async function llevarNotas(si) {
   if (!si) await sincronizar() // antes de borrarlas de la cuenta, que este dispositivo las tenga todas
@@ -53,9 +53,10 @@ async function vuelta() {
     const { corazones, quitados, pendientes } = leer()
     const cambios = Object.keys(pendientes).slice(0, TANDA)
       .map((ref) => ({ ref, t: corazones[ref] ?? quitados[ref] ?? Date.now(), si: ref in corazones }))
-    const { guardados, notas, sigue } = await pedir('sincronizar', { cambios, sigue: loMio(leer()) })
+    const nuevos = porSubir(leer())
+    const { guardados, notas, sigue, leidos } = await pedir('sincronizar', { cambios, sigue: loMio(leer()), leidos: nuevos })
     if (cuenta().token !== token) return // cambió la cuenta mientras tanto
-    guardar((e) => ({ ...mezclar(e, cambios, guardados), ...mezclarSigue(e, sigue) }))
+    guardar((e) => ({ ...mezclar(e, cambios, guardados), ...mezclarSigue(e, sigue), ...mezclarLeidos(e, nuevos, leidos) }))
     if (notas !== undefined && notas !== leer().notasCuenta) guardar((e) => activarNotas(e, notas)) // se cambió en otro dispositivo
     if (primera === false && cambios.every(({ ref }) => leer().pendientes[ref])) break // no avanza: otra vez será
   }
@@ -107,5 +108,5 @@ export async function cerrarSesion() {
 // Al borrar la cuenta, lo guardado sigue en este dispositivo.
 export async function eliminarCuenta(clave) {
   await borrarCuenta(clave)
-  guardar((e) => ({ quitados: {}, pendientes: {}, dueño: null, ...activarNotas(e, false) }))
+  guardar((e) => ({ capPend: null, quitados: {}, pendientes: {}, dueño: null, ...activarNotas(e, false) }))
 }

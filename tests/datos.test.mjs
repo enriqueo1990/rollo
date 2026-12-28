@@ -10,8 +10,8 @@ import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
 import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
-import { conLugar } from '../src/lib/guardado.js'
-import { loMio, mezclarSigue } from '../src/lib/sigue.js'
+import { conLugar, conLeido } from '../src/lib/guardado.js'
+import { loMio, mezclarSigue, porSubir, mezclarLeidos } from '../src/lib/sigue.js'
 import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
@@ -127,6 +127,20 @@ test('los temas y el lugar viajan, y al salir no pasan a otra persona', () => {
   const e = cambiarDueño(suyo, null)
   assert.deepEqual([e.temas, e.lugar.libro, e.leyo], [[], 'JHN', null])
   assert.ok(!('temas' in cambiarDueño({ ...suyo, dueño: null }, 'ana')), 'lo elegido sin cuenta sigue ahí')
+})
+
+test('los capítulos leídos se suman y no pasan a otra persona', () => {
+  let e = { capitulos: { 'JHN.1': true }, capPend: null }
+  assert.deepEqual(porSubir(e), ['JHN.1'], 'los de antes de que esto existiera también suben')
+  const enviados = porSubir(e); e = { ...e, ...conLeido(e, 'JHN.2') } // terminó otro mientras viajaba
+  e = { ...e, ...mezclarLeidos(e, enviados, ['JHN.1', 'ROM.8', 'XXX.1', 'JHN.99']) }
+  assert.deepEqual([Object.keys(e.capitulos), porSubir(e)], [['JHN.1', 'JHN.2', 'ROM.8'], ['JHN.2']])
+  e = { ...e, ...mezclarLeidos(e, ['JHN.2'], ['JHN.1', 'JHN.2', 'ROM.8']) }; assert.deepEqual(porSubir(e), [])
+  assert.deepEqual(conLeido(e, 'JHN.2'), {}); assert.deepEqual(porSubir({ ...e, ...conLeido(e, 'JHN.3') }), ['JHN.3'])
+  assert.deepEqual(mezclarLeidos(e, [], undefined), {})
+  const d = { corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, ...e }
+  assert.deepEqual(cambiarDueño({ ...d, dueño: 'ana' }, null).capitulos, {})
+  const n = cambiarDueño({ ...d, dueño: null }, 'ana'); assert.ok(!('capitulos' in n) && n.capPend === null, 'lo leído sin cuenta se lleva a la suya')
 })
 
 test('las notas de la cuenta no pisan lo que se está escribiendo', () => {

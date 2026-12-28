@@ -275,6 +275,17 @@ test('los temas y el lugar de lectura siguen a la persona, y gana lo último', a
   for (const x of [{ temas: { v: ['<b>'], t: 1 } }, { temas: { v: ['gozo'] } }, { temas: 'x' }, { lugar: { v: { libro: 'ROM', cap: '1', ver: 1 }, t: 1 } }, { lugar: { v: { libro: 'x', cap: 1, ver: 1 }, t: 1 } }]) assert.equal((await s(x)).estado, 400)
 })
 
+test('los capítulos leídos se suman entre dispositivos', async () => {
+  const token = await alta('leia'); const ajena = await alta('levi')
+  const s = (leidos, t = token) => api('sincronizar', { token: t, cambios: [], leidos })
+  assert.deepEqual((await s(undefined)).leidos, [])
+  await s(['JHN.3', 'PSA.150'])
+  assert.deepEqual((await s(['JHN.3', 'ROM.8'])).leidos.sort(), ['JHN.3', 'PSA.150', 'ROM.8'])
+  assert.deepEqual((await s([], ajena)).leidos, [])
+  for (const x of ['x', [1], ['JHN'], ['JHN.0'], ['JHN.151'], ['<b>.1'], Array(1301).fill('JHN.1')]) assert.equal((await s(x)).estado, 400)
+  assert.equal((await s([])).leidos.length, 3)
+})
+
 test('las notas se guardan en la cuenta solo si la persona lo pide', async () => {
   const token = await alta('nora'); const ajena = await alta('nico')
   const s = (cambios, desde = 0, t = token) => api('sincronizarNotas', { token: t, cambios, desde })

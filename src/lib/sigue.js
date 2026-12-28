@@ -14,3 +14,13 @@ export function mezclarSigue({ temasT, lugarT }, { temas, lugar } = {}) {
     ...(lugar?.t > lugarT && refValida(`${l.libro}.${l.cap}.${l.ver}`) && { lugar: l, lugarT: lugar.t, leyo: true, asoma: null }),
   }
 }
+
+export const porSubir = ({ capitulos, capPend }) => Object.keys(capPend ?? capitulos)
+// Se suman; lo que se leyó mientras viajaba el pedido sigue pendiente.
+export function mezclarLeidos({ capitulos, capPend }, enviados, todos) {
+  if (!todos) return {}
+  const c = { ...capitulos }
+  for (const x of todos) if (refValida(`${x}.1`)) c[x] = true
+  const ya = new Set(enviados)
+  return { capitulos: c, capPend: Object.fromEntries(porSubir({ capitulos, capPend }).filter((x) => !ya.has(x)).map((x) => [x, true])) }
+}

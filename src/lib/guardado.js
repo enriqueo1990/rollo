@@ -23,6 +23,7 @@ const INICIAL = {
   dueño: null, // la cuenta a la que pertenece lo guardado
   notasDe: {}, // "@usuario" → notas de quien salió de su cuenta; vuelven cuando entra
   capitulos: {}, // "JHN.3" → true
+  capPend: null, // los que falta subir a la cuenta; null: todos
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   lugarT: 0, // cuándo llegó a ese lugar
   leyo: null, // ya leyó de verdad en Leer, no solo se asomó
@@ -71,6 +72,8 @@ export const seguirTema = (id) => guardar(({ temas, temasT, temasAqui }) => ({ t
 // Volver a ver el mismo versículo no es avanzar.
 export const conLugar = ({ lugar: a, lugarT }, b) => (a.libro === b.libro && a.cap === b.cap && a.ver === b.ver ? {} : { lugar: b, lugarT: ahora(lugarT) })
 
+export const conLeido = ({ capitulos, capPend }, c) => (capitulos[c] ? {} : { capitulos: { ...capitulos, [c]: true }, capPend: capPend && { ...capPend, [c]: true } })
+
 export function alternarCorazon(ref, forzar, receta) {
   navigator.storage?.persist?.().catch(() => {}) // que el navegador no borre lo guardado por falta de uso
   guardar(({ corazones, quitados, pendientes, vistas }) => {
@@ -118,7 +121,7 @@ export function cambiarDueño({ dueño, temasAqui = 0, corazones, notas, notasDe
   const guardados = dueño ? {} : corazones
   return {
     // Lo elegido sin cuenta acompaña a quien entra, si en su cuenta no hay nada. Lo de otra persona no pasa.
-    temasT: 0, lugarT: 0, ...(dueño && { temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null }),
+    temasT: 0, lugarT: 0, capPend: null, ...(dueño && { capitulos: {}, temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null }),
     vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {}, ...activarNotas({ notas: {} }, false),
     dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),
