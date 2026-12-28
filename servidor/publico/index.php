@@ -27,6 +27,8 @@ function bd(): PDO {
         CREATE TABLE IF NOT EXISTS intentos (clave TEXT NOT NULL, t INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS intentos_clave ON intentos (clave, t);
         CREATE TABLE IF NOT EXISTS recuperos (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS avisos (destino TEXT PRIMARY KEY, sesion TEXT NOT NULL REFERENCES sesiones ON DELETE CASCADE, publica TEXT NOT NULL, secreto TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS avisos_sesion ON avisos (sesion);
     ');
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $bd->query('PRAGMA table_info(usuarios)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
@@ -80,6 +82,82 @@ function mandarCorreo(string $para, string $asunto, string $texto): void {
         fallar(502, 'No pudimos enviar el correo. Prueba en un momento');
     }
 }
+
+// ── Avisos al teléfono (Web Push: RFC 8291 y 8292) ──
+const EC = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
+function b64(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+function deB64(string $s): string { return (string) base64_decode(strtr($s, '-_', '+/')); }
+function punto(OpenSSLAsymmetricKey $k): string {
+    $ec = openssl_pkey_get_details($k)['ec'];
+    return "\x04" . str_pad($ec['x'], 32, "\0", STR_PAD_LEFT) . str_pad($ec['y'], 32, "\0", STR_PAD_LEFT);
+}
+
+// La llave con la que Rollo se identifica ante Apple, Google y Mozilla. Se crea sola la primera vez.
+function llaveAvisos(): OpenSSLAsymmetricKey {
+    $archivo = getenv('ROLLO_VAPID') ?: __DIR__ . '/../../datos/avisos.pem';
+    if (!is_file($archivo)) {
+        openssl_pkey_export(openssl_pkey_new(EC), $pem);
+        $temporal = $archivo . bin2hex(random_bytes(4));
+        file_put_contents($temporal, $pem);
+        chmod($temporal, 0600);
+        if (!@link($temporal, $archivo) && !is_file($archivo)) throw new RuntimeException('No se pudo guardar la llave de avisos');
+        unlink($temporal);
+    }
+    return openssl_pkey_get_private(file_get_contents($archivo));
+}
+
+function cifrarAviso(string $texto, string $publica, string $secreto): string {
+    $efimera = openssl_pkey_new(EC);
+    $mia = punto($efimera);
+    $suya = "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode(hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . $publica), 64, "\n") . "-----END PUBLIC KEY-----\n";
+    $comun = openssl_pkey_derive($suya, $efimera);
+    if ($comun === false) throw new RuntimeException('Llave de aviso inválida');
+    $ikm = hash_hkdf('sha256', $comun, 32, "WebPush: info\0$publica$mia", $secreto);
+    $sal = random_bytes(16);
+    $cifrado = openssl_encrypt("$texto\x02", 'aes-128-gcm', hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\0", $sal),
+        OPENSSL_RAW_DATA, hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\0", $sal), $marca);
+    return $sal . pack('N', 4096) . chr(65) . $mia . $cifrado . $marca;
+}
+
+function credencial(string $destino, OpenSSLAsymmetricKey $llave): string {
+    $p = parse_url($destino);
+    $origen = "{$p['scheme']}://{$p['host']}" . (isset($p['port']) ? ":{$p['port']}" : '');
+    $cuerpo = b64('{"typ":"JWT","alg":"ES256"}') . '.' . b64(json_encode(['aud' => $origen, 'exp' => time() + 43200, 'sub' => 'mailto:hola@rollobiblia.com'], JSON_UNESCAPED_SLASHES));
+    openssl_sign($cuerpo, $der, $llave, OPENSSL_ALGO_SHA256);
+    // OpenSSL firma en DER; aquí hacen falta los dos números pegados, de 32 bytes cada uno.
+    $r = substr($der, 4, ord($der[3]));
+    $s = substr($der, 6 + strlen($r));
+    $firma = str_pad(ltrim($r, "\0"), 32, "\0", STR_PAD_LEFT) . str_pad(ltrim($s, "\0"), 32, "\0", STR_PAD_LEFT);
+    return "vapid t=$cuerpo." . b64($firma) . ', k=' . b64(punto($llave));
+}
+
+function destinoValido(string $d): bool {
+    $prueba = getenv('ROLLO_AVISOS_PRUEBA');
+    if ($prueba && str_starts_with($d, $prueba)) return true;
+    return strlen($d) < 1000 && (bool) preg_match('#^https://(?:fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)/[\x21-\x7e]+$#D', $d);
+}
+
+// Corre después de responder: quien envía no espera a Apple ni a Google.
+function avisar(int $para, array $de, bool $pasaje): void {
+    $aparatos = correr('SELECT a.* FROM avisos a JOIN sesiones s ON s.hash = a.sesion WHERE s.usuario_id = ? AND s.vista > ?', [$para, time() - 86400 * 180])->fetchAll();
+    if (!$aparatos) return;
+    $nuevos = fila('SELECT COUNT(*) n FROM mensajes m WHERE m.para = ? AND m.leido = 0 AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE b.de = m.para AND b.a = m.de)', [$para])['n'];
+    $texto = json_encode(['con' => $de['usuario'], 'titulo' => $de['nombre'], 'texto' => $pasaje ? 'Te envió un pasaje' : 'Te escribió', 'nuevos' => $nuevos], JSON_UNESCAPED_UNICODE);
+    $llave = llaveAvisos();
+    foreach ($aparatos as $a) {
+        try {
+            @file_get_contents($a['destino'], false, stream_context_create(['http' => [
+                'method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0,
+                'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', 'TTL: 259200', 'Urgency: high'],
+                'content' => cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
+            ]]));
+            $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
+            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$a['destino']]); // ya no existe
+            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($a['destino'], PHP_URL_HOST));
+        } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+    }
+}
+$despues = null;
 
 function abrirSesion(array $u): array {
     $token = bin2hex(random_bytes(32));
@@ -167,6 +245,17 @@ function atender(array $e, string $ip): array {
         case 'salir':
             correr('DELETE FROM sesiones WHERE hash = ?', [$yo['hash']]);
             return [];
+        case 'llaveAvisos':
+            return ['llave' => b64(punto(llaveAvisos()))];
+        case 'recibirAvisos':
+            [$destino, $publica, $secreto] = [campo($e, 'destino', 1000), campo($e, 'publica', 100), campo($e, 'secreto', 40)];
+            if (!destinoValido($destino) || strlen(deB64($publica)) !== 65 || strlen(deB64($secreto)) !== 16) fallar(400, 'Este navegador no puede recibir avisos');
+            limitar("avisos|$id", 60, 3600);
+            correr('INSERT OR REPLACE INTO avisos VALUES (?, ?, ?, ?)', [$destino, $yo['hash'], $publica, $secreto]);
+            return [];
+        case 'quitarAvisos':
+            correr('DELETE FROM avisos WHERE sesion = ?', [$yo['hash']]);
+            return [];
         case 'cambiarClave':
             comprobar($e, $yo);
             correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $id]);
@@ -211,7 +300,9 @@ function atender(array $e, string $ip): array {
             if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
             limitar("enviar|$id", 60, 300);
             correr('INSERT INTO mensajes (de, para, texto, ref, t) VALUES (?, ?, ?, ?, ?)', [$id, $o['id'], $texto, $ref, time()]);
-            return ['id' => (int) bd()->lastInsertId()];
+            $nuevo = (int) bd()->lastInsertId();
+            $GLOBALS['despues'] = fn () => avisar($o['id'], $yo, (bool) $ref);
+            return ['id' => $nuevo];
         case 'bloquear':
             $o = otro($e, $yo);
             correr(!empty($e['valor']) ? 'INSERT OR IGNORE INTO bloqueos VALUES (?, ?)' : 'DELETE FROM bloqueos WHERE de = ? AND a = ?', [$id, $o['id']]);
@@ -244,3 +335,7 @@ try {
     $salida = ['error' => 'Algo falló en el servidor. Prueba en un momento'];
 }
 echo json_encode((object) $salida, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+if ($despues) {
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try { $despues(); } catch (Throwable $x) { error_log((string) $x); }
+}

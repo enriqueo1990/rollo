@@ -32,7 +32,7 @@ npm test
 
 ## Servidor
 
-`servidor/desplegar.sh` sube la API. Para desarrollar: `ROLLO_BD=/tmp/rollo.sqlite ROLLO_ORIGENES=http://localhost:5173 php -S localhost:5198 -t servidor/publico`. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
+`servidor/desplegar.sh` sube la API. Para desarrollar: `ROLLO_BD=/tmp/rollo.sqlite ROLLO_ORIGENES=http://localhost:5173 php -S localhost:5198 -t servidor/publico`. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
 
 ## Textos
 

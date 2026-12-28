@@ -5,7 +5,7 @@ import { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
 import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar, Mensaje } from './iconos.jsx'
 import { HojaCompartir } from './compartir.jsx'
 import { PantallaMensajes } from './mensajes.jsx'
-import { useCuenta, sinLeer } from './lib/api.js'
+import { useCuenta, sinLeer, refrescar } from './lib/api.js'
 import { useGuardado, guardar, leer, alternarCorazon } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef, refValida } from './lib/ref.js'
@@ -33,13 +33,21 @@ function codigoDeClave() {
 }
 const codigoInicial = codigoDeClave()
 
+// …/#con=usuario viene de tocar un aviso.
+function conversacion() {
+  const con = location.hash.match(/^#con=([a-z0-9._]{3,20})$/)?.[1]
+  if (con) history.replaceState(null, '', location.pathname + location.search)
+  return con ?? null
+}
+const conInicial = conversacion()
+
 export default function App() {
   const { chats } = useCuenta()
   const nuevos = sinLeer(chats)
-  const [con, setCon] = useState(null)
+  const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const [vista, setVista] = useState(codigoInicial ? 'mensajes' : 'inicio')
+  const [vista, setVista] = useState(codigoInicial || conInicial ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState({ tipo: 'parati', ref: llegada })
   const [paleta, setPaleta] = useState(PALETAS[0])
   const [hoja, setHoja] = useState(null)
@@ -93,10 +101,20 @@ export default function App() {
   }), [])
 
   const abrir = (o) => { setOrigen(o); setVista('inicio'); setHoja(null) }
+  const irAChat = (quien) => { setHoja(null); setCon(quien); setVista('mensajes') }
+  useEffect(() => {
+    // El aviso se tocó con la app ya abierta.
+    const oir = (e) => { if (e.data?.con) irAChat(e.data.con); refrescar() }
+    navigator.serviceWorker?.addEventListener('message', oir)
+    return () => navigator.serviceWorker?.removeEventListener('message', oir)
+  }, [])
+  useEffect(() => { if (chats) (nuevos ? navigator.setAppBadge?.(nuevos) : navigator.clearAppBadge?.())?.catch(() => {}) }, [chats, nuevos])
   useEffect(() => {
     const oir = () => {
       const c = codigoDeClave()
       if (c) { setCodigo(c); setVista('mensajes'); return }
+      const quien = conversacion()
+      if (quien) { irAChat(quien); return }
       const ref = enlazado()
       if (ref) abrir({ tipo: 'parati', ref })
     }

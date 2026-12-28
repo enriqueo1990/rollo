@@ -1,5 +1,6 @@
 // Cuenta y mensajes. El servidor es servidor/publico/index.php.
 import { useSyncExternalStore } from 'react'
+import { quitarSuscripcion } from './avisos.js'
 
 const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
@@ -30,7 +31,7 @@ export async function pedir(accion, datos) {
 
 export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null }); refrescar() }
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
-export const salir = async () => { await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
+export const salir = async () => { await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
 export const borrarCuenta = async (clave) => { await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
 
 export async function refrescar() {

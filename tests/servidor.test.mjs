@@ -1,6 +1,7 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,12 +23,19 @@ const api = async (accion, datos = {}) => {
 const clave = 'una-clave-de-prueba'
 const alta = async (usuario) => (await api('registro', { usuario, nombre: usuario.toUpperCase(), clave, edad: true })).token
 
+// Hace de Apple o Google: guarda lo que llega. Las rutas /baja responden que el aparato ya no existe.
+const avisos = []
+const empuje = createServer((q, r) => {
+  const partes = []
+  q.on('data', (d) => partes.push(d)).on('end', () => { avisos.push({ url: q.url, h: q.headers, cuerpo: Buffer.concat(partes) }); r.writeHead(q.url === '/baja' ? 410 : 201).end() })
+})
 before(async () => {
+  empuje.listen(PUERTO + 2)
   brevo.listen(PUERTO + 1)
-  php = spawn('php', ['-S', `127.0.0.1:${PUERTO}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_ORIGENES: 'http://prueba', ROLLO_BREVO: 'llave', ROLLO_BREVO_URL: `http://127.0.0.1:${PUERTO + 1}/` }, stdio: 'ignore' })
+  php = spawn('php', ['-S', `127.0.0.1:${PUERTO}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_ORIGENES: 'http://prueba', ROLLO_BREVO: 'llave', ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_AVISOS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}/`, ROLLO_BREVO_URL: `http://127.0.0.1:${PUERTO + 1}/` }, stdio: 'ignore' })
   for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PUERTO}/`); return } catch { await new Promise((r) => setTimeout(r, 100)) } }
 })
-after(() => { php.kill(); brevo.close(); rmSync(dir, { recursive: true }) })
+after(() => { php.kill(); brevo.close(); empuje.close(); rmSync(dir, { recursive: true }) })
 
 test('cuentas, mensajes, bloqueo y borrado', async () => {
   const ana = await alta('ana'); const beto = await alta('beto'); const caro = await alta('caro')
@@ -116,4 +124,53 @@ test('recuperar y cambiar la contraseña', async () => {
   await api('cambiarCorreo', { token: gabi, clave, correo: 'gabi@prueba.test' })
   brevoFalla = true
   assert.equal((await api('recuperar', { usuario: 'gabi' })).estado, 502)
+})
+
+// Lo que hace el navegador al recibir un aviso (RFC 8291).
+function descifrar(cuerpo, ecdh, secreto) {
+  const sal = cuerpo.subarray(0, 16)
+  const suya = cuerpo.subarray(21, 86)
+  const ikm = hkdfSync('sha256', ecdh.computeSecret(suya), secreto, Buffer.concat([Buffer.from('WebPush: info\0'), ecdh.getPublicKey(), suya]), 32)
+  const d = createDecipheriv('aes-128-gcm', Buffer.from(hkdfSync('sha256', ikm, sal, 'Content-Encoding: aes128gcm\0', 16)), Buffer.from(hkdfSync('sha256', ikm, sal, 'Content-Encoding: nonce\0', 12)))
+  d.setAuthTag(cuerpo.subarray(-16))
+  const claro = Buffer.concat([d.update(cuerpo.subarray(86, -16)), d.final()])
+  assert.equal(claro.at(-1), 2)
+  return JSON.parse(claro.subarray(0, -1))
+}
+
+test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
+  const ines = await alta('ines'); const juan = await alta('juan')
+  const ecdh = createECDH('prime256v1'); ecdh.generateKeys()
+  const secreto = randomBytes(16)
+  const datos = { publica: ecdh.getPublicKey('base64url'), secreto: secreto.toString('base64url') }
+  const base = `http://127.0.0.1:${PUERTO + 2}`
+  const { llave } = await api('llaveAvisos', { token: juan })
+  for (const destino of ['https://malo.example/x', 'http://127.0.0.1/x', 'https://fcm.googleapis.com.malo.example/x', 'https://fcm.googleapis.com@malo.example/x']) {
+    assert.equal((await api('recibirAvisos', { token: juan, destino, ...datos })).estado, 400, destino)
+  }
+  for (const destino of ['https://fcm.googleapis.com/fcm/send/a:b', 'https://web.push.apple.com/Qx', 'https://updates.push.services.mozilla.com/wpush/v2/g']) {
+    assert.equal((await api('recibirAvisos', { token: ines, destino, ...datos })).estado, 200, destino)
+  }
+  await api('quitarAvisos', { token: ines })
+  assert.equal((await api('recibirAvisos', { token: juan, destino: `${base}/tel`, ...datos })).estado, 200)
+  assert.equal((await api('recibirAvisos', { token: juan, destino: `${base}/baja`, ...datos })).estado, 200)
+
+  for (let i = 0; i < 12; i++) await api('enviar', { token: ines, con: 'juan', texto: 'secreto', ref: i % 2 ? 'PSA.23.1' : '' })
+  const alTel = avisos.filter((a) => a.url === '/tel')
+  assert.equal(alTel.length, 12)
+  assert.equal(avisos.filter((a) => a.url === '/baja').length, 1, 'el aparato dado de baja se olvida')
+  assert.deepEqual(descifrar(alTel[0].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te escribió', nuevos: 1 })
+  assert.deepEqual(descifrar(alTel[1].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te envió un pasaje', nuevos: 2 })
+  const p = Buffer.from(llave, 'base64url')
+  const publica = createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: p.subarray(1, 33).toString('base64url'), y: p.subarray(33).toString('base64url') } })
+  for (const a of alTel) { // varias, porque la firma a veces trae ceros de más o de menos
+    const [, jwt, k] = a.h.authorization.match(/^vapid t=(.+), k=(.+)$/)
+    const [c, d, firma] = jwt.split('.')
+    assert.equal(k, llave)
+    assert.ok(verify('sha256', Buffer.from(`${c}.${d}`), { key: publica, dsaEncoding: 'ieee-p1363' }, Buffer.from(firma, 'base64url')))
+    assert.equal(JSON.parse(Buffer.from(d, 'base64url')).aud, base)
+  }
+  await api('salir', { token: juan })
+  await api('enviar', { token: ines, con: 'juan', texto: 'otro' })
+  assert.equal(avisos.filter((a) => a.url === '/tel').length, 12, 'sin sesión no hay avisos')
 })

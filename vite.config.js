@@ -25,6 +25,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['avisos.js'],
+        globIgnores: ['avisos.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Cada libro queda disponible sin conexión después de abrirlo una vez.
         runtimeCaching: [{

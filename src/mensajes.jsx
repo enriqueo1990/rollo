@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useCuenta, pedir, acceder, salir, borrarCuenta, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
+import { estadoAvisos, activarAvisos, desactivarAvisos, limpiarAviso } from './lib/avisos.js'
 import { textoDe } from './lib/biblia.js'
 import { CITA } from './datos/citas.js'
 import { useGuardado } from './lib/guardado.js'
@@ -126,8 +127,33 @@ function Lista({ abrirChat }) {
           ))}
         </ul>
       ) : <p className="entrada">{chats ? `Pídele su usuario a un amigo, o pásale el tuyo: @${yo.usuario}` : 'Cargando'}</p>}
+      <Avisos />
       <Cuenta yo={yo} />
     </>
+  )
+}
+
+function Avisos() {
+  const [estado, setEstado] = useState(null)
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  useEffect(() => { estadoAvisos().then(setEstado, () => {}) }, [])
+  const cambiar = (accion) => async () => {
+    setError(null)
+    setOcupado(true)
+    try { setEstado(await accion()) } catch (x) { setError(x.message) }
+    setOcupado(false)
+  }
+  if (!estado || estado === 'no') return null
+  return (
+    <section className="cuenta">
+      <h2>Avisos</h2>
+      {estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
+      {estado === 'bloqueados' && <p>Los avisos de Rollo están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
+      {estado === 'apagados' && <><p>Te avisamos quién te escribió, sin mostrar el mensaje.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Avisarme de mensajes nuevos'}</button></>}
+      {estado === 'activos' && <><p>Este dispositivo te avisa cuando llega un mensaje.</p><button className="enlace" onClick={cambiar(desactivarAvisos)}>Dejar de avisarme</button></>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
   )
 }
 
@@ -216,6 +242,7 @@ function Chat({ con, volver, abrirPasaje }) {
       if (nuevos.length) {
         ultimo.current = nuevos.at(-1).id
         setMensajes((l) => [...l, ...nuevos])
+        limpiarAviso(con)
         refrescar()
       }
     } catch (x) { setError(x.message) }
