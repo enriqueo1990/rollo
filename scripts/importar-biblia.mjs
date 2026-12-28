@@ -53,6 +53,11 @@ function ortografia1909(t) {
     .replace(/(?<!\p{L})([Ff])ué(?!\p{L})/gu, '$1ue')
     .replace(/(?<!\p{L})([Ff])uí(?!\p{L})/gu, '$1ui')
     .replace(/(?<!\p{L})([Dd]|[Vv])ió(?!\p{L})/gu, '$1io')
+    .replace(/(?<!\p{L})([Dd]|[Vv])í(?!\p{L})/gu, '$1i')
+    .replace(/(?<!\p{L})([Cc]r|[Gg]u)ió(?!\p{L})/gu, '$1io')
+    .replace(/(?<!\p{L})([Hh])é(?!\p{L})/gu, '$1e')
+    .replace(/(?<!\p{L})([Pp])ié(s?)(?!\p{L})/gu, '$1ie$2')
+    .replace(/(?<!\p{L})([Ff])ué(se|les?)(?!\p{L})/gu, '$1ue$2')
 }
 
 // La capitular de 1909 deja las primeras palabras en mayúsculas ("EN el principio"), y en los
@@ -113,7 +118,7 @@ for (const [version, archivo] of Object.entries(VERSIONES)) {
           if (id[1] === '1' || acrostico) {
             const [titulo, resto] = capitular(t, codigo === 'PSA')
             if (titulo) titulos[c + 1] = titulo
-            t = resto
+            t = ortografia1909(resto) // «FUÉ» recién ahora está en minúscula
           }
           if (['LUK.1.5', 'LUK.17.1', 'PRO.10.1'].includes(`${codigo}.${c + 1}.${id[1]}`)) {
             t = t.replace(/(?<!\p{L})(HUBO|A SUS|EL)(?!\p{L})/u, (w) => SUELTAS[w])

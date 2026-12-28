@@ -486,3 +486,26 @@ details .formatos { margin: 4px 0 12px; }
 .globo .dejo { margin-top: 6px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
 @media (hover: none) { .globo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
 .resumen { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* Buscar en la Biblia */
+.buscador { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 6px 0 16px; padding: 0 4px 0 16px; border-radius: 26px; background: var(--suave); color: var(--tenue); }
+.buscador:focus-within { outline: 2.5px solid var(--boton); }
+.buscador svg { flex: none; }
+.buscador input { flex: 1; min-width: 0; min-height: 52px; border: 0; padding: 0; background: none; color: var(--texto); font: inherit; font-size: 18px; outline: none; appearance: none; }
+.buscador input::placeholder { color: var(--tenue); opacity: 1; }
+.buscador input::-webkit-search-cancel-button { display: none; }
+.resultados .entrada { font-size: 17px; margin: 4px 0 6px; }
+.atajos { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.atajos button { min-height: 44px; padding: 8px 18px; border-radius: 22px; background: var(--boton); color: #fff; font-weight: 700; }
+.hallados li { border-bottom: 1px solid #dbe2e9; }
+.hallados button { display: grid; gap: 3px; width: 100%; padding: 14px 0; text-align: left; }
+.hallados strong { font-size: 17px; font-weight: 800; }
+.hallados span { font-size: 18px; line-height: 1.4; }
+.hallados mark { background: #ffe08a; color: inherit; border-radius: 3px; }
+.resultados > .boton { margin-top: 16px; }
+.hilo .anteriores { align-self: center; margin: 4px auto 10px; }
+/* La barra de arriba dice que el panel se puede bajar con el dedo. */
+@media (hover: none) and (max-width: 699px) {
+  .hoja-cuerpo { overscroll-behavior: contain; }
+  .hoja-cuerpo::before { content: ''; flex: none; align-self: center; width: 40px; height: 5px; margin: -6px 0 -4px; border-radius: 3px; background: #c6d0da; }
+}

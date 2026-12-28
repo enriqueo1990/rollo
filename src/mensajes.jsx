@@ -514,24 +514,59 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const citado = frase && mensajes.find((m) => m.id === frase.id)
   useEffect(() => { if (citado) { setAQuien(citado); seguir(); usarBorrador() } }, [!!citado])
 
+  const primero = useRef(mensajes[0]?.id)
+  const [hayMas, setHayMas] = useState(previa?.hayMas ?? false)
+  const [trayendo, setTrayendo] = useState(false)
+  const ancla = useRef(null) // cuánto faltaba hasta el final: al sumar arriba, lo que se lee no se mueve
+  // Corazones, oraciones y frases de todo lo que está a la vista.
+  const ponerEstado = (r, vuelta) => {
+    setOrados((v) => (v.join() === r.orados.join() ? v : r.orados))
+    setFrases((v) => { const f = Object.fromEntries((r.frases ?? []).map((x) => [x.id, x.frase])); return JSON.stringify(v) === JSON.stringify(f) ? v : f })
+    if (vuelta !== cambios.current) return
+    const c = {}
+    for (const { id, mio } of r.corazones) c[id] = { ...c[id], [mio ? 'mio' : 'suyo']: true }
+    setCorazones((v) => (JSON.stringify(v) === JSON.stringify(c) ? v : c))
+  }
+  const subiendo = useRef(false)
+  const anteriores = async () => {
+    if (subiendo.current) return false
+    subiendo.current = true
+    setTrayendo(true)
+    const vuelta = cambios.current
+    try {
+      const r = await pedir('chat', { con, antes: primero.current, primero: primero.current })
+      const viejos = r.mensajes.filter((m) => m.id < primero.current)
+      if (viejos.length) {
+        primero.current = viejos[0].id
+        const el = lista.current
+        if (el) ancla.current = el.scrollHeight - el.scrollTop
+        alFinal.current = false
+        setMensajes((l) => [...viejos, ...l])
+        ponerEstado(r, vuelta)
+      }
+      setHayMas(!!r.hayMas)
+      setError(null)
+      return viejos.length > 0 && !!r.hayMas
+    } catch (x) { setError(x.message); return false } finally { subiendo.current = false; setTrayendo(false) }
+  }
+
   const traer = useCallback(async () => {
     if (document.hidden) return
     const vuelta = cambios.current
+    const tramo = primero.current
+    const entero = !ultimo.current
     try {
-      const r = await pedir('chat', { con, desde: ultimo.current })
+      const r = await pedir('chat', { con, desde: ultimo.current, primero: tramo })
       const nuevos = r.mensajes.filter((m) => m.id > ultimo.current)
       setPersona((v) => (JSON.stringify(v) === JSON.stringify(r.persona) ? v : r.persona))
       setBloqueado(r.bloqueado)
       setEstado(r.estado)
-      setOrados((v) => (v.join() === r.orados.join() ? v : r.orados))
-      setFrases((v) => { const f = Object.fromEntries((r.frases ?? []).map((x) => [x.id, x.frase])); return JSON.stringify(v) === JSON.stringify(f) ? v : f })
       setError(null)
-      if (vuelta === cambios.current) {
-        const c = {}
-        for (const { id, mio } of r.corazones) c[id] = { ...c[id], [mio ? 'mio' : 'suyo']: true }
-        setCorazones((v) => (JSON.stringify(v) === JSON.stringify(c) ? v : c))
-      }
+      // Si mientras tanto se trajeron anteriores, esta respuesta no los incluye.
+      if (tramo === primero.current) ponerEstado(r, vuelta)
       if (nuevos.length) {
+        primero.current ??= nuevos[0].id
+        if (entero) setHayMas(!!r.hayMas)
         ultimo.current = nuevos.at(-1).id
         setMensajes((l) => [...l, ...nuevos])
         limpiarAviso(con)
@@ -545,12 +580,15 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     document.addEventListener('visibilitychange', traer)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', traer) }
   }, [traer])
-  useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones, frases }) }, [persona, mensajes, estado, orados, corazones, frases, bloqueado])
+  useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones, frases, hayMas }) }, [persona, mensajes, estado, orados, corazones, frases, hayMas, bloqueado])
   // Pegada al final mientras no se suba a leer, también cuando algo crece después.
   const alFinal = useRef(true)
+  const visto = useRef(0)
   useLayoutEffect(() => {
     const el = lista.current
-    if (alFinal.current || mensajes.at(-1)?.mio) el.scrollTop = el.scrollHeight
+    if (ancla.current !== null) { el.scrollTop = el.scrollHeight - ancla.current; ancla.current = null; return }
+    if (alFinal.current || (mensajes.at(-1)?.mio && mensajes.at(-1).id !== visto.current)) el.scrollTop = el.scrollHeight
+    visto.current = mensajes.at(-1)?.id
   }, [mensajes, corazones, frases, aQuien, bloqueado])
   useEffect(() => {
     const el = lista.current
@@ -599,7 +637,10 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     try { await pedir('corazon', { id: m.id, valor }) } catch (x) { poner(!valor); setError(x.message) }
     cambios.current++
   }
-  const irA = (id) => {
+  const irA = async (id) => {
+    // Lo citado puede estar más arriba de lo que se trajo.
+    while (id < primero.current && await anteriores());
+    await new Promise(requestAnimationFrame)
     const li = document.getElementById(`m${id}`)
     if (!li) return
     li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -642,6 +683,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       )}
       <ul ref={lista} className="hilo" aria-live="polite" onScroll={({ currentTarget: l }) => { alFinal.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
         {estado === 'amigos' && !mensajes.length && <li className="vacio">Ya pueden escribirse. Cuéntale qué estás leyendo, o toca + para leer algo juntos.</li>}
+        {hayMas && mensajes.length > 0 && <li className="anteriores"><button className="boton claro" disabled={trayendo} onClick={anteriores}>{trayendo ? 'Trayendo…' : 'Ver mensajes anteriores'}</button></li>}
         {mensajes.map((m, i) => (
           <Fragment key={m.id}>
           {(!i || m.t - mensajes[i - 1].t > 3600) && <li className="hora">{cuando(m.t)}</li>}

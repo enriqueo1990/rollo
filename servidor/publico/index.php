@@ -577,23 +577,31 @@ function atender(array $e, string $ip): array {
             if ($estado === 'nueva') limitar("buscar|$id", 40, 600); // mirar perfiles uno por uno también es buscar
             $oculto = fila('SELECT hasta FROM ocultos WHERE de = ? AND a = ?', [$id, $o['id']])['hasta'] ?? 0;
             $desde = max($desde, $oculto);
+            // «antes» trae los anteriores a ese mensaje; «primero» es el más viejo que ya tiene quien pregunta.
+            $antes = is_int($e['antes'] ?? null) ? $e['antes'] : PHP_INT_MAX;
+            $primero = is_int($e['primero'] ?? null) && $e['primero'] > 0 ? $e['primero'] : null;
             $ms = correr('SELECT m.id, m.texto, m.ref, m.t, m.de = :yo AS mio, m.vista, m.oracion, m.hoy, m.avance, m.lectura, l.plan, m.responde, c.texto AS cTexto, c.ref AS cRef, c.de = :yo AS cMio,
                 c.oracion AS cOracion, c.hoy AS cHoy, c.avance AS cAvance, c.lectura AS cLectura, cl.plan AS cPlan,
                 EXISTS (SELECT 1 FROM avances v WHERE v.lectura = m.lectura AND v.usuario = m.de AND v.dia = m.avance - 1 AND LENGTH(v.frase) > 0) AS conFrase
                 FROM mensajes m LEFT JOIN mensajes c ON c.id = m.responde LEFT JOIN lecturas l ON l.id = m.lectura LEFT JOIN lecturas cl ON cl.id = c.lectura
-                WHERE m.id > :desde AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY m.id DESC LIMIT 200',
-                ['yo' => $id, 'otro' => $o['id'], 'desde' => $desde])->fetchAll();
+                WHERE m.id > :desde AND m.id < :antes AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY m.id DESC LIMIT 201',
+                ['yo' => $id, 'otro' => $o['id'], 'desde' => $desde, 'antes' => $antes])->fetchAll();
+            $hayMas = count($ms) > 200;
+            $ms = array_slice($ms, 0, 200);
+            // Corazones, oraciones y frases: de todo lo que esa persona tiene a la vista, o de lo último.
+            if ($antes < PHP_INT_MAX && $ms) $primero = min($primero ?? $antes, end($ms)['id']);
+            [$tramo, $tope] = $primero ? [$primero, 100000] : [0, 200];
             // Los corazones van enteros cada vez: pueden caer sobre mensajes ya leídos.
             $corazones = correr('SELECT c.mensaje, c.usuario = :yo AS mio FROM corazones c JOIN mensajes m ON m.id = c.mensaje
-                WHERE (m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo) ORDER BY c.mensaje DESC LIMIT 400', ['yo' => $id, 'otro' => $o['id']])->fetchAll();
+                WHERE m.id >= :tramo AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY c.mensaje DESC LIMIT ' . 2 * $tope, ['yo' => $id, 'otro' => $o['id'], 'tramo' => $tramo])->fetchAll();
             correr('UPDATE mensajes SET leido = 1 WHERE de = ? AND para = ? AND leido = 0 AND id <= ?', [$o['id'], $id, $ms[0]['id'] ?? 0]);
-            return ['persona' => visto($o, bloqueado($o['id'], $id) ? 'nueva' : $estado), 'estado' => $estado, 'bloqueado' => bloqueado($id, $o['id']),
-                'orados' => correr('SELECT id FROM mensajes WHERE oracion = 2 AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo)) ORDER BY id DESC LIMIT 200', ['yo' => $id, 'otro' => $o['id']])->fetchAll(PDO::FETCH_COLUMN),
+            return ['persona' => visto($o, bloqueado($o['id'], $id) ? 'nueva' : $estado), 'estado' => $estado, 'bloqueado' => bloqueado($id, $o['id']), 'hayMas' => $hayMas,
+                'orados' => correr('SELECT id FROM mensajes WHERE oracion = 2 AND id >= :tramo AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo)) ORDER BY id DESC LIMIT ' . $tope, ['yo' => $id, 'otro' => $o['id'], 'tramo' => $tramo])->fetchAll(PDO::FETCH_COLUMN),
                 // Lo que cada uno dejó en un capítulo se ve cuando quien mira también lo leyó. Va entero: puede tocar un mensaje viejo.
                 'frases' => correr('SELECT m.id, v.frase FROM mensajes m JOIN avances v ON v.lectura = m.lectura AND v.usuario = m.de AND v.dia = m.avance - 1
-                    WHERE m.id > :oculto AND LENGTH(v.frase) > 0 AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo))
-                    AND (m.de = :yo OR EXISTS (SELECT 1 FROM avances x WHERE x.lectura = m.lectura AND x.usuario = :yo AND x.dia = v.dia)) ORDER BY m.id DESC LIMIT 200',
-                    ['yo' => $id, 'otro' => $o['id'], 'oculto' => $oculto])->fetchAll(),
+                    WHERE m.id > :oculto AND m.id >= :tramo AND LENGTH(v.frase) > 0 AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo))
+                    AND (m.de = :yo OR EXISTS (SELECT 1 FROM avances x WHERE x.lectura = m.lectura AND x.usuario = :yo AND x.dia = v.dia)) ORDER BY m.id DESC LIMIT ' . $tope,
+                    ['yo' => $id, 'otro' => $o['id'], 'oculto' => $oculto, 'tramo' => $tramo])->fetchAll(),
                 'corazones' => array_map(fn ($c) => ['id' => $c['mensaje'], 'mio' => (bool) $c['mio']], $corazones),
                 'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 'oracion' => $m['oracion'], 'hoy' => (bool) $m['hoy'], 'avance' => $m['avance'], 'conFrase' => (bool) $m['conFrase'], 'lectura' => $m['lectura'] ? ['id' => $m['lectura'], 'plan' => $m['plan']] : null, 't' => $m['t'], 'mio' => (bool) $m['mio'],
                     'responde' => $m['responde'] ? ['id' => $m['responde'], 'texto' => $m['cTexto'], 'ref' => $m['cRef'], 'mio' => (bool) $m['cMio'],

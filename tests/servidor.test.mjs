@@ -523,3 +523,27 @@ test('quitar una conversación no quita al amigo, y una reacción reemplaza a la
   c = (await api('chats', { token: tom })).chats[0]
   assert.deepEqual([c.deHoy, c.hoy, c.hablo], [true, null, true])
 })
+
+test('mensajes anteriores: de a 200, con sus corazones y sin repetir', async () => {
+  const a = await alta('lola1'); const b = await alta('memo1'); const otra = await alta('nadia1')
+  await amistar(a, 'lola1', b, 'memo1'); await amistar(a, 'lola1', otra, 'nadia1')
+  await api('enviar', { token: otra, con: 'lola1', texto: 'de otra persona' })
+  const sql = (q) => execFileSync('sqlite3', [join(dir, 'bd.sqlite'), q], { encoding: 'utf8' }).trim()
+  sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 450) INSERT INTO mensajes (de, para, texto, t) SELECT (SELECT id FROM usuarios WHERE usuario = 'memo1'), (SELECT id FROM usuarios WHERE usuario = 'lola1'), 'm' || i, 1700000000 + i FROM n`)
+  const uno = await api('chat', { token: a, con: 'memo1' })
+  assert.equal(uno.mensajes.length, 200); assert.equal(uno.hayMas, true); assert.equal(uno.mensajes.at(-1).texto, 'm450')
+  const viejo = +sql("SELECT id FROM mensajes WHERE texto = 'm100'")
+  assert.equal((await api('corazon', { token: a, id: viejo, valor: true })).estado, 200)
+  const dos = await api('chat', { token: a, con: 'memo1', antes: uno.mensajes[0].id, primero: uno.mensajes[0].id })
+  assert.equal(dos.mensajes.length, 200); assert.equal(dos.mensajes.at(-1).texto, 'm250'); assert.equal(dos.hayMas, true)
+  assert.deepEqual(dos.corazones, [{ id: viejo, mio: true }])
+  const tres = await api('chat', { token: a, con: 'memo1', antes: dos.mensajes[0].id, primero: dos.mensajes[0].id })
+  assert.equal(tres.hayMas, false); assert.equal(tres.mensajes.length, 52) // con los dos pasajes del comienzo
+  assert.ok(!tres.mensajes.some((m) => m.texto === 'de otra persona'))
+  // La consulta de siempre, ya con todo a la vista, trae también el corazón viejo.
+  const sigue = await api('chat', { token: a, con: 'memo1', desde: uno.mensajes.at(-1).id, primero: tres.mensajes[0].id })
+  assert.deepEqual([sigue.mensajes.length, sigue.corazones], [0, [{ id: viejo, mio: true }]])
+  // Lo que se quitó de la lista no vuelve por aquí.
+  assert.equal((await api('ocultar', { token: a, con: 'memo1' })).estado, 200)
+  assert.equal((await api('chat', { token: a, con: 'memo1', antes: uno.mensajes[0].id })).mensajes.length, 0)
+})

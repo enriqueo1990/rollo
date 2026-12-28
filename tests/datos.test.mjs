@@ -23,6 +23,7 @@ import { NUEVA } from '../src/lib/capas.js'
 import { createHash } from 'node:crypto'
 import { ESCENAS, escenaDe } from '../src/datos/escenas.js'
 import { EN_TEMAS } from '../src/lib/biblia.js'
+import { buscarTexto, leerCita, llano, marcar, temasDe } from '../src/lib/buscar.js'
 
 const libro = (v, c) => JSON.parse(readFileSync(new URL(`../public/biblia/${v}/${c}.json`, import.meta.url)))
 const VERSIONES = ['rv1909', 'vbl']
@@ -237,4 +238,33 @@ test('los paisajes por capas varían, se repiten desde la receta y no traen dato
     assert.match(receta, /^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}$/, 'el servidor la acepta')
     assert.deepEqual(deReceta('PSA.46.10', receta, ''), { ...ver(base), version: 'rv1909' })
   }
+})
+
+test('buscar: citas como las escribe cualquiera', () => {
+  const c = (t) => { const x = leerCita(t); return x && [x.libro, x.cap, x.desde, x.hasta].filter((v) => v !== undefined).join('.') }
+  for (const [t, r] of [['Juan 3:16', 'JHN.3.16'], ['juan 3 16', 'JHN.3.16'], ['jn 3.16', 'JHN.3.16'], ['1 corintios 13', '1CO.13'], ['1cor 13:4-7', '1CO.13.4.7'], ['Salmo 23', 'PSA.23'], ['sal. 119:105', 'PSA.119.105'],
+    ['génesis', 'GEN'], ['GENESIS 1', 'GEN.1'], ['primera de juan 4', null], ['primera juan 4:19', '1JN.4.19'], ['2da timoteo 1:7', '2TI.1.7'], ['judas 24', 'JUD.1.24'], ['Juan 3:16-90', 'JHN.3.16.21'], ['juan 99', null], ['juan 3:0', null], ['amor', null], ['', null], ['3:16', null], ['no temas', null]]) assert.equal(c(t), r, t)
+  for (const l of LIBROS) { assert.equal(leerCita(l.nombre).libro, l.codigo); assert.equal(leerCita(`${l.abrev} 1:1`).libro, l.codigo) }
+})
+
+test('buscar: palabras sin tildes, en cualquier orden, y marcadas en su lugar', () => {
+  const libros = Object.fromEntries(LIBROS.map((l) => [l.codigo, JSON.parse(readFileSync(`public/biblia/rv1909/${l.codigo}.json`))]))
+  const llanos = Object.fromEntries(Object.entries(libros).map(([k, v]) => [k, v.map((c) => c.map(llano))]))
+  assert.ok(buscarTexto(llanos, 'JEHOVA es mi pastor').includes('PSA.23.1'))
+  assert.equal(buscarTexto(llanos, 'jehová es mi pastor')[0], 'PSA.23.1')
+  assert.ok(buscarTexto(llanos, 'pastor jehova').includes('PSA.23.1'))
+  assert.deepEqual(buscarTexto(llanos, 'xilofono'), [])
+  assert.deepEqual(buscarTexto(llanos, '.*('), [])
+  for (const r of buscarTexto(llanos, 'corazón')) assert.ok(refValida(r))
+  const t = libros.PSA[22][0]
+  const m = marcar(t, 'jehova pastor')
+  assert.equal(m.map(([x]) => x).join(''), t.normalize('NFC'))
+  assert.deepEqual(m.filter(([, si]) => si).map(([x]) => x), ['Jehová', 'pastor'])
+  assert.deepEqual(marcar('No temas esta noche', 'no temas').filter(([, si]) => si).map(([x]) => x), ['No', 'temas'])
+  assert.deepEqual(temasDe('ansie').map((x) => x.id), ['ansiedad'])
+  assert.deepEqual(temasDe('a'), [])
+})
+
+test('sin tildes que hoy no se usan', () => {
+  for (const l of LIBROS) assert.doesNotMatch(readFileSync(`public/biblia/rv1909/${l.codigo}.json`, 'utf8'), /(?<!\p{L})(fué|fuí|dió|vió|dí|ví|crió|guió|pié|piés|hé|fuése|fuéles?)(?!\p{L})/iu)
 })

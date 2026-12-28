@@ -11,21 +11,25 @@ import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
 import { useGuardado, seguirTema } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
+import { Buscador, Resultados } from './buscar.jsx'
 
 const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
 
-export function PantallaExplorar({ seccion, cambiar, abrirHoy, abrir, leerDesde, abrirHoja }) {
+export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, abrir, abrirPasaje, leerDesde, abrirHoja }) {
   const hoy = pasajeDelDia()
   const p = PALETAS[hash(hoy) % PALETAS.length]
   return (
     <main className="pantalla">
       <h1>Explorar</h1>
+      <Buscador valor={busca} cambiar={buscar} />
+      {busca.trim() ? <Resultados texto={busca} abrirTema={abrir} abrirPasaje={abrirPasaje} leerDesde={leerDesde} /> : <>
       <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={{ background: p.campo, color: p.tinta }}>
         <svg viewBox="0 -90 1240 450" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), 1240) }} />
         <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
       </button>
       <div className="secciones">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
       {seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}
+      </>}
     </main>
   )
 }

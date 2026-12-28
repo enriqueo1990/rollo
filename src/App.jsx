@@ -102,6 +102,7 @@ export default function App() {
   const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
   const [seccion, setSeccion] = useState('temas')
+  const [busca, setBusca] = useState('')
   const [cargada, setCargada] = useState(null) // la fuente que ya mostró su primera tarjeta
   const [paleta, setPaleta] = useState(PALETAS[0])
   const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : null)
@@ -194,7 +195,7 @@ export default function App() {
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
-    if (dueño.current && dueño.current !== g.dueño) { actual.current = null; setOrigen({ tipo: 'parati' }) }
+    if (dueño.current && dueño.current !== g.dueño) { actual.current = null; setBusca(''); setOrigen({ tipo: 'parati' }) }
     dueño.current = g.dueño
   }, [g.dueño])
 
@@ -341,7 +342,7 @@ export default function App() {
         {latido && <span key={latido.id} className="latido" style={{ left: latido.x, top: latido.y }} onAnimationEnd={() => setLatido(null)}><Corazon lleno /></span>}
       </main>
 
-      {P && vista === 'explorar' && <P.PantallaExplorar seccion={seccion} cambiar={setSeccion} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} />}
+      {P && vista === 'explorar' && <P.PantallaExplorar seccion={seccion} cambiar={setSeccion} busca={busca} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} />}
       {P && vista === 'mensajes' && <P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} />}
       {P && vista === 'perfil' && <P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} />}
 
