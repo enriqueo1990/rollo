@@ -69,7 +69,7 @@ function correo(array $e): ?string {
 // Brevo. Va en texto plano: así no reescribe el enlace para medir clics.
 function mandarCorreo(string $para, string $asunto, string $texto): void {
     $llave = getenv('ROLLO_BREVO') ?: trim((string) @file_get_contents(__DIR__ . '/../../datos/brevo.clave'));
-    if ($llave === '') fallar(503, 'Por ahora no podemos enviar correos. Pídele ayuda a quien te invitó');
+    if ($llave === '') fallar(503, 'Por ahora no podemos enviar correos. Escribe a hola@rollobiblia.com');
     $r = @file_get_contents(getenv('ROLLO_BREVO_URL') ?: 'https://api.brevo.com/v3/smtp/email', false, stream_context_create(['http' => [
         'method' => 'POST', 'timeout' => 12, 'ignore_errors' => true,
         'header' => ['Content-Type: application/json', 'Accept: application/json', "api-key: $llave"],

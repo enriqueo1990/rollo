@@ -67,7 +67,7 @@ function Olvido({ volver }) {
           <Usuario />
           {error}
           <button className="boton" disabled={ocupado}>Enviarme un enlace</button>
-          <p className="menor">Si no dejaste un correo en tu cuenta, pídele ayuda a quien te invitó.</p>
+          <p className="menor">Si no dejaste un correo en tu cuenta, escribe a <a href="mailto:hola@rollobiblia.com">hola@rollobiblia.com</a>.</p>
         </form>
       )}
       <button className="enlace" onClick={volver}>Volver</button>
