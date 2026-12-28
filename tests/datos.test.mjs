@@ -18,7 +18,9 @@ import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
 import { siguienteCita } from '../src/lib/citas.js'
 import { aspecto, aspectoDe, aReceta, deReceta } from '../src/lib/aspecto.js'
-import { motivoDe, NOMBRES_MOTIVO } from '../src/lib/arte.js'
+import { arte, motivoDe, NOMBRES_MOTIVO } from '../src/lib/arte.js'
+import { NUEVA } from '../src/lib/capas.js'
+import { createHash } from 'node:crypto'
 import { ESCENAS, escenaDe } from '../src/datos/escenas.js'
 import { EN_TEMAS } from '../src/lib/biblia.js'
 
@@ -208,4 +210,31 @@ test('las palabras con otro sentido no eligen paisaje', () => {
     ['Oíd, casa de Israel', undefined], ['Edificó su casa', 'ciudad'], ['No os congojéis por el día de mañana', undefined], ['A la mañana vendrá la alegría', 'colinas'],
     ['flor de harina amasada', undefined], ['Mirad la viña.', 'vid'],
   ]) assert.equal(motivoDe(t), m, t)
+})
+
+test('las recetas de antes se dibujan igual que siempre', () => {
+  const huella = createHash('sha256')
+  for (const m of NOMBRES_MOTIVO) for (const [i, p] of PALETAS.entries()) huella.update(arte(m, p, 4294967295 - i * 7919, 418))
+  assert.equal(huella.digest('hex').slice(0, 16), '0bd894e0c6757036')
+})
+
+test('los paisajes por capas varían, se repiten desde la receta y no traen datos rotos', () => {
+  const blanco = aspecto({ tipo: 'cita', base: 0, semilla: 1 }, 0).paleta
+  for (const m of NOMBRES_MOTIVO) {
+    const dibujos = new Set()
+    for (let i = 0; i < 300; i++) for (const W of [418, 1240]) {
+      const d = arte(m, [...PALETAS, blanco][i % 11], NUEVA + i * 7919, W)
+      assert.doesNotMatch(d, /NaN|undefined|Infinity/, `${m} ${i}`)
+      dibujos.add(d)
+    }
+    assert.equal(dibujos.size, 600, m)
+  }
+  // El mismo pasaje cambia según dónde cae; hacia atrás, la base puede ser negativa.
+  const ver = (base) => aspecto({ tipo: 'verso', base, semilla: 4294967295, motivo: 'mar' }, 0)
+  assert.notEqual(ver(0).semilla, ver(10).semilla)
+  for (const base of [-900, -1, 0, 5000]) {
+    const receta = aReceta('PSA.46.10', ver(base), 'rv1909')
+    assert.match(receta, /^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}$/, 'el servidor la acepta')
+    assert.deepEqual(deReceta('PSA.46.10', receta, ''), { ...ver(base), version: 'rv1909' })
+  }
 })
