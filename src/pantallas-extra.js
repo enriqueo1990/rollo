@@ -1,0 +1,11 @@
+// Todo lo que no es el rollo. Se baja en un solo pedazo aparte, apenas se ve la primera tarjeta (ver App.jsx).
+export { PantallaTemas, PantallaLibros } from './pantallas.jsx'
+export { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
+export { PantallaPerfil, HojaPerfil, HojaGuardado, HojaPersona } from './perfil.jsx'
+export { HojaAyuda } from './ayuda.jsx'
+export { HojaEnlace, HojaConectar } from './invitar.jsx'
+export { HojaHoy } from './hoy.jsx'
+export { HojaInstalar } from './instalar.jsx'
+export { HojaPlanes, HojaLectura } from './juntos.jsx'
+export { HojaCompartir } from './compartir.jsx'
+export { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
