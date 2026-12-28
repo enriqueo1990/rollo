@@ -25,7 +25,7 @@ function preparar(unidades, vecina, antes) {
   return listas
 }
 
-export default function Rollo({ fuente, modo, letra, version, alCambiar, alCorazon, acciones, ref }) {
+export default function Rollo({ fuente, modo, letra, version, alCambiar, alCorazon, alSaltar, acciones, ref }) {
   const [unidades, setUnidades] = useState([])
   const [pos, setPos] = useState({ u: 0, s: 0 })
   const [error, setError] = useState(false)
@@ -183,7 +183,20 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     asentar(velocidad)
   }, [asentar])
 
-  useImperativeHandle(ref, () => ({ ir }), [ir])
+  // Al siguiente pasaje, sin pasar por las frases que faltan. Hacia atrás: al principio de este o al anterior.
+  const saltar = useCallback((n) => {
+    const { pos: p, tam: { H }, unidades: us } = vivo.current
+    const u = n < 0 && p.s ? p.u : p.u + n
+    if (!us[u]) { asentar(); return }
+    off.current = n * H
+    vivo.current.pos = { u, s: 0 }
+    setPos({ u, s: 0 })
+    navigator.vibrate?.(6)
+    asentar()
+    alSaltar?.()
+  }, [asentar, alSaltar])
+
+  useImperativeHandle(ref, () => ({ ir, saltar }), [ir, saltar])
 
   useEffect(() => () => cancelAnimationFrame(cuadro.current), [])
 
@@ -199,8 +212,11 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     const g = gesto.current
     if (!g || g.id !== e.pointerId) return
     const dy = e.clientY - g.y
+    if (g.lado) return
     if (!g.mov) {
-      if (Math.abs(dy) < 6) return
+      const dx = Math.abs(e.clientX - g.x)
+      if (dx > 14 && dx > Math.abs(dy) * 1.6) { g.lado = true; caja.current.setPointerCapture(e.pointerId); return }
+      if (Math.abs(dy) < 6 || (dx > 8 && dx > Math.abs(dy))) return
       g.mov = true
       cancelAnimationFrame(cuadro.current)
       g.base = off.current
@@ -220,6 +236,12 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     const g = gesto.current
     if (!g || g.id !== e.pointerId) return
     gesto.current = null
+    if (g.lado) {
+      const dx = e.clientX - g.x
+      if (e.type === 'pointerup' && Math.abs(dx) > 50) saltar(dx < 0 ? 1 : -1)
+      else asentar()
+      return
+    }
     if (!g.mov) {
       if (g.boton) return
       if (off.current) asentar()
@@ -278,11 +300,12 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
       if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
       if (e.target.closest?.('input, textarea') || (e.key === ' ' && e.target.closest?.('button'))) return
       const n = { ArrowDown: 1, PageDown: 1, j: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1, k: -1 }[e.key]
-      if (n) { e.preventDefault(); ir(n) }
+      const lado = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+      if (n) { e.preventDefault(); ir(n) } else if (lado) { e.preventDefault(); saltar(lado) }
     }
     addEventListener('keydown', tecla)
     return () => removeEventListener('keydown', tecla)
-  }, [ir])
+  }, [ir, saltar])
 
   const leido = actual?.texto && (modo === 'revelar' ? actual.frases[pos.s].join(' ') : actual.frases.flat().join(' '))
 

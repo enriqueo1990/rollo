@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useCuenta, pedir, acceder, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, limpiarAviso } from './lib/avisos.js'
@@ -11,15 +11,15 @@ import { Captura } from './captura.jsx'
 import { FilaHoy } from './hoy.jsx'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
-import { Compartir, Flecha, Corazon, Cerrar, Responder, Libro } from './iconos.jsx'
+import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas } from './iconos.jsx'
 
 const LARGO = 1000
 
-export function PantallaMensajes({ con, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
+export function PantallaMensajes({ con, borrador, usarBorrador, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const { yo } = useCuenta()
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
   if (!yo) return <main className="pantalla"><Entrada luego={luego} /></main>
-  if (con) return <Chat key={con} con={con} volver={() => abrirChat(null)} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }} />
+  if (con) return <Chat key={con} con={con} borrador={borrador?.con === con ? borrador : null} usarBorrador={usarBorrador} volver={() => abrirChat(null)} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }} />
   return <main className="pantalla"><Lista abrirChat={abrirChat} abrirHoja={abrirHoja} /></main>
 }
 
@@ -271,10 +271,42 @@ function Cuenta({ yo }) {
 
 const resumen = (m) => m.texto || (m.lectura ? 'Leer juntos' : refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
 
+// Con segundo valor, deja el mensaje empezado en lugar de mandarlo.
+const RAPIDAS = [['Amén'], ['Lo necesitaba'], ['Me quedo con…', 'Me quedo con '], ['No entiendo…', 'Hay algo que no entiendo: '], ['¿Oramos por esto?']]
+
+function cuando(t) {
+  const d = new Date(t * 1000)
+  const hora = d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
+  if (d.toDateString() === new Date().toDateString()) return hora
+  return `${d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hora}`
+}
+
+function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
+  const [pide, setPide] = useState(false)
+  const pedido = useEnvio(async ({ texto }) => { await pedir('enviar', { con, texto, oracion: true }); listo() })
+  return (
+    <Hoja titulo={pide ? 'Pedir oración' : `Con ${nombre}`} cerrar={cerrar}>
+      {!pide ? (
+        <ul className="opciones">
+          <li><button onClick={leerJuntos}>Leer juntos<small>Un libro corto, cada uno a su ritmo</small></button></li>
+          <li><button onClick={() => setPide(true)}>Pedirle que ore por mí<small>Lo ve solo {nombre}</small></button></li>
+        </ul>
+      ) : (
+        <form className="formulario" onSubmit={pedido.enviar}>
+          <label>¿Por qué quieres que ore {nombre}?<textarea name="texto" rows="3" maxLength="500" required /></label>
+          <p className="menor">Si es por otra persona, cuenta solo lo que ella querría que se sepa.</p>
+          {pedido.error}
+          <button className="boton" disabled={pedido.ocupado}>Pedir oración</button>
+        </form>
+      )}
+    </Hoja>
+  )
+}
+
 // Un globo: se desliza hacia el centro para responder, y dos toques le ponen un corazón.
 const DOBLE = 300
 const LLEGA = 54
-function Globo({ m, quien, amor, responder, amar, abrirPasaje, abrirLectura, irA }) {
+function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abrirLectura, irA }) {
   const el = useRef(null)
   const g = useRef({ toque: 0 })
   useEffect(() => () => clearTimeout(g.current.espera), [])
@@ -314,7 +346,7 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, abrirLectura, irA
       if (e.type === 'pointerup' && s.avance >= LLEGA) responder(m)
       return
     }
-    if (s.fuera || e.type !== 'pointerup' || e.target.closest('.gestos, .citado, .invitacion')) return
+    if (s.fuera || e.type !== 'pointerup' || e.target.closest('.gestos, .citado, .invitacion, .ore')) return
     s.doble = e.timeStamp - s.toque < DOBLE
     s.toque = s.doble ? 0 : e.timeStamp
     if (s.doble) { clearTimeout(s.espera); amar(m) }
@@ -344,7 +376,10 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, abrirLectura, irA
             <span>{m.mio ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'}</span><strong>{PLANES[m.lectura.plan]?.nombre}</strong><u>Abrir</u>
           </button>
         )}
+        {m.oracion > 0 && <strong className="pedido">{m.mio ? 'Pediste oración' : 'Te pide oración'}</strong>}
         {m.texto && <p>{m.texto}</p>}
+        {m.oracion > 0 && (orado ? <span className="pedido">{m.mio ? `${quien} oró por ti` : 'Oraste por esto'}</span>
+          : !m.mio && <button className="ore" onClick={() => orar(m.id)}>Oré por {quien}</button>)}
         {amor && <span className="amor" role="img" aria-label={amor.mio && amor.suyo ? 'Corazón de los dos' : amor.mio ? 'Tu corazón' : `Corazón de ${quien}`}><Corazon lleno />{amor.mio && amor.suyo && 2}</span>}
         <span className="gestos">
           <button aria-label="Responder" onClick={() => responder(m)}><Responder /></button>
@@ -355,7 +390,7 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, abrirLectura, irA
   )
 }
 
-function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
+function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const [persona, setPersona] = useState(null)
   const [mensajes, setMensajes] = useState([])
   const [bloqueado, setBloqueado] = useState(false)
@@ -363,7 +398,11 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
   const [opciones, setOpciones] = useState(false)
   const puede = estado === 'amigos' && !bloqueado
   const [error, setError] = useState(null)
-  const [texto, setTexto] = useState('')
+  // Llega de tocar «Responder a esta frase» mientras se leía.
+  const [frase] = useState(borrador)
+  const [texto, setTexto] = useState(frase?.frase ? `«${frase.frase.replace(/[\s,;:.]+$/, '')}» ` : '')
+  const [mas, setMas] = useState(false)
+  const [orados, setOrados] = useState([])
   const [ocupado, setOcupado] = useState(false)
   const ultimo = useRef(0)
   const lista = useRef(null)
@@ -372,6 +411,14 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
   const [corazones, setCorazones] = useState({})
   const cambios = useRef(0) // una respuesta pedida antes de mi último corazón llega vieja
   const [aQuien, setAQuien] = useState(null)
+  // Con algo ya escrito, se sigue desde el final.
+  const seguir = () => requestAnimationFrame(() => {
+    const c = campo.current
+    c?.focus()
+    c?.setSelectionRange(c.value.length, c.value.length)
+  })
+  const citado = frase && mensajes.find((m) => m.id === frase.id)
+  useEffect(() => { if (citado) { setAQuien(citado); seguir(); usarBorrador() } }, [!!citado])
 
   const traer = useCallback(async () => {
     if (document.hidden) return
@@ -382,6 +429,7 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
       setPersona(r.persona)
       setBloqueado(r.bloqueado)
       setEstado(r.estado)
+      setOrados((v) => (v.join() === r.orados.join() ? v : r.orados))
       setError(null)
       if (vuelta === cambios.current) {
         const c = {}
@@ -415,18 +463,24 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
     return () => ro.disconnect()
   }, [])
 
-  const enviar = async (e) => {
-    e.preventDefault()
-    if (!texto.trim() || ocupado) return
+  const mandar = async (que, a) => {
+    if (!que.trim() || ocupado) return
     setOcupado(true)
     try {
-      await pedir('enviar', { con, texto, responde: aQuien?.id ?? null })
+      await pedir('enviar', { con, texto: que, responde: a?.id ?? null })
       setTexto('')
       setAQuien(null)
       await traer()
     } catch (x) { setError(x.message) }
     setOcupado(false)
   }
+  const enviar = (e) => { e.preventDefault(); mandar(texto, aQuien) }
+  const orar = async (id) => {
+    try { await pedir('orar', { id }); setOrados((l) => [...l, id]) } catch (x) { setError(x.message) }
+  }
+  // Te mandaron un pasaje y no sabes qué decir: algo para empezar.
+  const final = mensajes.at(-1)
+  const sugerir = puede && !texto && !aQuien && final && !final.mio && refValida(final.ref)
   const responder = (m) => {
     if (!puede) return
     setAQuien(m)
@@ -472,9 +526,13 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
       </header>
       <ul ref={lista} className="hilo" aria-live="polite" onScroll={({ currentTarget: l }) => { alFinal.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
         {estado === 'amigos' && !mensajes.length && <li className="vacio">Escríbele, o envíale un pasaje desde el botón de compartir.</li>}
-        {mensajes.map((m) => (
-          <Globo key={m.id} m={m} quien={persona.nombre} amor={corazones[m.id]} responder={responder} amar={amar} irA={irA} abrirLectura={(id) => abrirHoja({ tipo: 'lectura', id })}
-            abrirPasaje={(ref) => abrirPasaje(ref, m.mio ? undefined : persona.nombre)} />
+        {mensajes.map((m, i) => (
+          <Fragment key={m.id}>
+          {(!i || m.t - mensajes[i - 1].t > 3600) && <li className="hora">{cuando(m.t)}</li>}
+          <Globo m={m} quien={persona.nombre} amor={corazones[m.id]} responder={responder} amar={amar} irA={irA} abrirLectura={(id) => abrirHoja({ tipo: 'lectura', id })}
+            abrirPasaje={(ref) => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined)}
+            orado={orados.includes(m.id)} orar={orar} />
+          </Fragment>
         ))}
         {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón.</li>}
       </ul>
@@ -495,6 +553,11 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
       {!bloqueado && estado === 'nueva' && (
         <div className="umbral"><p>La primera vez se empieza con un pasaje. Elige uno, toca Compartir y escribe @{con}.</p><button className="boton" onClick={irAPasajes}>Elegir un pasaje</button></div>
       )}
+      {sugerir && (
+        <div className="rapidas" role="group" aria-label="Respuestas rápidas">
+          {RAPIDAS.map(([t, inicio]) => <button key={t} disabled={ocupado} onClick={() => { if (!inicio) mandar(t, final); else { setAQuien(final); setTexto(inicio); seguir() } }}>{t}</button>)}
+        </div>
+      )}
       {puede && aQuien && (
         <div className="respondiendo">
           <p><strong>Respondes a {aQuien.mio ? 'tu mensaje' : persona.nombre}</strong><span>{resumen(aQuien)}</span></p>
@@ -503,12 +566,13 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abri
       )}
       {puede && (
         <form onSubmit={enviar}>
-          <button type="button" className="icono suave" aria-label="Leer juntos" onClick={() => abrirHoja({ tipo: 'planes', con, nombre: persona.nombre })}><Libro /></button>
+          <button type="button" className="icono suave" aria-label="Leer juntos o pedir oración" onClick={() => setMas(true)}><Mas /></button>
           <textarea ref={campo} rows="1" maxLength={LARGO} aria-label="Mensaje" placeholder="Mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit() } }} />
           <button className="icono" aria-label="Enviar mensaje" disabled={!texto.trim() || ocupado}><Compartir /></button>
         </form>
       )}
+      {mas && <HojaMas con={con} nombre={persona.nombre} cerrar={() => setMas(false)} listo={() => { setMas(false); traer() }} leerJuntos={() => { setMas(false); abrirHoja({ tipo: 'planes', con, nombre: persona.nombre }) }} />}
       {opciones && (
         <HojaOpciones {...{ con, bloqueado, verAyuda }} cerrar={() => setOpciones(false)} salir={volver}
           verPerfil={persona && (() => verPersona(persona))} hayMensajes={mensajes.length > 0} />

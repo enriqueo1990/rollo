@@ -56,7 +56,7 @@ test('cuentas, mensajes, bloqueo y borrado', async () => {
   assert.ok((await api('entrar', { usuario: '@Ana', clave })).token)
   for (const a of ['chats', 'enviar', 'chat', 'buscar', 'borrarCuenta']) assert.equal((await api(a, { con: 'ana', token: 'falso' })).estado, 401)
 
-  assert.deepEqual((await api('buscar', { token: ana, con: 'beto' })).persona, { usuario: 'beto', nombre: 'BETO', bio: '', foto: null })
+  assert.deepEqual((await api('buscar', { token: ana, con: 'beto' })).persona, { usuario: 'beto', nombre: 'BETO', bio: '', foto: null, fijados: [] })
   assert.equal((await api('buscar', { token: ana, con: 'bet' })).estado, 404)
   assert.equal((await api('enviar', { token: ana, con: 'ana', texto: 'yo' })).estado, 404)
   assert.equal((await api('enviar', { token: ana, con: 'beto', texto: ' ' })).estado, 400)
@@ -102,7 +102,7 @@ test('recuperar y cambiar la contraseña', async () => {
   const alta2 = await api('registro', { usuario: 'fede', nombre: 'Fede', clave, edad: true, correo: 'fede@prueba.test' })
   assert.equal(alta2.yo.correo, 'fede@prueba.test')
   const gabi = await alta('gabi')
-  assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede', bio: '', foto: null }, 'el correo no se muestra a otros')
+  assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede', bio: '', foto: null, fijados: [] }, 'el correo no se muestra a otros')
   assert.equal((await api('registro', { usuario: 'hugo', nombre: 'x', clave, edad: true, correo: 'mal' })).estado, 400)
 
   // Igual respuesta exista o no la cuenta, y solo sale un correo si hay a dónde.
@@ -246,7 +246,7 @@ test('perfil: foto, nombre y bio', async () => {
   assert.deepEqual([...new Uint8Array(await r.arrayBuffer())].slice(0, 2), [0xff, 0xd8])
 
   const { persona } = await api('buscar', { token: sol, con: 'rita' })
-  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: '', foto: null }, 'foto y bio son para los amigos')
+  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: '', foto: null, fijados: [] }, 'foto y bio son para los amigos')
   await amistar(token, 'rita', sol, 'sol')
   assert.equal((await api('buscar', { token: sol, con: 'rita' })).persona.bio, yo.bio)
   const c = await api('chats', { token: sol })
@@ -345,4 +345,30 @@ test('el versículo de hoy lo ven solo los amigos', async () => {
   assert.equal((await api('chats', { token: gil })).hoy.ref, 'JHN.3.16')
   await api('ponerHoy', { token: gil, ref: '' })
   assert.equal(await de(hue), null)
+})
+
+test('pedirle oración a un amigo', async () => {
+  const kim = await alta('kim'); const leo = await alta('leo')
+  await amistar(kim, 'kim', leo, 'leo')
+  assert.equal((await api('enviar', { token: kim, con: 'leo', oracion: true, texto: ' ' })).estado, 400)
+  const { id } = await api('enviar', { token: kim, con: 'leo', oracion: true, texto: 'Mi abuela está internada' })
+  assert.equal((await api('orar', { token: kim, id })).estado, 404, 'no se marca uno mismo')
+  let c = await api('chat', { token: leo, con: 'kim' })
+  assert.deepEqual([c.mensajes.at(-1).oracion, c.orados], [1, []])
+  await api('orar', { token: leo, id }); await api('orar', { token: leo, id })
+  c = await api('chat', { token: kim, con: 'leo', desde: id })
+  assert.deepEqual(c.orados, [id], 'quien pidió se entera aunque el mensaje sea viejo')
+})
+
+test('versículos fijados: hasta tres, y solo para amigos', async () => {
+  const mia = await alta('mia'); const nil = await alta('nil')
+  const f = (ref) => ({ ref, vista: '1.mar.5.vbl' })
+  assert.equal((await api('fijar', { token: mia, fijados: ['PSA.1.1', 'PSA.1.2', 'PSA.1.3', 'PSA.1.4'].map(f) })).estado, 400)
+  assert.equal((await api('fijar', { token: mia, fijados: [{ ref: '<b>' }] })).estado, 400)
+  const { yo } = await api('fijar', { token: mia, fijados: [f('PSA.23.1'), f('PSA.23.1'), { ref: 'cita:H1' }] })
+  assert.deepEqual(yo.fijados, [f('PSA.23.1'), { ref: 'cita:H1', vista: null }])
+  assert.deepEqual((await api('buscar', { token: nil, con: 'mia' })).persona.fijados, [])
+  await amistar(mia, 'mia', nil, 'nil')
+  assert.equal((await api('chat', { token: nil, con: 'mia' })).persona.fijados.length, 2)
+  assert.deepEqual((await api('fijar', { token: mia, fijados: [] })).yo.fijados, [])
 })

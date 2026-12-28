@@ -33,6 +33,7 @@ export async function pedir(accion, datos) {
 export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null, hoy: null }); refrescar() }
 export const urlFoto = (id) => `${URL_API}?foto=${id}`
 export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
+export const fijar = async (fijados) => { const { yo } = await pedir('fijar', { fijados }); poner({ yo }) }
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
 // Las fotos de los amigos no quedan en el dispositivo de quien ya no está.
 const olvidarFotos = () => globalThis.caches?.delete('fotos').catch(() => {})

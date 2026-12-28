@@ -98,6 +98,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         {!cita && <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>}
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
+      {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
       {unidad.invita && s === frases.length - 1 && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
   )
@@ -105,6 +106,15 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
 
 function Pausa({ unidad, acciones }) {
   const { corazones, juntos } = useGuardado()
+  if (unidad.tipo === 'version') {
+    return (
+      <div className="pausa">
+        <h2>¿Cómo prefieres leerla?</h2>
+        {unidad.muestras.map((m) => <button key={m.id} className="muestra" onClick={() => acciones.version(m.id)}><strong>{m.nombre}</strong><span>{m.texto}</span></button>)}
+        <p>Puedes cambiarla cuando quieras en Ajustes.</p>
+      </div>
+    )
+  }
   if (unidad.tipo === 'animo') {
     return (
       <div className="pausa">

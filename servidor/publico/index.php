@@ -53,6 +53,9 @@ function bd(): PDO {
     if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
+    // Pedido de oración: 1 pedido, 2 ya oraron.
+    if (!in_array('oracion', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN oracion INTEGER NOT NULL DEFAULT 0');
+    if (!in_array('fijados', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN fijados TEXT NOT NULL DEFAULT '[]'");
     if (!in_array('lectura', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN lectura INTEGER REFERENCES lecturas ON DELETE CASCADE');
     if (!in_array('vista', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN vista TEXT');
     return $bd;
@@ -76,10 +79,11 @@ function campo(array $e, string $k, int $max): string {
     if (mb_strlen($v) > $max) fallar(400, 'El texto es demasiado largo');
     return $v;
 }
-const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1];
+const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1, 'fijados' => 1];
+function ficha(array $u): array { return ['fijados' => json_decode($u['fijados'], true) ?: []] + array_intersect_key($u, publico); }
 function nombreUsuario(array $e, string $k): string { return ltrim(mb_strtolower(campo($e, $k, 40)), '@'); }
 
-function propio(array $u): array { return array_intersect_key($u, publico) + ['correo' => $u['correo']]; }
+function propio(array $u): array { return ficha($u) + ['correo' => $u['correo']]; }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 function fotoLimpia(string $b64): string {
@@ -244,8 +248,8 @@ function lectura(array $e, int $yo): array {
 }
 // La foto y la bio son para quien ya fue aceptado.
 function visto(array $u, string $estado): array {
-    $p = array_intersect_key($u, publico);
-    return $estado === 'amigos' ? $p : ['foto' => null, 'bio' => ''] + $p;
+    $p = ficha($u);
+    return $estado === 'amigos' ? $p : ['foto' => null, 'bio' => '', 'fijados' => []] + $p;
 }
 
 // Lo delicado pide la contraseña otra vez.
@@ -409,7 +413,7 @@ function atender(array $e, string $ip): array {
                 unset($c['mia'], $c['suya']);
                 return $c;
             }, correr('
-                SELECT u.usuario, u.nombre, u.foto, h.ref AS hoyRef, h.vista AS hoyVista, h.t AS hoyT, m.texto, m.ref, m.lectura, m.t, m.de = :yo AS mio,
+                SELECT u.usuario, u.nombre, u.foto, h.ref AS hoyRef, h.vista AS hoyVista, h.t AS hoyT, m.texto, m.ref, m.lectura, m.oracion, m.t, m.de = :yo AS mio,
                     EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = u.id) AS mia, EXISTS (SELECT 1 FROM aceptados WHERE de = u.id AND a = :yo) AS suya,
                     (SELECT COUNT(*) FROM mensajes n WHERE n.de = u.id AND n.para = :yo AND n.leido = 0) AS nuevos
                 FROM (SELECT MAX(id) id FROM mensajes WHERE de = :yo OR para = :yo GROUP BY CASE WHEN de = :yo THEN para ELSE de END) x
@@ -425,7 +429,7 @@ function atender(array $e, string $ip): array {
             if ($estado === 'nueva') limitar("buscar|$id", 40, 600); // mirar perfiles uno por uno también es buscar
             $oculto = fila('SELECT hasta FROM ocultos WHERE de = ? AND a = ?', [$id, $o['id']])['hasta'] ?? 0;
             $desde = max($desde, $oculto);
-            $ms = correr('SELECT m.id, m.texto, m.ref, m.t, m.de = :yo AS mio, m.vista, m.lectura, l.plan, m.responde, c.texto AS cTexto, c.ref AS cRef, c.de = :yo AS cMio
+            $ms = correr('SELECT m.id, m.texto, m.ref, m.t, m.de = :yo AS mio, m.vista, m.oracion, m.lectura, l.plan, m.responde, c.texto AS cTexto, c.ref AS cRef, c.de = :yo AS cMio
                 FROM mensajes m LEFT JOIN mensajes c ON c.id = m.responde LEFT JOIN lecturas l ON l.id = m.lectura
                 WHERE m.id > :desde AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY m.id DESC LIMIT 200',
                 ['yo' => $id, 'otro' => $o['id'], 'desde' => $desde])->fetchAll();
@@ -434,8 +438,9 @@ function atender(array $e, string $ip): array {
                 WHERE (m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo) ORDER BY c.mensaje DESC LIMIT 400', ['yo' => $id, 'otro' => $o['id']])->fetchAll();
             correr('UPDATE mensajes SET leido = 1 WHERE de = ? AND para = ? AND leido = 0 AND id <= ?', [$o['id'], $id, $ms[0]['id'] ?? 0]);
             return ['persona' => visto($o, bloqueado($o['id'], $id) ? 'nueva' : $estado), 'estado' => $estado, 'bloqueado' => bloqueado($id, $o['id']),
+                'orados' => correr('SELECT id FROM mensajes WHERE oracion = 2 AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo)) ORDER BY id DESC LIMIT 200', ['yo' => $id, 'otro' => $o['id']])->fetchAll(PDO::FETCH_COLUMN),
                 'corazones' => array_map(fn ($c) => ['id' => $c['mensaje'], 'mio' => (bool) $c['mio']], $corazones),
-                'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 'lectura' => $m['lectura'] ? ['id' => $m['lectura'], 'plan' => $m['plan']] : null, 't' => $m['t'], 'mio' => (bool) $m['mio'],
+                'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 'oracion' => $m['oracion'], 'lectura' => $m['lectura'] ? ['id' => $m['lectura'], 'plan' => $m['plan']] : null, 't' => $m['t'], 'mio' => (bool) $m['mio'],
                     'responde' => $m['responde'] ? ['id' => $m['responde'], 'texto' => $m['cTexto'], 'ref' => $m['cRef'], 'mio' => (bool) $m['cMio']] : null], array_reverse($ms))];
         case 'corazon':
             $m = is_int($e['id'] ?? null) ? fila('SELECT id, CASE WHEN de = :yo THEN para ELSE de END AS otro FROM mensajes WHERE id = :id AND (de = :yo OR para = :yo)', ['yo' => $id, 'id' => $e['id']]) : null;
@@ -455,6 +460,8 @@ function atender(array $e, string $ip): array {
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             if (bloqueado($o['id'], $id)) fallar(403, 'No puedes escribirle a esta persona');
             if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
+            $oracion = !empty($e['oracion']);
+            if ($oracion && $texto === '') fallar(400, 'Escribe por qué quieres que ore');
             $responde = $e['responde'] ?? null;
             if ($responde !== null && (!is_int($responde) || !fila('SELECT 1 FROM mensajes WHERE id = :m AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo))', ['m' => $responde, 'yo' => $id, 'otro' => $o['id']]))) {
                 fallar(404, 'El mensaje que respondes ya no está');
@@ -468,9 +475,10 @@ function atender(array $e, string $ip): array {
                 limitar("nuevos|$id", 10, 86400);
             }
             aceptar($id, $o['id']);
-            correr('INSERT INTO mensajes (de, para, texto, ref, t, responde, vista) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, $o['id'], $texto, $ref, time(), $responde, $vista]);
+            correr('INSERT INTO mensajes (de, para, texto, ref, t, responde, vista, oracion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$id, $o['id'], $texto, $ref, time(), $responde, $vista, (int) $oracion]);
             $nuevo = (int) bd()->lastInsertId();
-            $GLOBALS['despues'] = fn () => avisar($o['id'], $yo, (bool) $ref, $solicitud);
+            $GLOBALS['despues'] = $oracion ? fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Te pide que ores por algo'])
+                : fn () => avisar($o['id'], $yo, (bool) $ref, $solicitud);
             return ['id' => $nuevo];
         case 'bloquear':
             $o = otro($e, $yo);
@@ -480,6 +488,28 @@ function atender(array $e, string $ip): array {
                 if (fila('SELECT 1 FROM mensajes WHERE de = ? AND para = ?', [$id, $o['id']])) aceptar($id, $o['id']);
             }
             return ['bloqueado' => !empty($e['valor'])];
+        case 'orar':
+            // Lo marca quien recibió el pedido, una vez. Quien pidió se entera.
+            $m = is_int($e['id'] ?? null) ? fila('SELECT id, de, oracion FROM mensajes WHERE id = ? AND para = ? AND oracion > 0', [$e['id'], $id]) : null;
+            if (!$m || !acepta($id, $m['de']) || !acepta($m['de'], $id)) fallar(404, 'Ese pedido ya no está');
+            if ($m['oracion'] === 1) {
+                correr('UPDATE mensajes SET oracion = 2 WHERE id = ?', [$m['id']]);
+                $GLOBALS['despues'] = fn () => notificar($m['de'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Oró por ti']);
+            }
+            return [];
+        case 'fijar':
+            $lista = $e['fijados'] ?? null;
+            if (!is_array($lista) || count($lista) > 3) fallar(400, 'Puedes fijar hasta tres versículos');
+            $fijados = [];
+            foreach ($lista as $f) {
+                $ref = is_array($f) ? campo($f, 'ref', 30) : '';
+                $vista = is_array($f) ? campo($f, 'vista', 60) : '';
+                if (!preg_match(REF, $ref) || ($vista !== '' && !preg_match(VISTA, $vista))) fallar(400, 'Ese pasaje no existe');
+                $fijados[$ref] = ['ref' => $ref, 'vista' => $vista ?: null];
+            }
+            limitar("perfil|$id", 40, 3600);
+            correr('UPDATE usuarios SET fijados = ? WHERE id = ?', [json_encode(array_values($fijados)), $id]);
+            return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'ponerHoy':
             // Uno por persona. Lo ven sus amigos durante un día; no se guarda historial.
             $ref = campo($e, 'ref', 30);

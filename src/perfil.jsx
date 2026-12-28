@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hoja } from './hojas.jsx'
-import { useCuenta, editarPerfil, urlFoto } from './lib/api.js'
+import { useCuenta, editarPerfil, urlFoto, fijar } from './lib/api.js'
+import { Captura } from './captura.jsx'
+import { sePuedeInstalar } from './instalar.jsx'
+import { aReceta } from './lib/aspecto.js'
 import { useGuardado } from './lib/guardado.js'
 import { textoDe } from './lib/biblia.js'
 import { tituloDe } from './lib/ref.js'
@@ -46,10 +49,22 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
           ) : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
         </div>
       </header>
+      {yo?.fijados?.length > 0 && (
+        <section className="fijados">
+          <h2>Mis versículos</h2>
+          <Fijados lista={yo.fijados} abrir={(ref) => abrirHoja({ tipo: 'guardado', ref })} />
+        </section>
+      )}
       <h2>Guardados</h2>
       <Guardados key={dueño} abrirHoja={abrirHoja} />
+      {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo en mi pantalla de inicio</button></p>}
     </main>
   )
+}
+
+// Hasta tres, los que dicen algo de quien los elige. Los ven sus amigos.
+function Fijados({ lista, abrir }) {
+  return <ul>{lista.map((f) => <li key={f.ref}><Captura refe={f.ref} receta={f.vista} abrir={abrir} /></li>)}</ul>
 }
 
 function Guardados({ abrirHoja }) {
@@ -101,6 +116,16 @@ export function HojaGuardado({ refe, acciones, leer, cerrar }) {
   const cita = CITA[refe]
   const vista = aspectoDe(refe, texto)
   const amado = !!corazones[refe]
+  const { yo } = useCuenta()
+  const { version } = useGuardado()
+  const [error, setError] = useState(null)
+  const fijados = yo?.fijados ?? []
+  const fijo = fijados.some((f) => f.ref === refe)
+  const alternarFijo = async () => {
+    setError(null)
+    if (!fijo && fijados.length >= 3) { setError('Ya tienes tres. Quita uno de tu perfil para poner este.'); return }
+    try { await fijar(fijo ? fijados.filter((f) => f.ref !== refe) : [...fijados, { ref: refe, vista: aReceta(refe, vista, version) }]) } catch (x) { setError(x.message) }
+  }
   return (
     <Hoja titulo={tituloDe(refe)} cerrar={cerrar}>
       {cita && <p className="menor">{cita.detalle}</p>}
@@ -113,15 +138,20 @@ export function HojaGuardado({ refe, acciones, leer, cerrar }) {
         {!cita && <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>}
         <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista)}><Compartir /></button>
       </div>
-      <button className="boton" onClick={leer}>Leer deslizando</button>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="botones">
+        <button className="boton" onClick={leer}>Leer deslizando</button>
+        {yo && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
+      </div>
     </Hoja>
   )
 }
 
-export function HojaPersona({ persona, cerrar }) {
+export function HojaPersona({ persona, cerrar, abrirPasaje }) {
   return (
     <Hoja titulo={persona.nombre} cerrar={cerrar}>
       <div className="persona"><Retrato persona={persona} medida={132} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
+      {persona.fijados?.length > 0 && <section className="fijados"><h3>Sus versículos</h3><Fijados lista={persona.fijados} abrir={abrirPasaje} /></section>}
     </Hoja>
   )
 }
