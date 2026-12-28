@@ -1,6 +1,7 @@
 // Qué paleta y qué paisaje lleva cada tarjeta.
 import { hash } from './azar.js'
 import { NOMBRES_MOTIVO, motivoDe } from './arte.js'
+import { marcar } from './capas.js'
 import { PALETAS } from './paletas.js'
 import { escenaDe } from '../datos/escenas.js'
 
@@ -17,10 +18,12 @@ const modulo = (n, m) => ((n % m) + m) % m
 
 export function aspecto(u, s) {
   const n = u.base + s
+  const motivo = (s === 0 && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)]
   return {
+    motivo,
     paleta: u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[modulo(n * 3, PALETAS.length)],
-    motivo: (s === 0 && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)],
-    semilla: u.semilla + s * 7919,
+    // El mismo pasaje se ve distinto cada vez que pasa; la receta guarda cuál le tocó.
+    semilla: marcar(u.semilla + n * 7919),
   }
 }
 
@@ -28,7 +31,8 @@ export function aspecto(u, s) {
 export function aspectoDe(ref, texto) {
   const h = hash(ref)
   const paletas = ref.startsWith('cita:') ? EN_BLANCO : PALETAS
-  return { paleta: paletas[h % paletas.length], motivo: motivoPara(ref, texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length], semilla: h }
+  const motivo = motivoPara(ref, texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length]
+  return { paleta: paletas[h % paletas.length], motivo, semilla: marcar(h) }
 }
 
 // La receta de una tarjeta, para mandarla en un mensaje: el otro teléfono la dibuja igual.
