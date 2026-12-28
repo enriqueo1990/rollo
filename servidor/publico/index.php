@@ -17,7 +17,11 @@ function bd(): PDO {
     $bd = new PDO('sqlite:' . (getenv('ROLLO_BD') ?: __DIR__ . '/../../datos/rollo.sqlite'), null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 5,
     ]);
-    $bd->exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
+    $bd->exec('PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
+    // Pasar a WAL no espera su turno como el resto: si otro pedido está en eso, se vuelve a probar.
+    for ($i = 0; $bd->query('PRAGMA journal_mode')->fetchColumn() !== 'wal'; $i++) {
+        try { $bd->exec('PRAGMA journal_mode = WAL'); } catch (PDOException $x) { if ($i > 100) throw $x; usleep(random_int(5000, 30000)); }
+    }
     // La base se pone al día una vez por cada versión de este archivo. Si llegan varios pedidos
     // juntos al estrenarla, uno la actualiza y los demás esperan.
     $version = crc32((string) file_get_contents(__FILE__)) & 0x7fffffff;
