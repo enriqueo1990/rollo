@@ -12,6 +12,7 @@ const INICIAL = {
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   aprendio: false,
+  gestos: false, // ya respondió deslizando o puso un corazón
 }
 
 let estado = INICIAL

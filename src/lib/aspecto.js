@@ -23,3 +23,15 @@ export function aspectoDe(ref, texto) {
   const paletas = ref.startsWith('cita:') ? EN_BLANCO : PALETAS
   return { paleta: paletas[h % paletas.length], motivo: motivoDe(texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length], semilla: h }
 }
+
+// La receta de una tarjeta, para mandarla en un mensaje: el otro teléfono la dibuja igual.
+const paletasDe = (ref) => (ref.startsWith('cita:') ? EN_BLANCO : PALETAS)
+export const aReceta = (ref, { paleta, motivo, semilla }, version) =>
+  `${Math.max(0, paletasDe(ref).indexOf(paleta))}.${motivo}.${semilla}.${version}`
+
+export function deReceta(ref, receta, texto) {
+  const [p, motivo, semilla, version] = receta?.split('.') ?? []
+  const paleta = paletasDe(ref)[p]
+  if (!paleta || !NOMBRES_MOTIVO.includes(motivo)) return aspectoDe(ref, texto)
+  return { paleta, motivo, semilla: Number(semilla), version }
+}

@@ -8,7 +8,7 @@ import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
 import { siguienteCita } from '../src/lib/citas.js'
-import { aspecto } from '../src/lib/aspecto.js'
+import { aspecto, aspectoDe, aReceta, deReceta } from '../src/lib/aspecto.js'
 
 const libro = (v, c) => JSON.parse(readFileSync(new URL(`../public/biblia/${v}/${c}.json`, import.meta.url)))
 const VERSIONES = ['rv1909', 'vbl']
@@ -68,4 +68,14 @@ test('la cita sigue el tema del pasaje y no se repite', () => {
 test('solo se abren referencias que existen', () => {
   for (const r of [...TEMAS.flatMap((x) => x.refs), ...CITAS.map((c) => c.id)]) assert.ok(refValida(r), r)
   for (const r of ['PSA.151.1', '__proto__', 'XXX.1.1', 'PSA.1.9-2', 'cita:nada', '', null, 3]) assert.ok(!refValida(r), String(r))
+})
+
+test('la receta de una tarjeta la reproduce igual', () => {
+  for (const [ref, tipo] of [['PSA.23.1', 'verso'], ['cita:H1', 'cita']]) for (let base = 0; base < 12; base++) {
+    const v = aspecto({ tipo, base, semilla: 4294967295, ref }, 2)
+    const r = aReceta(ref, v, 'vbl')
+    assert.match(r, /^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}$/)
+    assert.deepEqual(deReceta(ref, r, ''), { ...v, version: 'vbl' })
+  }
+  for (const mala of [null, '99.camino.1.vbl', '1.nada.1.vbl', 'x']) assert.deepEqual(deReceta('PSA.23.1', mala, 'x'), aspectoDe('PSA.23.1', 'x'))
 })

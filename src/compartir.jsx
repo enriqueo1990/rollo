@@ -2,22 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { EnviarAmigo } from './mensajes.jsx'
 import { Imagen, Texto, Copiar, Bajar } from './iconos.jsx'
-import { FORMATOS, dibujarLamina } from './lib/lamina.js'
-import { CITA } from './datos/citas.js'
-import { LIBRO } from './datos/libros.js'
-import { VERSIONES } from './lib/biblia.js'
+import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { leer } from './lib/guardado.js'
-import { leerRef, nombreRef } from './lib/ref.js'
 
 export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar }) {
   const [formato, setFormato] = useState('historia')
   const [lamina, setLamina] = useState(null)
   const [fallo, setFallo] = useState(false)
-  const cita = CITA[refe]
-  const pregunta = cita?.pregunta
-  const titulo = cita?.autor ?? nombreRef(refe)
-  const subtitulo = cita?.detalle ?? VERSIONES[leer().version].nombre
-  const sello = cita ? null : LIBRO[leerRef(refe).libro].abrev
+  const { pregunta, titulo, subtitulo, sello } = rotulos(refe, leer().version)
   const mensaje = `${pregunta ? `${pregunta}\n` : ''}${texto}\n\n${titulo} (${subtitulo})`
   const nombre = `${titulo.replace(/[:. ]+/g, '-')}.png`
 
@@ -58,7 +50,7 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
 
   return (
     <Hoja titulo="Compartir" cerrar={cerrar}>
-      <EnviarAmigo {...{ refe, irAMensajes, avisar, cerrar }} />
+      <EnviarAmigo {...{ refe, vista, irAMensajes, avisar, cerrar }} />
       <h3>Fuera de Rollo</h3>
       <div className="vista">
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}

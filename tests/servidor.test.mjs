@@ -17,7 +17,7 @@ const brevo = createServer((q, r) => {
   q.on('data', (d) => { c += d }).on('end', () => { enviados.push({ llave: q.headers['api-key'], ...JSON.parse(c) }); r.writeHead(brevoFalla ? 401 : 201).end('{}') })
 })
 const api = async (accion, datos = {}) => {
-  const r = await fetch(`http://127.0.0.1:${PUERTO}/`, { method: 'POST', headers: { Origin: 'http://prueba' }, body: JSON.stringify({ accion, ...datos }) })
+  const r = await fetch(`http://127.0.0.1:${PUERTO}/`, { method: 'POST', headers: { Origin: 'http://prueba', ...(accion === 'registro' && { 'X-Real-IP': `10.0.0.${Math.floor(Math.random() * 250)}` }) }, body: JSON.stringify({ accion, ...datos }) })
   return { estado: r.status, ...(await r.json()) }
 }
 const clave = 'una-clave-de-prueba'
@@ -173,4 +173,30 @@ test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
   await api('salir', { token: juan })
   await api('enviar', { token: ines, con: 'juan', texto: 'otro' })
   assert.equal(avisos.filter((a) => a.url === '/tel').length, 12, 'sin sesión no hay avisos')
+})
+
+test('responder a un mensaje y ponerle un corazón', async () => {
+  const lia = await alta('lia'); const mar = await alta('mar'); const noe = await alta('noe')
+  const { id } = await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', texto: 'mira', vista: '3.camino.123.vbl' })
+  assert.equal((await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', vista: '3.<b>.1.vbl' })).estado, 400)
+  const { id: ajeno } = await api('enviar', { token: lia, con: 'noe', texto: 'para noe' })
+  assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: ajeno })).estado, 404, 'no se cita otra conversación')
+  assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: 'x' })).estado, 404)
+  assert.ok((await api('enviar', { token: mar, con: 'lia', texto: 'gracias', responde: id })).id)
+  assert.equal((await api('corazon', { token: noe, id, valor: true })).estado, 404, 'nadie más reacciona')
+  await api('corazon', { token: mar, id, valor: true }); await api('corazon', { token: mar, id, valor: true })
+  await api('corazon', { token: lia, id, valor: true })
+
+  const c = await api('chat', { token: lia, con: 'mar' })
+  assert.equal(c.mensajes[0].vista, '3.camino.123.vbl')
+  assert.deepEqual(c.mensajes[1].responde, { id, texto: 'mira', ref: 'PSA.23.1', mio: true }); assert.equal(c.mensajes[0].responde, null)
+  assert.deepEqual(c.corazones.map((x) => [x.id, x.mio]).sort(), [[id, false], [id, true]])
+  assert.equal((await api('chat', { token: lia, con: 'mar', desde: c.mensajes[1].id })).corazones.length, 2, 'llegan aunque no haya mensajes nuevos')
+  assert.equal((await api('chat', { token: lia, con: 'noe' })).corazones.length, 0)
+  await api('corazon', { token: lia, id, valor: false })
+  assert.deepEqual((await api('chat', { token: mar, con: 'lia' })).corazones, [{ id, mio: true }])
+  await api('bloquear', { token: lia, con: 'mar', valor: true })
+  assert.equal((await api('corazon', { token: mar, id, valor: false })).estado, 403)
+  await api('borrarCuenta', { token: lia, clave })
+  assert.equal((await api('chats', { token: mar })).chats.length, 0)
 })

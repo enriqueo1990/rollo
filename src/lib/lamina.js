@@ -1,5 +1,18 @@
 // Dibuja en un canvas la misma tarjeta que se ve en pantalla, con el texto completo.
 import { arte } from './arte.js'
+import { CITA } from '../datos/citas.js'
+import { LIBRO } from '../datos/libros.js'
+import { VERSIONES } from './biblia.js'
+import { leerRef, nombreRef } from './ref.js'
+
+// Lo que va escrito alrededor del texto.
+export function rotulos(ref, version) {
+  const cita = CITA[ref]
+  return {
+    pregunta: cita?.pregunta, titulo: cita?.autor ?? nombreRef(ref),
+    subtitulo: cita?.detalle ?? VERSIONES[version].nombre, sello: cita ? null : LIBRO[leerRef(ref).libro].abrev,
+  }
+}
 
 export const FORMATOS = {
   historia: { nombre: 'Historia', W: 1080, H: 1920, arriba: 250, arte: 0.4 },

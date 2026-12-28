@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
-import { PantallaTemas, PantallaLibros, PantallaGuardados } from './pantallas.jsx'
+import { PantallaTemas, PantallaLibros, PantallaPerfil } from './pantallas.jsx'
 import { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
-import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar, Mensaje } from './iconos.jsx'
+import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { HojaCompartir } from './compartir.jsx'
-import { PantallaMensajes } from './mensajes.jsx'
+import { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
 import { useCuenta, sinLeer, refrescar } from './lib/api.js'
 import { useGuardado, guardar, leer, alternarCorazon } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
@@ -13,7 +13,7 @@ import { PALETAS } from './lib/paletas.js'
 import { TEMA } from './datos/temas.js'
 
 const NAV = [
-  ['inicio', 'Inicio', Inicio], ['temas', 'Temas', Temas], ['libros', 'Libros', Libro], ['mensajes', 'Mensajes', Mensaje], ['guardados', 'Guardados', Corazon],
+  ['inicio', 'Inicio', Inicio], ['temas', 'Temas', Temas], ['libros', 'Libros', Libro], ['mensajes', 'Mensajes', Mensaje], ['perfil', 'Mi perfil', Perfil],
 ]
 
 // Un enlace compartido, …/rollo/#p=JHN.3.16, abre ese pasaje.
@@ -42,7 +42,7 @@ function conversacion() {
 const conInicial = conversacion()
 
 export default function App() {
-  const { chats } = useCuenta()
+  const { chats, yo } = useCuenta()
   const nuevos = sinLeer(chats)
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
@@ -172,7 +172,7 @@ export default function App() {
       {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} />}
       {vista === 'libros' && <PantallaLibros leerDesde={leerDesde} />}
       {vista === 'mensajes' && <PantallaMensajes con={con} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
-      {vista === 'guardados' && <PantallaGuardados acciones={acciones} />}
+      {vista === 'perfil' && <PantallaPerfil acciones={acciones} abrirCuenta={() => (yo ? setHoja({ tipo: 'cuenta' }) : setVista('mensajes'))} />}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
         {NAV.map(([id, nombre, Icono]) => (
@@ -188,6 +188,7 @@ export default function App() {
       {hoja?.tipo === 'nota' && <HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'capitulo' && <HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
       {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} irAMensajes={() => { setHoja(null); setVista('mensajes') }} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'cuenta' && yo && <HojaCuenta cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'ajustes' && <HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
   )

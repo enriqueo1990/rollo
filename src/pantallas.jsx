@@ -7,6 +7,7 @@ import { PALETAS } from './lib/paletas.js'
 import { textoDe } from './lib/biblia.js'
 import { nombreRef } from './lib/ref.js'
 import { CITA, esCita } from './datos/citas.js'
+import { useCuenta } from './lib/api.js'
 import { useGuardado, guardar } from './lib/guardado.js'
 import { aspectoDe } from './lib/aspecto.js'
 import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
@@ -105,13 +106,19 @@ function Guardado({ refe, acciones }) {
   )
 }
 
-export function PantallaGuardados({ acciones }) {
+export function PantallaPerfil({ acciones, abrirCuenta }) {
+  const { yo } = useCuenta()
   const { corazones, notas } = useGuardado()
   // Se fija al entrar: quitar un corazón por error no hace desaparecer la tarjeta.
   const [refs] = useState(() => [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])].filter((r) => !esCita(r) || CITA[r]))
   return (
     <main className="pantalla">
-      <h1>Guardados</h1>
+      <h1>{yo?.nombre ?? 'Mi perfil'}</h1>
+      <div className="datos">
+        <p>{yo ? `@${yo.usuario}` : 'Con una cuenta puedes enviar pasajes a tus amigos. Lo que guardas queda en este dispositivo.'}</p>
+        <button className="enlace" onClick={abrirCuenta}>{yo ? 'Mi cuenta y avisos' : 'Crear cuenta o entrar'}</button>
+      </div>
+      <h2>Guardados</h2>
       {refs.length
         ? <ul className="guardados">{refs.map((r) => <Guardado key={r} refe={r} acciones={acciones} />)}</ul>
         : <p className="entrada">Toca dos veces un versículo mientras deslizas y lo encontrarás aquí, junto con tus notas.</p>}

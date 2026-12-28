@@ -20,4 +20,6 @@ export const Imagen = () => <Svg><rect x="3.5" y="4" width="17" height="16" rx="
 export const Texto = () => <Svg><path d="M4 6.5V5h16v1.5M12 5v14M9 19h6" /></Svg>
 export const Copiar = () => <Svg><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" /><path d="M15.5 5.5v-.5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" /></Svg>
 export const Bajar = () => <Svg><path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15" /></Svg>
+export const Responder = () => <Svg><path d="M9.5 6 4 11.5 9.5 17M4.5 11.5H14a6 6 0 0 1 6 6V19" /></Svg>
+export const Perfil = ({ lleno }) => <Svg><circle cx="12" cy="8" r="4" fill={relleno(lleno)} /><path fill={relleno(lleno)} d="M4 20.5c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5H4Z" /></Svg>
 export const Mensaje = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 5h16v11.5h-8.5L7 20.5v-4H4V5Z" /></Svg>

@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 const TEXTO = 1000;
+const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla y versión
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
 
 final class Fallo extends Exception {}
@@ -29,9 +30,14 @@ function bd(): PDO {
         CREATE TABLE IF NOT EXISTS recuperos (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS avisos (destino TEXT PRIMARY KEY, sesion TEXT NOT NULL REFERENCES sesiones ON DELETE CASCADE, publica TEXT NOT NULL, secreto TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS avisos_sesion ON avisos (sesion);
+        CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
+    $columnas = fn (string $tabla) => $bd->query("PRAGMA table_info($tabla)")->fetchAll(PDO::FETCH_COLUMN, 1);
     // Opcional, y solo para recuperar la contraseña.
-    if (!in_array('correo', $bd->query('PRAGMA table_info(usuarios)')->fetchAll(PDO::FETCH_COLUMN, 1), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+    if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+    // A qué mensaje contesta.
+    if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
+    if (!in_array('vista', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN vista TEXT');
     return $bd;
 }
 function correr(string $sql, array $v = []): PDOStatement { $s = bd()->prepare($sql); $s->execute($v); return $s; }
@@ -285,21 +291,41 @@ function atender(array $e, string $ip): array {
         case 'chat':
             $o = otro($e, $yo);
             $desde = is_int($e['desde'] ?? null) ? $e['desde'] : 0;
-            $ms = correr('SELECT id, texto, ref, t, de = ? AS mio FROM mensajes WHERE id > ? AND ((de = ? AND para = ?) OR (de = ? AND para = ?)) ORDER BY id DESC LIMIT 200',
-                [$id, $desde, $id, $o['id'], $o['id'], $id])->fetchAll();
+            $ms = correr('SELECT m.id, m.texto, m.ref, m.t, m.de = :yo AS mio, m.vista, m.responde, c.texto AS cTexto, c.ref AS cRef, c.de = :yo AS cMio
+                FROM mensajes m LEFT JOIN mensajes c ON c.id = m.responde
+                WHERE m.id > :desde AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY m.id DESC LIMIT 200',
+                ['yo' => $id, 'otro' => $o['id'], 'desde' => $desde])->fetchAll();
+            // Los corazones van enteros cada vez: pueden caer sobre mensajes ya leídos.
+            $corazones = correr('SELECT c.mensaje, c.usuario = :yo AS mio FROM corazones c JOIN mensajes m ON m.id = c.mensaje
+                WHERE (m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo) ORDER BY c.mensaje DESC LIMIT 400', ['yo' => $id, 'otro' => $o['id']])->fetchAll();
             correr('UPDATE mensajes SET leido = 1 WHERE de = ? AND para = ? AND leido = 0 AND id <= ?', [$o['id'], $id, $ms[0]['id'] ?? 0]);
             return ['persona' => array_intersect_key($o, publico), 'bloqueado' => bloqueado($id, $o['id']),
-                'mensajes' => array_map(fn ($m) => [...$m, 'mio' => (bool) $m['mio']], array_reverse($ms))];
+                'corazones' => array_map(fn ($c) => ['id' => $c['mensaje'], 'mio' => (bool) $c['mio']], $corazones),
+                'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 't' => $m['t'], 'mio' => (bool) $m['mio'],
+                    'responde' => $m['responde'] ? ['id' => $m['responde'], 'texto' => $m['cTexto'], 'ref' => $m['cRef'], 'mio' => (bool) $m['cMio']] : null], array_reverse($ms))];
+        case 'corazon':
+            $m = is_int($e['id'] ?? null) ? fila('SELECT id, CASE WHEN de = :yo THEN para ELSE de END AS otro FROM mensajes WHERE id = :id AND (de = :yo OR para = :yo)', ['yo' => $id, 'id' => $e['id']]) : null;
+            if (!$m) fallar(404, 'Ese mensaje ya no está');
+            if (bloqueado($m['otro'], $id) || bloqueado($id, $m['otro'])) fallar(403, 'No puedes reaccionar en esta conversación');
+            limitar("corazon|$id", 120, 300);
+            correr(!empty($e['valor']) ? 'INSERT OR IGNORE INTO corazones VALUES (?, ?)' : 'DELETE FROM corazones WHERE mensaje = ? AND usuario = ?', [$m['id'], $id]);
+            return [];
         case 'enviar':
             $o = otro($e, $yo);
             $texto = campo($e, 'texto', TEXTO);
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
+            $vista = $ref ? (campo($e, 'vista', 60) ?: null) : null;
+            if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             if (bloqueado($o['id'], $id)) fallar(403, 'No puedes escribirle a esta persona');
             if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
+            $responde = $e['responde'] ?? null;
+            if ($responde !== null && (!is_int($responde) || !fila('SELECT 1 FROM mensajes WHERE id = :m AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo))', ['m' => $responde, 'yo' => $id, 'otro' => $o['id']]))) {
+                fallar(404, 'El mensaje que respondes ya no está');
+            }
             limitar("enviar|$id", 60, 300);
-            correr('INSERT INTO mensajes (de, para, texto, ref, t) VALUES (?, ?, ?, ?, ?)', [$id, $o['id'], $texto, $ref, time()]);
+            correr('INSERT INTO mensajes (de, para, texto, ref, t, responde, vista) VALUES (?, ?, ?, ?, ?, ?, ?)', [$id, $o['id'], $texto, $ref, time(), $responde, $vista]);
             $nuevo = (int) bd()->lastInsertId();
             $GLOBALS['despues'] = fn () => avisar($o['id'], $yo, (bool) $ref);
             return ['id' => $nuevo];
