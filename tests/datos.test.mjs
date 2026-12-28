@@ -16,6 +16,9 @@ import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
 import { siguienteCita } from '../src/lib/citas.js'
 import { aspecto, aspectoDe, aReceta, deReceta } from '../src/lib/aspecto.js'
+import { motivoDe, NOMBRES_MOTIVO } from '../src/lib/arte.js'
+import { ESCENAS, escenaDe } from '../src/datos/escenas.js'
+import { EN_TEMAS } from '../src/lib/biblia.js'
 
 const libro = (v, c) => JSON.parse(readFileSync(new URL(`../public/biblia/${v}/${c}.json`, import.meta.url)))
 const VERSIONES = ['rv1909', 'vbl']
@@ -154,4 +157,25 @@ test('Para ti trae primero lo que no salió y después lo más viejo', () => {
 test('los ánimos llevan a temas que existen y los planes a capítulos que existen', () => {
   for (const [, id] of ANIMOS) assert.ok(TEMAS.some((t) => t.id === id), id)
   for (const p of Object.values(PLANES)) for (const { libro: l, cap } of p.dias) for (const v of VERSIONES) assert.ok(libro(v, l)[cap - 1]?.length, `${l} ${cap}`)
+})
+
+test('cada pasaje de los temas y los conocidos tiene una sola escena, y existe', () => {
+  const lista = Object.values(ESCENAS).flat()
+  assert.deepEqual(lista.filter((r, i) => lista.indexOf(r) !== i), [], 'repetidos')
+  assert.deepEqual([...EN_TEMAS].filter((r) => !lista.includes(r)), [], 'sin escena')
+  assert.deepEqual(lista.filter((r) => !EN_TEMAS.has(r)), [], 'de más')
+  for (const m of Object.keys(ESCENAS)) assert.ok(NOMBRES_MOTIVO.includes(m), m)
+  assert.equal(escenaDe('PSA.103.12'), 'colinas', 'un versículo suelto usa la escena de su pasaje')
+  assert.equal(escenaDe('GEN.5.1'), undefined)
+  assert.equal(aspectoDe('PSA.23.4', '').motivo, 'ovejas', 'el mapa no necesita el texto')
+})
+
+test('las palabras con otro sentido no eligen paisaje', () => {
+  for (const [t, m] of [
+    ['Porque vino Juan, que ni comía ni bebía', undefined], ['Y tomando el vino, dio gracias', 'vid'], ['pan y vino', 'vid'], ['calafateóla con pez y betún', undefined], ['al monte de las Olivas', 'montes'],
+    ['Sed santos, porque yo soy santo', undefined], ['Mi alma tiene sed de Dios', 'lluvia'], ['Tuve sed, y me disteis de beber', 'lluvia'],
+    ['Y dijo María', undefined], ['Solícitos a guardar la unidad', undefined], ['Y dio a luz un hijo', undefined], ['Sea la luz', 'lampara'],
+    ['Oíd, casa de Israel', undefined], ['Edificó su casa', 'ciudad'], ['No os congojéis por el día de mañana', undefined], ['A la mañana vendrá la alegría', 'colinas'],
+    ['flor de harina amasada', undefined], ['Mirad la viña.', 'vid'],
+  ]) assert.equal(motivoDe(t), m, t)
 })

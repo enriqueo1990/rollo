@@ -24,7 +24,8 @@ npm test
 | --- | --- |
 | `src/Rollo.jsx` | Motor de deslizamiento y texto clavado |
 | `src/lib/trozos.js` | Divide los versículos en frases |
-| `src/lib/arte.js` | Paisajes generados; eligen motivo según el texto |
+| `src/lib/arte.js` | Paisajes generados; si el pasaje no está en el mapa, eligen motivo según sus palabras |
+| `src/datos/escenas.js` | Mapa: qué paisaje lleva cada pasaje de los temas y los más conocidos |
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
 | `src/pantallas-extra.js` | Todo lo que no es el rollo; se baja aparte, después de la primera tarjeta |
 | `vite.config.js` | Arma `biblia/<versión>/temas.json`, con el texto de los pasajes de los temas en un solo archivo |

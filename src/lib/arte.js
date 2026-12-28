@@ -211,21 +211,28 @@ const MOTIVOS = {
 export const NOMBRES_MOTIVO = Object.keys(MOTIVOS)
 
 // La ilustración escucha al texto: si el versículo habla del mar, aparece el mar.
+// Se busca en el texto en minúsculas, sin puntuación y con un espacio a cada lado de las palabras:
+// \b no sirve porque toma las letras con tilde como un corte («María» daría «mar»).
 const PISTAS = [
-  ['ovejas', /\b(ovejas?|pastor|rebaño|cordero|manada)\b/],
-  ['vid', /\b(vid|viña|pámpanos?|uvas?|vino|frutos?|higuera|oliva)\b/],
-  ['trigo', /\b(pan|trigo|siega|siegan?|sembr\w+|semilla|simiente|espigas?|grano|hambre)\b/],
-  ['peces', /\b(peces|pez|pescad\w+|red|redes)\b/],
-  ['lampara', /\b(lámpara|luz|lumbre\w*|fuego|alumbra\w*|candelero|llama de)\b/],
-  ['estrellas', /\b(estrellas?|noche|luna|tinieblas)\b/],
-  ['mar', /\b(mar|olas|barco|nave|navío|ondas|ancla|abismo)\b/],
-  ['lluvia', /\b(lluvia|aguas?|sed|sedientos?|ríos?|fuentes?|hierba|flor)\b/],
-  ['montes', /\b(montes?|montañas?|collados?|roca|peña|alturas)\b/],
-  ['camino', /\b(caminos?|senda|sendas|andar|anduv\w+|pasos)\b/],
-  ['ciudad', /\b(ciudad|casa|templo|torre|jerusalem|jerusalén|sión|sion|puertas|muros?)\b/],
-  ['colinas', /\b(sol|mañana|tierra|aurora)\b/],
+  ['ovejas', / (ovejas?|pastor|rebaño|cordero|manada) /],
+  ['vid', / (vid|vides|viñas?|pámpanos?|uvas?|frutos?|higuera|oliva|(el|del|de|al|su|tu|mi|con|sin|en|mucho|buen|pan y|beb[a-zñáéíóú]+) vino|vino (nuevo|añejo|dulce|y (aceite|sidra|leche))) /],
+  ['trigo', / (pan|trigo|siega|siegan?|sembr[a-zñáéíóú]+|semilla|simiente|espigas?|grano) /],
+  ['peces', / (peces|pez|pescado|pescados|pescadores) /],
+  ['lampara', / (lámparas?|luz|lumbre|lumbreras?|alumbra|alumbran|alumbrará|alumbre|candelero) /],
+  ['estrellas', / (estrellas?|noche|luna|tinieblas) /],
+  ['mar', / (mar|olas|barco|nave|navío|ondas|ancla|abismo) /],
+  ['lluvia', / (lluvias?|aguas?|sedientos?|ríos?|fuentes?|hierba|flor|(ten[a-zñáéíóú]+|tien[a-zñáéíóú]+|tuv[a-zñáéíóú]+|hambre y|la|mi|su|de|con) sed) /],
+  ['montes', / (montes?|montañas?|collados?|roca|peña|alturas) /],
+  ['camino', / (caminos?|senda|sendas|andar|anduv[a-zñáéíóú]+|pasos) /],
+  ['ciudad', / (ciudad|casa|templo|torre|jerusalem|jerusalén|sión|sion|puertas|muros?) /],
+  ['colinas', / (sol|mañana|tierra|aurora) /],
 ]
-export const motivoDe = (texto) => PISTAS.find(([, re]) => re.test(texto.toLowerCase()))?.[0]
+// Palabras de la lista que aquí significan otra cosa: parir, el día siguiente, una familia, la harina, un hijo, la brea.
+const OTRO_SENTIDO = / (a luz|día de mañana|casa de (israel|judá|jacob|josé|david|saúl|leví|aarón)|flor de (la )?harina|fruto de(l| su| tu| mi) vientre|él vino|pez (y betún|ardiente)|en pez)(?= )/g
+export function motivoDe(texto) {
+  const t = ` ${texto.toLowerCase().replace(/[^a-zñáéíóúü]+/g, ' ')} `.replace(OTRO_SENTIDO, '')
+  return PISTAS.find(([, re]) => re.test(t))?.[0]
+}
 
 const cache = new Map()
 export function arte(motivo, paleta, semilla, W) {

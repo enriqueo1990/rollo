@@ -2,8 +2,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, 
 import Tarjeta from './Tarjeta.jsx'
 import { trozos } from './lib/trozos.js'
 import { hash } from './lib/azar.js'
-import { motivoDe } from './lib/arte.js'
-import { aspecto } from './lib/aspecto.js'
+import { aspecto, motivoPara } from './lib/aspecto.js'
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)')
 let contador = 0
@@ -13,7 +12,7 @@ let contador = 0
 function preparar(unidades, vecina, antes) {
   const listas = unidades.map((u) => {
     const frases = u.texto ? [...(u.pregunta ? [u.pregunta.split(/\s+/)] : []), ...trozos(u.texto)] : [[]]
-    return { ...u, uid: ++contador, frases, motivo: u.texto && motivoDe(u.texto), semilla: hash(u.ref ?? `${u.tipo}${contador}`) }
+    return { ...u, uid: ++contador, frases, motivo: motivoPara(u.ref, u.texto), semilla: hash(u.ref ?? `${u.tipo}${contador}`) }
   })
   if (antes) {
     let base = vecina.base

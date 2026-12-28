@@ -2,12 +2,16 @@
 import { hash } from './azar.js'
 import { NOMBRES_MOTIVO, motivoDe } from './arte.js'
 import { PALETAS } from './paletas.js'
+import { escenaDe } from '../datos/escenas.js'
 
 // Las citas van sobre papel blanco: de un vistazo se nota que no son Escritura.
 const EN_BLANCO = [0, 1, 4, 7, 8].map((i) => ({ ...PALETAS[i], campo: '#ffffff', tinta: PALETAS[i].hondo }))
 
 // La paleta de una persona es siempre la misma: su inicial, su perfil, su chat.
 export const paletaDe = (usuario) => PALETAS[hash(usuario ?? '') % PALETAS.length]
+
+// El paisaje que pide el pasaje: el del mapa o, si no está, el de sus palabras. Puede no haber ninguno.
+export const motivoPara = (ref, texto) => (ref && escenaDe(ref)) ?? (texto ? motivoDe(texto) : undefined)
 
 const modulo = (n, m) => ((n % m) + m) % m
 
@@ -24,7 +28,7 @@ export function aspecto(u, s) {
 export function aspectoDe(ref, texto) {
   const h = hash(ref)
   const paletas = ref.startsWith('cita:') ? EN_BLANCO : PALETAS
-  return { paleta: paletas[h % paletas.length], motivo: motivoDe(texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length], semilla: h }
+  return { paleta: paletas[h % paletas.length], motivo: motivoPara(ref, texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length], semilla: h }
 }
 
 // La receta de una tarjeta, para mandarla en un mensaje: el otro teléfono la dibuja igual.
