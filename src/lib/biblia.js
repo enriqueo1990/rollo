@@ -1,5 +1,6 @@
 import { leerRef } from './ref.js'
 import { TEMAS, PRIMERO } from '../datos/temas.js'
+import { CONOCIDOS } from '../datos/conocidos.js'
 
 export const VERSIONES = {
   rv1909: { nombre: 'Reina Valera 1909', nota: 'La clásica, de dominio público.' },
@@ -28,9 +29,9 @@ export async function tituloSalmo(version, libro, cap) {
 
 export const cortar = (libro, { cap, desde, hasta }) => libro[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')
 
-// Los pasajes de los temas van juntos en un archivo chico que arma vite.config.js:
+// Los pasajes de los temas y los más conocidos van juntos en un archivo chico que arma vite.config.js:
 // así una tarjeta no espera libros enteros.
-export const EN_TEMAS = new Set([PRIMERO, ...TEMAS.flatMap((t) => t.refs)])
+export const EN_TEMAS = new Set([PRIMERO, ...TEMAS.flatMap((t) => t.refs), ...CONOCIDOS])
 
 export async function textoDe(version, ref) {
   const juntos = EN_TEMAS.has(ref) && await pedir(`${version}/temas`).catch(() => null)
