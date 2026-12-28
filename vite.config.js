@@ -35,6 +35,11 @@ export default defineConfig({
           urlPattern: /\/biblia\/.*\.json$/,
           handler: 'StaleWhileRevalidate',
           options: { cacheName: 'biblia' },
+        }, {
+          // Fotos de perfil: cada foto nueva tiene otra dirección, así que la guardada nunca queda vieja.
+          urlPattern: ({ url }) => /^[0-9a-f]{32}$/.test(url.searchParams.get('foto') ?? ''),
+          handler: 'CacheFirst',
+          options: { cacheName: 'fotos', expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 90 }, cacheableResponse: { statuses: [200] } },
         }],
       },
     }),
