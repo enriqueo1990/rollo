@@ -86,7 +86,7 @@ function Ficha({ refe, abrir }) {
       <button onClick={abrir} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>
         <strong>{tituloDe(refe)}</strong>
         <span>{CITA[refe]?.pregunta ?? texto}</span>
-        <svg viewBox="0 0 420 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, semilla, 420) }} />
+        <svg viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, semilla, 780) }} />
         {notas[refe] && <i role="img" aria-label="Con nota" style={{ background: p.hondo }}><Nota lleno /></i>}
       </button>
     </li>
