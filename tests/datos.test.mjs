@@ -107,6 +107,6 @@ test('las notas de una persona nunca se le muestran a otra', () => {
 test('la ayuda reconoce el peligro y no salta con la Biblia', () => {
   for (const t of ['Quiero morirme', 'ya no quiero vivir', 'pensé en suicidarme', 'Me quiero matar', 'voy a CORTARME', 'mi tío me toca sin que yo quiera']) assert.ok(pideAyuda(t), t)
   for (const t of ['Cristo murió por mí', 'quiero vivir para él', 'me toca leer mañana', 'el morir es ganancia', '', null]) assert.ok(!pideAyuda(t), String(t))
-  assert.equal(paisProbable(['es-AR', 'en-US']), 'AR'); assert.equal(paisProbable(['es-ES']), 'ES'); assert.equal(paisProbable(['es']), '')
-  for (const [id, p] of Object.entries(PAISES)) for (const n of [...p.emergencia, ...p.lineas.map(([t]) => t)]) assert.match(n, /^\*?[\d ]{3,14}$/, id)
+  assert.equal(paisProbable(['es-MX', 'en-US']), 'MX'); assert.equal(paisProbable(['es-ES']), 'ES'); assert.equal(paisProbable(['es']), '')
+  for (const [id, p] of Object.entries(PAISES)) for (const n of p.lineas.map(([t]) => t)) assert.match(n, /^\*?[\d ]{3,14}$/, id)
 })

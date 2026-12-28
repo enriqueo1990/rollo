@@ -10,7 +10,7 @@ export function HojaAyuda({ cerrar }) {
   const p = PAISES[pais]
   return (
     <Hoja titulo="Necesito ayuda" cerrar={cerrar}>
-      <p><strong>Si estás en peligro ahora, tú o alguien más, llama.</strong> No tienes que explicarlo bien. Basta con decir que necesitas ayuda.</p>
+      <p><strong>Si estás en peligro ahora, tú o alguien más, llama al número de emergencias de tu país.</strong> No tienes que explicarlo bien. Basta con decir que necesitas ayuda.</p>
       <label className="pais">¿En qué país estás?
         <select value={pais} onChange={(e) => setPais(e.target.value)}>
           <option value="">Otro país</option>
@@ -19,10 +19,9 @@ export function HojaAyuda({ cerrar }) {
       </label>
       {p ? (
         <ul className="lineas">
-          <li>{p.emergencia.map((n) => <Telefono key={n} n={n} />)}<span>Emergencias</span></li>
           {p.lineas.map(([n, que]) => <li key={n}><Telefono n={n} /><span>{que}</span></li>)}
         </ul>
-      ) : <p>Llama al número de emergencias de tu país. En <a href="https://findahelpline.com/es-419" target="_blank" rel="noopener">findahelpline.com</a> puedes buscar una línea de escucha.</p>}
+      ) : <p>En <a href="https://findahelpline.com/es-419" target="_blank" rel="noopener">findahelpline.com</a> puedes buscar una línea de escucha en tu país.</p>}
       <h3>Habla hoy con alguien de confianza</h3>
       <p>Tu mamá o tu papá, un familiar, un profesor, tu pastor. Si la persona que te hace daño es una de ellas, busca a otra. Si no te cree o te pide callar, cuéntaselo a alguien más. Lo que te hicieron no es tu culpa.</p>
       <h3>Si es un amigo quien está mal</h3>
