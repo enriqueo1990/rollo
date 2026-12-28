@@ -9,15 +9,14 @@ const json = async (ruta) => {
 const corto = (t, n) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '')}…`)
 
 // Nombre y texto de un pasaje, y su imagen si tiene página propia.
-async function pasaje(ref, version) {
+async function pasaje(ref) {
   const { libros, citas, paginas } = await json('avisos.json')
-  const v = version === 'vbl' ? 'vbl' : 'rv1909'
   const base = `p/${ref.replace(':', '-')}/`
   if (citas[ref]) return { nombre: citas[ref][0], texto: citas[ref][1], image: `${base}imagen.jpg` }
   const [libro, cap, versos] = ref.split('.')
   const [desde, hasta = desde] = versos.split('-')
-  const texto = (await json(`biblia/${v}/${libro}.json`))[cap - 1].slice(desde - 1, +hasta).filter(Boolean).join(' ')
-  return { nombre: `${libros[libro]} ${cap}:${versos}`, texto, image: paginas.includes(ref) ? `${base}${v === 'vbl' ? 'vbl/' : ''}imagen.jpg` : undefined }
+  const texto = (await json(`biblia/rv1909/${libro}.json`))[cap - 1].slice(desde - 1, +hasta).filter(Boolean).join(' ')
+  return { nombre: `${libros[libro]} ${cap}:${versos}`, texto, image: paginas.includes(ref) ? `${base}imagen.jpg` : undefined }
 }
 
 function delDia(dias) {
@@ -31,7 +30,7 @@ async function armar(a) {
   try {
     const ref = a.dia ? delDia((await json('avisos.json')).dias) : a.ref
     if (ref) {
-      const p = await aTiempo(pasaje(ref, a.version), 4000)
+      const p = await aTiempo(pasaje(ref), 4000)
       image = p.image
       if (a.dia) { titulo = `Pasaje de hoy: ${p.nombre}`; texto = corto(p.texto, 220) } else {
         texto = [`${texto} ${p.nombre}`, a.dice && corto(a.dice, 160), `«${corto(p.texto, 150)}»`].filter(Boolean).join('\n')

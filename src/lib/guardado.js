@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { VERSIONES } from './biblia.js'
 
 const CLAVE = 'rollo'
 const INICIAL = {
@@ -45,10 +46,14 @@ try {
   estado = { ...INICIAL, ...JSON.parse(localStorage.getItem(CLAVE)) }
 } catch { /* almacenamiento bloqueado o dañado: se empieza de cero */ }
 
+// Quien leía en una versión que ya no se ofrece sigue en la de siempre.
+const conVersion = (e) => (Object.hasOwn(VERSIONES, e.version) ? e : { ...e, version: INICIAL.version })
+estado = conVersion(estado)
+
 const oyentes = new Set()
 
 export function guardar(cambio) {
-  estado = { ...estado, ...(typeof cambio === 'function' ? cambio(estado) : cambio) }
+  estado = conVersion({ ...estado, ...(typeof cambio === 'function' ? cambio(estado) : cambio) })
   try { localStorage.setItem(CLAVE, JSON.stringify(estado)) } catch { /* sin espacio: vive en memoria */ }
   oyentes.forEach((o) => o())
 }

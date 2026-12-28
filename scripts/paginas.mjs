@@ -155,6 +155,12 @@ await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, as
     writeFileSync(new URL('index.html', carpeta), pagina(t.ref, t.texto, t.version, ruta))
     const { size } = await sharp(Buffer.from(dibujo(t.ref, t.texto, t.version))).jpeg({ quality: 76, mozjpeg: true }).toFile(new URL('imagen.jpg', carpeta).pathname)
     peso += size
+    // Los enlaces que se compartieron en la Versión Biblia Libre siguen abriendo el pasaje.
+    if (!Object.hasOwn(CITA, t.ref)) {
+      const vieja = new URL(rutaDe(t.ref, 'vbl'), dist)
+      mkdirSync(vieja, { recursive: true })
+      writeFileSync(new URL('index.html', vieja), pagina(t.ref, t.texto, t.version, ruta))
+    }
   }
 }))
 console.log(`${trabajos.length} páginas, ${(peso / 1e6).toFixed(1)} MB de imágenes, ${((Date.now() - inicio) / 1000).toFixed(1)} s`)

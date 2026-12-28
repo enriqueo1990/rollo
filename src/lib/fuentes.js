@@ -155,6 +155,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       if (suelto && primeraVez) {
         const ids = Object.keys(VERSIONES)
         const [primera, ...resto] = unidades
+        if (ids.length < 2) { siguen = Promise.resolve(resto); return { unidades: [primera], en: 0 } }
         siguen = Promise.all(ids.map((v) => textoDe(v, PRIMERO))).then((textos) => [
           { tipo: 'version', muestras: ids.map((id, i) => ({ id, nombre: VERSIONES[id].nombre, texto: textos[i] })) }, ...resto,
         ], () => resto)

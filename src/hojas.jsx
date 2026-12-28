@@ -92,8 +92,8 @@ export function HojaAjustes({ cerrar, seguirAqui }) {
         ['completo', 'Un versículo por tarjeta', 'Para leer capítulos enteros.'],
         ['revelar', 'Revelar cada versículo', 'Frase por frase, más despacio.'],
       ]} />
-      <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
-        opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />
+      {Object.keys(VERSIONES).length > 1 && <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
+        opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />}
       <Opciones titulo="Citas" nombre="citas" valor={g.citas} cambiar={(citas) => seguirAqui({ citas })} opciones={[
         [true, 'Biblia y citas breves', 'Cada cinco pasajes, una de un catecismo o de un autor cristiano clásico.'],
         [false, 'Solo Biblia'],

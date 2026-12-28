@@ -19,16 +19,7 @@
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-500-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-800-normal.woff2" />
-    <script>
-      (function () {
-        var version
-        try { version = JSON.parse(localStorage.getItem('rollo')).version } catch (e) { version = (/&v=(rv1909|vbl)(&|$)/.exec(location.hash) || [])[1] }
-        var l = document.createElement('link')
-        l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'
-        l.href = './biblia/' + (version || 'rv1909') + '/temas.json'
-        document.head.appendChild(l)
-      })()
-    </script>
+    <link rel="preload" as="fetch" crossorigin="anonymous" href="./biblia/rv1909/temas.json" />
   </head>
   <body>
     <div id="raiz"></div>

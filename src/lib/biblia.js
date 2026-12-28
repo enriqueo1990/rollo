@@ -2,9 +2,10 @@ import { leerRef } from './ref.js'
 import { TEMAS, PRIMERO } from '../datos/temas.js'
 import { CONOCIDOS } from '../datos/conocidos.js'
 
+// Por ahora, una sola. Para sumar otra: su texto en public/biblia/<id>/ y una línea aquí; vuelven solas la
+// elección del comienzo y la de Ajustes. La Versión Biblia Libre (vbl) sigue en public/, sin ofrecerse.
 export const VERSIONES = {
   rv1909: { nombre: 'Reina Valera 1909', nota: 'La clásica, de dominio público.' },
-  vbl: { nombre: 'Versión Biblia Libre', nota: 'Español actual. Licencia CC BY-SA 4.0.' },
 }
 
 const memoria = new Map()
