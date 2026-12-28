@@ -7,7 +7,7 @@ export const fechaDe = (d = new Date()) => `${d.getFullYear()}-${dos(d.getMonth(
 
 // El mismo para todos sin preguntarle a nadie: sale de la fecha. Se usan los temas que le hablan a
 // cualquiera; familia, iglesia y tentación quedan para quien los busca.
-const DEL_DIA = barajar([...new Set(['evangelio', 'ansiedad', 'esperanza', 'gracia', 'perdon', 'identidad', 'oracion', 'palabra', 'sufrimiento', 'gozo', 'sabiduria']
+export const DEL_DIA = barajar([...new Set(['evangelio', 'ansiedad', 'esperanza', 'gracia', 'perdon', 'identidad', 'oracion', 'palabra', 'sufrimiento', 'gozo', 'sabiduria']
   .flatMap((id) => TEMA[id].refs))], azar(1909))
 
 export function pasajeDelDia(fecha = fechaDe()) {

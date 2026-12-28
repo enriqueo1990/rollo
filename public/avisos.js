@@ -1,5 +1,46 @@
-// Se carga dentro del service worker. Muestra los avisos y abre la conversación al tocarlos.
+// Se carga dentro del service worker. Arma cada aviso con el versículo y lo abre donde corresponde.
 const abiertas = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+const aTiempo = (p, ms) => Promise.race([p, new Promise((_, mal) => setTimeout(mal, ms))])
+const json = async (ruta) => {
+  const r = (await caches.match(ruta, { ignoreSearch: true })) ?? (await fetch(ruta))
+  if (!r.ok) throw new Error(ruta)
+  return r.json()
+}
+const corto = (t, n) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '')}…`)
+
+// Nombre y texto de un pasaje, y su imagen si tiene página propia.
+async function pasaje(ref, version) {
+  const { libros, citas, paginas } = await json('avisos.json')
+  const v = version === 'vbl' ? 'vbl' : 'rv1909'
+  const base = `p/${ref.replace(':', '-')}/`
+  if (citas[ref]) return { nombre: citas[ref][0], texto: citas[ref][1], image: `${base}imagen.jpg` }
+  const [libro, cap, versos] = ref.split('.')
+  const [desde, hasta = desde] = versos.split('-')
+  const texto = (await json(`biblia/${v}/${libro}.json`))[cap - 1].slice(desde - 1, +hasta).filter(Boolean).join(' ')
+  return { nombre: `${libros[libro]} ${cap}:${versos}`, texto, image: paginas.includes(ref) ? `${base}${v === 'vbl' ? 'vbl/' : ''}imagen.jpg` : undefined }
+}
+
+function delDia(dias) {
+  const d = new Date()
+  return dias[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % dias.length]
+}
+
+async function armar(a) {
+  let { titulo = 'Rollo', texto = 'Tienes un mensaje nuevo' } = a
+  let image
+  try {
+    const ref = a.dia ? delDia((await json('avisos.json')).dias) : a.ref
+    if (ref) {
+      const p = await aTiempo(pasaje(ref, a.version), 4000)
+      image = p.image
+      if (a.dia) { titulo = `Pasaje de hoy: ${p.nombre}`; texto = corto(p.texto, 220) } else {
+        texto = [`${texto} ${p.nombre}`, a.dice && corto(a.dice, 160), `«${corto(p.texto, 150)}»`].filter(Boolean).join('\n')
+      }
+    } else if (a.dice) texto = a.solo ? corto(a.dice, 220) : `${texto}: ${corto(a.dice, 180)}`
+  } catch { if (a.dia) { titulo = 'Pasaje de hoy'; texto = 'Ya está el de hoy' } }
+  const tag = a.dia ? 'dia' : a.hoy ? `hoy-${a.hoy}` : a.con ? `chat-${a.con}` : 'rollo'
+  return [titulo, { body: texto, image, icon: 'icono-192.png', lang: 'es', tag, renotify: true, data: { con: a.con, hoy: a.hoy, dia: a.dia } }]
+}
 
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   let a = {}
@@ -10,19 +51,16 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
   // Con Rollo a la vista basta el número en Mensajes. Safari exige mostrar siempre algo.
   const safari = !/Chrome|Firefox/.test(self.navigator.userAgent)
   if (!safari && ventanas.some((v) => v.visibilityState === 'visible')) return
-  await self.registration.showNotification(a.titulo || 'Rollo', {
-    body: a.texto || 'Tienes un mensaje nuevo', icon: 'icono-192.png', lang: 'es',
-    ...(a.con && { tag: `chat-${a.con}`, renotify: true }), data: { con: a.con },
-  })
+  await self.registration.showNotification(...await armar(a))
 })()))
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
-  const { con } = e.notification.data ?? {}
+  const { con, hoy, dia } = e.notification.data ?? {}
   e.waitUntil((async () => {
     const [v] = await abiertas()
-    if (!v) return self.clients.openWindow(con ? `./#con=${con}` : './')
+    if (!v) return self.clients.openWindow(dia ? './#dia' : hoy ? `./#hoy=${hoy}` : con ? `./#con=${con}` : './')
     await v.focus()
-    v.postMessage({ con })
+    v.postMessage({ con, hoy, dia })
   })())
 })

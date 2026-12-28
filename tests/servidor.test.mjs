@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { PLANES } from '../src/datos/planes.js'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { promisify } from 'node:util'
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn, execFile, execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -147,7 +148,7 @@ function descifrar(cuerpo, ecdh, secreto) {
   return JSON.parse(claro.subarray(0, -1))
 }
 
-test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
+test('avisa a quien recibe, cifrado', async () => {
   const ines = await alta('ines'); const juan = await alta('juan')
   const ecdh = createECDH('prime256v1'); ecdh.generateKeys()
   const secreto = randomBytes(16)
@@ -166,7 +167,7 @@ test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
 
   // La primera vez, el aviso no dice quién es.
   await api('enviar', { token: ines, con: 'juan', ref: 'PSA.23.1' })
-  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { titulo: 'Rollo', texto: 'Alguien quiere compartirte un pasaje', nuevos: 1 })
+  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { titulo: 'Quieren conectar contigo', texto: 'Te comparten', ref: 'PSA.23.1', version: null, nuevos: 1 })
   await api('aceptar', { token: juan, con: 'ines' }); await api('chat', { token: juan, con: 'ines' }); avisos.length = 0
   assert.equal((await api('recibirAvisos', { token: juan, destino: `${base}/baja`, ...datos })).estado, 200)
 
@@ -174,8 +175,8 @@ test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
   const alTel = avisos.filter((a) => a.url === '/tel')
   assert.equal(alTel.length, 12)
   assert.equal(avisos.filter((a) => a.url === '/baja').length, 1, 'el aparato dado de baja se olvida')
-  assert.deepEqual(descifrar(alTel[0].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te escribió', nuevos: 1 })
-  assert.deepEqual(descifrar(alTel[1].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te envió un pasaje', nuevos: 2 })
+  assert.deepEqual(descifrar(alTel[0].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te escribió', dice: 'secreto', solo: true, nuevos: 1 })
+  assert.deepEqual(descifrar(alTel[1].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te envió', ref: 'PSA.23.1', version: null, dice: 'secreto', nuevos: 2 })
   const p = Buffer.from(llave, 'base64url')
   const publica = createPublicKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', x: p.subarray(1, 33).toString('base64url'), y: p.subarray(33).toString('base64url') } })
   for (const a of alTel) { // varias, porque la firma a veces trae ceros de más o de menos
@@ -185,9 +186,35 @@ test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
     assert.ok(verify('sha256', Buffer.from(`${c}.${d}`), { key: publica, dsaEncoding: 'ieee-p1363' }, Buffer.from(firma, 'base64url')))
     assert.equal(JSON.parse(Buffer.from(d, 'base64url')).aud, base)
   }
+  // Sin permiso para mostrarlo, el mensaje ni siquiera viaja. Y un pedido de oración, nunca.
+  await api('preferirAvisos', { token: juan, detalle: false, hora: null }); avisos.length = 0
+  await api('enviar', { token: ines, con: 'juan', texto: 'secreto' })
+  assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).dice, undefined)
+  await api('preferirAvisos', { token: juan, detalle: true, hora: null })
+  await api('enviar', { token: ines, con: 'juan', texto: 'mi abuela', oracion: true })
+  assert.ok(!JSON.stringify(descifrar(avisos.pop().cuerpo, ecdh, secreto)).includes('abuela'))
+  // La historia se avisa una vez por día; reaccionar muestra el emoji.
+  await api('ponerHoy', { token: ines, ref: 'JHN.3.16', vista: '3.mar.1.vbl' }); await api('ponerHoy', { token: ines, ref: 'PSA.1.1' })
+  assert.equal(avisos.length, 1)
+  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Hoy le quedó', ref: 'JHN.3.16', version: 'vbl', nuevos: 14 })
+  await api('ponerHoy', { token: juan, ref: 'PSA.1.1' }); await api('responderHoy', { token: ines, con: 'juan', texto: '🙏' })
+  assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).texto, 'Reaccionó 🙏 a')
+
+  // Pasaje de hoy: a su hora local, una vez, y hasta dos horas tarde.
+  assert.equal((await api('preferirAvisos', { token: juan, detalle: true, hora: 480, zona: 'Nada/Nada' })).estado, 400)
+  await api('preferirAvisos', { token: juan, detalle: true, hora: 480, zona: 'America/Argentina/Buenos_Aires' })
+  const diario = async (iso) => {
+    const antes = avisos.length
+    await promisify(execFile)('php', ['servidor/diario.php'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_API_PHP: `${process.cwd()}/servidor/publico/index.php`, ROLLO_AHORA: String(Date.parse(iso) / 1000) } })
+    return avisos.length - antes
+  }
+  assert.deepEqual([await diario('2027-03-02T10:50:00Z'), await diario('2027-03-02T11:00:00Z'), await diario('2027-03-02T11:10:00Z'), await diario('2027-03-03T13:30:00Z'), await diario('2027-03-04T12:50:00Z')], [0, 1, 0, 0, 1])
+  assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).dia, true)
+  avisos.length = 0
+
   await api('salir', { token: juan })
   await api('enviar', { token: ines, con: 'juan', texto: 'otro' })
-  assert.equal(avisos.filter((a) => a.url === '/tel').length, 12, 'sin sesión no hay avisos')
+  assert.equal(avisos.length, 0, 'sin sesión no hay avisos')
 })
 
 test('responder a un mensaje y ponerle un corazón', async () => {
@@ -313,6 +340,8 @@ test('leer juntos: de a dos, y lo que escribió el otro se ve después de leer',
   const enServidor = readFileSync(new URL('../servidor/publico/index.php', import.meta.url), 'utf8').match(/const PLANES = \[(.+?)\]/)[1]
   assert.deepEqual(Object.fromEntries([...enServidor.matchAll(/'(\w+)' => (\d+)/g)].map((m) => [m[1], +m[2]])), Object.fromEntries(Object.entries(PLANES).map(([k, p]) => [k, p.dias.length])))
 
+  const nombres = readFileSync(new URL('../servidor/publico/index.php', import.meta.url), 'utf8').match(/const NOMBRES = \[(.+?)\]/)[1]
+  assert.deepEqual(Object.fromEntries([...nombres.matchAll(/'(\w+)' => '([^']+)'/g)].map((m) => [m[1], m[2]])), Object.fromEntries(Object.entries(PLANES).map(([k, p]) => [k, p.nombre])))
   const luz = await alta('lucia'); const teo = await alta('teo'); const ajeno = await alta('ajeno')
   assert.equal((await api('leerJuntos', { token: luz, con: 'teo', plan: 'rut' })).estado, 403, 'solo entre amigos')
   await amistar(luz, 'lucia', teo, 'teo')

@@ -9,7 +9,7 @@ import { HojaEnlace, HojaConectar } from './invitar.jsx'
 import { HojaHoy } from './hoy.jsx'
 import { HojaInstalar, convieneOfrecer } from './instalar.jsx'
 import { HojaPlanes, HojaLectura } from './juntos.jsx'
-import { conVisto, fechaDe } from './lib/dia.js'
+import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { HojaCompartir } from './compartir.jsx'
 import { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
 import { useCuenta, cuenta, sinLeer, refrescar } from './lib/api.js'
@@ -59,16 +59,24 @@ function conversacion() {
 }
 const conInicial = conversacion()
 
+// …/#dia y …/#hoy=usuario vienen de tocar el aviso del pasaje de hoy o de la historia de un amigo.
+function desdeAviso() {
+  const m = location.hash.match(/^#(?:(dia)|hoy=([a-z0-9._]{3,20}))$/)
+  if (m) history.replaceState(null, '', location.pathname + location.search)
+  return m && (m[1] ? { dia: true } : { hoy: m[2] })
+}
+const avisoInicial = desdeAviso()
+
 export default function App() {
   const { chats, yo } = useCuenta()
   const nuevos = sinLeer(chats)
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const [vista, setVista] = useState(codigoInicial || conInicial || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
-  const [origen, setOrigen] = useState(deEnlace(llegada))
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
+  const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
   const [paleta, setPaleta] = useState(PALETAS[0])
-  const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : null)
+  const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : null)
   // Lo que se quería hacer antes de pedir la cuenta: se retoma al entrar.
   const [borrador, setBorrador] = useState(null)
   const [pistaLado, setPistaLado] = useState(false)
@@ -168,7 +176,12 @@ export default function App() {
   const irAChat = (quien) => { setHoja(null); setCon(quien); setVista('mensajes') }
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
-    const oir = (e) => { if (e.data?.con) irAChat(e.data.con); refrescar() }
+    const oir = (e) => { 
+      const { con: quien, hoy, dia } = e.data ?? {}
+      if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
+      else if (hoy) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: hoy }) } else if (quien) irAChat(quien)
+      refrescar()
+    }
     navigator.serviceWorker?.addEventListener('message', oir)
     return () => navigator.serviceWorker?.removeEventListener('message', oir)
   }, [])
@@ -177,6 +190,9 @@ export default function App() {
     const oir = () => {
       const c = codigoDeClave()
       if (c) { setCodigo(c); setVista('mensajes'); return }
+      const aviso = desdeAviso()
+      if (aviso?.dia) { abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true }); return }
+      if (aviso) { setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: aviso.hoy }); return }
       const quien = conversacion()
       if (quien) { irAChat(quien); return }
       const e = enlazado()
@@ -260,7 +276,7 @@ export default function App() {
         <HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
       {hoja?.tipo === 'instalar' && <HojaInstalar cerrar={() => setHoja(null)} />}
-      {hoja?.tipo === 'hoy' && yo && (
+      {hoja?.tipo === 'hoy' && yo && chats && (
         <HojaHoy usuario={hoja.usuario} avisar={setAviso} cerrar={() => setHoja(null)}
           abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} irAPasajes={() => { setHoja(null); setVista('inicio') }} />
       )}

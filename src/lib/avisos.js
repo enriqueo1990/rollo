@@ -1,5 +1,6 @@
 // Avisos al teléfono. El service worker (public/avisos.js) los muestra.
 import { pedir } from './api.js'
+import { leer } from './guardado.js'
 
 const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 const esApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -8,29 +9,34 @@ const suscripcion = async () => (await navigator.serviceWorker.getRegistration()
 let llave // se pide antes del toque: iOS solo deja pedir permiso justo al tocar
 const pedirLlave = () => { llave ??= pedir('llaveAvisos').then((r) => r.llave); llave.catch(() => { llave = undefined }); return llave }
 
-const registrar = (s) => {
+// Devuelve cómo los quiere este dispositivo: si muestran el mensaje, y a qué hora el pasaje de hoy.
+const registrar = async (s) => {
   const { endpoint, keys } = s.toJSON()
-  return pedir('recibirAvisos', { destino: endpoint, publica: keys.p256dh, secreto: keys.auth })
+  const { detalle, hora } = await pedir('recibirAvisos', { destino: endpoint, publica: keys.p256dh, secreto: keys.auth, version: leer().version })
+  return { estado: 'activos', detalle: !!detalle, hora }
+}
+export const preferirAvisos = async ({ detalle, hora }) => {
+  await pedir('preferirAvisos', { detalle, hora, zona: Intl.DateTimeFormat().resolvedOptions().timeZone })
+  return { estado: 'activos', detalle, hora }
 }
 
 export async function estadoAvisos() {
-  if (!puede()) return esApple() && !navigator.standalone ? 'instalar' : 'no'
-  if (Notification.permission === 'denied') return 'bloqueados'
+  if (!puede()) return esApple() && !navigator.standalone ? { estado: 'instalar' } : { estado: 'no' }
+  if (Notification.permission === 'denied') return { estado: 'bloqueados' }
   const s = Notification.permission === 'granted' && await suscripcion()
-  if (!s) { pedirLlave().catch(() => {}); return 'apagados' }
+  if (!s) { pedirLlave().catch(() => {}); return { estado: 'apagados' } }
   // Con otra llave no llegaría nada: hay que activarlos de nuevo.
   const suya = s.options.applicationServerKey
   if (suya && btoa(String.fromCharCode(...new Uint8Array(suya))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== await pedirLlave()) {
     await s.unsubscribe()
-    return 'apagados'
+    return { estado: 'apagados' }
   }
-  await registrar(s) // por si el servidor la perdió
-  return 'activos'
+  return registrar(s) // por si el servidor la perdió
 }
 
 export async function activarAvisos() {
   const permiso = await Notification.requestPermission()
-  if (permiso !== 'granted') return permiso === 'denied' ? 'bloqueados' : 'apagados'
+  if (permiso !== 'granted') return { estado: permiso === 'denied' ? 'bloqueados' : 'apagados' }
   const applicationServerKey = await pedirLlave()
   const { pushManager } = await navigator.serviceWorker.ready
   let s
@@ -42,8 +48,7 @@ export async function activarAvisos() {
       new Promise((_, mal) => setTimeout(mal, 20000)),
     ])
   } catch { throw new Error('No se pudieron activar los avisos. Prueba en un momento') }
-  await registrar(s)
-  return 'activos'
+  return registrar(s)
 }
 
 export async function quitarSuscripcion() {

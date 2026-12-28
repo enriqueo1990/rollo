@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 const TEXTO = 1000;
 const PLANES = ['calma' => 3, 'jonas' => 4, 'rut' => 4, 'filipenses' => 4, 'santiago' => 5, 'juan' => 5]; // id => capítulos (src/datos/planes.js)
+const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' => 'Rut', 'filipenses' => 'Filipenses', 'santiago' => 'Santiago', 'juan' => '1 Juan'];
 const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla y versión
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
 
@@ -70,6 +71,14 @@ function actualizar(PDO $bd): void {
     if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
+    // Quien ya tenía avisos los activó con la promesa de no mostrar el mensaje: sigue así hasta que lo cambie.
+    if (!in_array('detalle', $columnas('avisos'), true)) {
+        $bd->exec('ALTER TABLE avisos ADD COLUMN detalle INTEGER NOT NULL DEFAULT 0');
+        $bd->exec('ALTER TABLE avisos ADD COLUMN hora INTEGER'); // del pasaje de hoy, en minutos; sin hora, no se manda
+        $bd->exec('ALTER TABLE avisos ADD COLUMN zona TEXT');
+        $bd->exec('ALTER TABLE avisos ADD COLUMN version TEXT');
+        $bd->exec('ALTER TABLE avisos ADD COLUMN ultimo TEXT');
+    }
     // Respuesta al versículo de hoy de quien lo recibe.
     if (!in_array('hoy', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN hoy INTEGER NOT NULL DEFAULT 0');
     // Pedido de oración: 1 pedido, 2 ya oraron.
@@ -199,21 +208,22 @@ function destinoValido(string $d): bool {
 }
 
 // Corre después de responder: quien envía no espera a Apple ni a Google.
-function avisar(int $para, array $de, bool $pasaje, bool $solicitud): void {
-    notificar($para, $solicitud ? ['titulo' => 'Rollo', 'texto' => 'Alguien quiere compartirte un pasaje']
-        : ['con' => $de['usuario'], 'titulo' => $de['nombre'], 'texto' => $pasaje ? 'Te envió un pasaje' : 'Te escribió']);
-}
+// Lo que se escribe libremente va en 'dice', y solo a los aparatos que aceptaron mostrarlo.
 function notificar(int $para, array $aviso): void {
     $aparatos = correr('SELECT a.* FROM avisos a JOIN sesiones s ON s.hash = a.sesion WHERE s.usuario_id = ? AND s.vista > ?', [$para, time() - 86400 * 180])->fetchAll();
     if (!$aparatos) return;
-    $nuevos = fila('SELECT COUNT(*) n FROM mensajes m WHERE m.para = ? AND m.leido = 0 AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE b.de = m.para AND b.a = m.de)', [$para])['n'];
-    $texto = json_encode($aviso + ['nuevos' => $nuevos], JSON_UNESCAPED_UNICODE);
+    $aviso['nuevos'] = fila('SELECT COUNT(*) n FROM mensajes m WHERE m.para = ? AND m.leido = 0 AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE b.de = m.para AND b.a = m.de)', [$para])['n'];
+    if (isset($aviso['dice'])) $aviso['dice'] = mb_substr($aviso['dice'], 0, 240);
+    empujar($aparatos, $aviso);
+}
+function empujar(array $aparatos, array $aviso, int $dura = 259200): void {
     $llave = llaveAvisos();
     foreach ($aparatos as $a) {
+        $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
         try {
             @file_get_contents($a['destino'], false, stream_context_create(['http' => [
                 'method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0,
-                'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', 'TTL: 259200', 'Urgency: high'],
+                'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
                 'content' => cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
             ]]));
             $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
@@ -222,6 +232,8 @@ function notificar(int $para, array $aviso): void {
         } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
     }
 }
+// De qué versión de la Biblia era la tarjeta.
+function versionDe(?string $vista): ?string { return $vista ? substr($vista, strrpos($vista, '.') + 1) : null; }
 $despues = null;
 
 function abrirSesion(array $u): array {
@@ -372,8 +384,23 @@ function atender(array $e, string $ip): array {
             [$destino, $publica, $secreto] = [campo($e, 'destino', 1000), campo($e, 'publica', 100), campo($e, 'secreto', 40)];
             if (!destinoValido($destino) || strlen(deB64($publica)) !== 65 || strlen(deB64($secreto)) !== 16) fallar(400, 'Este navegador no puede recibir avisos');
             limitar("avisos|$id", 60, 3600);
-            correr('INSERT OR REPLACE INTO avisos VALUES (?, ?, ?, ?)', [$destino, $yo['hash'], $publica, $secreto]);
-            return [];
+            $version = campo($e, 'version', 10) ?: null;
+            $suyo = fila('SELECT s.usuario_id FROM avisos a JOIN sesiones s ON s.hash = a.sesion WHERE a.destino = ?', [$destino]);
+            if ($suyo && $suyo['usuario_id'] !== $id) correr('DELETE FROM avisos WHERE destino = ?', [$destino]); // el teléfono cambió de dueño
+            correr('INSERT INTO avisos (destino, sesion, publica, secreto, version, detalle) VALUES (?, ?, ?, ?, ?, 1)
+                ON CONFLICT (destino) DO UPDATE SET sesion = excluded.sesion, publica = excluded.publica, secreto = excluded.secreto, version = excluded.version',
+                [$destino, $yo['hash'], $publica, $secreto, $version]);
+            return fila('SELECT detalle, hora FROM avisos WHERE destino = ?', [$destino]);
+        case 'preferirAvisos':
+            $hora = $e['hora'] ?? null;
+            $zona = campo($e, 'zona', 60);
+            if ($hora !== null && (!is_int($hora) || $hora < 0 || $hora > 1439 || !in_array($zona, timezone_identifiers_list(DateTimeZone::ALL_WITH_BC), true))) fallar(400, 'Elige una hora');
+            limitar("avisos|$id", 60, 3600);
+            // Si la hora de hoy ya pasó, empieza mañana.
+            $hoy = $hora === null ? null : new DateTimeImmutable('now', new DateTimeZone($zona));
+            $paso = $hoy && (int) $hoy->format('G') * 60 + (int) $hoy->format('i') >= $hora;
+            correr('UPDATE avisos SET detalle = ?, hora = ?, zona = ?, ultimo = ? WHERE sesion = ?', [(int) !empty($e['detalle']), $hora, $hora === null ? null : $zona, $paso ? $hoy->format('Y-m-d') : null, $yo['hash']]);
+            return ['detalle' => (int) !empty($e['detalle']), 'hora' => $hora];
         case 'quitarAvisos':
             correr('DELETE FROM avisos WHERE sesion = ?', [$yo['hash']]);
             return [];
@@ -503,8 +530,13 @@ function atender(array $e, string $ip): array {
             aceptar($id, $o['id']);
             correr('INSERT INTO mensajes (de, para, texto, ref, t, responde, vista, oracion) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$id, $o['id'], $texto, $ref, time(), $responde, $vista, (int) $oracion]);
             $nuevo = (int) bd()->lastInsertId();
-            $GLOBALS['despues'] = $oracion ? fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Te pide que ores por algo'])
-                : fn () => avisar($o['id'], $yo, (bool) $ref, $solicitud);
+            $de = ['con' => $yo['usuario'], 'titulo' => $yo['nombre']];
+            $GLOBALS['despues'] = fn () => notificar($o['id'], match (true) {
+                $solicitud => ['titulo' => 'Quieren conectar contigo', 'texto' => 'Te comparten', 'ref' => $ref, 'version' => versionDe($vista)],
+                $oracion => $de + ['texto' => 'Te pide que ores por algo'],
+                (bool) $ref => $de + ['texto' => 'Te envió', 'ref' => $ref, 'version' => versionDe($vista)] + ($texto === '' ? [] : ['dice' => $texto]),
+                default => $de + ['texto' => 'Te escribió', 'dice' => $texto, 'solo' => true],
+            });
             return ['id' => $nuevo];
         case 'bloquear':
             $o = otro($e, $yo);
@@ -544,6 +576,14 @@ function atender(array $e, string $ip): array {
             if (!preg_match(REF, $ref) || ($vista && !preg_match(VISTA, $vista))) fallar(400, 'Ese pasaje no existe');
             limitar("hoy|$id", 40, 3600);
             correr('INSERT OR REPLACE INTO hoy VALUES (?, ?, ?, ?)', [$id, $ref, $vista, time()]);
+            // Se avisa una vez por día, aunque lo cambie.
+            if (!fila('SELECT 1 FROM intentos WHERE clave = ? AND t > ?', ["historia|$id", time() - 20 * 3600])) {
+                correr('INSERT INTO intentos VALUES (?, ?)', ["historia|$id", time()]);
+                $amigos = correr('SELECT x.a FROM aceptados x JOIN aceptados y ON y.de = x.a AND y.a = x.de WHERE x.de = ? LIMIT 200', [$id])->fetchAll(PDO::FETCH_COLUMN);
+                $GLOBALS['despues'] = function () use ($amigos, $yo, $ref, $vista) {
+                    foreach ($amigos as $a) notificar($a, ['hoy' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Hoy le quedó', 'ref' => $ref, 'version' => versionDe($vista)]);
+                };
+            }
             return [];
         case 'responderHoy':
             // Reaccionar o contestar: llega como un mensaje, citando el versículo que tenía puesto.
@@ -556,7 +596,8 @@ function atender(array $e, string $ip): array {
             limitar("enviar|$id", 60, 300);
             correr('INSERT INTO mensajes (de, para, texto, ref, vista, t, hoy) VALUES (?, ?, ?, ?, ?, ?, 1)', [$id, $o['id'], $texto, $h['ref'], $h['vista'], time()]);
             $n = (int) bd()->lastInsertId();
-            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Respondió a tu versículo de hoy']);
+            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre']] + (preg_match('/^[^\p{L}\p{N}]{1,8}$/u', $texto) ? ['texto' => "Reaccionó $texto a", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
+                : ['texto' => 'Respondió a tu versículo', 'dice' => $texto]));
             return ['id' => $n];
         case 'leerJuntos':
             $o = otro($e, $yo);
@@ -570,7 +611,7 @@ function atender(array $e, string $ip): array {
             correr('INSERT INTO lecturas (a, b, plan, t) VALUES (?, ?, ?, ?)', [$id, $o['id'], $plan, time()]);
             $n = (int) bd()->lastInsertId();
             correr("INSERT INTO mensajes (de, para, texto, t, lectura) VALUES (?, ?, '', ?, ?)", [$id, $o['id'], time(), $n]);
-            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Te invita a leer juntos']);
+            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Te invita a leer ' . NOMBRES[$plan] . ' de a dos']);
             return ['id' => $n];
         case 'lectura':
             return lectura($e, $id);
@@ -582,14 +623,16 @@ function atender(array $e, string $ip): array {
             limitar("avance|$id", 60, 3600);
             $primera = !fila('SELECT 1 FROM avances WHERE lectura = ? AND usuario = ? AND dia = ?', [$l['id'], $id, $dia]);
             correr('INSERT OR REPLACE INTO avances VALUES (?, ?, ?, ?, ?)', [$l['id'], $id, $dia, $frase, time()]);
-            if ($primera) $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Leyó un capítulo de lo que leen juntos']);
+            if ($primera) $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Leyó el capítulo ' . ($dia + 1) . ' de ' . NOMBRES[$l['plan']] . ($frase === '' ? '' : ' y te dejó una frase')]);
             return lectura($e, $id);
         case 'bloqueados':
             return ['personas' => correr('SELECT u.usuario, u.nombre FROM bloqueos b JOIN usuarios u ON u.id = b.a WHERE b.de = ? ORDER BY u.nombre', [$id])->fetchAll()];
         case 'aceptar':
             $o = otro($e, $yo);
             if (bloqueado($o['id'], $id) || !fila('SELECT 1 FROM mensajes WHERE de = ? AND para = ?', [$o['id'], $id])) fallar(404, 'Esa solicitud ya no está');
+            $faltaba = !acepta($id, $o['id']);
             aceptar($id, $o['id']);
+            if ($faltaba && acepta($o['id'], $id)) $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Te aceptó. Ya pueden escribirse']);
             return [];
         case 'ocultar':
             // Rechazar una solicitud o quitar un chat: deja de verse aquí. La otra persona no se entera.
@@ -603,6 +646,8 @@ function atender(array $e, string $ip): array {
     }
     fallar(404, 'Acción desconocida');
 }
+
+if (defined('SOLO_FUNCIONES')) return; // lo usa diario.php
 
 $origenes = explode(',', getenv('ROLLO_ORIGENES') ?: 'https://rollobiblia.com');
 if (in_array($_SERVER['HTTP_ORIGIN'] ?? '', $origenes, true)) header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);

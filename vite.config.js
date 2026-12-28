@@ -1,10 +1,24 @@
+import { pathToFileURL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Lo que el service worker necesita saber para armar un aviso (public/avisos.js).
+const datosAvisos = {
+  name: 'datos-avisos',
+  async generateBundle() {
+    const [{ LIBRO }, { CITAS }, { CON_PAGINA }, { DEL_DIA }] = await Promise.all(['datos/libros', 'datos/citas', 'lib/enlace', 'lib/dia'].map((m) => import(pathToFileURL(`${process.cwd()}/src/${m}.js`))))
+    this.emitFile({ type: 'asset', fileName: 'avisos.json', source: JSON.stringify({
+      libros: Object.fromEntries(Object.entries(LIBRO).map(([id, l]) => [id, l.nombre])),
+      citas: Object.fromEntries(CITAS.map((c) => [c.id, [c.autor, c.pregunta ?? c.texto]])),
+      paginas: [...CON_PAGINA], dias: DEL_DIA,
+    }) })
+  },
+}
+
 export default defineConfig({
   base: './',
-  plugins: [
+  plugins: [datosAvisos, 
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -29,7 +43,7 @@ export default defineConfig({
         globIgnores: ['avisos.js'],
         // Las páginas de vista previa son del servidor: la app guardada no debe responder por ellas.
         navigateFallbackDenylist: [/^\/p\//, /\.html$/],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'avisos.json'],
         // Cada libro queda disponible sin conexión después de abrirlo una vez.
         runtimeCaching: [{
           urlPattern: /\/biblia\/.*\.json$/,

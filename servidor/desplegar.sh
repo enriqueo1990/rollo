@@ -6,6 +6,6 @@ S=root@159.89.93.61
 D=/home/rollo/htdocs/rollo.159-89-93-61.sslip.io
 php -l publico/index.php >/dev/null
 scp -q publico/index.php "$S:$D/index.php"
-scp -q clave.php "$S:/home/rollo/clave.php"
-ssh "$S" "chown rollo:rollo $D/index.php /home/rollo/clave.php && chmod 640 $D/index.php /home/rollo/clave.php"
+scp -q clave.php diario.php "$S:/home/rollo/"
+ssh "$S" "chown rollo:rollo $D/index.php /home/rollo/clave.php /home/rollo/diario.php && chmod 640 $D/index.php /home/rollo/clave.php /home/rollo/diario.php && echo '*/10 * * * * rollo php8.5 /home/rollo/diario.php >> /home/rollo/logs/diario.log 2>&1' > /etc/cron.d/rollo-diario"
 curl -s -o /dev/null -w 'API: %{http_code} (405 es lo esperado)\n' https://api.rollobiblia.com/

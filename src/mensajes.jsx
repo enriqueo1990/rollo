@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useCuenta, pedir, acceder, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
-import { estadoAvisos, activarAvisos, desactivarAvisos, limpiarAviso } from './lib/avisos.js'
+import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta } from './lib/aspecto.js'
@@ -168,25 +168,38 @@ export function HojaCuenta({ cerrar }) {
   return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Cuenta yo={yo} /><Avisos /></Hoja>
 }
 
+const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
+const enPalabras = (h) => new Date(2026, 0, 1, h).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
+
 function Avisos({ soloOfrecer }) {
-  const [estado, setEstado] = useState(null)
+  const [a, setA] = useState(null)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  useEffect(() => { estadoAvisos().then(setEstado, () => {}) }, [])
+  useEffect(() => { estadoAvisos().then(setA, () => {}) }, [])
   const cambiar = (accion) => async () => {
     setError(null)
     setOcupado(true)
-    try { setEstado(await accion()) } catch (x) { setError(x.message) }
+    try { setA(await accion()) } catch (x) { setError(x.message) }
     setOcupado(false)
   }
-  if (!estado || estado === 'no' || (soloOfrecer && estado === 'activos')) return null
+  const preferir = (cambio) => cambiar(() => preferirAvisos({ ...a, ...cambio }))()
+  if (!a || a.estado === 'no' || (soloOfrecer && a.estado === 'activos')) return null
   return (
-    <section className="cuenta">
+    <section className="cuenta avisos">
       <h3>Avisos</h3>
-      {estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
-      {estado === 'bloqueados' && <p>Los avisos de Rollo están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
-      {estado === 'apagados' && <><p>Te avisamos quién te escribió, sin mostrar el mensaje.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Avisarme de mensajes nuevos'}</button></>}
-      {estado === 'activos' && <><p>Este dispositivo te avisa cuando llega un mensaje.</p><button className="enlace" onClick={cambiar(desactivarAvisos)}>Dejar de avisarme</button></>}
+      {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
+      {a.estado === 'bloqueados' && <p>Los avisos de Rollo están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
+      {a.estado === 'apagados' && <><p>Entérate cuando un amigo te escribe o comparte el versículo que le quedó.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
+      {a.estado === 'activos' && (
+        <>
+          <label className="opcion"><input type="checkbox" checked={a.detalle} disabled={ocupado} onChange={(e) => preferir({ detalle: e.target.checked })} /><span>Mostrar lo que me escriben<small>Se puede leer con el teléfono bloqueado. Los pedidos de oración nunca se muestran.</small></span></label>
+          <label className="opcion"><input type="checkbox" checked={a.hora !== null} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.checked ? 480 : null })} /><span>Recibir el pasaje de hoy<small>Uno por día, a la hora que elijas.</small></span></label>
+          {a.hora !== null && (
+            <label className="hora-aviso">A las<select value={Math.floor(a.hora / 60)} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.value * 60 })}>{HORAS.map((h) => <option key={h} value={h}>{enPalabras(h)}</option>)}</select></label>
+          )}
+          <button className="enlace" disabled={ocupado} onClick={cambiar(desactivarAvisos)}>Apagar los avisos en este dispositivo</button>
+        </>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )
