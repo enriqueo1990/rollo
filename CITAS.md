@@ -63,8 +63,8 @@ Generado por `npm run citas`.
   *Catecismo de Spurgeon. Pregunta 33, año 1855*
 - **¿Por qué se le llama «Hijo único» de Dios, si también nosotros somos hijos de Dios?** Porque únicamente Cristo es Hijo de Dios eterno y por naturaleza; nosotros, en cambio, llegamos a ser hijos de Dios por adopción, por gracia y gracias a él.  
   *Catecismo de Heidelberg. Pregunta 33, año 1563*
-- **¿Pero de qué te aprovecha ahora que creas todo esto?** Que en Cristo soy justo delante de Dios, y heredero de la vida eterna.  
-  *Catecismo de Heidelberg. Pregunta 59, año 1563*
+- **¿Y tú por qué eres llamado cristiano?** Porque por la fe soy miembro de Cristo, y así participo de su unción; a fin de que también yo confiese su nombre, me presente a mí mismo como sacrificio vivo de gratitud, y con libre y buena conciencia luche en esta vida contra el pecado y el diablo, y después reine con él eternamente sobre todas las criaturas.  
+  *Catecismo de Heidelberg. Pregunta 32, año 1563*
 - Los intereses más humildes de todos sus santos son llevados sobre el ancho pecho del Hijo de Dios.  
   *Charles Spurgeon. Lectura vespertina, 29 de abril*
 
@@ -140,8 +140,8 @@ Generado por `npm run citas`.
   *Catecismo de Heidelberg. Pregunta 104, año 1563*
 - La religión en la familia es necesaria para la nación, para la familia misma y para la iglesia de Dios.  
   *Charles Spurgeon. Lectura vespertina, 11 de julio*
-- Los hijos son un don precioso de Dios, pero con ellos viene mucha ansiedad.  
-  *Charles Spurgeon. Lectura matutina, 17 de septiembre*
+- ¡Cómo saltaría de gozo el corazón del padre, y cómo se llenarían de santas lágrimas los ojos de la madre, si desde el mayor hasta el menor todos fueran salvos!  
+  *Charles Spurgeon. Lectura matutina, 1 de noviembre*
 - Lo que la amistad no puede hacer, y la mera benevolencia no intentará, el corazón y la mano de un padre tienen que hacerlo por sus hijos.  
   *Charles Spurgeon. Lectura matutina, 26 de enero*
 

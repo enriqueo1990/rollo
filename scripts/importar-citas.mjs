@@ -25,14 +25,14 @@ const SELECCION = {
   esperanza: ['S82', 'H42', 'v300 Buscamos una ciudad', 'c16 Si el cielo es nuestra'],
   gracia: ['H63', 'v25 La gracia es la madre', 'm348 Un hombre puede tener', 'v252 Ningún pecado, ninguna'],
   perdon: ['H56', 'm35 El que te ha amado', 'v235 Mi Señor está más', 'r8 Por terrible y tremenda'],
-  identidad: ['S33', 'H33', 'H59', 'v120 Los intereses más humildes'],
+  identidad: ['S33', 'H33', 'H32', 'v120 Los intereses más humildes'],
   oracion: ['H116', 'H129', 'm285 La oración es en sí', 'v14 Para los siervos'],
   palabra: ['S2', 'S3', 'S73', 'm263 La Escritura es un tesoro'],
   tentacion: ['S14', 'H89', 'v228 Un corazón tierno', 'm330 El mundo, con sus'],
   sufrimiento: ['H28', 'm49 Las aflicciones son', 'v21 El camino del dolor', 'v358 La noche de la aflicción'],
   gozo: ['S1', 'H90', 'v9 El servicio unido', 'm276 Nuestra esperanza en Cristo'],
   sabiduria: ['S4', 'v126 La verdadera manera', 'm245 Tener conciencia de', 'm286 Hay momentos en que la soledad'],
-  familia: ['H104', 'v193 La religión en la familia', 'm261 Los hijos son un don', 'm26 Lo que la amistad'],
+  familia: ['H104', 'v193 La religión en la familia', 'm306 ¡Cómo saltaría de gozo', 'm26 Lo que la amistad'],
   iglesia: ['H55', 'v47 La iglesia nunca', 'v200 Nuestro Señor Jesús nos', 'm241 Oremos por nosotros'],
 }
 
