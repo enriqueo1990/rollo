@@ -1,50 +1,8 @@
 // Paisajes de papel recortado, generados por semilla. Lienzo de ancho W y alto 360,
 // con el suelo siempre en p.hondo para que se funda con la barra de navegación.
 import { azar } from './azar.js'
-
-const H = 360
-const f = (n) => Math.round(n * 10) / 10
-const circulo = (x, y, r, c) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}"/>`
-const elipse = (x, y, rx, ry, c, giro = 0) =>
-  `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${c}" transform="rotate(${f(giro)} ${f(x)} ${f(y)})"/>`
-const trazo = (d, c) => `<path d="${d}" fill="${c}"/>`
-const linea = (d, c, g) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${g}" stroke-linecap="round"/>`
-// El recorte más claro: en campos claros la tinta es oscura, así que se usa blanco.
-const claro = (p) => (p.campo === '#ffffff' ? p.c : parseInt(p.campo.slice(1, 3), 16) > 160 ? '#ffffff' : p.tinta)
-const entre = (r, a, b) => a + r() * (b - a)
-
-// Hoja de papel: dos curvas que se encuentran en las puntas.
-const hoja = (x, y, largo, ancho, giro, c) =>
-  `<path d="M0 0Q${f(largo / 2)} ${f(-ancho)} ${f(largo)} 0Q${f(largo / 2)} ${f(ancho)} 0 0" fill="${c}" transform="translate(${f(x)} ${f(y)}) rotate(${f(giro)})"/>`
-
-function loma(r, W, y, alto, c) {
-  const n = Math.max(2, Math.round(W / 230))
-  const paso = W / n
-  const ys = Array.from({ length: n + 3 }, () => y + entre(r, -alto, alto))
-  let d = `M0 ${H}V${f(ys[1])}`
-  // Catmull-Rom: la curva pasa por cada altura sin quiebres.
-  for (let i = 1; i <= n; i++) {
-    const x = i * paso
-    d += `C${f(x - paso * 0.67)} ${f(ys[i] + (ys[i + 1] - ys[i - 1]) / 6)} ${f(x - paso * 0.33)} ${f(ys[i + 1] - (ys[i + 2] - ys[i]) / 6)} ${f(x)} ${f(ys[i + 1])}`
-  }
-  return trazo(`${d}V${H}Z`, c)
-}
-
-function olas(W, y, radio, c, fase) {
-  let d = `M${f(-radio * 2 + fase)} ${H}V${y}`
-  for (let x = -radio * 2 + fase; x < W + radio * 2; x += radio * 2) d += `q${radio} ${f(radio * 0.9)} ${radio * 2} 0`
-  return trazo(`${d}V${H}Z`, c)
-}
-
-function estrella(x, y, R, c, puntas = 8) {
-  let d = ''
-  for (let i = 0; i < puntas * 2; i++) {
-    const a = (Math.PI * i) / puntas - Math.PI / 2
-    const q = i % 2 ? R * 0.36 : R
-    d += `${i ? 'L' : 'M'}${f(x + Math.cos(a) * q)} ${f(y + Math.sin(a) * q)}`
-  }
-  return trazo(`${d}Z`, c)
-}
+import { H, f, circulo, elipse, trazo, linea, claro, entre, hoja, loma, olas, estrella } from './trazos.js'
+import { CAPAS, NUEVA } from './capas.js'
 
 function oveja(x, y, s, c, oscuro, lado) {
   return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s * lado * 10) / 10} ${f(s * 10) / 10})">` +
@@ -234,12 +192,14 @@ export function motivoDe(texto) {
   return PISTAS.find(([, re]) => re.test(t))?.[0]
 }
 
+// Una receta guardada tiene que dibujarse siempre igual: por eso el dibujo nuevo se pide con la semilla marcada
+// (ver NUEVA) y el de antes sigue en MOTIVOS.
 const cache = new Map()
 export function arte(motivo, paleta, semilla, W) {
   const clave = `${motivo}|${paleta.campo}${paleta.hondo}|${semilla}|${W}`
   if (!cache.has(clave)) {
     if (cache.size > 60) cache.clear()
-    cache.set(clave, MOTIVOS[motivo](azar(semilla), W, paleta))
+    cache.set(clave, (semilla >= NUEVA && CAPAS[motivo] ? CAPAS : MOTIVOS)[motivo](azar(semilla % NUEVA), W, paleta))
   }
   return cache.get(clave)
 }

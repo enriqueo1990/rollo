@@ -25,6 +25,7 @@ npm test
 | `src/Rollo.jsx` | Motor de deslizamiento y texto clavado |
 | `src/lib/trozos.js` | Divide los versículos en frases |
 | `src/lib/arte.js` | Paisajes generados; si el pasaje no está en el mapa, eligen motivo según sus palabras |
+| `src/lib/capas.js` | Colinas, mar y montes por capas: cielo, encuadre y algo al frente. Para no cambiar tarjetas ya guardadas, un dibujo nuevo lleva otra marca en la semilla |
 | `src/datos/escenas.js` | Mapa: qué paisaje lleva cada pasaje de los temas y los más conocidos |
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
 | `src/pantallas-extra.js` | Todo lo que no es el rollo; se baja aparte, después de la primera tarjeta |
