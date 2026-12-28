@@ -392,8 +392,13 @@ export default function App() {
           leer={leerPlan} />
       )}
       {P && hoja?.tipo === 'ayuda' && <P.HojaAyuda cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'persona' && <P.HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} abrirHoja={setHoja} irAChat={irAChat} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} />}
-      {P && hoja?.tipo === 'guardado' && <P.HojaGuardado key={hoja.ref} refe={hoja.ref} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
+      {P && hoja?.tipo === 'persona' && <P.HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} abrirHoja={setHoja} irAChat={irAChat} abrirPasaje={(ref, vista) => setHoja({ tipo: 'ver', ref, vista, persona: hoja.persona, subtitulo: 'En su perfil', volver: hoja })} />}
+      {P && hoja?.tipo === 'ver' && <P.HojaVer persona={hoja.persona} subtitulo={hoja.subtitulo} refe={hoja.ref} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja((h) => (h?.tipo === 'ver' ? h.volver ?? null : h))}
+        leer={() => { setHoja(null); if (hoja.leer) hoja.leer(); else abrir({ tipo: 'parati', ref: hoja.ref }) }} verPersona={() => { if (hoja.persona.usuario === yo?.usuario) { setHoja(null); setVista('perfil') } else setHoja({ tipo: 'persona', persona: hoja.persona }) }}
+        compartir={async (ref, receta) => {
+          try { const texto = CITA[ref]?.texto ?? await textoDe(g.version, ref); setHoja({ tipo: 'compartir', ref, texto, vista: deReceta(ref, receta, texto) }) } catch { setAviso('No se pudo cargar el pasaje. Revisa tu conexión') }
+        }} />}
+      {P && hoja?.tipo === 'guardado' && <P.HojaGuardado key={hoja.ref} refe={hoja.ref} ver={() => setHoja({ tipo: 'ver', ref: hoja.ref, vista: g.vistas[hoja.ref], persona: yo ?? { usuario: '', nombre: 'Tu tarjeta' }, subtitulo: 'Guardada en Mi perfil', volver: hoja })} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
       {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>

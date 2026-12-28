@@ -662,7 +662,11 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     responder, amar, irA, orar,
     verOpciones: (m) => { if (puede || m.texto) setApretado(m) },
     abrirLectura: (id) => abrirHoja({ tipo: 'lectura', id }),
-    abrirPasaje: (ref, m) => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined),
+    // Primero se ve la tarjeta en grande, como la armó quien la envió; desde ahí se lee.
+    abrirPasaje: (ref, m) => abrirHoja({
+      tipo: 'ver', ref, vista: m.vista, persona: m.mio !== !!m.hoy ? yo : persona, subtitulo: m.hoy ? (m.mio ? 'De su historia' : 'De tu historia') : m.mio ? 'La enviaste tú' : 'Te la envió',
+      leer: () => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined),
+    }),
   }
   const fijas = useMemo(() => Object.fromEntries(Object.keys(vivas.current).map((k) => [k, (...a) => vivas.current[k](...a)])), [])
   // Solo mira lo último que se dijo o se está escribiendo, y solo aquí.

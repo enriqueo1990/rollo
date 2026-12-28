@@ -9,7 +9,7 @@ import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
-import { useGuardado, guardar, leer } from './lib/guardado.js'
+import { useGuardado, guardar, guardarTarjeta, leer } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
 export function Caritas({ personas, abrir }) {
@@ -116,13 +116,13 @@ function useDeslizar(el, hay, pasar) {
   }
 }
 
-function Historia({ persona, subtitulo, hoy, cerrar, hay, tocar, verPersona, children }) {
+function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, cerrar, hay, tocar, verPersona, children }) {
   const el = useRef(null)
   useEffect(() => { el.current.showModal() }, [])
   const gestos = useDeslizar(el, hay, tocar)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
-    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={`Historia de ${persona.nombre}`} onClose={cerrar} {...gestos}>
+    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}>
       <header>
         <button className="quien" onClick={verPersona} aria-label={`Ver el perfil de ${persona.nombre}`}><Retrato persona={persona} medida={40} /><span><strong>{persona.nombre}</strong><small>{subtitulo}</small></span></button>
         <button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button>
@@ -132,6 +132,23 @@ function Historia({ persona, subtitulo, hoy, cerrar, hay, tocar, verPersona, chi
       </div>
       <footer>{children}</footer>
     </dialog>
+  )
+}
+
+// Una tarjeta en grande, tal como la armó quien la envió.
+const nada = () => {}
+export function HojaVer({ persona, subtitulo, refe, vista, cerrar, leer, compartir, avisar, verPersona }) {
+  const { vistas, corazones, version } = useGuardado()
+  const receta = vista ?? aReceta(refe, aspectoDe(refe, ''), version)
+  const guardada = !!corazones[refe] && vistas[refe] === receta
+  return (
+    <Historia persona={persona} titulo={`Tarjeta: ${tituloDe(refe)}`} subtitulo={subtitulo} hoy={{ ref: refe, vista, t: 0 }} cerrar={cerrar} hay={() => false} tocar={nada} verPersona={verPersona}>
+      <div className="ver">
+        <button className="boton" onClick={leer}>Leer deslizando</button>
+        <button className="boton" disabled={guardada} onClick={() => { guardarTarjeta(refe, receta); avisar('Guardada en Mi perfil') }}>{guardada ? 'Guardada' : 'Guardar'}</button>
+        <button className="boton" onClick={() => compartir(refe, vista)}>Compartir</button>
+      </div>
+    </Historia>
   )
 }
 

@@ -78,7 +78,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
 
 // Hasta tres, los que dicen algo de quien los elige. Los ven sus amigos.
 function Fijados({ lista, abrir }) {
-  return <ul>{lista.map((f) => <li key={f.ref}><Captura refe={f.ref} receta={f.vista} abrir={abrir} /></li>)}</ul>
+  return <ul>{lista.map((f) => <li key={f.ref}><Captura refe={f.ref} receta={f.vista} abrir={() => abrir(f.ref, f.vista)} /></li>)}</ul>
 }
 
 function Guardados({ abrirHoja }) {
@@ -125,7 +125,7 @@ function Ficha({ refe, abrir }) {
 }
 
 // Una tarjeta guardada, abierta desde la cuadrícula.
-export function HojaGuardado({ refe, acciones, leer, cerrar }) {
+export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
   const { corazones, notas, vistas } = useGuardado()
   const texto = useTexto(refe)
   const cita = CITA[refe]
@@ -145,7 +145,7 @@ export function HojaGuardado({ refe, acciones, leer, cerrar }) {
     <Hoja titulo={tituloDe(refe)} cerrar={cerrar}>
       {cita && <p className="menor">{cita.detalle}{cita.fuente && `. ${cita.fuente}`}</p>}
       {cita?.pregunta && <p className="cita">{cita.pregunta}</p>}
-      <p className={cita ? 'texto-cita' : 'cita'}>{texto}</p>
+      {vista.adornos ? <div className="previa"><Captura refe={refe} receta={vistas[refe]} formato="historia" abrir={ver} /></div> : <p className={cita ? 'texto-cita' : 'cita'}>{texto}</p>}
       {notas[refe] && <p className="mi-nota">{notas[refe]}</p>}
       <div className="fila">
         <button className="icono" aria-pressed={amado} aria-label={amado ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe, vista)}><Corazon lleno={amado} /></button>
