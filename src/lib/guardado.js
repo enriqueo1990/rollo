@@ -3,7 +3,8 @@ import { VERSIONES } from './biblia.js'
 
 const CLAVE = 'rollo'
 const INICIAL = {
-  version: 'rv1909',
+  version: 'nbv',
+  nbv: true, // ya pasó a la versión inicial nueva
   modo: 'revelar', // o 'completo'
   modoLeer: 'completo', // en Leer, un capítulo frase por frase cansa
   letra: 1,
@@ -46,11 +47,15 @@ const INICIAL = {
 }
 
 let estado = INICIAL
+export let pasoANbv = false
 try {
-  estado = { ...INICIAL, ...JSON.parse(localStorage.getItem(CLAVE)) }
+  const antes = JSON.parse(localStorage.getItem(CLAVE))
+  // Antes solo se ofrecía la de 1909: quien ya usaba Rollo pasa una vez a la nueva, y puede volver en Ajustes.
+  pasoANbv = !!antes && !antes.nbv
+  estado = { ...INICIAL, ...antes, ...(pasoANbv && { version: 'nbv', nbv: true }) }
 } catch { /* almacenamiento bloqueado o dañado: se empieza de cero */ }
 
-// Quien leía en una versión que ya no se ofrece sigue en la de siempre.
+// Quien leía en una versión que ya no se ofrece sigue en la inicial.
 const conVersion = (e) => (Object.hasOwn(VERSIONES, e.version) ? e : { ...e, version: INICIAL.version })
 estado = conVersion(estado)
 

@@ -2,7 +2,7 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO, COMIENZO } from '../datos/temas.js'
-import { cargarLibro, guardarLibros, textoDe, VERSIONES } from './biblia.js'
+import { cargarLibro, guardarLibros, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
 import { barajar } from './azar.js'
@@ -22,7 +22,7 @@ function lectura({ libro, cap, ver, dias }, version) {
   const capitulo = async (i, c) => {
     const { codigo } = LIBROS[i]
     const versos = (await cargarLibro(version, codigo))[c - 1]
-    const unidades = versos.flatMap((texto, v) => (texto ? [{ tipo: 'verso', ref: `${codigo}.${c}.${v + 1}`, texto }] : []))
+    const unidades = versos.flatMap((texto, v) => (texto ? [{ tipo: 'verso', ref: refUnida(versos, codigo, c, v + 1), texto }] : []))
     return [...unidades, { tipo: 'fin', libro: codigo, cap: c, dia: enPlan(i, c) }]
   }
   const mover = ([i, c], n) => {
@@ -41,7 +41,8 @@ function lectura({ libro, cap, ver, dias }, version) {
   return {
     async inicio() {
       const unidades = await capitulo(...actual)
-      const en = unidades.findIndex((u) => u.ref === `${libro}.${cap}.${ver}`)
+      const versos = (await cargarLibro(version, libro))[cap - 1]
+      const en = unidades.findIndex((u) => u.ref === refUnida(versos, libro, cap, unir(versos, ver)[0]))
       return { unidades, en: Math.max(0, en) }
     },
     async despues() {
@@ -106,7 +107,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       ver = 1
       versos = await capitulo()
     }
-    const us = versos.slice(ver - 1, ver - 1 + SEGUIDOS).flatMap((texto, i) => (texto ? [{ tipo: 'verso', ref: `${libro}.${cap}.${ver + i}`, texto, sigue: true }] : []))
+    const us = versos.slice(ver - 1, ver - 1 + SEGUIDOS).flatMap((texto, i) => (texto ? [{ tipo: 'verso', ref: refUnida(versos, libro, cap, ver + i), texto, sigue: true }] : []))
     cursor = { libro, cap, ver: Math.min(versos.length, ver - 1 + SEGUIDOS) }
     return us
   }

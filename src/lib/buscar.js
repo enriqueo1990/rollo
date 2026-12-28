@@ -1,6 +1,7 @@
 // Buscar en la Biblia: por cita («juan 3 16», «sal 23»), por palabras o por tema. Todo pasa en el dispositivo.
 import { LIBROS } from '../datos/libros.js'
 import { TEMAS } from '../datos/temas.js'
+import { refUnida } from './biblia.js'
 
 // Cada letra queda en su lugar, así lo que se encuentra se puede marcar en el texto original.
 export const llano = (t) => t.normalize('NFC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -47,7 +48,7 @@ export function buscarTexto(libros, texto) {
   for (const { codigo } of LIBROS) {
     libros[codigo]?.forEach((versos, c) => versos.forEach((v, i) => {
       if (!v || !ps.every((p) => p.test(v))) return
-      ;(ps.length > 1 && !frase.test(v) ? sueltas : juntas).push(`${codigo}.${c + 1}.${i + 1}`)
+      ;(ps.length > 1 && !frase.test(v) ? sueltas : juntas).push(refUnida(versos, codigo, c + 1, i + 1))
     }))
   }
   return [...juntas, ...sueltas]

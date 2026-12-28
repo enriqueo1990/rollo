@@ -1,5 +1,7 @@
-// Convierte las dos versiones en un JSON por libro: [[v1, v2, …], …] por capítulo.
-// La Reina Valera sale de open-bibles (USFX); la Versión Biblia Libre, de su edición oficial en eBible (USFM).
+// Convierte cada versión en un JSON por libro: [[v1, v2, …], …] por capítulo.
+// La Reina Valera sale de open-bibles (USFX); las otras, de su edición oficial en eBible (USFM).
+// Donde una traducción une versículos («3-5»), el texto va en el primero y los demás llevan 0.
+// `npm run biblia -- nbv` convierte solo esa.
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { existsSync, mkdtempSync } from 'node:fs'
@@ -7,12 +9,13 @@ import { fileURLToPath } from 'node:url'
 import { LIBROS } from '../src/datos/libros.js'
 
 const ORIGEN = 'https://raw.githubusercontent.com/seven1m/open-bibles/master/'
-const VERSIONES = { rv1909: 'spa-rv1909.usfx.xml', vbl: 'spavbl_usfm.zip' }
+const VERSIONES = { rv1909: 'spa-rv1909.usfx.xml', vbl: 'spavbl_usfm.zip', nbv: 'spaonbv_usfm.zip' }
 const OFICIAL = 'https://ebible.org/Scriptures/'
 const raiz = new URL('../', import.meta.url)
 
 // Erratas de letras que siguen en las fuentes. Solo lo evidente: la redacción de cada traducción no se toca.
 const ERRATAS = {
+  nbv: {},
   rv1909: { 'PSA.66.19': ['antendió', 'atendió'], 'PSA.62.6': ['mí salud', 'mi salud'] },
   vbl: { 'PSA.23.5': ['en presencia mis', 'en presencia de mis'], 'PSA.71.14': ['En cuanto a mi,', 'En cuanto a mí,'],
     'ISA.21.2': ['aataquen', 'ataquen'], 'JOS.10.25': ['Nuncatengan', 'Nunca tengan'], 'NUM.6.4': ['nada Sque', 'nada que'] },
@@ -21,13 +24,15 @@ const ERRATAS = {
 // Pasa el USFM a las mismas marcas que usa el resto: <c/>, <v/> y <d>.
 function deUsfm(t) {
   return t
+    .replace(/\\th\d[^\n\\]*/g, '') // de las tablas quedan las filas: «Simeón, 59.300; Gad, 45.650»
+    .replace(/\\tr\s*\\tc1 /g, '\\tc1 ').replace(/\s*\\tc1 (?=\S)/g, '; ').replace(/\s*\\tc[2-9] (?=\S)/g, ', ')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/\\(f|x|fe) [\s\S]*?\\\1\*/g, '')
     .replace(/^\\d (.*)$/gm, '<d>$1</d>')
     .replace(/^\\(id|ide|rem|h|toc\d?|mt\d?|mte\d?|ms\d?|mr|s\d?|sr|r|sp|qa|cl|cp|cd|ip|is\d?|ib|iot)(?= |$).*$/gm, '')
     .replace(/\\\+?w ([^|\\]*)(\|[^\\]*)?\\\+?w\*/g, '$1')
     .replace(/\\c (\d+)/g, '<c id="$1"/>')
-    .replace(/\\v (\d+)\S*/g, '<v id="$1"/>')
+    .replace(/\\v (\d+)[a-z]?(?:-(\d+))?\S*/g, '<v id="$1" hasta="$2"/>')
     .replace(/\\\+?[a-z]+\d*\*?/g, ' ')
 }
 
@@ -81,16 +86,17 @@ function capitular(t, esSalmo) {
   return [titulo, t]
 }
 
-for (const [version, archivo] of Object.entries(VERSIONES)) {
+for (const [version, archivo] of Object.entries(VERSIONES).filter(([v]) => !process.argv[2] || v === process.argv[2])) {
+  const enUsfm = version !== 'rv1909'
   const local = new URL(`.fuentes/${archivo}`, raiz)
   if (!existsSync(local)) {
     await mkdir(new URL('.fuentes/', raiz), { recursive: true })
-    const r = await fetch((version === 'vbl' ? OFICIAL : ORIGEN) + archivo)
+    const r = await fetch((enUsfm ? OFICIAL : ORIGEN) + archivo)
     if (!r.ok) throw new Error(`${archivo}: HTTP ${r.status}`)
     await writeFile(local, Buffer.from(await r.arrayBuffer()))
   }
-  const xml = version === 'vbl' ? '' : await readFile(local, 'utf8')
-  const usfm = version === 'vbl' && mkdtempSync(fileURLToPath(new URL('.fuentes/vbl-', raiz)))
+  const xml = enUsfm ? '' : await readFile(local, 'utf8')
+  const usfm = enUsfm && mkdtempSync(fileURLToPath(new URL(`.fuentes/${version}-`, raiz)))
   if (usfm) execFileSync('unzip', ['-q', fileURLToPath(local), '-d', usfm])
   const oficiales = usfm ? Object.fromEntries(await Promise.all((await readdir(usfm)).filter((f) => f.endsWith('.usfm')).map(async (f) => {
     const t = (await readFile(`${usfm}/${f}`, 'utf8')).replace(/^\uFEFF/, '')
@@ -109,7 +115,7 @@ for (const [version, archivo] of Object.entries(VERSIONES)) {
       const d = codigo === 'PSA' && cap.match(/<d\b[^>]*>([\s\S]*?)<\/d>/)
       if (d) titulos[c + 1] = limpiar(d[1])
       for (const parte of cap.split(/(?=<v id=")/)) {
-        const id = parte.match(/^<v id="(\d+)/)
+        const id = parte.match(/^<v id="(\d+)(?:" hasta="(\d+))?/)
         if (!id) continue
         let t = limpiar(parte)
         if (version === 'rv1909') {
@@ -124,14 +130,18 @@ for (const [version, archivo] of Object.entries(VERSIONES)) {
             t = t.replace(/(?<!\p{L})(HUBO|A SUS|EL)(?!\p{L})/u, (w) => SUELTAS[w])
           }
         }
+        // Las comillas que se repiten al abrir párrafo («»Dios amó…») no dicen nada en un versículo suelto.
+        if (version === 'nbv') t = t.replace(/^»\s*/, '').replace(/([:;.,])\s*;(?= )/g, '$1')
         const errata = ERRATAS[version][`${codigo}.${c + 1}.${id[1]}`]
         if (errata) {
           if (!t.includes(errata[0])) throw new Error(`${version} ${codigo}.${c + 1}.${id[1]}: ya no tiene «${errata[0]}»`)
           t = t.replace(...errata)
         }
         versos[id[1] - 1] = t
+        for (let v = +id[1]; v < +(id[2] ?? 0); v++) versos[v] = 0
       }
       return Array.from(versos, (t, v) => {
+        if (t === 0) return 0
         if (!t) huecos.push(`${codigo}.${c + 1}.${v + 1}`)
         return t || ''
       })

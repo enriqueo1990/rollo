@@ -1,5 +1,5 @@
 // Una página por pasaje, para que WhatsApp y las demás muestren el versículo al pegar el enlace:
-// dist/p/PSA.23.1/ y dist/p/PSA.23.1/vbl/. Quien la abre pasa directo a la app.
+// dist/p/PSA.23.1/ y dist/p/PSA.23.1/nbv/. Quien la abre pasa directo a la app.
 // Corre después de `vite build`. Con PAGINAS=6 hace solo unas pocas, para probar.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -11,7 +11,7 @@ import { CITA, CITAS } from '../src/datos/citas.js'
 import { LIBRO } from '../src/datos/libros.js'
 import { leerRef, nombreRef } from '../src/lib/ref.js'
 import { CON_PAGINA, rutaDe } from '../src/lib/enlace.js'
-import { VERSIONES } from '../src/lib/biblia.js'
+import { cortar, VERSIONES } from '../src/lib/biblia.js'
 import { aspectoDe } from '../src/lib/aspecto.js'
 import { arte } from '../src/lib/arte.js'
 
@@ -113,7 +113,7 @@ location.replace('/' + ${destino} + (de ? '&de=' + de[1] : ''))
 <body>
 <h1>${titulo}</h1>
 <p>${cuerpo}</p>
-<p>${limpio(cita ? `${cita.autor}. ${cita.detalle}` : VERSIONES[version].nombre)}</p>
+<p>${limpio(cita ? `${cita.autor}. ${cita.detalle}` : VERSIONES[version].credito ?? VERSIONES[version].nombre)}</p>
 <p><a href="/">Leer en Rollo</a></p>
 </body>
 </html>
@@ -133,8 +133,8 @@ const textoDe = (v, ref) => {
   return t
 }
 const textoCrudo = (v, ref) => {
-  const { libro: l, cap, desde, hasta } = leerRef(ref)
-  return libro(v, l)[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')
+  const partes = leerRef(ref)
+  return cortar(libro(v, partes.libro), partes)
 }
 
 const refs = [...CON_PAGINA]
@@ -156,7 +156,7 @@ await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, as
     const { size } = await sharp(Buffer.from(dibujo(t.ref, t.texto, t.version))).jpeg({ quality: 76, mozjpeg: true }).toFile(new URL('imagen.jpg', carpeta).pathname)
     peso += size
     // Los enlaces que se compartieron en la Versión Biblia Libre siguen abriendo el pasaje.
-    if (!Object.hasOwn(CITA, t.ref)) {
+    if (t.version === 'nbv' && !Object.hasOwn(CITA, t.ref)) {
       const vieja = new URL(rutaDe(t.ref, 'vbl'), dist)
       mkdirSync(vieja, { recursive: true })
       writeFileSync(new URL('index.html', vieja), pagina(t.ref, t.texto, t.version, ruta))
