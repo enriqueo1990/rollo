@@ -40,7 +40,7 @@ function imagenDe(svg) {
   })
 }
 
-export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta, motivo, semilla }, formato) {
+export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta, motivo, semilla }, formato, escala = 1) {
   const { W, H, arriba, arte: parte } = FORMATOS[formato]
   const lienzo = document.createElement('canvas')
   lienzo.width = W
@@ -90,7 +90,14 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
   const sitio = H - suelo - alto - y0 - 10
   const partes = pregunta ? [[pregunta, 800], [texto, 500]] : [[texto, sello ? 800 : 500]]
   const util = W - MARGEN * 2
+  // Los cuerpos con los que el texto no entra ni repartido sin huecos se saltan sin medir renglón por renglón.
+  const minimo = partes.map(([t, peso]) => {
+    ctx.font = letra(peso, 100)
+    return [ctx.measureText(t.replace(/\s+/g, ' ')).width * 0.0098, ctx.measureText(' ').width / 100]
+  })
+  const sobra = (c) => minimo.reduce((n, [largo, hueco]) => n + Math.ceil(((largo + hueco) * c) / (util + hueco * c)), 0) * c * 1.08 > sitio
   let px = 124
+  while (px > 32 && sobra(px - 2)) px -= 2
   let filas
   let cabe
   do {
@@ -119,5 +126,15 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
   ctx.textAlign = 'center'
   ctx.fillText('rollobiblia.com', W / 2, H - 34)
 
-  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo crear la imagen'))), 'image/png'))
+  // Se achica ya dibujada: así es la misma imagen, y convertirla a PNG, que es lo que más tarda, cuesta mucho menos.
+  let final = lienzo
+  if (escala < 1) {
+    final = document.createElement('canvas')
+    final.width = Math.round(W * escala)
+    final.height = Math.round(H * escala)
+    const chico = final.getContext('2d')
+    chico.imageSmoothingQuality = 'high'
+    chico.drawImage(lienzo, 0, 0, final.width, final.height)
+  }
+  return new Promise((ok, mal) => final.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo crear la imagen'))), 'image/png'))
 }

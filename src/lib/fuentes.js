@@ -2,7 +2,7 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
-import { cargarLibro, textoDe, VERSIONES } from './biblia.js'
+import { cargarLibro, guardarLibros, textoDe, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, ordenar, pasajeDelDia } from './dia.js'
 import { siguienteCita } from './citas.js'
@@ -59,6 +59,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   const refs = [...new Set(ids.flatMap((id) => TEMA[id].refs))]
   let cola = []
   let previa
+  let siguen // lo que va detrás de la primera tarjeta, que se muestra sin esperarlo
   const tanda = async (primera) => {
     const elegidas = primera ? [primera] : []
     while (elegidas.length < CADA) {
@@ -72,6 +73,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     // Sin conexión, sigue con los libros que ya están en el dispositivo. El pasaje pedido sí es imprescindible.
     const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
+    guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
     if (primera && origen.de) unidades[0].de = origen.de
     if (primera && origen.invita) unidades[0].invita = origen.invita
     if (primera && origen.responde) unidades[0].responde = origen.responde
@@ -93,12 +95,19 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       // Recién llegado: ve el mismo versículo en cada versión y elige cómo leer.
       if (suelto && primeraVez) {
         const ids = Object.keys(VERSIONES)
-        const textos = await Promise.all(ids.map((v) => textoDe(v, PRIMERO))).catch(() => null)
-        if (textos) unidades.splice(1, 0, { tipo: 'version', muestras: ids.map((id, i) => ({ id, nombre: VERSIONES[id].nombre, texto: textos[i] })) })
+        const [primera, ...resto] = unidades
+        siguen = Promise.all(ids.map((v) => textoDe(v, PRIMERO))).then((textos) => [
+          { tipo: 'version', muestras: ids.map((id, i) => ({ id, nombre: VERSIONES[id].nombre, texto: textos[i] })) }, ...resto,
+        ], () => resto)
+        return { unidades: [primera], en: 0 }
       }
       return { unidades, en: 0 }
     },
-    despues: () => tanda(),
+    despues() {
+      const listas = siguen ?? tanda()
+      siguen = undefined
+      return listas
+    },
     antes: async () => [],
   }
 }

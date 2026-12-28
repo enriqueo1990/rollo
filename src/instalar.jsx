@@ -1,34 +1,12 @@
 import { useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { useCuenta } from './lib/api.js'
-import { leer, guardar } from './lib/guardado.js'
-
-// Android y computadora avisan cuándo se puede instalar; iPhone no, y hay que explicarlo.
-let permiso = null
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); permiso = e })
-addEventListener('appinstalled', () => { permiso = null })
-
-const instalada = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches
-const esIphone = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-export const sePuedeInstalar = () => !instalada() && (permiso ? 'boton' : esIphone() ? 'iphone' : null)
-
-// Se ofrece después de algo bueno (guardar, recibir un pasaje), y como mucho una vez por mes.
-const MES = 30 * 864e5
-export function convieneOfrecer() {
-  if (!sePuedeInstalar() || Date.now() - (leer().instalar ?? 0) < MES) return false
-  guardar({ instalar: Date.now() })
-  return true
-}
+import { sePuedeInstalar, abrirInstalador } from './lib/instalacion.js'
 
 export function HojaInstalar({ cerrar }) {
   const { yo } = useCuenta()
   const [como] = useState(sePuedeInstalar)
-  const instalar = async () => {
-    const p = permiso
-    permiso = null
-    cerrar()
-    await p?.prompt()
-  }
+  const instalar = () => { cerrar(); abrirInstalador() }
   return (
     <Hoja titulo="Ten Rollo a mano" cerrar={cerrar}>
       <p>Ponla en tu pantalla de inicio, donde estaban las otras. Se abre como una app y funciona sin conexión{como === 'iphone' && ', y es la única forma de que tu iPhone te avise cuando te escriben'}.</p>
