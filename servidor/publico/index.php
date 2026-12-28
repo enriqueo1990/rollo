@@ -150,7 +150,7 @@ function atender(array $e, string $ip): array {
     fallar(404, 'Acción desconocida');
 }
 
-$origenes = explode(',', getenv('ROLLO_ORIGENES') ?: 'https://enriqueo1990.github.io');
+$origenes = explode(',', getenv('ROLLO_ORIGENES') ?: 'https://rollobiblia.com');
 if (in_array($_SERVER['HTTP_ORIGIN'] ?? '', $origenes, true)) header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
 header('Vary: Origin');
 header('Content-Type: application/json; charset=utf-8');

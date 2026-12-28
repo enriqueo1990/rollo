@@ -1,6 +1,6 @@
 # Rollo
 
-Desliza la Palabra: la Biblia con el gesto de una red social.
+Desliza la Palabra: la Biblia con el gesto de una red social. En [rollobiblia.com](https://rollobiblia.com).
 
 El dedo hace lo mismo de siempre, pero cada tarjeta nueva revela la siguiente frase del **mismo versículo**. El paisaje cambia y el texto se queda en su sitio.
 

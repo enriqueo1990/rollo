@@ -8,4 +8,4 @@ php -l publico/index.php >/dev/null
 scp -q publico/index.php "$S:$D/index.php"
 scp -q clave.php "$S:/home/rollo/clave.php"
 ssh "$S" "chown rollo:rollo $D/index.php /home/rollo/clave.php && chmod 640 $D/index.php /home/rollo/clave.php"
-curl -s -o /dev/null -w 'API: %{http_code} (405 es lo esperado)\n' https://rollo.159-89-93-61.sslip.io/
+curl -s -o /dev/null -w 'API: %{http_code} (405 es lo esperado)\n' https://api.rollobiblia.com/

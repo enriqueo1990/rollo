@@ -1,7 +1,7 @@
 // Cuenta y mensajes. El servidor es servidor/publico/index.php.
 import { useSyncExternalStore } from 'react'
 
-const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://rollo.159-89-93-61.sslip.io/')
+const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
 let estado = { token: null, yo: null, chats: null }
