@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PLANES } from '../src/datos/planes.js'
-import { TEMAS } from '../src/datos/temas.js'
+import { TEMAS, PRIMERO, COMIENZO } from '../src/datos/temas.js'
 
 const leerArchivo = (r) => readFileSync(new URL(`../public/${r}`, import.meta.url), 'utf8')
 globalThis.fetch = async (u) => new Response(leerArchivo(String(u).replace(/^.*?(?=biblia\/)/, '')))
@@ -38,4 +38,16 @@ test('el texto no trae marcas ni restos de la importación', () => {
     for (const t of JSON.parse(leerArchivo(`biblia/${v}/${l}.json`)).flat()) assert.doesNotMatch(t, /[\\|<>*]|&\w+;| {2}|^\s|\s$/)
   }
   assert.ok(!TEMAS.find((t) => t.id === 'ansiedad').refs.includes('ISA.35.4'))
+})
+
+test('la primera visita empieza con pasajes fáciles y sin citas', async () => {
+  guardar({ vistos: {}, leyo: false, asoma: null })
+  const abrir = async (primeraVez) => (await crearFuente({ tipo: 'parati' }, { version: 'rv1909', seguidos: [], citas: true, primeraVez }).inicio()).unidades
+  const us = await abrir(true)
+  assert.ok(!us.some((u) => u.tipo === 'cita'))
+  const versos = us.filter((u) => u.tipo === 'verso').map((u) => u.ref)
+  assert.deepEqual(versos.filter((r) => r !== PRIMERO && !COMIENZO.includes(r)), [])
+  assert.equal(new Set(versos).size, versos.length, 'sin repetir')
+  guardar({ vistos: Object.fromEntries(TEMAS.flatMap((t) => t.refs).slice(0, 30).map((r) => [r, '2020-01-01'])) })
+  assert.ok((await abrir(false)).some((u) => u.tipo === 'cita'), 'después sí aparecen')
 })

@@ -1,7 +1,7 @@
 // Una fuente sabe qué tarjetas vienen después (y antes). Una unidad es
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
-import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
+import { TEMAS, TEMA, PRIMERO, COMIENZO } from '../datos/temas.js'
 import { cargarLibro, guardarLibros, textoDe, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
@@ -63,6 +63,7 @@ function lectura({ libro, cap, ver, dias }, version) {
 
 const AJENAS = [2, 5, 8] // con temas elegidos, estos lugares de cada tanda traen otros
 const DESCANSO = 14 // días antes de repetir un pasaje
+const ANTES_DE_CITAS = 20 // pasajes leídos antes de la primera cita: al principio, solo Biblia
 const SEGUIDOS = 5 // versículos de Leer que se intercalan
 
 // «Sigues leyendo» es para quien leyó: haber abierto Leer una vez no alcanza.
@@ -112,8 +113,11 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   const tanda = async (primera) => {
     const elegidas = primera ? [primera] : []
     if (primera) usadas.add(primera)
+    const faciles = primera && primeraVez && !deTema ? barajar(COMIENZO.filter((r) => r !== primera)) : []
     while (elegidas.length < CADA) {
-      const r = (AJENAS.includes(elegidas.length) && sacar(otras)) || sacar(refs) || sacar(otras) || (elegidas.length < 4 && sacar(refs, true))
+      const facil = faciles.shift()
+      if (facil) usadas.add(facil)
+      const r = facil || (AJENAS.includes(elegidas.length) && sacar(otras)) || sacar(refs) || sacar(otras) || (elegidas.length < 4 && sacar(refs, true))
       if (!r) break
       if (elegidas.includes(r)) { if (refs.length <= CADA) break; continue }
       elegidas.push(r)
@@ -125,8 +129,9 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
     if (primera && origen.de) unidades[0].de = origen.de
     if (primera && origen.responde) unidades[0].responde = origen.responde
+    const yaCitas = citas && (deTema || Object.keys(leer().vistos).length >= ANTES_DE_CITAS)
     const conCitas = unidades.flatMap((u, i) => {
-      if (!citas || !CITA_TRAS.includes(i + 1)) return [u]
+      if (!yaCitas || !CITA_TRAS.includes(i + 1)) return [u]
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })

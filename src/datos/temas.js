@@ -61,5 +61,7 @@ export const TEMAS = [
 ]
 
 // Lo primero que ve quien abre la app: el hambre que ningún otro scroll sacia.
+// Los que siguen al primero en la primera visita: cortos, y se entienden sin haber leído nunca la Biblia.
+export const COMIENZO = ['PSA.4.8', 'PSA.34.18', 'JHN.14.27', 'PSA.147.3', 'PSA.56.3', '2CO.5.17', 'PSA.121.1-2', 'PSA.86.5', 'JHN.16.33', 'PSA.145.18', 'GAL.4.7', 'PRO.17.17', 'JER.33.3', '2TI.1.7', 'PSA.118.24', 'PSA.119.105']
 export const PRIMERO = 'JHN.6.35'
 export const TEMA = Object.fromEntries(TEMAS.map((t) => [t.id, t]))

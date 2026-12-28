@@ -54,7 +54,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
       <Papel usuario={yo?.usuario} />
       {yo && <div className="esquina"><button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
       <header className="perfil">
-        <Retrato persona={yo} medida={96} />
+        {yo ? <button className="mi-foto" aria-label="Cambiar mi foto y mi perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Retrato persona={yo} medida={96} /></button> : <Retrato persona={yo} medida={96} />}
         <h1>{yo?.nombre ?? 'Mi perfil'}</h1>
         {yo && <p className="usuario">@{yo.usuario}</p>}
         {yo ? yo.bio && <p className="bio">{yo.bio}</p>
@@ -142,7 +142,7 @@ export function HojaGuardado({ refe, acciones, leer, cerrar }) {
   }
   return (
     <Hoja titulo={tituloDe(refe)} cerrar={cerrar}>
-      {cita && <p className="menor">{cita.detalle}</p>}
+      {cita && <p className="menor">{cita.detalle}{cita.fuente && `. ${cita.fuente}`}</p>}
       {cita?.pregunta && <p className="cita">{cita.pregunta}</p>}
       <p className={cita ? 'texto-cita' : 'cita'}>{texto}</p>
       {notas[refe] && <p className="mi-nota">{notas[refe]}</p>}

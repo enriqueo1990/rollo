@@ -347,7 +347,7 @@ details .formatos { margin: 4px 0 12px; }
 .historia::backdrop { background: #061420; }
 .historia[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 560px); justify-content: center; gap: 10px; }
 .historia header { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
-.historia header p { flex: 1; min-width: 0; }
+.historia header .quien { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
 .historia header strong, .historia header small { display: block; }
 .historia header small { font-size: 15px; opacity: .8; }
 .escenario { display: grid; place-items: center; min-height: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -479,3 +479,8 @@ details .formatos { margin: 4px 0 12px; }
 .instalada .app { position: absolute; inset: 0 0 auto; height: 100vh; }
 .instalada .hoja { inset: auto 0 calc(100% - 100vh); margin: 0 auto; }
 .instalada .hoja::backdrop { inset: 0 0 auto; height: 100vh; }
+
+.previa { display: grid; place-items: center; }
+.previa .captura { width: min(62vw, 250px, 31dvh); aspect-ratio: 9 / 16; }
+.mi-foto { display: block; margin: 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.globo .dejo { margin-top: 6px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }

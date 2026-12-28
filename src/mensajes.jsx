@@ -43,8 +43,8 @@ function useEnvio(accion) {
 const Clave = ({ children, name = 'clave', nueva }) => (
   <label>{children}<input name={name} type="password" required minLength={nueva ? 8 : undefined} maxLength="72" autoComplete={nueva ? 'new-password' : 'current-password'} /></label>
 )
-const Usuario = () => (
-  <label>Usuario<input name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
+const Usuario = (props) => (
+  <label>Usuario<input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
 )
 const Privacidad = () => <a href={`${import.meta.env.BASE_URL}privacidad.html`} target="_blank" rel="noopener">aviso de privacidad</a>
 
@@ -84,10 +84,18 @@ function Olvido({ volver }) {
   )
 }
 
+// Se escribe como se quiera y queda como el servidor lo acepta.
+const deUsuario = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trimStart().replace(/\s+/g, '.').replace(/[^a-z0-9._]/g, '').slice(0, 20)
+
 function Entrada({ luego, mirar }) {
   const { invita } = useGuardado()
   const [nueva, setNueva] = useState(true)
   const [olvido, setOlvido] = useState(false)
+  // Mientras no lo cambie, se le propone uno con su primer nombre: el apellido no se publica sin querer.
+  const [usuario, setUsuario] = useState('')
+  const [propio, setPropio] = useState(false)
+  const [cifra] = useState(() => 10 + Math.floor(Math.random() * 90))
+  const proponer = (nombre) => { if (propio) return; const n = deUsuario(primerNombre(nombre.trim())).slice(0, 17); setUsuario(n && `${n}${cifra}`) }
   const { enviar, error, ocupado } = useEnvio((d) => acceder(nueva ? 'registro' : 'entrar', d))
   if (olvido) return <Olvido volver={() => { setOlvido(false); setNueva(false) }} />
   const invitado = luego?.tipo === 'conectar' && invita
@@ -98,8 +106,9 @@ function Entrada({ luego, mirar }) {
         : invitado ? 'En Rollo se envían pasajes, leen juntos y conversan. Crea tu cuenta para conectar.'
           : 'Envía pasajes a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
       <form className="formulario" onSubmit={enviar}>
-        {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" /></label>}
-        <Usuario />
+        {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" onChange={(e) => proponer(e.target.value)} /></label>}
+        {nueva ? <Usuario value={usuario} onFocus={(e) => { if (!propio) e.target.select() }} onChange={(e) => { setPropio(true); setUsuario(deUsuario(e.target.value)) }} minLength={3} /> : <Usuario key="entrar" />}
+        {nueva && <p className="menor">Así te encuentran tus amigos. Puedes cambiar el que te proponemos: de 3 a 20 letras o números.</p>}
         <Clave nueva={nueva}>Contraseña</Clave>
         {nueva && <p className="menor">Al menos 8 caracteres.</p>}
         {nueva && <label>Correo, si quieres<input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
@@ -169,7 +178,7 @@ function Lista({ abrirChat, abrirHoja }) {
         </div>
       )}
       {!chats && <p className="entrada">Cargando</p>}
-      {hayAmigos && !avisosNo && <Avisos soloOfrecer />}
+      {chats?.some((c) => c.estado === 'amigos' || c.estado === 'enviada') && !avisosNo && <Avisos soloOfrecer />}
     </>
   )
 }
@@ -201,7 +210,7 @@ function Avisos({ soloOfrecer }) {
       <h3>Avisos</h3>
       {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
       {a.estado === 'bloqueados' && <p>Los avisos de Rollo están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
-      {a.estado === 'apagados' && <><p>Entérate cuando un amigo te escribe o sube una historia.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
+      {a.estado === 'apagados' && <><p>Entérate cuando un amigo te acepta, te escribe o sube una historia.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
       {soloOfrecer && <button className="enlace" onClick={() => guardar({ avisosNo: true })}>Ahora no</button>}
       {a.estado === 'activos' && (
         <>
@@ -359,7 +368,7 @@ function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
 // Un globo: se desliza hacia el centro para responder, y dos toques le ponen un corazón.
 const DOBLE = 300
 const LLEGA = 54
-const Globo = memo(function Globo({ m, quien, amor, orado, orar, responder, amar, abrirPasaje, abrirLectura, irA }) {
+const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, responder, amar, abrirPasaje, abrirLectura, irA }) {
   const el = useRef(null)
   const g = useRef({ toque: 0 })
   useEffect(() => () => clearTimeout(g.current.espera), [])
@@ -427,9 +436,10 @@ const Globo = memo(function Globo({ m, quien, amor, orado, orar, responder, amar
         {refValida(m.ref) && <Captura refe={m.ref} receta={m.vista} abrir={abrir} />}
         {m.lectura && (
           <button className="invitacion" onClick={() => abrirLectura(m.lectura.id)}>
-            <span>{m.avance ? (m.mio ? 'Leíste' : `${primerNombre(quien)} leyó`) : m.mio ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'}</span><strong>{PLANES[m.lectura.plan]?.nombre}{m.avance ? `, capítulo ${m.avance}` : ''}</strong><u>{m.conFrase && !m.mio ? 'Ver lo que te dejó' : 'Abrir'}</u>
+            <span>{m.avance ? (m.mio ? 'Leíste' : `${primerNombre(quien)} leyó`) : m.mio ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'}</span><strong>{PLANES[m.lectura.plan]?.nombre}{m.avance ? `, capítulo ${m.avance}` : ''}</strong><u>{m.conFrase && !m.mio && !frase ? 'Léelo y verás lo que te dejó' : 'Abrir'}</u>
           </button>
         )}
+        {frase && <p className="dejo">{frase}</p>}
         {m.oracion > 0 && <strong className="titulo-oracion"><span aria-hidden="true">🙏</span> {m.mio ? 'Pediste oración' : `${primerNombre(quien)} te pide que ores por esto`}</strong>}
         {m.texto && <p className={m.hoy && esReaccion(m.texto) ? 'reaccion' : undefined}>{m.texto}</p>}
         {m.oracion > 0 && (orado ? <span className="orando"><span aria-hidden="true">🙏</span> {m.mio ? `${primerNombre(quien)} está orando por ti` : 'Estás orando por esto'}</span>
@@ -467,6 +477,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const campo = useRef(null)
   const { gestos } = useGuardado()
   const [corazones, setCorazones] = useState(previa?.corazones ?? {})
+  const [frases, setFrases] = useState(previa?.frases ?? {})
   const cambios = useRef(0) // una respuesta pedida antes de mi último corazón llega vieja
   const [aQuien, setAQuien] = useState(null)
   // Con algo ya escrito, se sigue desde el final.
@@ -488,6 +499,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       setBloqueado(r.bloqueado)
       setEstado(r.estado)
       setOrados((v) => (v.join() === r.orados.join() ? v : r.orados))
+      setFrases((v) => { const f = Object.fromEntries((r.frases ?? []).map((x) => [x.id, x.frase])); return JSON.stringify(v) === JSON.stringify(f) ? v : f })
       setError(null)
       if (vuelta === cambios.current) {
         const c = {}
@@ -508,13 +520,13 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     document.addEventListener('visibilitychange', traer)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', traer) }
   }, [traer])
-  useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones }) }, [persona, mensajes, estado, orados, corazones, bloqueado])
+  useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones, frases }) }, [persona, mensajes, estado, orados, corazones, frases, bloqueado])
   // Pegada al final mientras no se suba a leer, también cuando algo crece después.
   const alFinal = useRef(true)
   useLayoutEffect(() => {
     const el = lista.current
     if (alFinal.current || mensajes.at(-1)?.mio) el.scrollTop = el.scrollHeight
-  }, [mensajes, corazones, aQuien, bloqueado])
+  }, [mensajes, corazones, frases, aQuien, bloqueado])
   useEffect(() => {
     const el = lista.current
     const ro = new ResizeObserver(() => { if (alFinal.current) el.scrollTop = el.scrollHeight })
@@ -607,7 +619,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
         {mensajes.map((m, i) => (
           <Fragment key={m.id}>
           {(!i || m.t - mensajes[i - 1].t > 3600) && <li className="hora">{cuando(m.t)}</li>}
-          <Globo m={m} quien={persona.nombre} amor={corazones[m.id]} orado={orados.includes(m.id)} {...fijas} />
+          <Globo m={m} quien={persona.nombre} amor={corazones[m.id]} orado={orados.includes(m.id)} frase={frases[m.id]} {...fijas} />
           </Fragment>
         ))}
         {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón.</li>}

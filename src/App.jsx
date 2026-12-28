@@ -358,7 +358,8 @@ export default function App() {
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
         <P.HojaHoy usuario={hoja.usuario} avisar={setAviso} cerrar={() => setHoja(null)}
-          abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />
+          abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })}
+          verPersona={(persona) => { if (persona) setHoja({ tipo: 'persona', persona }); else { setHoja(null); setVista('perfil') } }} />
       )}
       {P && hoja?.tipo === 'planes' && yo && <P.HojaPlanes con={hoja.con} nombre={hoja.nombre} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })} />}
       {P && hoja?.tipo === 'lectura' && yo && (

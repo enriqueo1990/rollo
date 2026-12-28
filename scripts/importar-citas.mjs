@@ -11,8 +11,8 @@ const dia = (n) => new Date(Date.UTC(2024, 0, n)).toLocaleDateString('es', { day
 const OBRAS = {
   H: { slug: 'heidelberg', autor: 'Catecismo de Heidelberg', detalle: (q) => `Pregunta ${q.number}, año 1563` },
   S: { slug: 'spurgeon', autor: 'Catecismo de Spurgeon', detalle: (q) => `Pregunta ${q.number}, año 1855` },
-  m: { slug: 'spurgeon-matutinas', autor: 'Charles Spurgeon', detalle: (q) => `Lectura matutina, ${dia(q.number)}` },
-  v: { slug: 'spurgeon-vespertinas', autor: 'Charles Spurgeon', detalle: (q) => `Lectura vespertina, ${dia(q.number)}` },
+  m: { slug: 'spurgeon-matutinas', autor: 'Charles Spurgeon', detalle: () => 'Predicador inglés, siglo XIX', fuente: (q) => `Lectura matutina, ${dia(q.number)}` },
+  v: { slug: 'spurgeon-vespertinas', autor: 'Charles Spurgeon', detalle: () => 'Predicador inglés, siglo XIX', fuente: (q) => `Lectura vespertina, ${dia(q.number)}` },
   r: { slug: 'ryle-santidad', autor: 'J. C. Ryle', detalle: (q) => `Santidad, ${q.section.split(',')[0].toLowerCase()}` },
   c: { slug: 'calvino-vida-cristiana', autor: 'Juan Calvino', detalle: (q) => `La vida cristiana, ${q.section.split(',')[0].toLowerCase()}` },
 }
@@ -50,6 +50,7 @@ const citas = Object.entries(SELECCION).flatMap(([tema, lista]) => lista.map((en
   return {
     id: `cita:${k}${n}${inicio.startsWith('Lo que') ? 'b' : ''}`, tema, autor: OBRAS[k].autor,
     detalle: OBRAS[k].detalle(q) + (mas ? ', fragmento' : ''),
+    ...(OBRAS[k].fuente && { fuente: OBRAS[k].fuente(q) }),
     ...(inicio ? {} : { pregunta: q.question }), texto,
   }
 }))
@@ -59,5 +60,5 @@ writeFileSync(new URL('../src/datos/citas.js', import.meta.url),
 // La misma lista, para leerla y revisarla con calma.
 const NOMBRE = Object.fromEntries(TEMAS.map((t) => [t.id, t.nombre]))
 writeFileSync(new URL('../CITAS.md', import.meta.url), `# Citas breves de Para ti\n\nGenerado por \`npm run citas\`.\n${Object.keys(SELECCION).map((t) =>
-  `\n## ${NOMBRE[t]}\n\n${citas.filter((c) => c.tema === t).map((c) => `- ${c.pregunta ? `**${c.pregunta}** ` : ''}${c.texto}  \n  *${c.autor}. ${c.detalle}*\n`).join('')}`).join('')}`)
+  `\n## ${NOMBRE[t]}\n\n${citas.filter((c) => c.tema === t).map((c) => `- ${c.pregunta ? `**${c.pregunta}** ` : ''}${c.texto}  \n  *${c.autor}. ${c.fuente ?? c.detalle}*\n`).join('')}`).join('')}`)
 console.log(`${citas.length} citas`)

@@ -553,6 +553,11 @@ function atender(array $e, string $ip): array {
             correr('UPDATE mensajes SET leido = 1 WHERE de = ? AND para = ? AND leido = 0 AND id <= ?', [$o['id'], $id, $ms[0]['id'] ?? 0]);
             return ['persona' => visto($o, bloqueado($o['id'], $id) ? 'nueva' : $estado), 'estado' => $estado, 'bloqueado' => bloqueado($id, $o['id']),
                 'orados' => correr('SELECT id FROM mensajes WHERE oracion = 2 AND ((de = :yo AND para = :otro) OR (de = :otro AND para = :yo)) ORDER BY id DESC LIMIT 200', ['yo' => $id, 'otro' => $o['id']])->fetchAll(PDO::FETCH_COLUMN),
+                // Lo que cada uno dejó en un capítulo se ve cuando quien mira también lo leyó. Va entero: puede tocar un mensaje viejo.
+                'frases' => correr('SELECT m.id, v.frase FROM mensajes m JOIN avances v ON v.lectura = m.lectura AND v.usuario = m.de AND v.dia = m.avance - 1
+                    WHERE m.id > :oculto AND LENGTH(v.frase) > 0 AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo))
+                    AND (m.de = :yo OR EXISTS (SELECT 1 FROM avances x WHERE x.lectura = m.lectura AND x.usuario = :yo AND x.dia = v.dia)) ORDER BY m.id DESC LIMIT 200',
+                    ['yo' => $id, 'otro' => $o['id'], 'oculto' => $oculto])->fetchAll(),
                 'corazones' => array_map(fn ($c) => ['id' => $c['mensaje'], 'mio' => (bool) $c['mio']], $corazones),
                 'mensajes' => array_map(fn ($m) => ['id' => $m['id'], 'texto' => $m['texto'], 'ref' => $m['ref'], 'vista' => $m['vista'], 'oracion' => $m['oracion'], 'hoy' => (bool) $m['hoy'], 'avance' => $m['avance'], 'conFrase' => (bool) $m['conFrase'], 'lectura' => $m['lectura'] ? ['id' => $m['lectura'], 'plan' => $m['plan']] : null, 't' => $m['t'], 'mio' => (bool) $m['mio'],
                     'responde' => $m['responde'] ? ['id' => $m['responde'], 'texto' => $m['cTexto'], 'ref' => $m['cRef'], 'mio' => (bool) $m['cMio'],
