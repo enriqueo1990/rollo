@@ -575,14 +575,14 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       )}
       {mas && <HojaMas con={con} nombre={persona.nombre} cerrar={() => setMas(false)} listo={() => { setMas(false); traer() }} leerJuntos={() => { setMas(false); abrirHoja({ tipo: 'planes', con, nombre: persona.nombre }) }} />}
       {opciones && (
-        <HojaOpciones {...{ con, bloqueado, verAyuda }} cerrar={() => setOpciones(false)} salir={volver}
+        <HojaOpciones {...{ con, bloqueado }} cerrar={() => setOpciones(false)} salir={volver}
           verPerfil={persona && (() => verPersona(persona))} hayMensajes={mensajes.length > 0} />
       )}
     </main>
   )
 }
 
-function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar, salir }) {
+function HojaOpciones({ con, bloqueado, verPerfil, hayMensajes, cerrar, salir }) {
   const [paso, setPaso] = useState(null)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -601,7 +601,6 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
           {verPerfil && <li><button onClick={luego(verPerfil)}>Ver perfil</button></li>}
           {hayMensajes && <li><button onClick={() => setPaso('quitar')}>Quitar conversación</button></li>}
           <li><button className={bloqueado ? undefined : 'grave'} disabled={ocupado} onClick={bloqueado ? hacer('bloquear', { valor: false }, irse) : () => setPaso('bloquear')}>{bloqueado ? 'Desbloquear' : 'Bloquear'}</button></li>
-          <li><button onClick={luego(verAyuda)}>Necesito ayuda</button></li>
         </ul>
       )}
       {paso === 'quitar' && (

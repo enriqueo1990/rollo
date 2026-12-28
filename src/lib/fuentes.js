@@ -80,7 +80,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })
-    return [...conCitas, { tipo: 'pausa', ayuda: origen.tipo === 'tema' && ['ansiedad', 'sufrimiento'].includes(origen.id), refs: unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])) }]
+    return [...conCitas, { tipo: 'pausa', refs: unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])) }]
   }
   return {
     async inicio() {
