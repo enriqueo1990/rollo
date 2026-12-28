@@ -1,14 +1,17 @@
 // Qué cita acompaña a los pasajes que se vienen leyendo.
 import { CITAS } from '../datos/citas.js'
 import { barajar } from './azar.js'
+import { fechaDe, hace } from './dia.js'
+import { leer, guardar } from './guardado.js'
 
-const vistas = new Set()
+const DESCANSO = 21 // días antes de repetir una
 
-// Primero una del mismo tema que el último pasaje; si ya salieron todas, de otro tema del rollo.
-// Cuando se acaban, sigue solo Biblia: ninguna se repite en la misma visita.
+// Primero una del mismo tema que el último pasaje; si no hay, de otro tema del rollo; si no, de cualquiera.
+// Si todas salieron hace poco, sigue solo Biblia.
 export function siguienteCita(cercanos, todos) {
-  const libre = (ids) => barajar(CITAS.filter((c) => ids.includes(c.tema) && !vistas.has(c.id)))[0]
-  const cita = libre(cercanos) ?? libre(todos)
-  if (cita) vistas.add(cita.id)
+  const { citasVistas } = leer()
+  const libres = barajar(CITAS.filter((c) => hace(citasVistas[c.id], DESCANSO)))
+  const cita = libres.find((c) => cercanos.includes(c.tema)) ?? libres.find((c) => todos.includes(c.tema)) ?? libres[0]
+  if (cita) guardar({ citasVistas: { ...citasVistas, [cita.id]: fechaDe() } })
   return cita
 }

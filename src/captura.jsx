@@ -45,6 +45,7 @@ export function Captura({ refe, receta, abrir, formato = 'publicacion' }) {
   const { version } = useGuardado()
   const Caja = abrir ? 'button' : 'div'
   const caja = useRef(null)
+  const fondo = deReceta(refe, receta, '').paleta // mientras se dibuja
   const [d, setD] = useState(() => listos.get(claveDe(refe, receta, version, formato)))
   useEffect(() => {
     let activo = true
@@ -58,7 +59,7 @@ export function Captura({ refe, receta, abrir, formato = 'publicacion' }) {
     return () => { activo = false; ojo.disconnect() }
   }, [refe, receta, version, formato])
   return (
-    <Caja ref={caja} className="captura" onClick={abrir && ((e) => abrir(refe, e))}>
+    <Caja ref={caja} className="captura" style={{ background: fondo.campo, color: fondo.tinta }} onClick={abrir && ((e) => abrir(refe, e))}>
       {d?.url ? <img src={d.url} alt={`${tituloDe(refe)}: ${d.texto}`} draggable="false" /> : <span>{tituloDe(refe)}</span>}
     </Caja>
   )

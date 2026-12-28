@@ -3,14 +3,25 @@ import { Hoja } from './hojas.jsx'
 import { Compartir, Copiar } from './iconos.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { invitacionDe } from './lib/enlace.js'
-import { aReceta, aspectoDe } from './lib/aspecto.js'
+import { aReceta, aspectoDe, paletaDe } from './lib/aspecto.js'
+import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
+import { hash } from './lib/azar.js'
+import { Retrato } from './perfil.jsx'
 import { leer } from './lib/guardado.js'
 import { tituloDe } from './lib/ref.js'
 import { PRIMERO } from './datos/temas.js'
 
 // Tu enlace y tu QR, para sumar a alguien que tienes enfrente o en otro chat.
-export function HojaEnlace({ cerrar, avisar }) {
+export function HojaEnlace({ cerrar, avisar, irAChat }) {
   const { yo } = useCuenta()
+  const p = paletaDe(yo.usuario)
+  const n = hash(yo.usuario)
+  const [error, setError] = useState(null)
+  const buscar = async (e) => {
+    e.preventDefault()
+    setError(null)
+    try { irAChat((await pedir('buscar', { con: new FormData(e.target).get('con') })).persona.usuario) } catch (x) { setError(x.message) }
+  }
   const url = invitacionDe(yo.usuario)
   const [qr, setQr] = useState(null)
   useEffect(() => {
@@ -33,15 +44,22 @@ export function HojaEnlace({ cerrar, avisar }) {
   const copiar = () => navigator.clipboard.writeText(url).then(() => { avisar('Enlace copiado'); cerrar() }, () => avisar('No se pudo copiar'))
   return (
     <Hoja titulo="Suma a un amigo" cerrar={cerrar}>
-      <div className="qr">
-        {qr && <svg viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={`Código QR de @${yo.usuario}`} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill="#0c3a63" /></svg>}
-        <p className="usuario">@{yo.usuario}</p>
+      <div className="qr" style={{ background: p.campo, color: p.tinta }}>
+        <svg className="fondo" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
+        <Retrato persona={yo} medida={64} /><strong>{yo.nombre}</strong><p>@{yo.usuario}</p>
+        {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={`Código QR de @${yo.usuario}`} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
       </div>
       <p>Que lo escanee con la cámara de su teléfono, o envíale el enlace. Te llega su solicitud y tú decides si aceptar.</p>
       <div className="botones">
         {!!navigator.share && <button className="boton" onClick={compartir}><Compartir />Enviar enlace</button>}
         <button className="boton claro" onClick={copiar}><Copiar />Copiar enlace</button>
       </div>
+      <h3>¿Ya sabes su usuario?</h3>
+      <form className="buscar" onSubmit={buscar}>
+        <input name="con" required maxLength="21" aria-label="Usuario de tu amigo" placeholder="Usuario de tu amigo" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" />
+        <button className="boton">Buscar</button>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
     </Hoja>
   )
 }

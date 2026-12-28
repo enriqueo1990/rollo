@@ -82,13 +82,17 @@ export function HojaAjustes({ cerrar, seguirAqui }) {
   const g = useGuardado()
   return (
     <Hoja titulo="Ajustes" cerrar={cerrar}>
-      <Opciones titulo="Al deslizar" nombre="modo" valor={g.modo} cambiar={(modo) => guardar({ modo })} opciones={[
+      <Opciones titulo="En Para ti" nombre="modo" valor={g.modo} cambiar={(modo) => guardar({ modo })} opciones={[
         ['revelar', 'Revelar el versículo', 'Cambia la tarjeta y aparece la siguiente frase.'],
         ['completo', 'Un versículo por tarjeta', 'Cada deslizamiento trae uno nuevo, entero.'],
       ]} />
+      <Opciones titulo="Al leer un libro" nombre="modoLeer" valor={g.modoLeer} cambiar={(modoLeer) => guardar({ modoLeer })} opciones={[
+        ['completo', 'Un versículo por tarjeta', 'Para leer capítulos enteros.'],
+        ['revelar', 'Revelar cada versículo', 'Frase por frase, más despacio.'],
+      ]} />
       <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
         opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />
-      <Opciones titulo="Para ti" nombre="citas" valor={g.citas} cambiar={(citas) => seguirAqui({ citas })} opciones={[
+      <Opciones titulo="Citas" nombre="citas" valor={g.citas} cambiar={(citas) => seguirAqui({ citas })} opciones={[
         [true, 'Biblia y citas breves', 'Cada cinco pasajes, una de un catecismo o de un autor cristiano clásico.'],
         [false, 'Solo Biblia'],
       ]} />

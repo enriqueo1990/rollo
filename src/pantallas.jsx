@@ -1,22 +1,70 @@
 import { useState } from 'react'
 import { TEMAS } from './datos/temas.js'
 import { LIBROS } from './datos/libros.js'
-import { arte } from './lib/arte.js'
+import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
+import { useCuenta } from './lib/api.js'
+import { PLANES } from './datos/planes.js'
+import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
 import { useGuardado, guardar } from './lib/guardado.js'
 
-export function PantallaTemas({ abrir, abrirHoy }) {
-  const { temas } = useGuardado()
+const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
+
+export function PantallaExplorar({ seccion, cambiar, abrirHoy, abrir, leerDesde, abrirHoja }) {
   const hoy = pasajeDelDia()
-  const seguir = (id) => guardar({ temas: temas.includes(id) ? temas.filter((t) => t !== id) : [...temas, id] })
+  const p = PALETAS[hash(hoy) % PALETAS.length]
   return (
     <main className="pantalla">
-      <h1>Temas</h1>
+      <h1>Explorar</h1>
+      <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={{ background: p.campo, color: p.tinta }}>
+        <svg viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), 780) }} />
+        <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
+      </button>
+      <div className="secciones">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
+      {seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}
+    </main>
+  )
+}
+
+// Las mismas que se leen de a dos, para hacerlas a solas. Arriba, las que están a medias con un amigo.
+function Lecturas({ abrirHoja }) {
+  const { planes } = useGuardado()
+  const { lecturas } = useCuenta()
+  return (
+    <>
+      {lecturas.length > 0 && (
+        <section><h2>Con tus amigos</h2>
+          <ul className="planes">{lecturas.map((l) => <Plan key={l.id} id={l.plan} van={l.mias} detalle={`Con ${primerNombre(l.nombre)}, que va por ${l.suyas} de ${l.total}`} abrir={() => abrirHoja({ tipo: 'lectura', id: l.id })} />)}</ul>
+        </section>
+      )}
+      <section><h2>{lecturas.length ? 'A tu ritmo' : 'Lee un libro corto'}</h2>
+        <ul className="planes">{Object.entries(PLANES).map(([id, x]) => <Plan key={id} id={id} van={planes[id]?.length ?? 0} detalle={x.detalle} abrir={() => abrirHoja({ tipo: 'leccion', plan: id })} />)}</ul>
+        <p className="menor">Para leer uno con un amigo, abre su chat y toca el botón +.</p>
+      </section>
+    </>
+  )
+}
+
+function Plan({ id, van, detalle, abrir }) {
+  const plan = PLANES[id]
+  const p = PALETAS[hash(id) % PALETAS.length]
+  return (
+    <li><button onClick={abrir} style={{ background: p.campo, color: p.tinta }}>
+      <strong>{plan.nombre}</strong><span>{detalle}</span>
+      <em>{van ? `Vas por ${van} de ${plan.dias.length}` : `${plan.dias.length} capítulos`}</em>
+    </button></li>
+  )
+}
+
+function Temas({ abrir }) {
+  const { temas } = useGuardado()
+  const seguir = (id) => guardar({ temas: temas.includes(id) ? temas.filter((t) => t !== id) : [...temas, id] })
+  return (
+    <>
       <p className="entrada">{temas.length ? 'Para ti se arma con los temas que sigues.' : 'Sigue los que te interesan y Para ti se armará con ellos.'}</p>
-      <button className="boton pasaje-hoy" onClick={() => abrirHoy(hoy)}>Pasaje de hoy: {nombreRef(hoy)}</button>
       <ul className="temas">
         {TEMAS.map((t) => {
           const p = PALETAS[t.color]
@@ -33,17 +81,16 @@ export function PantallaTemas({ abrir, abrirHoy }) {
           )
         })}
       </ul>
-    </main>
+    </>
   )
 }
 
-export function PantallaLibros({ leerDesde }) {
+function Libros({ leerDesde }) {
   const { capitulos, lugar } = useGuardado()
   const [abierto, setAbierto] = useState(null)
   const leidos = (l) => Array.from({ length: l.capitulos }, (_, i) => capitulos[`${l.codigo}.${i + 1}`]).filter(Boolean).length
   return (
-    <main className="pantalla">
-      <h1>Libros</h1>
+    <>
       <button className="boton" onClick={() => leerDesde(`${lugar.libro}.${lugar.cap}.${lugar.ver}`)}>
         Seguir en {nombreRef(`${lugar.libro}.${lugar.cap}.${lugar.ver}`)}
       </button>
@@ -74,6 +121,6 @@ export function PantallaLibros({ leerDesde }) {
           </ul>
         </section>
       ))}
-    </main>
+    </>
   )
 }

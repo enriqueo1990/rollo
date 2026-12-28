@@ -6,6 +6,9 @@ import { PALETAS } from './paletas.js'
 // Las citas van sobre papel blanco: de un vistazo se nota que no son Escritura.
 const EN_BLANCO = [0, 1, 4, 7, 8].map((i) => ({ ...PALETAS[i], campo: '#ffffff', tinta: PALETAS[i].hondo }))
 
+// La paleta de una persona es siempre la misma: su inicial, su perfil, su chat.
+export const paletaDe = (usuario) => PALETAS[hash(usuario ?? '') % PALETAS.length]
+
 const modulo = (n, m) => ((n % m) + m) % m
 
 export function aspecto(u, s) {

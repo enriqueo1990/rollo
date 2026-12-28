@@ -356,6 +356,9 @@ test('leer juntos: de a dos, y lo que escribió el otro se ve después de leer',
   assert.deepEqual([l.plan, l.mias, l.suyas], ['rut', {}, { 0: null }], 'sabe que leyó, no qué puso')
   l = await api('avance', { token: teo, id, dia: 0, frase: '' })
   assert.deepEqual([l.mias, l.suyas], [{ 0: '' }, { 0: 'Me quedo con Noemí' }])
+  const paso = (await api('chat', { token: teo, con: 'lucia' })).mensajes.filter((m) => m.avance)
+  assert.deepEqual(paso.map((m) => [m.avance, m.mio, m.texto]), [[1, false, ''], [1, true, '']], 'el avance se ve en el chat, sin adelantar la frase')
+  assert.deepEqual((await api('chats', { token: teo })).lecturas, [{ id, plan: 'rut', usuario: 'lucia', nombre: 'LUCIA', mias: 1, suyas: 1, total: 4 }])
   for (const a of ['lectura', 'avance']) assert.equal((await api(a, { token: ajeno, id, dia: 0, frase: 'x' })).estado, 404, 'nadie más entra')
   await api('bloquear', { token: luz, con: 'teo', valor: true })
   assert.equal((await api('lectura', { token: teo, id })).estado, 403)
@@ -441,4 +444,18 @@ test('una cuenta nueva no hereda los límites de una borrada', async () => {
     assert.equal((await api('enviar', { token, con: 'destino', ref: 'GEN.1.1' })).estado, 200, `vuelta ${i}`)
     assert.equal((await api('borrarCuenta', { token, clave })).estado, 200, `vuelta ${i}`)
   }
+})
+
+test('quitar una conversación no quita al amigo, y una reacción reemplaza a la otra', async () => {
+  const sam = await alta('sam'); const tom = await alta('tom')
+  await amistar(sam, 'sam', tom, 'tom')
+  await api('ponerHoy', { token: tom, ref: 'PSA.23.1' })
+  await api('ocultar', { token: sam, con: 'tom' })
+  let c = (await api('chats', { token: sam })).chats[0]
+  assert.deepEqual([c.usuario, c.oculto, c.hoy.ref, c.hoy.mia], ['tom', true, 'PSA.23.1', null])
+  await api('responderHoy', { token: sam, con: 'tom', texto: '🔥' }); await api('responderHoy', { token: sam, con: 'tom', texto: '🙏' })
+  await api('responderHoy', { token: sam, con: 'tom', texto: 'qué bueno' })
+  assert.deepEqual((await api('chats', { token: tom })).hoy.respuestas.map((r) => r.texto), ['qué bueno', '🙏'])
+  c = (await api('chats', { token: tom })).chats[0]
+  assert.deepEqual([c.deHoy, c.hoy, c.hablo], [true, null, true])
 })

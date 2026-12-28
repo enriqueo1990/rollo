@@ -196,7 +196,16 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     alSaltar?.()
   }, [asentar, alSaltar])
 
-  useImperativeHandle(ref, () => ({ ir, saltar }), [ir, saltar])
+  // Mete tarjetas justo después de la que se está viendo.
+  const intercalar = useCallback((us) => setUnidades((l) => {
+    const i = vivo.current.pos.u + 1
+    const antes = l.slice(0, i)
+    const nuevas = preparar(us, antes.at(-1))
+    let base = nuevas.at(-1).base + nuevas.at(-1).frases.length
+    return [...antes, ...nuevas, ...l.slice(i).map((u) => { const v = { ...u, base }; base += u.frases.length; return v })]
+  }), [])
+
+  useImperativeHandle(ref, () => ({ ir, saltar, intercalar }), [ir, saltar, intercalar])
 
   useEffect(() => () => cancelAnimationFrame(cuadro.current), [])
 
@@ -249,7 +258,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
         const doble = e.timeStamp - toque.current.t < 320 && Math.hypot(e.clientX - toque.current.x, e.clientY - toque.current.y) < 40
         toque.current = doble ? { t: 0 } : { t: e.timeStamp, x: e.clientX, y: e.clientY }
         const u = vivo.current.unidades[vivo.current.pos.u]
-        if (doble && u?.ref) alCorazon(u.ref, { x: e.clientX, y: e.clientY })
+        if (doble && u?.ref) alCorazon(u.ref, { x: e.clientX, y: e.clientY }, aspecto(u, vivo.current.pos.s))
       }
       return
     }

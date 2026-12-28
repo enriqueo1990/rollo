@@ -11,5 +11,5 @@ export const PLANES = {
   juan: { nombre: '1 Juan', detalle: 'Cómo es el amor de Dios', dias: seguidos('1JN', 5) },
 }
 
-const PREGUNTAS = ['¿Qué te muestra de Dios?', '¿Qué frase te quedó?', '¿Qué cambia hoy en tu día?']
+const PREGUNTAS = ['¿Qué te llamó la atención de Dios?', '¿Qué frase te quedó?', '¿Qué cambia hoy en tu día?']
 export const preguntaDe = (dia) => PREGUNTAS[dia % PREGUNTAS.length]

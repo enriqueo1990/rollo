@@ -4,10 +4,12 @@ const CLAVE = 'rollo'
 const INICIAL = {
   version: 'rv1909',
   modo: 'revelar', // o 'completo'
+  modoLeer: 'completo', // en Leer, un capítulo frase por frase cansa
   letra: 1,
   citas: true, // una cita breve cada cinco pasajes de Para ti
   temas: [],
   corazones: {}, // ref (o id de cita) → fecha
+  vistas: {}, // ref → cómo se veía la tarjeta al guardarla
   notas: {}, // ref → texto
   quitados: {}, // ref → fecha en que se quitó; hace falta para avisar a los otros dispositivos
   pendientes: {}, // ref → true: falta subirlo a la cuenta
@@ -18,6 +20,12 @@ const INICIAL = {
   aprendio: false,
   historias: {}, // usuario → t del último versículo de hoy que se le vio
   vistos: {}, // ref → último día que salió en Para ti
+  citasVistas: {}, // id → último día que salió
+  animoVisto: null, // último día de «¿Cómo llegas hoy?»
+  recuerdoVisto: null, // último día de «Hace un mes guardaste esto»
+  planes: {}, // lecturas a solas: id → capítulos leídos
+  respuestasVistas: 0, // última respuesta a mi versículo que ya vi
+  avisosNo: false, // dijo que ahora no quiere avisos
   diaVisto: null, // último pasaje del día que se mostró
   juntos: null, // { id, libro, cap, nombre }: capítulo de una lectura de a dos que se está leyendo
   lado: false, // ya sabe que deslizar de lado pasa al siguiente pasaje
@@ -43,8 +51,9 @@ export const leer = () => estado
 export const useGuardado = () =>
   useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, leer)
 
-export function alternarCorazon(ref, forzar) {
-  guardar(({ corazones, quitados, pendientes }) => {
+export function alternarCorazon(ref, forzar, receta) {
+  navigator.storage?.persist?.().catch(() => {}) // que el navegador no borre lo guardado por falta de uso
+  guardar(({ corazones, quitados, pendientes, vistas }) => {
     const { [ref]: tenia, ...resto } = corazones
     if (tenia && forzar) return {}
     // Siempre más nuevo que lo anterior, aunque el reloj del dispositivo atrase.
@@ -54,13 +63,14 @@ export function alternarCorazon(ref, forzar) {
       corazones: tenia ? resto : { ...corazones, [ref]: t },
       quitados: tenia ? { ...quitados, [ref]: t } : otros,
       pendientes: { ...pendientes, [ref]: true },
+      vistas: !tenia && receta ? { ...vistas, [ref]: receta } : vistas,
     }
   })
 }
 
 // Cambia de quién es lo que se ve en este dispositivo (null: nadie). Lo escrito sin cuenta
 // pasa a la primera que entra; lo de otra persona se aparta y nunca se mezcla.
-export function cambiarDueño({ dueño, corazones, notas, notasDe }, nuevo) {
+export function cambiarDueño({ dueño, corazones, notas, notasDe, vistas, planes }, nuevo) {
   const apartadas = { ...notasDe }
   if (dueño) apartadas[`@${dueño}`] = notas
   let mias = dueño ? {} : notas
@@ -72,6 +82,7 @@ export function cambiarDueño({ dueño, corazones, notas, notasDe }, nuevo) {
   }
   const guardados = dueño ? {} : corazones
   return {
+    vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {},
     dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),
   }

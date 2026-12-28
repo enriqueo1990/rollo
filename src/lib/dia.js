@@ -21,6 +21,9 @@ export function ordenar(refs, vistos, r = Math.random) {
   return [...barajar(refs.filter((x) => !vistos[x]), r), ...vuelta]
 }
 
+// ¿Pasaron al menos `dias` desde esa fecha?
+export const hace = (fecha, dias, hoy = new Date()) => !fecha || fecha <= fechaDe(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - dias))
+
 const TOPE = 800
 export function conVisto(vistos, ref, fecha = fechaDe()) {
   const { [ref]: _, ...resto } = vistos

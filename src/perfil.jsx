@@ -7,18 +7,19 @@ import { aReceta } from './lib/aspecto.js'
 import { useGuardado } from './lib/guardado.js'
 import { textoDe } from './lib/biblia.js'
 import { tituloDe } from './lib/ref.js'
-import { arte } from './lib/arte.js'
-import { aspectoDe } from './lib/aspecto.js'
+import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
+import { deReceta, paletaDe } from './lib/aspecto.js'
+import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { PALETAS } from './lib/paletas.js'
 import { CITA, esCita } from './datos/citas.js'
-import { Corazon, Nota, Libro, Compartir, Perfil } from './iconos.jsx'
+import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca } from './iconos.jsx'
 
 const BIO = 140
 
 // La foto, o la inicial sobre un color que siempre es el mismo para esa persona.
 export function Retrato({ persona, medida = 48 }) {
-  const p = PALETAS[hash(persona?.usuario ?? '') % PALETAS.length]
+  const p = paletaDe(persona?.usuario)
   return (
     <span className="retrato" aria-hidden="true" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }}>
       {persona?.foto ? <img src={urlFoto(persona.foto)} alt="" crossOrigin="anonymous" /> : persona?.nombre ? [...persona.nombre][0].toUpperCase() : <Perfil lleno />}
@@ -26,28 +27,40 @@ export function Retrato({ persona, medida = 48 }) {
   )
 }
 
+// El papel de cada persona: su color y un paisaje que siempre es el mismo.
+function Papel({ usuario }) {
+  const p = paletaDe(usuario)
+  const n = hash(usuario ?? '')
+  return <svg className="papel" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ background: p.campo }} dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
+}
+
+// Las notas no se suben a ningún lado: esta es la forma de llevárselas.
+async function guardarNotas(notas) {
+  const texto = Object.entries(notas).map(([r, n]) => `${tituloDe(r)}\n${n}`).join('\n\n')
+  const archivo = new File([texto], 'notas-rollo.txt', { type: 'text/plain' })
+  if (navigator.canShare?.({ files: [archivo] })) { await navigator.share({ files: [archivo] }).catch(() => {}); return }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(archivo)
+  a.download = archivo.name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { yo } = useCuenta()
-  const { dueño } = useGuardado()
+  const { dueño, notas } = useGuardado()
   return (
-    <main className="pantalla">
+    <main className="pantalla con-papel">
+      <Papel usuario={yo?.usuario} />
+      {yo && <div className="esquina"><button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
       <header className="perfil">
-        <Retrato persona={yo} medida={92} />
-        <div>
-          <h1>{yo?.nombre ?? 'Mi perfil'}</h1>
-          {yo && <p className="usuario">@{yo.usuario}</p>}
-        </div>
+        <Retrato persona={yo} medida={96} />
+        <h1>{yo?.nombre ?? 'Mi perfil'}</h1>
+        {yo && <p className="usuario">@{yo.usuario}</p>}
         {yo ? yo.bio && <p className="bio">{yo.bio}</p>
-          : <p className="bio">Con una cuenta tienes tu perfil, envías pasajes a tus amigos y ves lo que guardas en todos tus dispositivos.</p>}
-        <div className="botones">
-          {yo ? (
-            <>
-              <button className="boton" onClick={() => abrirHoja({ tipo: 'perfil' })}>Editar perfil</button>
-              <button className="boton claro" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cuenta y avisos</button>
-              <button className="boton claro ancho" onClick={() => abrirHoja({ tipo: 'enlace' })}>Sumar a un amigo</button>
-            </>
-          ) : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
-        </div>
+          : <p className="bio">Con una cuenta tienes tu perfil, lees con tus amigos y ves lo que guardas en todos tus dispositivos.</p>}
+        {yo ? <button className="boton" onClick={() => abrirHoja({ tipo: 'enlace' })}>Sumar a un amigo</button>
+          : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
       </header>
       {yo?.fijados?.length > 0 && (
         <section className="fijados">
@@ -57,6 +70,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
       )}
       <h2>Guardados</h2>
       <Guardados key={dueño} abrirHoja={abrirHoja} />
+      {Object.keys(notas).length > 0 && <p className="pie-ayuda">Tus notas viven solo en este dispositivo. <button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
       {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo en mi pantalla de inicio</button></p>}
     </main>
   )
@@ -74,7 +88,7 @@ function Guardados({ abrirHoja }) {
   const [vistas, setVistas] = useState(actuales)
   const nuevas = actuales.filter((r) => !vistas.includes(r))
   if (nuevas.length) setVistas([...nuevas, ...vistas])
-  if (!vistas.length) return <p className="entrada">Toca dos veces un versículo mientras deslizas y lo encontrarás aquí, junto con tus notas.</p>
+  if (!vistas.length) return <><ul className="cuadricula siluetas" aria-hidden="true">{[1, 4, 7].map((i) => <li key={i} style={{ background: PALETAS[i].campo }} />)}</ul><p className="entrada">Toca dos veces un versículo mientras deslizas y lo encontrarás aquí, junto con tus notas.</p></>
   return (
     <ul className="cuadricula">
       {vistas.map((r) => <Ficha key={r} refe={r} abrir={() => abrirHoja({ tipo: 'guardado', ref: r })} />)}
@@ -94,9 +108,9 @@ function useTexto(refe) {
 }
 
 function Ficha({ refe, abrir }) {
-  const { corazones, notas } = useGuardado()
+  const { corazones, notas, vistas } = useGuardado()
   const texto = useTexto(refe)
-  const { paleta: p, motivo, semilla } = aspectoDe(refe, texto)
+  const { paleta: p, motivo, semilla } = deReceta(refe, vistas[refe], texto)
   return (
     <li data-suelta={!corazones[refe] && !notas[refe] || undefined}>
       <button onClick={abrir} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>
@@ -111,10 +125,10 @@ function Ficha({ refe, abrir }) {
 
 // Una tarjeta guardada, abierta desde la cuadrícula.
 export function HojaGuardado({ refe, acciones, leer, cerrar }) {
-  const { corazones, notas } = useGuardado()
+  const { corazones, notas, vistas } = useGuardado()
   const texto = useTexto(refe)
   const cita = CITA[refe]
-  const vista = aspectoDe(refe, texto)
+  const vista = deReceta(refe, vistas[refe], texto)
   const amado = !!corazones[refe]
   const { yo } = useCuenta()
   const { version } = useGuardado()
@@ -133,7 +147,7 @@ export function HojaGuardado({ refe, acciones, leer, cerrar }) {
       <p className={cita ? 'texto-cita' : 'cita'}>{texto}</p>
       {notas[refe] && <p className="mi-nota">{notas[refe]}</p>}
       <div className="fila">
-        <button className="icono" aria-pressed={amado} aria-label={amado ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe)}><Corazon lleno={amado} /></button>
+        <button className="icono" aria-pressed={amado} aria-label={amado ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe, vista)}><Corazon lleno={amado} /></button>
         {!cita && <button className="icono" aria-label="Editar nota" onClick={() => acciones.nota(refe)}><Nota lleno={!!notas[refe]} /></button>}
         {!cita && <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>}
         <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista)}><Compartir /></button>
@@ -147,10 +161,20 @@ export function HojaGuardado({ refe, acciones, leer, cerrar }) {
   )
 }
 
-export function HojaPersona({ persona, cerrar, abrirPasaje }) {
+export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }) {
+  const { chats } = useCuenta()
+  const chat = chats?.find((c) => c.usuario === persona.usuario)
+  const amigo = chat?.estado === 'amigos'
   return (
     <Hoja titulo={persona.nombre} cerrar={cerrar}>
-      <div className="persona"><Retrato persona={persona} medida={132} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
+      <div className="persona con-papel"><Papel usuario={persona.usuario} /><Retrato persona={persona} medida={112} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
+      {amigo && (
+        <div className="botones">
+          <button className="boton" onClick={() => irAChat(persona.usuario)}>Escribirle</button>
+          <button className="boton claro" onClick={() => abrirHoja({ tipo: 'planes', con: persona.usuario, nombre: persona.nombre })}>Leer juntos</button>
+          {chat.hoy && <button className="boton claro ancho" onClick={() => abrirHoja({ tipo: 'hoy', usuario: persona.usuario })}>Lo que le quedó hoy a {primerNombre(persona.nombre)}</button>}
+        </div>
+      )}
       {persona.fijados?.length > 0 && <section className="fijados"><h3>Sus versículos</h3><Fijados lista={persona.fijados} abrir={abrirPasaje} /></section>}
     </Hoja>
   )

@@ -4,7 +4,9 @@ import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO } from '../datos/temas.js'
 import { cargarLibro, guardarLibros, textoDe, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
-import { fechaDe, ordenar, pasajeDelDia } from './dia.js'
+import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
+import { barajar } from './azar.js'
+import { refValida } from './ref.js'
 import { siguienteCita } from './citas.js'
 import { CITA } from '../datos/citas.js'
 
@@ -54,19 +56,55 @@ function lectura({ libro, cap, ver }, version) {
   }
 }
 
+const AJENAS = [2, 5, 8] // con temas elegidos, estos lugares de cada tanda traen otros
+const DESCANSO = 14 // días antes de repetir un pasaje
+const SEGUIDOS = 5 // versículos de Leer que se intercalan
+
 function mezcla(origen, version, seguidos, citas, primeraVez) {
-  const ids = origen.tipo === 'tema' ? [origen.id] : seguidos.length ? seguidos : TEMAS.map((t) => t.id)
+  const deTema = origen.tipo === 'tema'
+  const ids = deTema ? [origen.id] : seguidos.length ? seguidos : TEMAS.map((t) => t.id)
   const refs = [...new Set(ids.flatMap((id) => TEMA[id].refs))]
-  let cola = []
-  let previa
+  const otras = deTema ? [] : [...new Set(TEMAS.flatMap((t) => t.refs))].filter((r) => !refs.includes(r))
+  const usadas = new Set()
+  const colas = new Map()
+  const sacar = (lista, siempre) => {
+    if (!colas.get(lista)?.length) {
+      const { vistos } = leer()
+      let libres = lista.filter((r) => !usadas.has(r) && hace(vistos[r], DESCANSO))
+      // Dentro de un tema, o cuando ya no queda nada descansado, se vuelve a empezar.
+      if (!libres.length && siempre) { lista.forEach((r) => usadas.delete(r)); libres = lista }
+      colas.set(lista, ordenar(libres, vistos))
+    }
+    const r = colas.get(lista).shift()
+    if (r) usadas.add(r)
+    return r
+  }
   let siguen // lo que va detrás de la primera tarjeta, que se muestra sin esperarlo
+  let pausada = false
+  let cursor // por dónde va lo que se intercala de Leer
+  const deLeer = async () => {
+    let { libro, cap, ver } = cursor ?? leer().lugar
+    if (cursor || ver > 1) ver++
+    const capitulo = async () => (await cargarLibro(version, libro))[cap - 1]
+    let versos = await capitulo()
+    if (ver > versos.length) {
+      const i = LIBROS.indexOf(LIBRO[libro])
+      if (cap < LIBROS[i].capitulos) cap++
+      else { libro = LIBROS[(i + 1) % LIBROS.length].codigo; cap = 1 }
+      ver = 1
+      versos = await capitulo()
+    }
+    const us = versos.slice(ver - 1, ver - 1 + SEGUIDOS).flatMap((texto, i) => (texto ? [{ tipo: 'verso', ref: `${libro}.${cap}.${ver + i}`, texto, sigue: true }] : []))
+    cursor = { libro, cap, ver: Math.min(versos.length, ver - 1 + SEGUIDOS) }
+    return us
+  }
   const tanda = async (primera) => {
     const elegidas = primera ? [primera] : []
+    if (primera) usadas.add(primera)
     while (elegidas.length < CADA) {
-      if (!cola.length) cola = ordenar(refs, leer().vistos)
-      const r = cola.shift()
-      if (r === previa || (refs.length > CADA && elegidas.includes(r))) continue
-      previa = r
+      const r = (AJENAS.includes(elegidas.length) && sacar(otras)) || sacar(refs) || sacar(otras) || (elegidas.length < 4 && sacar(refs, true))
+      if (!r) break
+      if (elegidas.includes(r)) { if (refs.length <= CADA) break; continue }
       elegidas.push(r)
     }
     const llegan = await Promise.allSettled(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await textoDe(version, ref) })))
@@ -82,6 +120,13 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })
+    // Unos versículos seguidos de donde va en Leer: siempre hay algo que no vio.
+    if (origen.tipo === 'parati' && !primeraVez) {
+      const seguidosDe = await deLeer().catch(() => [])
+      conCitas.splice(Math.ceil(conCitas.length / 2), 0, ...seguidosDe)
+    }
+    if (pausada) return conCitas
+    pausada = true
     return [...conCitas, { tipo: 'pausa', refs: unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])) }]
   }
   return {
@@ -91,7 +136,9 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       const deHoy = suelto && !primeraVez && leer().diaVisto !== fechaDe()
       const unidades = await tanda(origen.ref ?? (suelto && primeraVez ? PRIMERO : deHoy ? pasajeDelDia() : undefined))
       if (deHoy || origen.deHoy) unidades[0].deHoy = true
-      if (deHoy || (suelto && primeraVez)) unidades.splice(1, 0, { tipo: 'animo' })
+      const recuerdo = deHoy && await recordar(version)
+      if (recuerdo) unidades.splice(2, 0, recuerdo)
+      if (suelto && (primeraVez || (deHoy && hace(leer().animoVisto, 7)))) unidades.splice(1, 0, { tipo: 'animo' })
       // Recién llegado: ve el mismo versículo en cada versión y elige cómo leer.
       if (suelto && primeraVez) {
         const ids = Object.keys(VERSIONES)
@@ -110,4 +157,15 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     },
     antes: async () => [],
   }
+}
+
+// Una vez por semana, algo que guardó hace un tiempo.
+async function recordar(version) {
+  const { corazones, recuerdoVisto } = leer()
+  if (!hace(recuerdoVisto, 7)) return null
+  const dias = (t) => Math.round((Date.now() - t) / 864e5)
+  const [ref] = barajar(Object.keys(corazones).filter((r) => refValida(r) && !CITA[r] && dias(corazones[r]) >= 25))
+  if (!ref) return null
+  const meses = Math.round(dias(corazones[ref]) / 30)
+  try { return { tipo: 'verso', ref, texto: await textoDe(version, ref), recuerdo: meses < 2 ? 'Hace un mes guardaste esto' : `Hace ${meses} meses guardaste esto` } } catch { return null }
 }

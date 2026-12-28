@@ -4,6 +4,8 @@ import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { VERSIONES } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
+import { Reaccionar } from './reaccionar.jsx'
+import { primerNombre } from './datos/reacciones.js'
 import { ANIMOS } from './datos/animos.js'
 import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
 
@@ -80,7 +82,10 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         <span>
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
-          {unidad.deHoy && <small className="de">Pasaje de hoy</small>}
+          {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
+          {unidad.amigo && <small className="de">A {primerNombre(unidad.amigo.nombre)} le quedó este hoy</small>}
+          {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
+          {unidad.recuerdo && <small className="de">{unidad.recuerdo}</small>}
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
           {unidad.invita && <small className="de">Te lo comparte @{unidad.invita}</small>}
         </span>
@@ -93,11 +98,12 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         ))}
       </p>
       <div className="acciones">
-        <button onClick={() => acciones.corazon(ref)} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
+        <button onClick={() => acciones.corazon(ref, vista)} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
         {!cita && <button onClick={() => acciones.nota(ref)} aria-label="Escribir una nota"><Nota lleno={!!notas[ref]} /></button>}
         {!cita && <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>}
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
+      {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario)} />}
       {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
       {unidad.invita && s === frases.length - 1 && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
@@ -129,8 +135,9 @@ function Pausa({ unidad, acciones }) {
     return (
       <div className="pausa">
         <h2>Terminaste {LIBRO[unidad.libro].nombre} {unidad.cap}</h2>
-        <p>Antes de seguir, cuéntale a Dios lo que acabas de leer.</p>
-        {deDos ? <button className="boton" onClick={() => acciones.lectura(deDos.id)}>Contarle a {deDos.nombre}</button>
+        <p>Háblalo con Dios un minuto, con tus palabras.</p>
+        {deDos?.solo ? <button className="boton" onClick={() => acciones.leccion(deDos.plan)}>Seguir con {deDos.nombre}</button>
+          : deDos ? <button className="boton" onClick={() => acciones.lectura(deDos.id)}>Contarle a {deDos.nombre}</button>
           : <button className="boton" onClick={() => acciones.nota(`${unidad.libro}.${unidad.cap}.1`)}>Escribir una nota</button>}
       </div>
     )

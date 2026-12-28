@@ -3,6 +3,10 @@ import { Hoja } from './hojas.jsx'
 import { pedir } from './lib/api.js'
 import { PLANES, preguntaDe } from './datos/planes.js'
 import { LIBRO } from './datos/libros.js'
+import { useGuardado, guardar } from './lib/guardado.js'
+import { refrescar } from './lib/api.js'
+import { primerNombre } from './datos/reacciones.js'
+import { paletaDe } from './lib/aspecto.js'
 
 const nombreDe = ({ libro, cap }) => `${libro === 'PSA' ? 'Salmo' : LIBRO[libro].nombre} ${cap}`
 
@@ -28,7 +32,10 @@ export function HojaPlanes({ con, nombre, cerrar, abrirLectura }) {
   )
 }
 
-export function HojaLectura({ id, cerrar, leer }) {
+// Dos que quedan para seguir, sin repetir la que se acaba de terminar.
+const otras = (plan, hechas = []) => Object.keys(PLANES).filter((x) => x !== plan && !hechas.includes(x)).slice(0, 2)
+
+export function HojaLectura({ id, cerrar, leer, abrirLectura }) {
   const [l, setL] = useState(null)
   const [error, setError] = useState(null)
   const [frase, setFrase] = useState('')
@@ -37,13 +44,15 @@ export function HojaLectura({ id, cerrar, leer }) {
   if (!l) return <Hoja titulo="Leer juntos" cerrar={cerrar}><p role={error ? 'alert' : undefined}>{error ?? 'Cargando'}</p></Hoja>
 
   const plan = PLANES[l.plan]
-  const nombre = l.persona.nombre
+  const nombre = primerNombre(l.persona.nombre)
+  const terminada = plan.dias.every((_, i) => i in l.mias)
+  const losDos = terminada && plan.dias.every((_, i) => i in l.suyas)
   const sigue = plan.dias.findIndex((_, i) => !(i in l.mias))
   const marcar = async (e) => {
     e.preventDefault()
     setOcupado(true)
     setError(null)
-    try { setL(await pedir('avance', { id, dia: sigue, frase })); setFrase('') } catch (x) { setError(x.message) }
+    try { setL(await pedir('avance', { id, dia: sigue, frase })); setFrase(''); refrescar() } catch (x) { setError(x.message) }
     setOcupado(false)
   }
   return (
@@ -67,7 +76,46 @@ export function HojaLectura({ id, cerrar, leer }) {
           </li>
         ))}
       </ol>
-      {sigue === -1 && <p><strong>Terminaste {plan.nombre}.</strong> Cuéntale a {nombre} en persona qué te quedó.</p>}
+      {terminada && (
+        <div className="cierre">
+          {losDos && <div className="lomas" aria-hidden="true"><i style={{ background: paletaDe(l.persona.usuario).campo }} /><i style={{ background: paletaDe(l.plan).campo }} /></div>}
+          <p><strong>{losDos ? `Terminaron ${plan.nombre} juntos.` : `Terminaste ${plan.nombre}.`}</strong> {losDos ? `Cuando se vean, cuéntense qué les quedó.` : `Cuando ${nombre} termine, vas a ver lo que te dejó.`}</p>
+          <p>¿Seguimos con otra?</p>
+          <div className="botones">{otras(l.plan).map((x) => <button key={x} className="boton claro" onClick={async () => { try { abrirLectura((await pedir('leerJuntos', { con: l.persona.usuario, plan: x })).id) } catch (e) { setError(e.message) } }}>{PLANES[x].nombre}</button>)}</div>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
+      )}
+    </Hoja>
+  )
+}
+
+// La misma lectura, a solas. Lo leído se queda en este dispositivo.
+export function HojaLeccion({ plan: id, cerrar, leer, abrirPlan }) {
+  const { planes } = useGuardado()
+  const plan = PLANES[id]
+  const hechos = planes[id] ?? []
+  const sigue = plan.dias.findIndex((_, i) => !hechos.includes(i))
+  const terminadas = Object.keys(PLANES).filter((x) => planes[x]?.length === PLANES[x].dias.length)
+  return (
+    <Hoja titulo={plan.nombre} cerrar={cerrar}>
+      <p>{plan.detalle}. {plan.dias.length} capítulos, a tu ritmo.</p>
+      <ol className="lectura">
+        {plan.dias.map((d, i) => (
+          <li key={i} data-leido={hechos.includes(i) || undefined}>
+            <h3>{nombreDe(d)}</h3>
+            {i === sigue && <><p>{preguntaDe(i)}</p><button className="boton" onClick={() => leer({ solo: true, plan: id, dia: i, ...d, nombre: plan.nombre })}>Leer {nombreDe(d)}</button></>}
+          </li>
+        ))}
+      </ol>
+      {sigue === -1 && (
+        <div className="cierre">
+          <p><strong>Terminaste {plan.nombre}.</strong> ¿Seguimos con otra?</p>
+          <div className="botones">
+            {otras(id, terminadas).map((x) => <button key={x} className="boton claro" onClick={() => abrirPlan(x)}>{PLANES[x].nombre}</button>)}
+            <button className="enlace" onClick={() => guardar({ planes: { ...planes, [id]: [] } })}>Volver a empezar</button>
+          </div>
+        </div>
+      )}
     </Hoja>
   )
 }
