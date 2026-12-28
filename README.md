@@ -26,6 +26,8 @@ npm test
 | `src/lib/trozos.js` | Divide los versículos en frases |
 | `src/lib/arte.js` | Paisajes generados; eligen motivo según el texto |
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
+| `src/pantallas-extra.js` | Todo lo que no es el rollo; se baja aparte, después de la primera tarjeta |
+| `vite.config.js` | Arma `biblia/<versión>/temas.json`, con el texto de los pasajes de los temas en un solo archivo |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
 | `src/lib/sincronia.js` | Lleva los guardados a la cuenta y los trae a cada dispositivo |
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
