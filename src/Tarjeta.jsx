@@ -1,0 +1,127 @@
+import { memo, useLayoutEffect, useRef } from 'react'
+import { arte } from './lib/arte.js'
+import { LIBRO } from './datos/libros.js'
+import { leerRef, nombreRef } from './lib/ref.js'
+import { VERSIONES } from './lib/biblia.js'
+import { useGuardado } from './lib/guardado.js'
+import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
+
+const cuerpos = new Map()
+
+// El cuerpo de letra más grande con el que el versículo entero cabe en su sitio.
+function ajustar(el, clave, W, letra) {
+  if (!cuerpos.has(clave)) {
+    let px = Math.round(Math.min(W * 0.112, 66) * letra)
+    el.style.fontSize = `${px}px`
+    while (px > 17 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)) {
+      px -= px > 30 ? 2 : 1
+      el.style.fontSize = `${px}px`
+    }
+    cuerpos.set(clave, px)
+  }
+  el.style.fontSize = `${cuerpos.get(clave)}px`
+}
+
+function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, unidaSiguiente, paleta, motivo, semilla, registrar, acciones }) {
+  const el = useRef(null)
+  const fijo = useRef(null)
+  const texto = useRef(null)
+  const { W, H } = tam
+
+  useLayoutEffect(() => {
+    if (texto.current) ajustar(texto.current, `${unidad.uid}|${W}|${H}|${letra}`, W, letra)
+  }, [unidad, W, H, letra])
+
+  useLayoutEffect(() => {
+    registrar(clave, {
+      k, unidaPrevia, unidaSiguiente, el: el.current, fijo: fijo.current,
+      nuevas: unidaPrevia ? [...el.current.querySelectorAll('[data-nueva]')] : [],
+    })
+    return () => registrar(clave)
+  }, [clave, k, unidaPrevia, unidaSiguiente, registrar, modo])
+
+  const alto = Math.round(H * 0.42)
+  const ancho = Math.round((W / alto) * 360)
+
+  return (
+    <article
+      ref={el} className="tarjeta" inert={k !== 0} aria-hidden={k !== 0}
+      style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo, '--a': paleta.a, '--b': paleta.b }}
+    >
+      <svg
+        className="arte" viewBox={`0 0 ${ancho} 360`} style={{ height: alto }} preserveAspectRatio="none" aria-hidden="true"
+        dangerouslySetInnerHTML={{ __html: arte(motivo, paleta, semilla, ancho) }}
+      />
+      <div ref={fijo} className="fijo" style={{ height: H }}>
+        {unidad.tipo === 'verso'
+          ? <Verso {...{ unidad, s, modo, version, texto, acciones }} />
+          : <Pausa {...{ unidad, acciones }} />}
+      </div>
+    </article>
+  )
+}
+
+function Verso({ unidad, s, modo, version, texto, acciones }) {
+  const { corazones, notas } = useGuardado()
+  const { ref, frases } = unidad
+  const { libro } = leerRef(ref)
+  const tope = modo === 'revelar' ? s : frases.length - 1
+  const amado = !!corazones[ref]
+  return (
+    <>
+      {modo === 'revelar' && frases.length > 1 && (
+        <div className="tramos" role="img" aria-label={`Parte ${s + 1} de ${frases.length}`}>
+          {frases.map((_, i) => <i key={i} data-hecho={i <= s || undefined} />)}
+        </div>
+      )}
+      <header className="autor">
+        <span className="sello" aria-hidden="true">{LIBRO[libro].abrev}</span>
+        <span>
+          <strong>{nombreRef(ref)}</strong>
+          <small>{VERSIONES[version].nombre}</small>
+        </span>
+      </header>
+      <p ref={texto} className="verso" lang="es">
+        {frases.map((f, i) => (
+          <span key={i} className={i > tope ? 'oculta' : undefined}>
+            {f.map((w, j) => <span key={j} data-nueva={i === s && modo === 'revelar' ? '' : undefined}>{w} </span>)}
+          </span>
+        ))}
+      </p>
+      <div className="acciones">
+        <button onClick={() => acciones.corazon(ref)} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
+        <button onClick={() => acciones.nota(ref)} aria-label="Escribir una nota"><Nota lleno={!!notas[ref]} /></button>
+        <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>
+        <button onClick={() => acciones.compartir(ref, unidad.texto)} aria-label="Enviar"><Compartir /></button>
+      </div>
+    </>
+  )
+}
+
+function Pausa({ unidad, acciones }) {
+  const { corazones } = useGuardado()
+  if (unidad.tipo === 'fin') {
+    return (
+      <div className="pausa">
+        <h2>Terminaste {LIBRO[unidad.libro].nombre} {unidad.cap}</h2>
+        <p>Antes de seguir, cuéntale a Dios lo que acabas de leer.</p>
+        <button className="boton" onClick={() => acciones.nota(`${unidad.libro}.${unidad.cap}.1`)}>Escribir una nota</button>
+      </div>
+    )
+  }
+  return (
+    <div className="pausa">
+      <h2>¿Con cuál te quedas?</h2>
+      <p>Pasaron {unidad.refs.length} pasajes. Elige uno para llevarte hoy.</p>
+      <ul>
+        {unidad.refs.map((r) => (
+          <li key={r}>
+            <button className="ficha" aria-pressed={!!corazones[r]} onClick={() => acciones.corazon(r)}>{nombreRef(r)}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export default memo(Tarjeta)

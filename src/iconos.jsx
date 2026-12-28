@@ -1,0 +1,18 @@
+// Dibujados como recortes: formas llenas o de trazo grueso, sin detalle fino.
+const Svg = ({ children, ...p }) => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>{children}</svg>
+)
+const relleno = (l) => (l ? 'currentColor' : 'none')
+
+export const Corazon = ({ lleno, ...p }) => <Svg {...p}><path fill={relleno(lleno)} d="M12 20.5S3.5 15.6 3.5 9.4A4.7 4.7 0 0 1 12 6.7a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.1-8.5 11.1Z" /></Svg>
+export const Nota = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 20l1.2-4.6L16.4 4.2a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8 4 20Z" /></Svg>
+export const Libro = () => <Svg><path d="M12 6.5C10 5 7 4.5 3.5 4.7v13.6c3.5-.2 6.5.3 8.5 1.9 2-1.6 5-2.1 8.5-1.9V4.7C17 4.5 14 5 12 6.5Zm0 0v13.7" /></Svg>
+export const Compartir = () => <Svg><path d="M20.5 3.5 3.5 10.2l7 3.3 3.3 7 6.7-17Zm0 0-10 10" /></Svg>
+export const Inicio = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 10.5 12 4l8 6.5V20H4v-9.5Z" /></Svg>
+export const Temas = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 4h7v9H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 17h7v3H4z" /></Svg>
+export const Ajustes = () => <Svg><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></Svg>
+export const Cerrar = () => <Svg><path d="m6 6 12 12M18 6 6 18" /></Svg>
+export const Revelar = () => <Svg><path d="M4 6h16M4 12h9" /><path d="M4 18h3M11 18h.01M16 18h.01M18 12h.01" /></Svg>
+export const Completo = () => <Svg><path d="M4 6h16M4 12h16M4 18h11" /></Svg>
+export const Flecha = ({ arriba }) => <Svg><path d={arriba ? 'm5 15 7-7 7 7' : 'm5 9 7 7 7-7'} /></Svg>

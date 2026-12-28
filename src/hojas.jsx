@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState } from 'react'
+import { useGuardado, guardar } from './lib/guardado.js'
+import { VERSIONES, cargarLibro, tituloSalmo, textoDe } from './lib/biblia.js'
+import { LIBRO } from './datos/libros.js'
+import { leerRef, nombreRef } from './lib/ref.js'
+import { Cerrar } from './iconos.jsx'
+
+function Hoja({ titulo, cerrar, children }) {
+  const el = useRef(null)
+  useEffect(() => { el.current.showModal(); el.current.querySelector('h2').focus() }, [])
+  return (
+    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onClick={(e) => e.target === el.current && el.current.close()}>
+      <div className="hoja-cuerpo">
+        <header><h2 tabIndex="-1">{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button></header>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+export function HojaNota({ refe, cerrar }) {
+  const { notas, version } = useGuardado()
+  const [valor, setValor] = useState(notas[refe] ?? '')
+  const [texto, setTexto] = useState('')
+  useEffect(() => { textoDe(version, refe).then(setTexto, () => {}) }, [version, refe])
+  const guardarNota = () => {
+    guardar(({ notas: { [refe]: _, ...resto } }) => ({ notas: valor.trim() ? { ...resto, [refe]: valor.trim() } : resto }))
+    cerrar()
+  }
+  return (
+    <Hoja titulo={nombreRef(refe)} cerrar={cerrar}>
+      <p className="cita">{texto}</p>
+      <label htmlFor="nota">¿Qué te dice este pasaje?</label>
+      <textarea id="nota" rows="5" value={valor} onChange={(e) => setValor(e.target.value)} />
+      <button className="boton" onClick={guardarNota}>Guardar nota</button>
+      <p className="menor">Tus notas se quedan en este dispositivo.</p>
+    </Hoja>
+  )
+}
+
+export function HojaCapitulo({ refe, cerrar, leerDesde }) {
+  const { version } = useGuardado()
+  const { libro, cap, desde, hasta } = leerRef(refe)
+  const [datos, setDatos] = useState(null)
+  const marca = useRef(null)
+  useEffect(() => {
+    Promise.all([cargarLibro(version, libro), tituloSalmo(version, libro, cap)])
+      .then(([l, titulo]) => setDatos({ versos: l[cap - 1], titulo }), () => setDatos({ versos: [], error: true }))
+  }, [version, libro, cap])
+  useEffect(() => { marca.current?.scrollIntoView({ block: 'center' }) }, [datos])
+  return (
+    <Hoja titulo={`${LIBRO[libro].nombre} ${cap}`} cerrar={cerrar}>
+      <div className="capitulo" tabIndex="0">
+        {datos?.error && <p>No se pudo cargar el capítulo. Revisa tu conexión y vuelve a abrirlo.</p>}
+        {datos?.titulo && <p className="menor">{datos.titulo}</p>}
+        {datos?.versos.map((t, i) => t && (
+          <p key={i} ref={i + 1 === desde ? marca : undefined} data-marca={(i + 1 >= desde && i + 1 <= hasta) || undefined}>
+            <sup>{i + 1}</sup> {t}
+          </p>
+        ))}
+      </div>
+      <button className="boton" onClick={() => leerDesde(refe)}>Seguir leyendo desde aquí</button>
+    </Hoja>
+  )
+}
+
+function Opciones({ titulo, nombre, valor, opciones, cambiar }) {
+  return (
+    <fieldset>
+      <legend>{titulo}</legend>
+      {opciones.map(([v, texto, nota]) => (
+        <label key={v} className="opcion">
+          <input type="radio" name={nombre} checked={valor === v} onChange={() => cambiar(v)} />
+          <span>{texto}{nota && <small>{nota}</small>}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+export function HojaAjustes({ cerrar, cambiarVersion }) {
+  const g = useGuardado()
+  return (
+    <Hoja titulo="Ajustes" cerrar={cerrar}>
+      <Opciones titulo="Al deslizar" nombre="modo" valor={g.modo} cambiar={(modo) => guardar({ modo })} opciones={[
+        ['revelar', 'Revelar el versículo', 'Cambia la tarjeta y aparece la siguiente frase.'],
+        ['completo', 'Un versículo por tarjeta', 'Cada deslizamiento trae uno nuevo, entero.'],
+      ]} />
+      <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={cambiarVersion}
+        opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />
+      <Opciones titulo="Tamaño de letra" nombre="letra" valor={g.letra} cambiar={(letra) => guardar({ letra })}
+        opciones={[[0.8, 'Normal'], [1, 'Grande'], [1.2, 'Muy grande']]} />
+    </Hoja>
+  )
+}

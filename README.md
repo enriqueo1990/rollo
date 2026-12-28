@@ -1,0 +1,35 @@
+# Rollo
+
+Desliza la Palabra: la Biblia con el gesto de una red social.
+
+El dedo hace lo mismo de siempre, pero cada tarjeta nueva revela la siguiente frase del **mismo versículo**. El paisaje cambia y el texto se queda en su sitio.
+
+- **Revelar**: cada deslizamiento cambia la tarjeta y descubre una frase más. **Completo**: un versículo entero por tarjeta.
+- **Para ti**: pasajes de los temas que sigues. **Leer**: la Biblia en orden, desde donde la dejaste.
+- Guardar (doble toque), notas, capítulo completo y compartir.
+- Cada diez pasajes, y al final de cada capítulo, una pausa.
+- Sin cuentas ni servidor: todo queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev
+npm test
+```
+
+`npm run biblia` vuelve a generar `public/biblia/` desde [open-bibles](https://github.com/seven1m/open-bibles).
+
+| Archivo | Qué hace |
+| --- | --- |
+| `src/Rollo.jsx` | Motor de deslizamiento y texto clavado |
+| `src/lib/trozos.js` | Divide los versículos en frases |
+| `src/lib/arte.js` | Paisajes generados; eligen motivo según el texto |
+| `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
+| `src/datos/temas.js` | Temas y sus pasajes |
+
+## Textos
+
+- **Reina Valera 1909**, dominio público. Cambios solo ortográficos: se quitó la tilde de monosílabos (á, fué, dió…), las capitulares pasaron a mayúscula normal y los títulos de los Salmos van aparte.
+- **Versión Biblia Libre**, © 2025 Jonathan Gallagher; traducción de Jonathan Gallagher y Shelly Barrios de Avila, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Convertida a JSON sin cambiar el texto.
+- Tipografía: Alegreya Sans, de Juan Pablo del Peral (OFL).
