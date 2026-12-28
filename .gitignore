@@ -4,3 +4,6 @@ dist
 .fuentes
 .dev/
 .claude/worktrees/
+
+# Bocetos del ícono; el definitivo está en diseno/icono
+diseno/iconos/

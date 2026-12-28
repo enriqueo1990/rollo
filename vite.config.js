@@ -49,6 +49,7 @@ export default defineConfig({
     pasajesDeTemas(),
     VitePWA({
       registerType: 'autoUpdate',
+      includeManifestIcons: false,
       includeAssets: ['icono.svg', 'icono-180.png'],
       manifest: {
         name: 'Rollo: desliza la Palabra',
@@ -62,12 +63,12 @@ export default defineConfig({
         icons: [
           { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icono-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icono-mascara-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
         importScripts: ['avisos.js'],
-        globIgnores: ['avisos.js'],
+        globIgnores: ['avisos.js', 'icono-*512.png'], // los íconos grandes solo se usan al instalar
         // Las páginas de vista previa son del servidor: la app guardada no debe responder por ellas.
         navigateFallbackDenylist: [/^\/p\//, /\.html$/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'avisos.json', 'biblia/*/temas.json'],
