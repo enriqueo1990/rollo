@@ -4,7 +4,7 @@ import { PLANES } from '../src/datos/planes.js'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -389,4 +389,17 @@ test('reaccionar y responder al versículo de hoy', async () => {
   assert.equal('respuestas' in ((await api('chats', { token: rex })).chats[0].hoy), false, 'los demás no ven quién respondió')
   await api('ponerHoy', { token: pia, ref: 'JHN.3.16' })
   assert.equal((await api('chats', { token: pia })).hoy.respuestas.length, 0, 'uno nuevo empieza de cero')
+})
+
+test('muchos pedidos a la vez pueden estrenar una base vieja', async () => {
+  const vieja = join(dir, 'vieja.sqlite')
+  execFileSync('php', ['-r', `$b = new PDO('sqlite:' . $argv[1]); $b->exec("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL UNIQUE, nombre TEXT NOT NULL, clave TEXT NOT NULL, creado INTEGER NOT NULL); CREATE TABLE mensajes (id INTEGER PRIMARY KEY AUTOINCREMENT, de INTEGER NOT NULL, para INTEGER NOT NULL, texto TEXT NOT NULL, ref TEXT, t INTEGER NOT NULL, leido INTEGER NOT NULL DEFAULT 0); INSERT INTO usuarios VALUES (1,'vieja','V','x',1),(2,'otra','O','x',1); INSERT INTO mensajes VALUES (1,1,2,'hola',NULL,1,0)");`, vieja])
+  const p2 = spawn('php', ['-S', `127.0.0.1:${PUERTO + 3}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: vieja, PHP_CLI_SERVER_WORKERS: '8' }, stdio: 'ignore', detached: true })
+  try {
+    for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PUERTO + 3}/`); break } catch { await new Promise((r) => setTimeout(r, 100)) } }
+    const estados = await Promise.all(Array.from({ length: 24 }, () => fetch(`http://127.0.0.1:${PUERTO + 3}/`, { method: 'POST', body: '{"accion":"chats","token":"x"}' }).then((r) => r.status)))
+    assert.deepEqual(new Set(estados), new Set([401]), 'ninguno falla por la actualización')
+    const salida = execFileSync('php', ['-r', "$b = new PDO('sqlite:' . $argv[1]); echo $b->query('SELECT COUNT(*) FROM aceptados')->fetchColumn(), ' ', $b->query('SELECT texto FROM mensajes')->fetchColumn();", vieja], { encoding: 'utf8' })
+    assert.equal(salida, '1 hola', 'y conserva lo que había')
+  } finally { process.kill(-p2.pid) }
 })

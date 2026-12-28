@@ -8,7 +8,7 @@ import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
 import { useGuardado, guardar } from './lib/guardado.js'
 
-export function PantallaTemas({ abrir, abrirHoy, verAyuda }) {
+export function PantallaTemas({ abrir, abrirHoy }) {
   const { temas } = useGuardado()
   const hoy = pasajeDelDia()
   const seguir = (id) => guardar({ temas: temas.includes(id) ? temas.filter((t) => t !== id) : [...temas, id] })
@@ -33,7 +33,6 @@ export function PantallaTemas({ abrir, abrirHoy, verAyuda }) {
           )
         })}
       </ul>
-      <p className="pie-ayuda">¿Estás pasando un momento muy difícil? <button className="enlace" onClick={verAyuda}>Necesito ayuda</button></p>
     </main>
   )
 }

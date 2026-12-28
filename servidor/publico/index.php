@@ -18,6 +18,20 @@ function bd(): PDO {
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 5,
     ]);
     $bd->exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;');
+    // La base se pone al día una vez por cada versión de este archivo. Si llegan varios pedidos
+    // juntos al estrenarla, uno la actualiza y los demás esperan.
+    $version = crc32((string) file_get_contents(__FILE__)) & 0x7fffffff;
+    $alDia = fn () => (int) $bd->query('PRAGMA user_version')->fetchColumn() === $version;
+    if ($alDia()) return $bd;
+    $bd->exec('BEGIN IMMEDIATE');
+    try {
+        if (!$alDia()) { actualizar($bd); $bd->exec("PRAGMA user_version = $version"); }
+        $bd->exec('COMMIT');
+    } catch (Throwable $x) { $bd->exec('ROLLBACK'); $bd = null; throw $x; }
+    return $bd;
+}
+
+function actualizar(PDO $bd): void {
     $bd->exec('
         CREATE TABLE IF NOT EXISTS usuarios (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL UNIQUE, nombre TEXT NOT NULL, clave TEXT NOT NULL, creado INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS sesiones (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vista INTEGER NOT NULL);
@@ -40,11 +54,10 @@ function bd(): PDO {
     ');
     // "de" acepta conversar con "a". Son amigos cuando los dos se aceptaron.
     if (!$bd->query("SELECT 1 FROM sqlite_master WHERE name = 'aceptados'")->fetch()) {
-        $bd->exec('BEGIN IMMEDIATE;
-            CREATE TABLE IF NOT EXISTS aceptados (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (de, a)) WITHOUT ROWID;
+        $bd->exec('CREATE TABLE IF NOT EXISTS aceptados (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (de, a)) WITHOUT ROWID;
             INSERT OR IGNORE INTO aceptados SELECT DISTINCT de, para FROM mensajes;
             CREATE TABLE IF NOT EXISTS ocultos (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, hasta INTEGER NOT NULL, PRIMARY KEY (de, a)) WITHOUT ROWID;
-            COMMIT;');
+            ');
     }
     $columnas = fn (string $tabla) => $bd->query("PRAGMA table_info($tabla)")->fetchAll(PDO::FETCH_COLUMN, 1);
     // Opcional, y solo para recuperar la contraseña.
@@ -60,7 +73,6 @@ function bd(): PDO {
     if (!in_array('fijados', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN fijados TEXT NOT NULL DEFAULT '[]'");
     if (!in_array('lectura', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN lectura INTEGER REFERENCES lecturas ON DELETE CASCADE');
     if (!in_array('vista', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN vista TEXT');
-    return $bd;
 }
 function correr(string $sql, array $v = []): PDOStatement { $s = bd()->prepare($sql); $s->execute($v); return $s; }
 function fila(string $sql, array $v = []): ?array { return correr($sql, $v)->fetch() ?: null; }
