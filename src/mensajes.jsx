@@ -149,10 +149,10 @@ function Lista({ abrirChat, abrirHoja }) {
         <ul className="chats">
           {charlas.map((c) => (
             <li key={c.usuario}>
-              <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || undefined}>
+              <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || c.pide || undefined}>
                 <Retrato persona={c} medida={48} />
                 <strong>{c.nombre}</strong>
-                <span>{c.estado === 'amigos' && c.mio && !c.hablo ? 'Te aceptó. Ya pueden escribirse' : resumen(c, true)}</span>
+                <span>{c.estado === 'amigos' && c.mio && !c.hablo ? 'Te aceptó. Ya pueden escribirse' : c.pide ? '🙏 Te pide que ores por algo' : resumen(c, true)}</span>
                 {c.nuevos > 0 && <i aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
             </li>
@@ -513,12 +513,13 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   }
   const enviar = (e) => { e.preventDefault(); mandar(texto, aQuien) }
   const orar = async (id) => {
-    try { await pedir('orar', { id }); setOrados((l) => [...l, id]) } catch (x) { setError(x.message) }
+    try { await pedir('orar', { id }); setOrados((l) => [...l, id]); refrescar() } catch (x) { setError(x.message) }
   }
   // Te mandaron un pasaje y no sabes qué decir: algo para empezar.
   const final = mensajes.at(-1)
-  const pedido = puede && !texto && final && !final.mio && final.oracion > 0 && !orados.includes(final.id)
-  const sugerir = puede && !texto && !aQuien && final && !final.mio && !final.hoy && refValida(final.ref)
+  // El último pedido de oración sin responder, aunque se haya seguido hablando.
+  const pedido = puede && !texto && !aQuien && mensajes.findLast((m) => m.oracion > 0 && !m.mio && !orados.includes(m.id))
+  const sugerir = puede && !pedido && !texto && !aQuien && final && !final.mio && !final.hoy && refValida(final.ref)
   const responder = (m) => {
     if (!puede) return
     setAQuien(m)
@@ -605,8 +606,8 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       )}
       {pedido && (
         <div className="rapidas" role="group" aria-label="Responder al pedido de oración">
-          <button className="fuerte" onClick={() => orar(final.id)}>🙏 Estoy orando</button>
-          {['Cuenta conmigo', '¿Quieres hablar?'].map((t) => <button key={t} disabled={ocupado} onClick={() => { orar(final.id); mandar(t, final) }}>{t}</button>)}
+          <button className="fuerte" onClick={() => orar(pedido.id)}>🙏 Estoy orando</button>
+          {['Cuenta conmigo', '¿Quieres hablar?'].map((t) => <button key={t} disabled={ocupado} onClick={() => { orar(pedido.id); mandar(t, pedido) }}>{t}</button>)}
         </div>
       )}
       {sugerir && (

@@ -21,7 +21,7 @@ export const Texto = () => <Svg><path d="M4 6.5V5h16v1.5M12 5v14M9 19h6" /></Svg
 export const Copiar = () => <Svg><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" /><path d="M15.5 5.5v-.5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" /></Svg>
 export const Bajar = () => <Svg><path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15" /></Svg>
 export const Responder = () => <Svg><path d="M9.5 6 4 11.5 9.5 17M4.5 11.5H14a6 6 0 0 1 6 6V19" /></Svg>
-export const Explorar = ({ lleno }) => <Svg><circle cx="12" cy="12" r="9" fill={relleno(lleno)} /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill={lleno ? 'var(--fondo-icono, #fff)' : 'none'} /></Svg>
+export const Explorar = ({ lleno }) => <Svg><circle cx="12" cy="12" r="9" fill={relleno(lleno)} /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill={lleno ? 'var(--fondo-icono)' : 'none'} stroke={lleno ? 'none' : undefined} /></Svg>
 export const Lapiz = () => <Svg><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8.5 18.5 4 20Z" /></Svg>
 export const Tuerca = () => <Svg><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></Svg>
 export const Mas = () => <Svg><path d="M12 5v14M5 12h14" /></Svg>

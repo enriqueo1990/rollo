@@ -472,7 +472,7 @@ function atender(array $e, string $ip): array {
                 if ($c['estado'] !== 'amigos') $c['foto'] = null;
                 $c['hoy'] = $c['hoyRef'] && $c['estado'] === 'amigos' ? ['ref' => $c['hoyRef'], 'vista' => $c['hoyVista'], 't' => $c['hoyT'], 'mia' => $c['hoyMia']] : null;
                 unset($c['hoyRef'], $c['hoyVista'], $c['hoyT'], $c['hoyMia']);
-                foreach (['oculto', 'hablo', 'deHoy'] as $k) $c[$k] = (bool) $c[$k];
+                foreach (['oculto', 'hablo', 'deHoy', 'pide'] as $k) $c[$k] = (bool) $c[$k];
                 $c['mio'] = (bool) $c['mio'];
                 unset($c['mia'], $c['suya']);
                 return $c;
@@ -481,13 +481,14 @@ function atender(array $e, string $ip): array {
                     (SELECT texto FROM mensajes r WHERE r.de = :yo AND r.para = u.id AND r.hoy = 1 AND r.ref = h.ref AND r.t >= h.t ORDER BY r.id DESC LIMIT 1) AS hoyMia,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo) AS hablo,
                     EXISTS (SELECT 1 FROM ocultos WHERE de = :yo AND a = u.id AND hasta >= m.id) AS oculto,
+                    EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1 AND r.t > :mes) AS pide,
                     EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = u.id) AS mia, EXISTS (SELECT 1 FROM aceptados WHERE de = u.id AND a = :yo) AS suya,
                     (SELECT COUNT(*) FROM mensajes n WHERE n.de = u.id AND n.para = :yo AND n.leido = 0) AS nuevos
                 FROM (SELECT MAX(id) id FROM mensajes WHERE de = :yo OR para = :yo GROUP BY CASE WHEN de = :yo THEN para ELSE de END) x
                 JOIN mensajes m ON m.id = x.id JOIN usuarios u ON u.id = CASE WHEN m.de = :yo THEN m.para ELSE m.de END
                 LEFT JOIN hoy h ON h.usuario = u.id AND h.t > :ayer
                 WHERE NOT EXISTS (SELECT 1 FROM bloqueos WHERE de = :yo AND a = u.id)
-                ORDER BY m.id DESC LIMIT 200', ['yo' => $id, 'ayer' => $ayer])->fetchAll()),
+                ORDER BY m.id DESC LIMIT 200', ['yo' => $id, 'ayer' => $ayer, 'mes' => time() - 30 * 86400])->fetchAll()),
                 // Quitar una conversación no quita al amigo: sigue en las historias y al compartir.
                 fn ($c) => !$c['oculto'] || $c['estado'] === 'amigos'))];
         case 'chat':

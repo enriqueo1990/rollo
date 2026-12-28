@@ -20,7 +20,7 @@ export function PantallaExplorar({ seccion, cambiar, abrirHoy, abrir, leerDesde,
     <main className="pantalla">
       <h1>Explorar</h1>
       <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={{ background: p.campo, color: p.tinta }}>
-        <svg viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), 780) }} />
+        <svg viewBox="0 -90 1240 450" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), 1240) }} />
         <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
       </button>
       <div className="secciones">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
@@ -71,7 +71,7 @@ function Temas({ abrir }) {
           const sigue = temas.includes(t.id)
           return (
             <li key={t.id} style={{ background: p.campo, color: p.tinta }}>
-              <svg viewBox="0 0 420 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true"
+              <svg viewBox="0 -70 420 430" preserveAspectRatio="xMidYMax meet" aria-hidden="true"
                 dangerouslySetInnerHTML={{ __html: arte(t.motivo, p, hash(t.id), 420) }} />
               <button className="tema" onClick={() => abrir(t.id)}>{t.nombre}</button>
               <button className="seguir" aria-pressed={sigue} aria-label={`${sigue ? 'Dejar de seguir' : 'Seguir'} ${t.nombre}`}

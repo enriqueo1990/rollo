@@ -96,7 +96,8 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .nav button { position: relative; flex: 1; max-width: 170px; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 1px; font-size: 14px; line-height: 1.1; }
 .nav button:not([aria-current]) > svg { opacity: .8; }
 .nav [aria-current] { font-weight: 800; }
-.nav[data-claro] { background: #fff; color: var(--texto); border-top: 1px solid #dbe2e9; }
+.nav { --fondo-icono: var(--hondo); }
+.nav[data-claro] { --fondo-icono: #fff; background: #fff; color: var(--texto); border-top: 1px solid #dbe2e9; }
 .tostada { position: fixed; inset: auto 0 calc(env(safe-area-inset-bottom) + 84px); display: grid; place-items: center; pointer-events: none; z-index: 2; }
 .tostada span { background: #fff; color: var(--texto); font-weight: 700; padding: 9px 20px; border-radius: 24px; }
 
@@ -109,7 +110,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 700px) { .temas { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
 .temas li { position: relative; height: 216px; border-radius: 14px; overflow: hidden; }
-.temas svg { position: absolute; inset: auto 0 0; width: 100%; height: 58%; }
+.temas svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: auto; }
 .tema { position: absolute; inset: 0; padding: 14px; text-align: left; display: flex; align-items: flex-start; font-weight: 800; font-size: clamp(21px, 6.4vw, 25px); line-height: 1.02; }
 .tema:focus-visible { outline-offset: -6px; }
 .seguir { position: absolute; left: 12px; bottom: 12px; min-height: 40px; padding: 4px 16px; border-radius: 20px; font-weight: 700; font-size: 16px; }
@@ -319,6 +320,7 @@ details .formatos { margin: 4px 0 12px; }
 .qr { position: relative; flex: none; display: grid; justify-items: center; gap: 2px; min-height: 400px; align-content: start; padding: 20px 16px 26px; border-radius: 22px; overflow: hidden; }
 .qr > :not(.fondo) { position: relative; }
 .qr .fondo { position: absolute; inset: auto 0 0; width: 100%; height: 45%; }
+.qr .retrato { box-shadow: 0 0 0 4px #fff; }
 .qr strong { font-size: 27px; font-weight: 800; line-height: 1.1; margin-top: 6px; }
 .qr .codigo { width: min(220px, 56vw); display: block; margin-top: 12px; border-radius: 14px; }
 .botones { flex-wrap: wrap; }
@@ -390,6 +392,7 @@ details .formatos { margin: 4px 0 12px; }
 .avisos .opcion { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
 .avisos .opcion input { width: 26px; height: 26px; flex: none; accent-color: var(--boton); }
 .avisos small { display: block; color: var(--tenue); font-size: 16px; line-height: 1.3; }
+.avisos > .boton + .enlace { margin-left: 16px; }
 .hora-aviso { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px 38px; }
 .hora-aviso select { width: auto; margin: 0; }
 
@@ -437,7 +440,7 @@ details .formatos { margin: 4px 0 12px; }
 /* ── Explorar ── */
 .tarjeta-hoy { position: relative; display: grid; align-content: start; justify-items: start; gap: 3px; width: 100%; height: 178px; padding: 17px 18px; border-radius: 18px; overflow: hidden; text-align: left; transition: scale .12s; }
 .tarjeta-hoy:active { scale: .98; }
-.tarjeta-hoy svg { position: absolute; inset: auto 0 0; width: 100%; height: 52%; }
+.tarjeta-hoy svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 64%; }
 .tarjeta-hoy span { font-weight: 700; }
 .tarjeta-hoy strong { font-size: 31px; font-weight: 800; line-height: 1.05; }
 .secciones { display: flex; gap: 8px; margin: 18px 0 16px; }
