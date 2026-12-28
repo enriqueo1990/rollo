@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useCuenta, pedir, acceder, cambiarCorreo, refrescar } from './lib/api.js'
+import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta } from './lib/sincronia.js'
@@ -426,10 +426,11 @@ const Globo = memo(function Globo({ m, quien, amor, orado, orar, responder, amar
 function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const { yo, lecturas } = useCuenta()
   const lectura = lecturas.find((l) => l.usuario === con)
-  const [persona, setPersona] = useState(null)
-  const [mensajes, setMensajes] = useState([])
+  const [previa] = useState(() => charlas.get(con))
+  const [persona, setPersona] = useState(previa?.persona ?? null)
+  const [mensajes, setMensajes] = useState(previa?.mensajes ?? [])
   const [bloqueado, setBloqueado] = useState(false)
-  const [estado, setEstado] = useState(null)
+  const [estado, setEstado] = useState(previa?.estado ?? null)
   const [opciones, setOpciones] = useState(false)
   const puede = estado === 'amigos' && !bloqueado
   const [error, setError] = useState(null)
@@ -437,13 +438,13 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const [frase] = useState(borrador)
   const [texto, setTexto] = useState(frase?.frase ? `«${frase.frase.replace(/[\s,;:.]+$/, '')}» ` : '')
   const [mas, setMas] = useState(false)
-  const [orados, setOrados] = useState([])
+  const [orados, setOrados] = useState(previa?.orados ?? [])
   const [ocupado, setOcupado] = useState(false)
-  const ultimo = useRef(0)
+  const ultimo = useRef(mensajes.at(-1)?.id ?? 0)
   const lista = useRef(null)
   const campo = useRef(null)
   const { gestos } = useGuardado()
-  const [corazones, setCorazones] = useState({})
+  const [corazones, setCorazones] = useState(previa?.corazones ?? {})
   const cambios = useRef(0) // una respuesta pedida antes de mi último corazón llega vieja
   const [aQuien, setAQuien] = useState(null)
   // Con algo ya escrito, se sigue desde el final.
@@ -485,6 +486,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     document.addEventListener('visibilitychange', traer)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', traer) }
   }, [traer])
+  useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones }) }, [persona, mensajes, estado, orados, corazones, bloqueado])
   // Pegada al final mientras no se suba a leer, también cuando algo crece después.
   const alFinal = useRef(true)
   useLayoutEffect(() => {
@@ -544,6 +546,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const hacer = (accion, datos, irse) => async () => {
     try {
       await pedir(accion, { con, ...datos })
+      charlas.delete(con)
       refrescar()
       if (irse) volver()
       else await traer()
@@ -641,7 +644,7 @@ function HojaOpciones({ con, bloqueado, verPerfil, hayMensajes, cerrar, salir })
   const hacer = (accion, datos, despues) => async () => {
     setOcupado(true)
     setError(null)
-    try { await pedir(accion, { con, ...datos }); refrescar(); despues() } catch (x) { setError(x.message) }
+    try { await pedir(accion, { con, ...datos }); charlas.delete(con); refrescar(); despues() } catch (x) { setError(x.message) }
     setOcupado(false)
   }
   const irse = () => { cerrar(); salir() }

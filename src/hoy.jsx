@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
-import { Captura } from './captura.jsx'
+import { Captura, adelantar } from './captura.jsx'
 import { Cerrar, Compartir } from './iconos.jsx'
 import { useCuenta, pedir, refrescar, porVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
@@ -24,9 +24,11 @@ const conHoy = (chats) => chats?.filter((c) => c.estado === 'amigos' && c.hoy) ?
 // El versículo que le quedó a cada amigo, arriba de los mensajes. Dura un día.
 export function FilaHoy({ abrirHoja }) {
   const { yo, chats, hoy } = useCuenta()
-  const { historias, respuestasVistas } = useGuardado()
+  const { historias, respuestasVistas, version } = useGuardado()
   const sinVer = hoy?.respuestas.filter((r) => r.id > respuestasVistas).length
   const nuevas = porVer(chats, historias)
+  const sigue = nuevas[0]?.hoy
+  useEffect(() => { if (sigue) adelantar(sigue.ref, sigue.vista, version, 'historia') }, [sigue?.ref, sigue?.vista, version])
   if (!chats?.some((c) => c.estado === 'amigos')) return null
   return (
     <ul className="caras fila-hoy" aria-label="Lo que les quedó hoy">
@@ -109,6 +111,10 @@ export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje }) {
   useEffect(() => { if (ultima > leer().respuestasVistas) guardar({ respuestasVistas: ultima }) }, [ultima])
   const t = persona?.hoy?.t
   useEffect(() => { if (quien && t) guardar((e) => ({ historias: { ...e.historias, [quien]: t } })) }, [quien, t])
+
+  const { version } = useGuardado()
+  const siguiente = quien && chats?.find((c) => c.usuario === orden[orden.indexOf(quien) + 1])?.hoy
+  useEffect(() => { if (quien && siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [quien])
 
   if (!usuario) {
     if (!mio) return <Publicar cerrar={cerrar} avisar={avisar} />

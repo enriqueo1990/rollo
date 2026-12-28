@@ -8,8 +8,11 @@ const CLAVE = 'rollo-cuenta'
 let estado = { token: null, yo: null, chats: null, hoy: null, lecturas: [] }
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
 const oyentes = new Set()
+// Las conversaciones abiertas en esta visita, para volver a ellas sin esperar. Solo en memoria, y se van con la cuenta.
+export const charlas = new Map()
 
 function poner(cambio) {
+  if ('token' in cambio) charlas.clear()
   estado = { ...estado, ...cambio }
   try { localStorage.setItem(CLAVE, JSON.stringify({ token: estado.token, yo: estado.yo })) } catch { /* vive en memoria */ }
   oyentes.forEach((o) => o())
