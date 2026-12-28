@@ -3,7 +3,7 @@
 // Entra como "ana", "beto", "lucy" o "caro" (que espera que ana la acepte), clave "ejemplo-local".
 const clave = 'ejemplo-local'
 const api = async (accion, datos = {}) => {
-  const r = await fetch('http://localhost:5198/', { method: 'POST', body: JSON.stringify({ accion, ...datos }) })
+  const r = await fetch(process.env.ROLLO_API ?? 'http://localhost:5198/', { method: 'POST', body: JSON.stringify({ accion, ...datos }) })
   const salida = await r.json()
   if (!r.ok) throw Object.assign(new Error(salida.error), { estado: r.status })
   return salida
