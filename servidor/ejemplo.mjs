@@ -1,28 +1,38 @@
-// Cuentas y mensajes de ejemplo para desarrollar. Solo habla con el servidor local.
-// Con `npm run api` andando: npm run ejemplo. Entra como "ana", "beto" o "caro" (que espera que ana la acepte), clave "ejemplo-local".
+// Cuentas de ejemplo para desarrollar: amigos con historias de hoy, una lectura a medias y un pedido de oración.
+// Solo habla con el servidor local. Con `npm run api` andando: npm run ejemplo. Se puede repetir: renueva lo de hoy.
+// Entra como "ana", "beto", "lucy" o "caro" (que espera que ana la acepte), clave "ejemplo-local".
 const clave = 'ejemplo-local'
 const api = async (accion, datos = {}) => {
   const r = await fetch('http://localhost:5198/', { method: 'POST', body: JSON.stringify({ accion, ...datos }) })
   const salida = await r.json()
-  if (!r.ok) throw new Error(salida.error)
+  if (!r.ok) throw Object.assign(new Error(salida.error), { estado: r.status })
   return salida
 }
+const cuenta = async (usuario, nombre, bio) => {
+  const { token } = await api('registro', { usuario, nombre, clave, edad: true }).catch((e) => { if (e.estado === 409) return api('entrar', { usuario, clave }); throw e })
+  await api('editarPerfil', { token, nombre, bio })
+  return token
+}
+const estados = async (token) => Object.fromEntries((await api('chats', { token })).chats.map((c) => [c.usuario, c.estado]))
 
 try {
-  const ana = (await api('registro', { usuario: 'ana', nombre: 'Ana Ejemplo', clave, edad: true })).token
-  const beto = (await api('registro', { usuario: 'beto', nombre: 'Beto Ejemplo', clave, edad: true })).token
-  await api('editarPerfil', { token: ana, nombre: 'Ana Ejemplo', bio: 'Leyendo Juan de a poquito.\nMate y Biblia por la mañana.' })
-  await api('editarPerfil', { token: beto, nombre: 'Beto Ejemplo', bio: 'Aprendiendo a parar y escuchar.' })
+  const ana = await cuenta('ana', 'Ana Ejemplo', 'Leyendo Juan de a poquito.\nMate y Biblia por la mañana.')
+  const beto = await cuenta('beto', 'Beto Ejemplo', 'Aprendiendo a parar y escuchar.')
+  const lucy = await cuenta('lucy', 'Lucy Ejemplo', 'Guitarra, playa y Salmos.')
+  const caro = await cuenta('caro', 'Caro Ejemplo', '')
+  const tiene = await estados(ana)
+  for (const [token, usuario, ref, vista] of [[beto, 'beto', 'PSA.23.1', '7.ovejas.4242.rv1909'], [lucy, 'lucy', 'JHN.8.12', '4.lampara.77.rv1909'], [caro, 'caro', 'JHN.14.27', '4.mar.77.rv1909']]) {
+    if (!tiene[usuario]) await api('enviar', { token, con: 'ana', ref, vista })
+    if (usuario !== 'caro' && tiene[usuario] !== 'amigos') await api('aceptar', { token: ana, con: usuario })
+  }
   const refs = ['PSA.23.1', 'JHN.3.16', 'cita:H1', 'ROM.8.28', 'PHP.4.6-7', 'ISA.41.10', 'JHN.8.12', 'PSA.119.105']
-  await api('sincronizar', { token: ana, cambios: refs.map((ref, i) => ({ ref, t: Date.now() - i * 1000, si: true })) })
-  const { id } = await api('enviar', { token: beto, con: 'ana', ref: 'PSA.23.1', vista: '7.ovejas.4242.rv1909' })
-  await api('aceptar', { token: ana, con: 'beto' })
-  const caro = (await api('registro', { usuario: 'caro', nombre: 'Caro Ejemplo', clave, edad: true })).token
-  await api('enviar', { token: caro, con: 'ana', ref: 'JHN.14.27', vista: '4.mar.77.rv1909' })
-  await api('enviar', { token: ana, con: 'beto', texto: 'Justo lo necesitaba, gracias', responde: id })
-  await api('corazon', { token: ana, id, valor: true })
-  await api('enviar', { token: beto, con: 'ana', texto: '¿Lo leemos juntos mañana?' })
-  console.log('Listo. Entra como ana o como beto; la clave está en este archivo.')
-} catch (e) {
-  console.log(e.message.includes('en uso') ? 'Las cuentas de ejemplo ya estaban.' : `No se pudo: ${e.message}`)
-}
+  await api('sincronizar', { token: ana, cambios: refs.map((ref, i) => ({ ref, t: Date.now() - (30 + i) * 864e5, si: true })) })
+  await api('ponerHoy', { token: beto, ref: 'ISA.41.10', vista: '6.montes.31.vbl' })
+  await api('ponerHoy', { token: lucy, ref: 'PHP.4.6-7', vista: '4.mar.77.vbl' })
+  await api('ponerHoy', { token: ana, ref: 'PSA.119.105', vista: '7.lampara.42.rv1909' })
+  await api('responderHoy', { token: beto, con: 'ana', texto: '🔥' })
+  const { id } = await api('leerJuntos', { token: ana, con: 'beto', plan: 'rut' })
+  await api('avance', { token: beto, id, dia: 0, frase: 'Rut no se va cuando podía irse' })
+  await api('enviar', { token: lucy, con: 'ana', texto: 'Mañana rindo el último examen y no doy más', oracion: true })
+  console.log('Listo. Entra como ana, beto, lucy o caro; la clave está en este archivo.')
+} catch (e) { console.log(`No se pudo: ${e.message}`) }
