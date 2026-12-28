@@ -6,6 +6,8 @@
   "description": "Desliza la Palabra: la Biblia con el gesto de una red social.",
   "scripts": {
     "dev": "vite",
+    "api": "mkdir -p .dev && ROLLO_BD=$PWD/.dev/rollo.sqlite ROLLO_VAPID=$PWD/.dev/avisos.pem ROLLO_ORIGENES=http://localhost:5199 PHP_CLI_SERVER_WORKERS=4 php -S localhost:5198 -t servidor/publico",
+    "ejemplo": "node servidor/ejemplo.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",

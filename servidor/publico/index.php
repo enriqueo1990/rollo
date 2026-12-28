@@ -30,11 +30,15 @@ function bd(): PDO {
         CREATE TABLE IF NOT EXISTS recuperos (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS avisos (destino TEXT PRIMARY KEY, sesion TEXT NOT NULL REFERENCES sesiones ON DELETE CASCADE, publica TEXT NOT NULL, secreto TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS avisos_sesion ON avisos (sesion);
+        CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
     $columnas = fn (string $tabla) => $bd->query("PRAGMA table_info($tabla)")->fetchAll(PDO::FETCH_COLUMN, 1);
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+    if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
+    if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
     if (!in_array('vista', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN vista TEXT');
@@ -59,10 +63,26 @@ function campo(array $e, string $k, int $max): string {
     if (mb_strlen($v) > $max) fallar(400, 'El texto es demasiado largo');
     return $v;
 }
-const publico = ['usuario' => 1, 'nombre' => 1];
+const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1];
 function nombreUsuario(array $e, string $k): string { return ltrim(mb_strtolower(campo($e, $k, 40)), '@'); }
 
 function propio(array $u): array { return array_intersect_key($u, publico) + ['correo' => $u['correo']]; }
+
+// Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
+function fotoLimpia(string $b64): string {
+    $datos = strlen($b64) <= 200000 ? base64_decode($b64, true) : false;
+    $medidas = $datos ? @getimagesizefromstring($datos) : false;
+    if (!$medidas || !in_array($medidas[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || max($medidas[0], $medidas[1]) > 1200) fallar(400, 'No se pudo usar esa imagen. Prueba con otra');
+    $img = @imagecreatefromstring($datos);
+    if (!$img) fallar(400, 'No se pudo usar esa imagen. Prueba con otra');
+    $lado = min($medidas[0], $medidas[1]);
+    $final = imagecreatetruecolor(400, 400);
+    imagefill($final, 0, 0, imagecolorallocate($final, 255, 255, 255));
+    imagecopyresampled($final, $img, 0, 0, intdiv($medidas[0] - $lado, 2), intdiv($medidas[1] - $lado, 2), 400, 400, $lado, $lado);
+    ob_start();
+    imagejpeg($final, null, 82);
+    return ob_get_clean();
+}
 function claveNueva(array $e, string $k): string {
     $clave = $e[$k] ?? '';
     if (!is_string($clave) || strlen($clave) < 8 || strlen($clave) > 72) fallar(400, 'La contraseña lleva al menos 8 caracteres');
@@ -251,6 +271,22 @@ function atender(array $e, string $ip): array {
         case 'salir':
             correr('DELETE FROM sesiones WHERE hash = ?', [$yo['hash']]);
             return [];
+        case 'sincronizar':
+            // Cada fila es lo último que se hizo con un pasaje: guardarlo o quitarlo. Gana lo más nuevo.
+            $cambios = $e['cambios'] ?? null;
+            if (!is_array($cambios) || count($cambios) > 300) fallar(400, 'Datos incompletos');
+            limitar("sincronizar|$id", 300, 600);
+            $tope = (time() + 60) * 1000; // un reloj adelantado no gana para siempre
+            bd()->beginTransaction();
+            foreach ($cambios as $c) {
+                if (!is_array($c) || !is_string($c['ref'] ?? null) || !preg_match(REF, $c['ref']) || !is_int($c['t'] ?? null) || $c['t'] < 0) { bd()->rollBack(); fallar(400, 'Datos incompletos'); }
+                correr('INSERT INTO guardados VALUES (?, ?, ?, ?) ON CONFLICT (usuario, ref) DO UPDATE SET t = excluded.t, si = excluded.si WHERE excluded.t > guardados.t',
+                    [$id, $c['ref'], min($c['t'], $tope), (int) !empty($c['si'])]);
+            }
+            $n = fila('SELECT COUNT(*) n FROM guardados WHERE usuario = ?', [$id])['n'];
+            if ($n > 20000) { bd()->rollBack(); fallar(400, 'Llegaste al máximo de guardados'); }
+            bd()->commit();
+            return ['guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
         case 'llaveAvisos':
             return ['llave' => b64(punto(llaveAvisos()))];
         case 'recibirAvisos':
@@ -262,6 +298,30 @@ function atender(array $e, string $ip): array {
         case 'quitarAvisos':
             correr('DELETE FROM avisos WHERE sesion = ?', [$yo['hash']]);
             return [];
+        case 'editarPerfil':
+            $nombre = campo($e, 'nombre', 40);
+            if ($nombre === '') fallar(400, 'Escribe tu nombre');
+            $bio = preg_replace('/\s*\R\s*/u', "\n", campo($e, 'bio', 140));
+            limitar("perfil|$id", 40, 3600);
+            $cambiaFoto = array_key_exists('foto', $e);
+            $foto = $cambiaFoto && is_string($e['foto']) ? fotoLimpia($e['foto']) : null;
+            bd()->beginTransaction();
+            correr('UPDATE usuarios SET nombre = ?, bio = ? WHERE id = ?', [$nombre, $bio, $id]);
+            if ($cambiaFoto) {
+                // El nombre del archivo no se puede adivinar, y cambia con cada foto.
+                $archivo = $foto === null ? null : bin2hex(random_bytes(16));
+                correr('DELETE FROM fotos WHERE usuario = ?', [$id]);
+                if ($archivo) {
+                    $s = bd()->prepare('INSERT INTO fotos VALUES (?, ?, ?)');
+                    $s->bindValue(1, $archivo);
+                    $s->bindValue(2, $id, PDO::PARAM_INT);
+                    $s->bindValue(3, $foto, PDO::PARAM_LOB);
+                    $s->execute();
+                }
+                correr('UPDATE usuarios SET foto = ? WHERE id = ?', [$archivo, $id]);
+            }
+            bd()->commit();
+            return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'cambiarClave':
             comprobar($e, $yo);
             correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $id]);
@@ -281,8 +341,8 @@ function atender(array $e, string $ip): array {
             limitar("buscar|$id", 40, 600);
             return ['persona' => array_intersect_key(otro($e, $yo), publico)];
         case 'chats':
-            return ['chats' => array_map(fn ($c) => [...$c, 'mio' => (bool) $c['mio']], correr('
-                SELECT u.usuario, u.nombre, m.texto, m.ref, m.t, m.de = :yo AS mio,
+            return ['yo' => propio($yo), 'chats' => array_map(fn ($c) => [...$c, 'mio' => (bool) $c['mio']], correr('
+                SELECT u.usuario, u.nombre, u.foto, m.texto, m.ref, m.t, m.de = :yo AS mio,
                     (SELECT COUNT(*) FROM mensajes n WHERE n.de = u.id AND n.para = :yo AND n.leido = 0
                         AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE b.de = :yo AND b.a = u.id)) AS nuevos
                 FROM (SELECT MAX(id) id FROM mensajes WHERE de = :yo OR para = :yo GROUP BY CASE WHEN de = :yo THEN para ELSE de END) x
@@ -344,9 +404,17 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 try {
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && preg_match('/^[0-9a-f]{32}$/D', is_string($_GET['foto'] ?? null) ? $_GET['foto'] : '')) {
+        $f = fila('SELECT datos FROM fotos WHERE id = ?', [$_GET['foto']]);
+        if (!$f) fallar(404, 'Esa foto ya no está');
+        header('Content-Type: image/jpeg');
+        header('Cache-Control: private, max-age=31536000, immutable');
+        header('Cross-Origin-Resource-Policy: cross-origin');
+        exit($f['datos']);
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fallar(405, 'Rollo');
-    $cuerpo = file_get_contents('php://input', length: 20001);
-    $entrada = strlen($cuerpo) > 20000 ? null : json_decode($cuerpo, true, 4);
+    $cuerpo = file_get_contents('php://input', length: 220001);
+    $entrada = strlen($cuerpo) > 220000 ? null : json_decode($cuerpo, true, 4);
     if (!is_array($entrada)) fallar(400, 'Datos incompletos');
     // nginx pasa por un proxy interno: la dirección de verdad solo se le cree a él.
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';

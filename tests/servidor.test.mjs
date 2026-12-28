@@ -49,7 +49,7 @@ test('cuentas, mensajes, bloqueo y borrado', async () => {
   assert.ok((await api('entrar', { usuario: '@Ana', clave })).token)
   for (const a of ['chats', 'enviar', 'chat', 'buscar', 'borrarCuenta']) assert.equal((await api(a, { con: 'ana', token: 'falso' })).estado, 401)
 
-  assert.deepEqual((await api('buscar', { token: ana, con: 'beto' })).persona, { usuario: 'beto', nombre: 'BETO' })
+  assert.deepEqual((await api('buscar', { token: ana, con: 'beto' })).persona, { usuario: 'beto', nombre: 'BETO', bio: '', foto: null })
   assert.equal((await api('buscar', { token: ana, con: 'bet' })).estado, 404)
   assert.equal((await api('enviar', { token: ana, con: 'ana', texto: 'yo' })).estado, 404)
   assert.equal((await api('enviar', { token: ana, con: 'beto', texto: ' ' })).estado, 400)
@@ -93,7 +93,7 @@ test('recuperar y cambiar la contraseña', async () => {
   const alta2 = await api('registro', { usuario: 'fede', nombre: 'Fede', clave, edad: true, correo: 'fede@prueba.test' })
   assert.equal(alta2.yo.correo, 'fede@prueba.test')
   const gabi = await alta('gabi')
-  assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede' }, 'el correo no se muestra a otros')
+  assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede', bio: '', foto: null }, 'el correo no se muestra a otros')
   assert.equal((await api('registro', { usuario: 'hugo', nombre: 'x', clave, edad: true, correo: 'mal' })).estado, 400)
 
   // Igual respuesta exista o no la cuenta, y solo sale un correo si hay a dónde.
@@ -199,4 +199,49 @@ test('responder a un mensaje y ponerle un corazón', async () => {
   assert.equal((await api('corazon', { token: mar, id, valor: false })).estado, 403)
   await api('borrarCuenta', { token: lia, clave })
   assert.equal((await api('chats', { token: mar })).chats.length, 0)
+})
+
+test('los guardados viajan entre dispositivos y gana lo más nuevo', async () => {
+  const token = await alta('olga')
+  const otra = (await api('entrar', { usuario: 'olga', clave })).token
+  const ajena = await alta('pepe')
+  const s = async (t, cambios) => Object.fromEntries((await api('sincronizar', { token: t, cambios })).guardados.map((g) => [g.ref, [g.t, g.si]]))
+  await s(token, [{ ref: 'PSA.23.1', t: 100, si: true }, { ref: 'cita:H1', t: 100, si: true }])
+  assert.deepEqual(await s(otra, [{ ref: 'PSA.23.1', t: 200, si: false }]), { 'PSA.23.1': [200, false], 'cita:H1': [100, true] })
+  assert.deepEqual((await s(token, [{ ref: 'PSA.23.1', t: 150, si: true }]))['PSA.23.1'], [200, false], 'un cambio viejo no pisa')
+  assert.deepEqual(await s(ajena, []), {})
+  assert.ok((await s(token, [{ ref: 'JHN.3.16', t: 9e15, si: true }]))['JHN.3.16'][0] < Date.now() + 120000)
+  for (const cambios of [null, [{ ref: '<b>', t: 1, si: true }], [{ ref: 'PSA.1.1', t: 'x' }], [1], Array(301).fill({ ref: 'PSA.1.1', t: 1, si: true })]) {
+    assert.equal((await api('sincronizar', { token, cambios })).estado, 400)
+  }
+  assert.equal((await api('sincronizar', { token, cambios: Array.from({ length: 300 }, (_, i) => ({ ref: `PSA.119.${i + 1}`, t: Date.now(), si: true })) })).guardados.length, 303)
+})
+
+test('perfil: foto, nombre y bio', async () => {
+  const token = await alta('rita'); const sol = await alta('sol')
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+  const editar = (datos) => api('editarPerfil', { token, nombre: 'Rita', bio: '', ...datos })
+  const { yo } = await editar({ bio: '  Hija de Dios.\n\n\nMadre de dos 🌱 ', foto: png })
+  assert.equal(yo.bio, 'Hija de Dios.\nMadre de dos 🌱'); assert.match(yo.foto, /^[0-9a-f]{32}$/)
+  const ver = (id) => fetch(`http://127.0.0.1:${PUERTO}/?foto=${id}`)
+  const r = await ver(yo.foto)
+  assert.equal(r.headers.get('content-type'), 'image/jpeg')
+  assert.deepEqual([...new Uint8Array(await r.arrayBuffer())].slice(0, 2), [0xff, 0xd8])
+
+  const { persona } = await api('buscar', { token: sol, con: 'rita' })
+  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: yo.bio, foto: yo.foto })
+  await api('enviar', { token, con: 'sol', texto: 'hola' })
+  const c = await api('chats', { token: sol })
+  assert.equal(c.chats[0].foto, yo.foto); assert.equal(c.yo.usuario, 'sol')
+
+  assert.equal((await editar({ bio: 'ñ'.repeat(140) })).yo.foto, yo.foto, 'sin tocar la foto, sigue')
+  assert.equal((await editar({ bio: 'ñ'.repeat(141) })).estado, 400)
+  assert.equal((await editar({ nombre: ' ' })).estado, 400)
+  for (const foto of ['no es base64!', Buffer.from('<svg onload=alert(1)>').toString('base64'), Buffer.from('<?php echo 1;').toString('base64')]) assert.equal((await editar({ foto })).estado, 400)
+  const otra = (await editar({ foto: png })).yo.foto
+  assert.notEqual(otra, yo.foto); assert.equal((await ver(yo.foto)).status, 404, 'la anterior se borra')
+  assert.equal((await editar({ foto: null })).yo.foto, null); assert.equal((await ver(otra)).status, 404)
+  const ultima = (await editar({ foto: png })).yo.foto
+  await api('borrarCuenta', { token, clave })
+  assert.equal((await ver(ultima)).status, 404)
 })

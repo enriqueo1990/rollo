@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react'
+import { Hoja } from './hojas.jsx'
+import { useCuenta, editarPerfil, urlFoto } from './lib/api.js'
+import { useGuardado } from './lib/guardado.js'
+import { textoDe } from './lib/biblia.js'
+import { tituloDe } from './lib/ref.js'
+import { arte } from './lib/arte.js'
+import { aspectoDe } from './lib/aspecto.js'
+import { hash } from './lib/azar.js'
+import { PALETAS } from './lib/paletas.js'
+import { CITA, esCita } from './datos/citas.js'
+import { Corazon, Nota, Libro, Compartir, Perfil } from './iconos.jsx'
+
+const BIO = 140
+
+// La foto, o la inicial sobre un color que siempre es el mismo para esa persona.
+export function Retrato({ persona, medida = 48 }) {
+  const p = PALETAS[hash(persona?.usuario ?? '') % PALETAS.length]
+  return (
+    <span className="retrato" aria-hidden="true" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }}>
+      {persona?.foto ? <img src={urlFoto(persona.foto)} alt="" /> : persona?.nombre ? [...persona.nombre][0].toUpperCase() : <Perfil lleno />}
+    </span>
+  )
+}
+
+export function PantallaPerfil({ abrirHoja, irAMensajes }) {
+  const { yo } = useCuenta()
+  const { dueño } = useGuardado()
+  return (
+    <main className="pantalla">
+      <header className="perfil">
+        <Retrato persona={yo} medida={92} />
+        <div>
+          <h1>{yo?.nombre ?? 'Mi perfil'}</h1>
+          {yo && <p className="usuario">@{yo.usuario}</p>}
+        </div>
+        {yo ? yo.bio && <p className="bio">{yo.bio}</p>
+          : <p className="bio">Con una cuenta tienes tu perfil, envías pasajes a tus amigos y ves lo que guardas en todos tus dispositivos.</p>}
+        <div className="botones">
+          {yo ? (
+            <>
+              <button className="boton" onClick={() => abrirHoja({ tipo: 'perfil' })}>Editar perfil</button>
+              <button className="boton claro" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cuenta y avisos</button>
+            </>
+          ) : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
+        </div>
+      </header>
+      <h2>Guardados</h2>
+      <Guardados key={dueño} abrirHoja={abrirHoja} />
+    </main>
+  )
+}
+
+function Guardados({ abrirHoja }) {
+  const { corazones, notas } = useGuardado()
+  // Quitar un corazón por error no hace desaparecer la tarjeta; lo que llega de otro dispositivo se suma.
+  const actuales = [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])].filter((r) => !esCita(r) || CITA[r])
+  const [vistas, setVistas] = useState(actuales)
+  const nuevas = actuales.filter((r) => !vistas.includes(r))
+  if (nuevas.length) setVistas([...nuevas, ...vistas])
+  if (!vistas.length) return <p className="entrada">Toca dos veces un versículo mientras deslizas y lo encontrarás aquí, junto con tus notas.</p>
+  return (
+    <ul className="cuadricula">
+      {vistas.map((r) => <Ficha key={r} refe={r} abrir={() => abrirHoja({ tipo: 'guardado', ref: r })} />)}
+    </ul>
+  )
+}
+
+function useTexto(refe) {
+  const { version } = useGuardado()
+  const [texto, setTexto] = useState(CITA[refe]?.texto ?? '')
+  useEffect(() => {
+    let activo = true
+    if (!CITA[refe]) textoDe(version, refe).then((t) => activo && setTexto(t), () => activo && setTexto('No se pudo cargar el texto.'))
+    return () => { activo = false }
+  }, [version, refe])
+  return texto
+}
+
+function Ficha({ refe, abrir }) {
+  const { corazones, notas } = useGuardado()
+  const texto = useTexto(refe)
+  const { paleta: p, motivo, semilla } = aspectoDe(refe, texto)
+  return (
+    <li data-suelta={!corazones[refe] && !notas[refe] || undefined}>
+      <button onClick={abrir} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>
+        <strong>{tituloDe(refe)}</strong>
+        <span>{CITA[refe]?.pregunta ?? texto}</span>
+        <svg viewBox="0 0 420 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, semilla, 420) }} />
+        {notas[refe] && <i role="img" aria-label="Con nota" style={{ background: p.hondo }}><Nota lleno /></i>}
+      </button>
+    </li>
+  )
+}
+
+// Una tarjeta guardada, abierta desde la cuadrícula.
+export function HojaGuardado({ refe, acciones, leer, cerrar }) {
+  const { corazones, notas } = useGuardado()
+  const texto = useTexto(refe)
+  const cita = CITA[refe]
+  const vista = aspectoDe(refe, texto)
+  const amado = !!corazones[refe]
+  return (
+    <Hoja titulo={tituloDe(refe)} cerrar={cerrar}>
+      {cita && <p className="menor">{cita.detalle}</p>}
+      {cita?.pregunta && <p className="cita">{cita.pregunta}</p>}
+      <p className={cita ? 'texto-cita' : 'cita'}>{texto}</p>
+      {notas[refe] && <p className="mi-nota">{notas[refe]}</p>}
+      <div className="fila">
+        <button className="icono" aria-pressed={amado} aria-label={amado ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe)}><Corazon lleno={amado} /></button>
+        {!cita && <button className="icono" aria-label="Editar nota" onClick={() => acciones.nota(refe)}><Nota lleno={!!notas[refe]} /></button>}
+        {!cita && <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>}
+        <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista)}><Compartir /></button>
+      </div>
+      <button className="boton" onClick={leer}>Leer deslizando</button>
+    </Hoja>
+  )
+}
+
+export function HojaPersona({ persona, cerrar }) {
+  return (
+    <Hoja titulo={persona.nombre} cerrar={cerrar}>
+      <div className="persona"><Retrato persona={persona} medida={132} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
+    </Hoja>
+  )
+}
+
+// Recorta al centro y achica en el dispositivo. Al redibujarla se pierden los datos ocultos, como la ubicación.
+async function prepararFoto(archivo) {
+  const url = URL.createObjectURL(archivo)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const lado = Math.min(img.naturalWidth, img.naturalHeight)
+    const lienzo = document.createElement('canvas')
+    lienzo.width = lienzo.height = 400
+    const ctx = lienzo.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, 400, 400)
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 400, 400)
+    return lienzo.toDataURL('image/jpeg', 0.85)
+  } catch { throw new Error('No se pudo abrir esa imagen. Prueba con otra') } finally { URL.revokeObjectURL(url) }
+}
+
+export function HojaPerfil({ cerrar, avisar }) {
+  const { yo } = useCuenta()
+  const [nombre, setNombre] = useState(yo.nombre)
+  const [bio, setBio] = useState(yo.bio ?? '')
+  const [foto, setFoto] = useState(undefined) // undefined: sin cambios; null: quitar; texto: nueva
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const archivo = useRef(null)
+  const hay = foto === undefined ? !!yo.foto : !!foto
+
+  const elegir = async (e) => {
+    const [f] = e.target.files
+    e.target.value = ''
+    if (!f) return
+    setError(null)
+    try { setFoto(await prepararFoto(f)) } catch (x) { setError(x.message) }
+  }
+  const guardar = async (e) => {
+    e.preventDefault()
+    setOcupado(true)
+    setError(null)
+    try {
+      await editarPerfil({ nombre, bio, ...(foto !== undefined && { foto: foto?.split(',')[1] ?? null }) })
+      avisar('Perfil guardado')
+      cerrar()
+    } catch (x) { setError(x.message); setOcupado(false) }
+  }
+  return (
+    <Hoja titulo="Editar perfil" cerrar={cerrar}>
+      <form className="formulario" onSubmit={guardar}>
+        <div className="cambiar-foto">
+          {foto ? <span className="retrato" style={{ '--medida': '92px' }}><img src={foto} alt="Tu foto nueva" /></span> : <Retrato persona={{ ...yo, foto: foto === null ? null : yo.foto }} medida={92} />}
+          <div>
+            <button type="button" className="boton claro" onClick={() => archivo.current.click()}>{hay ? 'Cambiar foto' : 'Agregar foto'}</button>
+            {hay && <button type="button" className="enlace" onClick={() => setFoto(null)}>Quitar foto</button>}
+          </div>
+          <input ref={archivo} type="file" accept="image/*" hidden onChange={elegir} aria-label="Elegir foto" />
+        </div>
+        <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength="40" autoComplete="name" /></label>
+        <label>Bio<textarea rows="3" maxLength={BIO} value={bio} onChange={(e) => setBio(e.target.value)} aria-describedby="cuenta-bio" /></label>
+        <p id="cuenta-bio" className="menor">{bio.length} de {BIO}. Tu foto, nombre y bio los ve quien converse contigo o escriba tu usuario exacto.</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="boton" disabled={ocupado}>Guardar</button>
+      </form>
+    </Hoja>
+  )
+}

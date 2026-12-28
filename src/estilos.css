@@ -117,12 +117,6 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 4px 0 16px; }
 .caps button { height: 46px; border-radius: 10px; background: var(--suave); font-weight: 700; }
 .caps [data-leido] { background: var(--boton); color: #fff; }
-.guardados { display: grid; gap: 12px; }
-@media (min-width: 700px) { .guardados { grid-template-columns: 1fr 1fr; align-items: start; } }
-.guardados li { border-radius: 14px; padding: 18px 18px 8px; }
-.guardados h2 { font-size: 19px; margin-bottom: 8px; }
-.guardados p { font-size: 22px; font-weight: 700; line-height: 1.2; }
-.guardados .mi-nota { font-size: 18px; font-weight: 500; border-left: 4px solid; padding-left: 12px; margin-top: 12px; white-space: pre-wrap; }
 .fila { display: flex; margin: 8px 0 0 -10px; }
 
 /* ── Hojas ── */
@@ -162,9 +156,6 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
 .salidas .principal { background: var(--boton); color: #fff; }
 .salidas :disabled { opacity: .5; cursor: default; }
 
-.guardados [data-cita] { box-shadow: inset 0 0 0 2px var(--suave); }
-.guardados [data-cita] p { font-weight: 500; }
-.guardados [data-cita] strong { font-weight: 800; }
 
 /* ── Mensajes ── */
 .autor .de { display: block; font-weight: 700; }
@@ -181,7 +172,6 @@ a { color: var(--boton); font-weight: 700; }
 .cuenta > p { margin-bottom: 6px; }
 .cuenta h3 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
 .pantalla .cuenta { margin-top: 28px; }
-.datos { color: var(--tenue); max-width: 46ch; margin-bottom: 14px; }
 .pantalla > h2 { font-size: 24px; margin-bottom: 10px; }
 .boton:disabled { opacity: .55; }
 .peligro { background: #b3172f; }
@@ -249,6 +239,41 @@ a { color: var(--boton); font-weight: 700; }
 .chat textarea { resize: none; field-sizing: content; max-height: 130px; }
 .chat form .icono { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--boton); color: #fff; }
 .chat form .icono:disabled { opacity: .5; }
+
+/* ── Mi perfil ── */
+.retrato { display: grid; place-items: center; flex: none; width: var(--medida); height: var(--medida); border-radius: 50%; overflow: hidden; font-weight: 800; font-size: calc(var(--medida) * .44); line-height: 1; }
+.retrato img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.retrato svg { width: 55%; height: 55%; }
+.perfil { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 18px; margin-bottom: 26px; }
+.perfil h1 { font-size: 30px; margin: 0; overflow-wrap: anywhere; }
+.usuario { color: var(--tenue); font-size: 19px; }
+.bio { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; }
+.perfil .bio, .botones { grid-column: 1 / -1; max-width: 46ch; }
+.botones { display: flex; gap: 8px; }
+.botones .boton { flex: 1; padding: 10px 12px; }
+.boton.claro { background: var(--suave); color: var(--texto); }
+.cuadricula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 -10px; }
+@media (min-width: 700px) { .cuadricula { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin: 0; gap: 8px; } }
+.cuadricula button { position: relative; display: flex; flex-direction: column; gap: 3px; width: 100%; aspect-ratio: 4 / 5; padding: 10px 9px; border-radius: 8px; overflow: hidden; text-align: left; line-height: 1.12; }
+.cuadricula button[data-cita] { box-shadow: inset 0 0 0 2px var(--suave); }
+.cuadricula button:focus-visible { outline-offset: -5px; }
+.cuadricula strong { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuadricula span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
+.cuadricula svg { position: absolute; inset: auto 0 0; width: 100%; height: 40%; }
+.cuadricula i { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.cuadricula i svg { position: static; width: 14px; height: 14px; }
+.cuadricula [data-suelta] { opacity: .4; }
+.texto-cita { font-size: 20px; line-height: 1.3; }
+.mi-nota { border-left: 4px solid var(--boton); padding-left: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.persona { display: grid; justify-items: center; gap: 8px; text-align: center; padding-bottom: 14px; }
+.cambiar-foto { display: flex; align-items: center; gap: 18px; }
+.cambiar-foto > div { display: grid; justify-items: start; }
+.chats button { grid-template-columns: auto minmax(0, 1fr) auto; }
+.chats .retrato { grid-area: 1 / 1 / 3; display: grid; color: inherit; }
+.chats strong, .chats button > span:not(.retrato) { grid-column: 2; }
+.chats i { grid-area: 1 / 3 / 3; }
+.amigos button { display: flex; align-items: center; gap: 8px; padding-left: 7px; }
+.quien { border-radius: 50%; }
 
 @media (prefers-reduced-motion: reduce) {
   .pista, .hoja, .amor, .señalado .globo { animation: none; }

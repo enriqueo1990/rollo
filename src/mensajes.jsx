@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useCuenta, pedir, acceder, salir, borrarCuenta, cambiarCorreo, refrescar } from './lib/api.js'
+import { useCuenta, pedir, acceder, cambiarCorreo, refrescar } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, limpiarAviso } from './lib/avisos.js'
+import { cerrarSesion, eliminarCuenta } from './lib/sincronia.js'
 import { textoDe, VERSIONES } from './lib/biblia.js'
 import { aReceta, deReceta } from './lib/aspecto.js'
 import { dibujarLamina, rotulos } from './lib/lamina.js'
 import { CITA } from './datos/citas.js'
 import { Hoja } from './hojas.jsx'
+import { Retrato } from './perfil.jsx'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder } from './iconos.jsx'
 
 const LARGO = 1000
 
-export function PantallaMensajes({ con, codigo, olvidarCodigo, abrirChat, abrirPasaje }) {
+export function PantallaMensajes({ con, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona }) {
   const { yo } = useCuenta()
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
   if (!yo) return <main className="pantalla"><Entrada /></main>
-  if (con) return <Chat key={con} con={con} volver={() => abrirChat(null)} abrirPasaje={abrirPasaje} />
+  if (con) return <Chat key={con} con={con} volver={() => abrirChat(null)} abrirPasaje={abrirPasaje} verPersona={verPersona} />
   return <main className="pantalla"><Lista abrirChat={abrirChat} /></main>
 }
 
@@ -122,6 +124,7 @@ function Lista({ abrirChat }) {
           {chats.map((c) => (
             <li key={c.usuario}>
               <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || undefined}>
+                <Retrato persona={c} medida={48} />
                 <strong>{c.nombre}</strong>
                 <span>{c.mio && 'Tú: '}{c.texto || (refValida(c.ref) ? tituloDe(c.ref) : 'Un pasaje')}</span>
                 {c.nuevos > 0 && <i aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
@@ -172,7 +175,12 @@ function Cuenta({ yo }) {
   const listo = (mensaje) => { setAbierto(null); setHecho(mensaje) }
   const clave = useEnvio(async (d) => { await pedir('cambiarClave', d); listo('Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.') })
   const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(d.correo ? 'Correo guardado.' : 'Correo quitado.') })
-  const borrar = useEnvio(({ clave: c }) => borrarCuenta(c))
+  const borrar = useEnvio(({ clave: c }) => eliminarCuenta(c))
+  const [saliendo, setSaliendo] = useState(false)
+  const irse = async () => {
+    setSaliendo(true)
+    try { await cerrarSesion() } catch (x) { setHecho(`No se pudo salir. ${x.message}`); setSaliendo(false) }
+  }
   const cancelar = <button type="button" className="enlace" onClick={() => abrir(null)}>Cancelar</button>
   return (
     <section className="cuenta">
@@ -182,9 +190,9 @@ function Cuenta({ yo }) {
         <>
           <button className="enlace" onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button>
           <button className="enlace" onClick={() => abrir('clave')}>Cambiar mi contraseña</button>
-          <button className="enlace" onClick={salir}>Salir</button>
+          <button className="enlace" disabled={saliendo} onClick={irse}>Salir</button>
           <button className="enlace" onClick={() => abrir('borrar')}>Borrar mi cuenta</button>
-          <p className="menor">Lee el <Privacidad />.</p>
+          <p className="menor">Tus guardados están en tu cuenta. Al salir dejan de verse en este dispositivo, y vuelven cuando entres. Lee el <Privacidad />.</p>
         </>
       )}
       {abierto === 'correo' && (
@@ -206,7 +214,7 @@ function Cuenta({ yo }) {
       )}
       {abierto === 'borrar' && (
         <form className="formulario" onSubmit={borrar.enviar}>
-          <p>Se borran tu cuenta y todos tus mensajes, también para quienes los recibieron. No se puede deshacer.</p>
+          <p>Se borran tu cuenta, tus guardados del servidor y todos tus mensajes, también para quienes los recibieron. No se puede deshacer.</p>
           <Clave>Tu contraseña</Clave>
           {borrar.error}
           <button className="boton peligro" disabled={borrar.ocupado}>Borrar todo</button>{cancelar}
@@ -331,7 +339,7 @@ function Globo({ m, quien, amor, responder, amar, abrirPasaje, irA }) {
   )
 }
 
-function Chat({ con, volver, abrirPasaje }) {
+function Chat({ con, volver, abrirPasaje, verPersona }) {
   const [persona, setPersona] = useState(null)
   const [mensajes, setMensajes] = useState([])
   const [bloqueado, setBloqueado] = useState(false)
@@ -431,6 +439,7 @@ function Chat({ con, volver, abrirPasaje }) {
     <main className="pantalla chat">
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
+        <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={40} /></button>
         <h1>{persona?.nombre ?? `@${con}`}<small>@{con}</small></h1>
         <button className="enlace" onClick={bloquear}>{bloqueado ? 'Desbloquear' : 'Bloquear'}</button>
       </header>
@@ -477,7 +486,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
     <form className="formulario" onSubmit={envio.enviar}>
       {!!chats?.length && (
         <div className="amigos" role="group" aria-label="Enviar a">
-          {chats.map((c) => <button type="button" key={c.usuario} aria-pressed={con === c.usuario} onClick={() => setCon(con === c.usuario ? null : c.usuario)}>{c.nombre}</button>)}
+          {chats.map((c) => <button type="button" key={c.usuario} aria-pressed={con === c.usuario} onClick={() => setCon(con === c.usuario ? null : c.usuario)}><Retrato persona={c} medida={30} />{c.nombre}</button>)}
         </div>
       )}
       {!con && <label>{chats?.length ? 'O su usuario' : 'Usuario de tu amigo'}<input name="otro" maxLength="21" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" /></label>}

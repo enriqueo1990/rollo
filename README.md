@@ -27,12 +27,13 @@ npm test
 | `src/lib/arte.js` | Paisajes generados; eligen motivo según el texto |
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
+| `src/lib/sincronia.js` | Lleva los guardados a la cuenta y los trae a cada dispositivo |
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
 | `src/datos/temas.js` | Temas y sus pasajes |
 
 ## Servidor
 
-`servidor/desplegar.sh` sube la API. Para desarrollar: `ROLLO_BD=/tmp/rollo.sqlite ROLLO_ORIGENES=http://localhost:5173 php -S localhost:5198 -t servidor/publico`. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
+`servidor/desplegar.sh` sube la API. Para desarrollar: `npm run api` en una terminal, `npm run dev -- --port 5199` en otra y, la primera vez, `npm run ejemplo` para tener dos cuentas que ya conversan. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
 
 ## Textos
 

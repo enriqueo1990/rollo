@@ -14,6 +14,7 @@ function poner(cambio) {
   try { localStorage.setItem(CLAVE, JSON.stringify({ token: estado.token, yo: estado.yo })) } catch { /* vive en memoria */ }
   oyentes.forEach((o) => o())
 }
+export const cuenta = () => estado
 export const useCuenta = () => useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, () => estado)
 
 export async function pedir(accion, datos) {
@@ -30,6 +31,8 @@ export async function pedir(accion, datos) {
 }
 
 export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null }); refrescar() }
+export const urlFoto = (id) => `${URL_API}?foto=${id}`
+export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
 export const salir = async () => { await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null }) }
 export const borrarCuenta = async (clave) => { await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null }) }
@@ -38,8 +41,9 @@ export async function refrescar() {
   const { token } = estado
   if (!token || document.hidden) return
   try {
-    const { chats } = await pedir('chats')
-    if (token === estado.token && JSON.stringify(chats) !== JSON.stringify(estado.chats)) poner({ chats })
+    const { chats, yo } = await pedir('chats')
+    // `yo` también viene: el perfil pudo cambiar en otro dispositivo.
+    if (token === estado.token && JSON.stringify([chats, yo]) !== JSON.stringify([estado.chats, estado.yo])) poner({ chats, yo })
   } catch { /* se reintenta en la próxima vuelta */ }
 }
 setInterval(refrescar, 45000)

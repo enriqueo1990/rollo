@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
-import { PantallaTemas, PantallaLibros, PantallaPerfil } from './pantallas.jsx'
+import { PantallaTemas, PantallaLibros } from './pantallas.jsx'
 import { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
 import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
+import { PantallaPerfil, HojaPerfil, HojaGuardado, HojaPersona } from './perfil.jsx'
 import { HojaCompartir } from './compartir.jsx'
 import { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
 import { useCuenta, sinLeer, refrescar } from './lib/api.js'
@@ -11,6 +12,9 @@ import { crearFuente } from './lib/fuentes.js'
 import { leerRef, refValida } from './lib/ref.js'
 import { PALETAS } from './lib/paletas.js'
 import { TEMA } from './datos/temas.js'
+import { iniciarSincronia, sincronizar, pronto } from './lib/sincronia.js'
+
+iniciarSincronia()
 
 const NAV = [
   ['inicio', 'Inicio', Inicio], ['temas', 'Temas', Temas], ['libros', 'Libros', Libro], ['mensajes', 'Mensajes', Mensaje], ['perfil', 'Mi perfil', Perfil],
@@ -93,6 +97,13 @@ export default function App() {
     setLatido({ ...punto, id: Date.now() })
   }, [])
 
+  // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
+  if (!yo && (hoja?.tipo === 'cuenta' || hoja?.tipo === 'perfil')) setHoja(null)
+
+  // Al entrar en la cuenta, y poco después de cada cambio.
+  useEffect(() => { if (yo) sincronizar().catch(() => {}) }, [yo?.usuario])
+  useEffect(() => { if (yo && Object.keys(g.pendientes).length) pronto() }, [g.pendientes, yo])
+
   const acciones = useMemo(() => ({
     corazon: (ref) => alternarCorazon(ref),
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
@@ -171,8 +182,8 @@ export default function App() {
 
       {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} />}
       {vista === 'libros' && <PantallaLibros leerDesde={leerDesde} />}
-      {vista === 'mensajes' && <PantallaMensajes con={con} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
-      {vista === 'perfil' && <PantallaPerfil acciones={acciones} abrirCuenta={() => (yo ? setHoja({ tipo: 'cuenta' }) : setVista('mensajes'))} />}
+      {vista === 'mensajes' && <PantallaMensajes con={con} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
+      {vista === 'perfil' && <PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} />}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
         {NAV.map(([id, nombre, Icono]) => (
@@ -188,6 +199,9 @@ export default function App() {
       {hoja?.tipo === 'nota' && <HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'capitulo' && <HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
       {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} irAMensajes={() => { setHoja(null); setVista('mensajes') }} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'perfil' && yo && <HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'persona' && <HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'guardado' && <HojaGuardado key={hoja.ref} refe={hoja.ref} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
       {hoja?.tipo === 'cuenta' && yo && <HojaCuenta cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'ajustes' && <HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>

@@ -9,6 +9,9 @@ const INICIAL = {
   temas: [],
   corazones: {}, // ref (o id de cita) → fecha
   notas: {}, // ref → texto
+  quitados: {}, // ref → fecha en que se quitó; hace falta para avisar a los otros dispositivos
+  pendientes: {}, // ref → true: falta subirlo a la cuenta
+  dueño: null, // la cuenta a la que pertenece lo guardado
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   aprendio: false,
@@ -33,8 +36,16 @@ export const useGuardado = () =>
   useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, leer)
 
 export function alternarCorazon(ref, forzar) {
-  guardar(({ corazones }) => {
+  guardar(({ corazones, quitados, pendientes }) => {
     const { [ref]: tenia, ...resto } = corazones
-    return { corazones: tenia && !forzar ? resto : { ...corazones, [ref]: tenia ?? Date.now() } }
+    if (tenia && forzar) return {}
+    // Siempre más nuevo que lo anterior, aunque el reloj del dispositivo atrase.
+    const t = Math.max(Date.now(), (tenia ?? quitados[ref] ?? 0) + 1)
+    const { [ref]: _, ...otros } = quitados
+    return {
+      corazones: tenia ? resto : { ...corazones, [ref]: t },
+      quitados: tenia ? { ...quitados, [ref]: t } : otros,
+      pendientes: { ...pendientes, [ref]: true },
+    }
   })
 }
