@@ -192,10 +192,10 @@ a { color: var(--boton); font-weight: 700; }
 .amigos button { flex: none; min-height: 44px; padding: 6px 18px; border-radius: 22px; background: var(--suave); font-weight: 700; }
 .amigos [aria-pressed=true] { background: var(--boton); color: #fff; }
 .chat { display: flex; flex-direction: column; padding-bottom: 10px; overflow: hidden; }
-.chat header { display: flex; align-items: center; gap: 6px; margin-left: -10px; padding-bottom: 8px; border-bottom: 1px solid #dbe2e9; }
+.chat > header { display: flex; align-items: center; gap: 6px; margin-left: -10px; padding-bottom: 8px; border-bottom: 1px solid #dbe2e9; }
 .chat h1 { flex: 1; min-width: 0; font-size: 24px; margin: 0; letter-spacing: 0; overflow-wrap: anywhere; }
 .chat h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--tenue); }
-.chat header .enlace { margin: 0; }
+.chat > header .enlace { margin: 0; }
 .atras svg { rotate: -90deg; }
 .hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
 .hilo { overflow-x: hidden; }
@@ -236,10 +236,10 @@ a { color: var(--boton); font-weight: 700; }
 .globo[data-captura] > .citado { margin: 0 0 5px; max-width: 232px; }
 .captura { display: grid; place-items: center; width: 232px; max-width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; font-weight: 700; -webkit-touch-callout: none; }
 .captura img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
-.chat form { display: flex; gap: 6px; align-items: flex-end; }
-.chat textarea { resize: none; field-sizing: content; max-height: 130px; }
-.chat form .icono { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--boton); color: #fff; }
-.chat form .icono:disabled { opacity: .5; }
+.chat > form { display: flex; gap: 6px; align-items: flex-end; }
+.chat > form textarea { resize: none; field-sizing: content; max-height: 130px; }
+.chat > form .icono { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--boton); color: #fff; }
+.chat > form .icono:disabled { opacity: .5; }
 
 /* ── Mi perfil ── */
 .retrato { display: grid; place-items: center; flex: none; width: var(--medida); height: var(--medida); border-radius: 50%; overflow: hidden; font-weight: 800; font-size: calc(var(--medida) * .44); line-height: 1; }
@@ -275,6 +275,26 @@ a { color: var(--boton); font-weight: 700; }
 .chats i { grid-area: 1 / 3 / 3; }
 .amigos button { display: flex; align-items: center; gap: 8px; padding-left: 7px; }
 .quien { border-radius: 50%; }
+
+/* ── Seguridad y ayuda ── */
+.solicitudes { margin: 6px 0 22px; }
+.pantalla .solicitudes h2 { font-size: 20px; margin: 14px 0 4px; }
+.umbral { display: grid; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
+.umbral .boton.claro { background: #fff; }
+.umbral > .boton { justify-self: start; }
+.alerta { padding: 10px 14px; margin-bottom: 8px; border-radius: 12px; background: #fde9c0; line-height: 1.3; }
+.alerta .enlace { min-height: 32px; margin: 0; }
+.opciones button { width: 100%; min-height: 54px; text-align: left; font-size: 20px; font-weight: 700; border-bottom: 1px solid #dbe2e9; }
+.opciones .grave { color: #b3172f; }
+.bloqueados li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #dbe2e9; }
+.bloqueados small { color: var(--tenue); }
+.pie-ayuda { margin-top: 26px; color: var(--tenue); }
+.pais { font-weight: 700; }
+select { display: block; font: inherit; font-weight: 500; color: inherit; width: 100%; min-height: 48px; padding: 8px 12px; margin-top: 4px; border: 2px solid #9aa8b6; border-radius: 12px; background: #fff; }
+.lineas { display: grid; gap: 8px; }
+.lineas li { display: grid; gap: 2px; padding: 12px 16px; border-radius: 14px; background: var(--suave); line-height: 1.3; }
+.telefono { font-size: 26px; font-weight: 800; padding: 4px 0; }
+.telefono + .telefono::before { content: 'o '; font-size: 18px; font-weight: 500; color: var(--tenue); }
 
 @media (prefers-reduced-motion: reduce) {
   .pista, .hoja, .amor, .señalado .globo { animation: none; }

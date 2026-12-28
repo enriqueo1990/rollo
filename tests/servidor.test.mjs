@@ -2,7 +2,7 @@ import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -21,6 +21,11 @@ const api = async (accion, datos = {}) => {
   return { estado: r.status, ...(await r.json()) }
 }
 const clave = 'una-clave-de-prueba'
+// Se aceptan enviándose un pasaje cada uno.
+const amistar = async (a, usuarioA, b, usuarioB) => {
+  assert.ok((await api('enviar', { token: a, con: usuarioB, ref: 'GEN.1.1' })).id)
+  assert.ok((await api('enviar', { token: b, con: usuarioA, ref: 'GEN.1.1' })).id)
+}
 const alta = async (usuario) => (await api('registro', { usuario, nombre: usuario.toUpperCase(), clave, edad: true })).token
 
 // Hace de Apple o Google: guarda lo que llega. Las rutas /baja responden que el aparato ya no existe.
@@ -55,15 +60,17 @@ test('cuentas, mensajes, bloqueo y borrado', async () => {
   assert.equal((await api('enviar', { token: ana, con: 'beto', texto: ' ' })).estado, 400)
   assert.equal((await api('enviar', { token: ana, con: 'beto', ref: '<script>' })).estado, 400)
   assert.equal((await api('enviar', { token: ana, con: 'beto', texto: 'ñ'.repeat(1001) })).estado, 400)
+  await amistar(ana, 'ana', beto, 'beto')
+  await api('chat', { token: beto, con: 'ana' })
   assert.ok((await api('enviar', { token: ana, con: 'beto', texto: "Hola 🙏 '; DROP TABLE mensajes;--", ref: 'PSA.23.1-3' })).id)
 
   let { chats } = await api('chats', { token: beto })
   assert.equal(chats.length, 1); assert.equal(chats[0].nuevos, 1); assert.equal(chats[0].mio, false)
   const chat = await api('chat', { token: beto, con: 'ana' })
-  assert.equal(chat.mensajes[0].texto, "Hola 🙏 '; DROP TABLE mensajes;--"); assert.equal(chat.mensajes[0].ref, 'PSA.23.1-3')
+  assert.equal(chat.mensajes[2].texto, "Hola 🙏 '; DROP TABLE mensajes;--"); assert.equal(chat.mensajes[2].ref, 'PSA.23.1-3')
   assert.equal((await api('chats', { token: beto })).chats[0].nuevos, 0)
   await api('enviar', { token: beto, con: 'ana', texto: 'Gracias' })
-  assert.deepEqual((await api('chat', { token: ana, con: 'beto', desde: chat.mensajes[0].id })).mensajes.map((m) => m.texto), ['Gracias'])
+  assert.deepEqual((await api('chat', { token: ana, con: 'beto', desde: chat.mensajes[2].id })).mensajes.map((m) => m.texto), ['Gracias'])
 
   // Un tercero no ve nada de esa conversación.
   assert.equal((await api('chats', { token: caro })).chats.length, 0)
@@ -155,6 +162,12 @@ test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
   assert.equal((await api('recibirAvisos', { token: juan, destino: `${base}/tel`, ...datos })).estado, 200)
   assert.equal((await api('recibirAvisos', { token: juan, destino: `${base}/baja`, ...datos })).estado, 200)
 
+  // La primera vez, el aviso no dice quién es.
+  await api('enviar', { token: ines, con: 'juan', ref: 'PSA.23.1' })
+  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { titulo: 'Rollo', texto: 'Alguien quiere compartirte un pasaje', nuevos: 1 })
+  await api('aceptar', { token: juan, con: 'ines' }); await api('chat', { token: juan, con: 'ines' }); avisos.length = 0
+  assert.equal((await api('recibirAvisos', { token: juan, destino: `${base}/baja`, ...datos })).estado, 200)
+
   for (let i = 0; i < 12; i++) await api('enviar', { token: ines, con: 'juan', texto: 'secreto', ref: i % 2 ? 'PSA.23.1' : '' })
   const alTel = avisos.filter((a) => a.url === '/tel')
   assert.equal(alTel.length, 12)
@@ -177,9 +190,11 @@ test('avisa a quien recibe, cifrado y sin el mensaje', async () => {
 
 test('responder a un mensaje y ponerle un corazón', async () => {
   const lia = await alta('lia'); const mar = await alta('mar'); const noe = await alta('noe')
-  const { id } = await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', texto: 'mira', vista: '3.camino.123.vbl' })
+  const { id } = await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', vista: '3.camino.123.vbl' })
+  assert.equal((await api('corazon', { token: mar, id, valor: true })).estado, 403, 'antes de aceptar no se reacciona')
+  await api('aceptar', { token: mar, con: 'lia' })
   assert.equal((await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', vista: '3.<b>.1.vbl' })).estado, 400)
-  const { id: ajeno } = await api('enviar', { token: lia, con: 'noe', texto: 'para noe' })
+  const { id: ajeno } = await api('enviar', { token: lia, con: 'noe', ref: 'GEN.1.1' })
   assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: ajeno })).estado, 404, 'no se cita otra conversación')
   assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: 'x' })).estado, 404)
   assert.ok((await api('enviar', { token: mar, con: 'lia', texto: 'gracias', responde: id })).id)
@@ -189,7 +204,7 @@ test('responder a un mensaje y ponerle un corazón', async () => {
 
   const c = await api('chat', { token: lia, con: 'mar' })
   assert.equal(c.mensajes[0].vista, '3.camino.123.vbl')
-  assert.deepEqual(c.mensajes[1].responde, { id, texto: 'mira', ref: 'PSA.23.1', mio: true }); assert.equal(c.mensajes[0].responde, null)
+  assert.deepEqual(c.mensajes[1].responde, { id, texto: '', ref: 'PSA.23.1', mio: true }); assert.equal(c.mensajes[0].responde, null)
   assert.deepEqual(c.corazones.map((x) => [x.id, x.mio]).sort(), [[id, false], [id, true]])
   assert.equal((await api('chat', { token: lia, con: 'mar', desde: c.mensajes[1].id })).corazones.length, 2, 'llegan aunque no haya mensajes nuevos')
   assert.equal((await api('chat', { token: lia, con: 'noe' })).corazones.length, 0)
@@ -229,8 +244,9 @@ test('perfil: foto, nombre y bio', async () => {
   assert.deepEqual([...new Uint8Array(await r.arrayBuffer())].slice(0, 2), [0xff, 0xd8])
 
   const { persona } = await api('buscar', { token: sol, con: 'rita' })
-  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: yo.bio, foto: yo.foto })
-  await api('enviar', { token, con: 'sol', texto: 'hola' })
+  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: '', foto: null }, 'foto y bio son para los amigos')
+  await amistar(token, 'rita', sol, 'sol')
+  assert.equal((await api('buscar', { token: sol, con: 'rita' })).persona.bio, yo.bio)
   const c = await api('chats', { token: sol })
   assert.equal(c.chats[0].foto, yo.foto); assert.equal(c.yo.usuario, 'sol')
 
@@ -251,4 +267,67 @@ test('un grupo se registra y entra desde la misma red', async () => {
   const gente = Array.from({ length: 25 }, (_, i) => `joven${i}`)
   for (const usuario of gente) assert.equal(await desde('registro', { usuario, nombre: usuario, clave, edad: true }), 200, usuario)
   assert.equal(await desde('registro', { usuario: 'joven0', nombre: 'x', clave, edad: true }), 409)
+})
+
+test('un desconocido solo puede enviar un pasaje, y nada más hasta que lo aceptan', async () => {
+  const tina = await alta('tina'); const uma = await alta('uma')
+  await api('editarPerfil', { token: tina, nombre: 'Tina', bio: 'mi número es 123' })
+  assert.equal((await api('enviar', { token: tina, con: 'uma', texto: 'pásame tu WhatsApp', ref: 'PSA.23.1' })).estado, 403)
+  assert.equal((await api('enviar', { token: tina, con: 'uma', texto: 'hola' })).estado, 403)
+  assert.ok((await api('enviar', { token: tina, con: 'uma', ref: 'PSA.23.1' })).id)
+  assert.equal((await api('enviar', { token: tina, con: 'uma', ref: 'PSA.1.1' })).estado, 403, 'uno solo')
+  const de = async (t) => (await api('chats', { token: t })).chats.map((c) => [c.usuario, c.estado, c.foto])
+  assert.deepEqual([await de(tina), await de(uma)], [[['uma', 'enviada', null]], [['tina', 'recibida', null]]])
+  assert.equal((await api('chat', { token: uma, con: 'tina' })).persona.bio, '')
+
+  await api('ocultar', { token: uma, con: 'tina' })
+  assert.deepEqual(await de(uma), [], 'rechazar la saca de la lista')
+  assert.equal((await api('enviar', { token: tina, con: 'uma', ref: 'PSA.1.1' })).estado, 403, 'y no abre la puerta a insistir')
+  assert.equal((await api('chat', { token: uma, con: 'tina' })).mensajes.length, 0)
+
+  assert.equal((await api('aceptar', { token: tina, con: 'uma' })).estado, 404, 'nadie se acepta a sí mismo por el otro')
+  await api('aceptar', { token: uma, con: 'tina' })
+  assert.ok((await api('enviar', { token: tina, con: 'uma', texto: 'gracias por aceptar' })).id)
+  assert.deepEqual((await de(uma)).map((c) => c[1]), ['amigos'])
+  assert.equal((await api('chat', { token: uma, con: 'tina' })).persona.bio, 'mi número es 123')
+})
+
+test('bloquear corta de verdad y se puede deshacer', async () => {
+  const vera = await alta('vera'); const walter = await alta('walter')
+  await amistar(vera, 'vera', walter, 'walter')
+  await api('editarPerfil', { token: vera, nombre: 'Vera', bio: 'privado' })
+  await api('bloquear', { token: vera, con: 'walter', valor: true })
+  assert.equal((await api('chats', { token: vera })).chats.length, 0)
+  assert.deepEqual((await api('bloqueados', { token: vera })).personas, [{ usuario: 'walter', nombre: 'WALTER' }])
+  assert.equal((await api('chat', { token: walter, con: 'vera' })).persona.bio, '')
+  assert.equal((await api('buscar', { token: walter, con: 'vera' })).persona.bio, '')
+  assert.equal((await api('enviar', { token: walter, con: 'vera', texto: 'eh' })).estado, 403)
+  await api('bloquear', { token: vera, con: 'walter', valor: false })
+  assert.ok((await api('enviar', { token: walter, con: 'vera', texto: 'perdón' })).id)
+  assert.ok((await api('enviar', { token: vera, con: 'walter', texto: 'está bien' })).id)
+})
+
+test('una denuncia guarda la prueba aunque borren la cuenta', async () => {
+  const xime = await alta('xime'); const malo = await alta('malo')
+  await amistar(malo, 'malo', xime, 'xime')
+  await api('enviar', { token: malo, con: 'xime', texto: 'MENSAJE FEO' })
+  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'inventado' })).estado, 400)
+  const antes = enviados.length
+  brevoFalla = false
+  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'acoso', detalle: 'Insiste todos los días' })).estado, 200)
+  await new Promise((r) => setTimeout(r, 300))
+  const correo = enviados[antes]
+  assert.equal(correo.to[0].email, 'hola@rollobiblia.com'); assert.ok(!correo.textContent.includes('FEO'), 'el correo no lleva el mensaje')
+  assert.equal((await api('chats', { token: xime })).chats.length, 0, 'queda bloqueado')
+
+  const consola = (...a) => execFileSync('php', ['servidor/denuncias.php', ...a], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite') }, encoding: 'utf8' })
+  assert.match(consola('suspender', 'malo'), /Listo/)
+  assert.equal((await api('chats', { token: malo })).estado, 401)
+  assert.match((await api('entrar', { usuario: 'malo', clave })).error, /suspendida/)
+  consola('habilitar', 'malo')
+  const otra = (await api('entrar', { usuario: 'malo', clave })).token
+  assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
+  assert.match(consola(), /acoso  @xime contra @malo/)
+  assert.match(consola('ver', '1'), /@malo: MENSAJE FEO/)
+  consola('limpiar'); assert.match(consola('resolver', '1'), /revisada/); assert.match(consola(), /No hay/)
 })

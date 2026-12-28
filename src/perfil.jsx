@@ -184,7 +184,7 @@ export function HojaPerfil({ cerrar, avisar }) {
         </div>
         <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength="40" autoComplete="name" /></label>
         <label>Bio<textarea rows="3" maxLength={BIO} value={bio} onChange={(e) => setBio(e.target.value)} aria-describedby="cuenta-bio" /></label>
-        <p id="cuenta-bio" className="menor">{bio.length} de {BIO}. Tu foto, nombre y bio los ve quien converse contigo o escriba tu usuario exacto.</p>
+        <p id="cuenta-bio" className="menor">{bio.length} de {BIO}. Tu foto y tu bio las ven solo las personas que aceptaste. No pongas tu teléfono ni tu dirección.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton" disabled={ocupado}>Guardar</button>
       </form>

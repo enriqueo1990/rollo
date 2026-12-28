@@ -4,6 +4,7 @@ import { PantallaTemas, PantallaLibros } from './pantallas.jsx'
 import { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
 import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { PantallaPerfil, HojaPerfil, HojaGuardado, HojaPersona } from './perfil.jsx'
+import { HojaAyuda } from './ayuda.jsx'
 import { HojaCompartir } from './compartir.jsx'
 import { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
 import { useCuenta, sinLeer, refrescar } from './lib/api.js'
@@ -111,6 +112,7 @@ export default function App() {
   const acciones = useMemo(() => ({
     corazon: (ref) => alternarCorazon(ref),
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
+    ayuda: () => setHoja({ tipo: 'ayuda' }),
     contexto: (ref) => setHoja({ tipo: 'capitulo', ref }),
     compartir: (ref, texto, vista) => setHoja({ tipo: 'compartir', ref, texto, vista }),
   }), [])
@@ -184,9 +186,9 @@ export default function App() {
         {latido && <span key={latido.id} className="latido" style={{ left: latido.x, top: latido.y }} onAnimationEnd={() => setLatido(null)}><Corazon lleno /></span>}
       </main>
 
-      {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} />}
+      {vista === 'temas' && <PantallaTemas abrir={(id) => abrir({ tipo: 'tema', id })} verAyuda={acciones.ayuda} />}
       {vista === 'libros' && <PantallaLibros leerDesde={leerDesde} />}
-      {vista === 'mensajes' && <PantallaMensajes con={con} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
+      {vista === 'mensajes' && <PantallaMensajes con={con} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })} />}
       {vista === 'perfil' && <PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} />}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
@@ -204,6 +206,7 @@ export default function App() {
       {hoja?.tipo === 'capitulo' && <HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
       {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} irAMensajes={() => { setHoja(null); setVista('mensajes') }} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'perfil' && yo && <HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {hoja?.tipo === 'ayuda' && <HojaAyuda cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'persona' && <HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'guardado' && <HojaGuardado key={hoja.ref} refe={hoja.ref} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
       {hoja?.tipo === 'cuenta' && yo && <HojaCuenta cerrar={() => setHoja(null)} />}

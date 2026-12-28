@@ -5,6 +5,7 @@ import { TEMAS, PRIMERO } from '../src/datos/temas.js'
 import { LIBROS } from '../src/datos/libros.js'
 import { leerRef, refValida } from '../src/lib/ref.js'
 import { enlaceA, leerEnlace } from '../src/lib/enlace.js'
+import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
 import { cambiarDueño } from '../src/lib/guardado.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
@@ -101,4 +102,11 @@ test('las notas de una persona nunca se le muestran a otra', () => {
   e = cambiarDueño(e, 'ana') // la sesión anterior venció sin salir
   assert.deepEqual([e.notas, e.corazones], [{ a: 'antes', b: 'secreta' }, {}])
   assert.deepEqual(cambiarDueño(e, '__proto__').notas, { a: 'suelta' })
+})
+
+test('la ayuda reconoce el peligro y no salta con la Biblia', () => {
+  for (const t of ['Quiero morirme', 'ya no quiero vivir', 'pensé en suicidarme', 'Me quiero matar', 'voy a CORTARME', 'mi tío me toca sin que yo quiera']) assert.ok(pideAyuda(t), t)
+  for (const t of ['Cristo murió por mí', 'quiero vivir para él', 'me toca leer mañana', 'el morir es ganancia', '', null]) assert.ok(!pideAyuda(t), String(t))
+  assert.equal(paisProbable(['es-AR', 'en-US']), 'AR'); assert.equal(paisProbable(['es-ES']), 'ES'); assert.equal(paisProbable(['es']), '')
+  for (const [id, p] of Object.entries(PAISES)) for (const n of [...p.emergencia, ...p.lineas.map(([t]) => t)]) assert.match(n, /^\*?[\d ]{3,14}$/, id)
 })

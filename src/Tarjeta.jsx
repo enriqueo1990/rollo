@@ -121,6 +121,7 @@ function Pausa({ unidad, acciones }) {
           </li>
         ))}
       </ul>
+      {unidad.ayuda && <button className="enlace" onClick={acciones.ayuda}>Si hoy no puedes más, hay ayuda</button>}
     </div>
   )
 }
