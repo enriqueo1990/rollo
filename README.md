@@ -33,7 +33,7 @@ npm test
 
 ## Servidor
 
-`servidor/desplegar.sh` sube la API. Para desarrollar: `npm run api` en una terminal, `npm run dev -- --port 5199` en otra y, la primera vez, `npm run ejemplo` para tener dos cuentas que ya conversan. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Las denuncias llegan a hola@rollobiblia.com y se revisan con `sudo -u rollo php /home/rollo/denuncias.php`. Los teléfonos de ayuda están en `src/datos/ayuda.js`, cada uno con su fuente: repasarlos cada seis meses. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
+`servidor/desplegar.sh` sube la API. Para desarrollar: `npm run api` en una terminal, `npm run dev -- --port 5199` en otra y, la primera vez, `npm run ejemplo` para tener dos cuentas que ya conversan. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Los teléfonos de ayuda están en `src/datos/ayuda.js`, cada uno con su fuente: repasarlos cada seis meses. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
 
 ## Textos
 

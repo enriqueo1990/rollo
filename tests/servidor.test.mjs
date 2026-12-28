@@ -2,7 +2,7 @@ import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -305,29 +305,4 @@ test('bloquear corta de verdad y se puede deshacer', async () => {
   await api('bloquear', { token: vera, con: 'walter', valor: false })
   assert.ok((await api('enviar', { token: walter, con: 'vera', texto: 'perdón' })).id)
   assert.ok((await api('enviar', { token: vera, con: 'walter', texto: 'está bien' })).id)
-})
-
-test('una denuncia guarda la prueba aunque borren la cuenta', async () => {
-  const xime = await alta('xime'); const malo = await alta('malo')
-  await amistar(malo, 'malo', xime, 'xime')
-  await api('enviar', { token: malo, con: 'xime', texto: 'MENSAJE FEO' })
-  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'inventado' })).estado, 400)
-  const antes = enviados.length
-  brevoFalla = false
-  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'acoso', detalle: 'Insiste todos los días' })).estado, 200)
-  await new Promise((r) => setTimeout(r, 300))
-  const correo = enviados[antes]
-  assert.equal(correo.to[0].email, 'hola@rollobiblia.com'); assert.ok(!correo.textContent.includes('FEO'), 'el correo no lleva el mensaje')
-  assert.equal((await api('chats', { token: xime })).chats.length, 0, 'queda bloqueado')
-
-  const consola = (...a) => execFileSync('php', ['servidor/denuncias.php', ...a], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite') }, encoding: 'utf8' })
-  assert.match(consola('suspender', 'malo'), /Listo/)
-  assert.equal((await api('chats', { token: malo })).estado, 401)
-  assert.match((await api('entrar', { usuario: 'malo', clave })).error, /suspendida/)
-  consola('habilitar', 'malo')
-  const otra = (await api('entrar', { usuario: 'malo', clave })).token
-  assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
-  assert.match(consola(), /acoso  @xime contra @malo/)
-  assert.match(consola('ver', '1'), /@malo: MENSAJE FEO/)
-  consola('limpiar'); assert.match(consola('resolver', '1'), /revisada/); assert.match(consola(), /No hay/)
 })

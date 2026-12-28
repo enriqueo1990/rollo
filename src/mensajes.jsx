@@ -512,6 +512,7 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
           <div className="botones">
             <button className="boton" onClick={hacer('aceptar')}>Aceptar</button>
             <button className="boton claro" onClick={hacer('ocultar', {}, true)}>Rechazar</button>
+            <button className="boton claro" onClick={hacer('bloquear', { valor: true }, true)}>Bloquear</button>
           </div>
         </div>
       )}
@@ -540,8 +541,6 @@ function Chat({ con, volver, abrirPasaje, verPersona, verAyuda, irAPasajes }) {
   )
 }
 
-const MOTIVOS = [['acoso', 'Me molesta, me amenaza o insiste'], ['sexual', 'Me pide o me manda algo sexual'], ['suplantacion', 'Se hace pasar por otra persona'], ['otro', 'Otra cosa']]
-
 function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar, salir }) {
   const [paso, setPaso] = useState(null)
   const [error, setError] = useState(null)
@@ -553,20 +552,14 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
     setOcupado(false)
   }
   const irse = () => { cerrar(); salir() }
-  const denuncia = useEnvio(async ({ motivo, detalle }) => {
-    await pedir('denunciar', { con, motivo, detalle })
-    refrescar()
-    setPaso('denunciado')
-  })
   const luego = (f) => () => { cerrar(); f() }
   return (
-    <Hoja titulo={paso === 'denunciar' ? 'Denunciar' : `@${con}`} cerrar={paso === 'denunciado' ? irse : cerrar}>
+    <Hoja titulo={`@${con}`} cerrar={cerrar}>
       {!paso && (
         <ul className="opciones">
           {verPerfil && <li><button onClick={luego(verPerfil)}>Ver perfil</button></li>}
           {hayMensajes && <li><button onClick={() => setPaso('quitar')}>Quitar conversación</button></li>}
-          <li><button disabled={ocupado} onClick={bloqueado ? hacer('bloquear', { valor: false }, irse) : () => setPaso('bloquear')}>{bloqueado ? 'Desbloquear' : 'Bloquear'}</button></li>
-          <li><button className="grave" onClick={() => setPaso('denunciar')}>Denunciar</button></li>
+          <li><button className={bloqueado ? undefined : 'grave'} disabled={ocupado} onClick={bloqueado ? hacer('bloquear', { valor: false }, irse) : () => setPaso('bloquear')}>{bloqueado ? 'Desbloquear' : 'Bloquear'}</button></li>
           <li><button onClick={luego(verAyuda)}>Necesito ayuda</button></li>
         </ul>
       )}
@@ -580,25 +573,6 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
         <>
           <p>No podrá escribirte ni ver tu foto y tu bio, y la conversación sale de tu lista. Puedes deshacerlo en Mi perfil, Cuenta y avisos.</p>
           <div className="botones"><button className="boton" disabled={ocupado} onClick={hacer('bloquear', { valor: true }, irse)}>Bloquear</button><button className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
-        </>
-      )}
-      {paso === 'denunciar' && (
-        <form className="formulario" onSubmit={denuncia.enviar}>
-          <fieldset>
-            <legend>¿Qué pasó?</legend>
-            {MOTIVOS.map(([id, t]) => <label key={id} className="opcion"><input type="radio" name="motivo" value={id} required /><span>{t}</span></label>)}
-          </fieldset>
-          <label>Si quieres, cuéntanos más<textarea name="detalle" rows="2" maxLength="500" /></label>
-          <p className="menor">Se bloquea a @{con}, sin avisarle. Quien administra Rollo recibe tu denuncia con una copia de los últimos mensajes, que se guarda 90 días.</p>
-          {denuncia.error}
-          <button className="boton peligro" disabled={denuncia.ocupado}>Denunciar y bloquear</button>
-        </form>
-      )}
-      {paso === 'denunciado' && (
-        <>
-          <p><strong>Gracias por avisar.</strong> Recibimos tu denuncia y @{con} ya no puede escribirte. La revisa una sola persona, así que puede tardar.</p>
-          <p>Si estás en peligro, no esperes a que la leamos. Cuéntaselo hoy a un adulto de confianza.</p>
-          <div className="botones"><button className="boton" onClick={() => { irse(); verAyuda() }}>Ver ayuda</button><button className="boton claro" onClick={irse}>Listo</button></div>
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
