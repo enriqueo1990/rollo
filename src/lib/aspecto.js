@@ -22,8 +22,8 @@ export function aspecto(u, s) {
   return {
     motivo,
     paleta: u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[modulo(n * 3, PALETAS.length)],
-    // Con capas, el mismo pasaje se ve distinto cada vez que pasa; la receta guarda cuál le tocó.
-    semilla: marcar(motivo, u.semilla + n * 7919) ?? u.semilla + s * 7919,
+    // El mismo pasaje se ve distinto cada vez que pasa; la receta guarda cuál le tocó.
+    semilla: marcar(u.semilla + n * 7919),
   }
 }
 
@@ -32,7 +32,7 @@ export function aspectoDe(ref, texto) {
   const h = hash(ref)
   const paletas = ref.startsWith('cita:') ? EN_BLANCO : PALETAS
   const motivo = motivoPara(ref, texto) ?? NOMBRES_MOTIVO[h % NOMBRES_MOTIVO.length]
-  return { paleta: paletas[h % paletas.length], motivo, semilla: marcar(motivo, h) ?? h }
+  return { paleta: paletas[h % paletas.length], motivo, semilla: marcar(h) }
 }
 
 // La receta de una tarjeta, para mandarla en un mensaje: el otro teléfono la dibuja igual.

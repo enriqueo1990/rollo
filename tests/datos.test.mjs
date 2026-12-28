@@ -206,7 +206,7 @@ test('las recetas de antes se dibujan igual que siempre', () => {
 
 test('los paisajes por capas varían, se repiten desde la receta y no traen datos rotos', () => {
   const blanco = aspecto({ tipo: 'cita', base: 0, semilla: 1 }, 0).paleta
-  for (const m of ['colinas', 'mar', 'montes']) {
+  for (const m of NOMBRES_MOTIVO) {
     const dibujos = new Set()
     for (let i = 0; i < 300; i++) for (const W of [418, 1240]) {
       const d = arte(m, [...PALETAS, blanco][i % 11], NUEVA + i * 7919, W)

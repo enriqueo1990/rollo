@@ -42,3 +42,10 @@ export function estrella(x, y, R, c, puntas = 8) {
   }
   return trazo(`${d}Z`, c)
 }
+
+export function oveja(x, y, s, c, oscuro, lado) {
+  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s * lado * 10) / 10} ${f(s * 10) / 10})">` +
+    `<path d="M-13 8v17M-5 10v16M8 10v16M15 8v17" stroke="${oscuro}" stroke-width="4" stroke-linecap="round"/>` +
+    circulo(-14, 0, 12, c) + circulo(-3, -7, 14, c) + circulo(11, -4, 13, c) + circulo(2, 5, 14, c) +
+    elipse(25, -8, 10, 7, oscuro, 25) + elipse(17, -13, 6, 3, oscuro, -30) + '</g>'
+}

@@ -1,16 +1,10 @@
 // Paisajes de papel recortado, generados por semilla. Lienzo de ancho W y alto 360,
 // con el suelo siempre en p.hondo para que se funda con la barra de navegación.
 import { azar } from './azar.js'
-import { H, f, circulo, elipse, trazo, linea, claro, entre, hoja, loma, olas, estrella } from './trazos.js'
+import { H, f, circulo, elipse, trazo, linea, claro, entre, hoja, loma, olas, estrella, oveja } from './trazos.js'
 import { CAPAS, NUEVA } from './capas.js'
 
-function oveja(x, y, s, c, oscuro, lado) {
-  return `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s * lado * 10) / 10} ${f(s * 10) / 10})">` +
-    `<path d="M-13 8v17M-5 10v16M8 10v16M15 8v17" stroke="${oscuro}" stroke-width="4" stroke-linecap="round"/>` +
-    circulo(-14, 0, 12, c) + circulo(-3, -7, 14, c) + circulo(11, -4, 13, c) + circulo(2, 5, 14, c) +
-    elipse(25, -8, 10, 7, oscuro, 25) + elipse(17, -13, 6, 3, oscuro, -30) + '</g>'
-}
-
+// Los dibujos de antes: los usan las recetas viejas y las portadas.
 const MOTIVOS = {
   colinas: (r, W, p) =>
     circulo(entre(r, W * 0.2, W * 0.7), 130, entre(r, 62, 88), p.b) +
@@ -199,7 +193,7 @@ export function arte(motivo, paleta, semilla, W) {
   const clave = `${motivo}|${paleta.campo}${paleta.hondo}|${semilla}|${W}`
   if (!cache.has(clave)) {
     if (cache.size > 60) cache.clear()
-    cache.set(clave, (semilla >= NUEVA && CAPAS[motivo] ? CAPAS : MOTIVOS)[motivo](azar(semilla % NUEVA), W, paleta))
+    cache.set(clave, (semilla >= NUEVA ? CAPAS : MOTIVOS)[motivo](azar(semilla % NUEVA), W, paleta))
   }
   return cache.get(clave)
 }
