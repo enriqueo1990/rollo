@@ -3,10 +3,10 @@ import Rollo from './Rollo.jsx'
 import { PantallaTemas, PantallaLibros, PantallaGuardados } from './pantallas.jsx'
 import { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
 import { Inicio, Temas, Libro, Corazon, Ajustes, Revelar, Completo, Flecha, Cerrar } from './iconos.jsx'
+import { HojaCompartir } from './compartir.jsx'
 import { useGuardado, guardar, leer, alternarCorazon } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
-import { leerRef, nombreRef } from './lib/ref.js'
-import { VERSIONES } from './lib/biblia.js'
+import { leerRef } from './lib/ref.js'
 import { PALETAS } from './lib/paletas.js'
 import { TEMA } from './datos/temas.js'
 
@@ -66,15 +66,7 @@ export default function App() {
     corazon: (ref) => alternarCorazon(ref),
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
     contexto: (ref) => setHoja({ tipo: 'capitulo', ref }),
-    compartir: async (ref, texto) => {
-      const mensaje = `${texto}\n\n${nombreRef(ref)} (${VERSIONES[leer().version].nombre})`
-      try {
-        if (navigator.share) await navigator.share({ text: mensaje })
-        else { await navigator.clipboard.writeText(mensaje); setAviso('Versículo copiado') }
-      } catch (e) {
-        if (e.name !== 'AbortError') setAviso('No se pudo compartir')
-      }
-    },
+    compartir: (ref, texto, vista) => setHoja({ tipo: 'compartir', ref, texto, vista }),
   }), [])
 
   const abrir = (o) => { setOrigen(o); setVista('inicio'); setHoja(null) }
@@ -141,6 +133,7 @@ export default function App() {
 
       {hoja?.tipo === 'nota' && <HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'capitulo' && <HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
+      {hoja?.tipo === 'compartir' && <HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {hoja?.tipo === 'ajustes' && <HojaAjustes cambiarVersion={cambiarVersion} cerrar={() => setHoja(null)} />}
     </div>
   )

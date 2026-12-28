@@ -23,7 +23,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .rollo { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .rollo:active { cursor: grabbing; }
 .tarjeta { position: absolute; inset: 0; overflow: hidden; background: var(--campo); color: var(--tinta); will-change: transform; contain: strict; }
-.arte { position: absolute; left: 0; bottom: -1px; width: 100%; display: block; }
+.arte { position: absolute; left: 0; bottom: -1px; width: 100%; display: block; overflow: visible; }
 .fijo {
   position: absolute; inset: 0 0 auto; will-change: transform;
   display: grid; align-content: start; justify-content: center;
@@ -143,6 +143,21 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
 .opcion { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
 .opcion input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--boton); flex: none; }
 .opcion small { display: block; color: var(--tenue); font-size: 16px; }
+
+.vista { display: grid; place-items: center; height: min(44dvh, 420px); }
+.vista img { max-width: 100%; max-height: min(44dvh, 420px); border-radius: 12px; display: block; -webkit-touch-callout: default; user-select: auto; }
+.vista p { color: var(--tenue); text-align: center; }
+.formatos { display: flex; justify-content: center; gap: 8px; }
+.formatos label { cursor: pointer; }
+.formatos input { position: absolute; opacity: 0; }
+.formatos span { display: block; padding: 9px 20px; border-radius: 22px; background: var(--suave); font-weight: 700; }
+.formatos :checked + span { background: var(--boton); color: #fff; }
+.formatos :focus-visible + span { outline: 3px solid var(--texto); outline-offset: 2px; }
+.salidas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.salidas button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 14px; border-radius: 14px; background: var(--suave); font-weight: 700; text-align: left; line-height: 1.1; }
+.salidas svg { flex: none; }
+.salidas .principal { background: var(--boton); color: #fff; }
+.salidas :disabled { opacity: .5; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   .pista, .hoja { animation: none; }

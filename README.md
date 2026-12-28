@@ -6,7 +6,7 @@ El dedo hace lo mismo de siempre, pero cada tarjeta nueva revela la siguiente fr
 
 - **Revelar**: cada deslizamiento cambia la tarjeta y descubre una frase más. **Completo**: un versículo entero por tarjeta.
 - **Para ti**: pasajes de los temas que sigues. **Leer**: la Biblia en orden, desde donde la dejaste.
-- Guardar (doble toque), notas, capítulo completo y compartir.
+- Guardar (doble toque), notas y capítulo completo. Compartir como imagen (historia o publicación) o como texto.
 - Cada diez pasajes, y al final de cada capítulo, una pausa.
 - Sin cuentas ni servidor: todo queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
 

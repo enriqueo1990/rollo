@@ -7,7 +7,8 @@ import { PALETAS } from './lib/paletas.js'
 import { textoDe } from './lib/biblia.js'
 import { nombreRef } from './lib/ref.js'
 import { useGuardado, guardar } from './lib/guardado.js'
-import { Corazon, Nota, Libro } from './iconos.jsx'
+import { aspectoDe } from './lib/aspecto.js'
+import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
 
 export function PantallaTemas({ abrir }) {
   const { temas } = useGuardado()
@@ -81,7 +82,8 @@ function Guardado({ refe, acciones }) {
   const { version, notas, corazones } = useGuardado()
   const [texto, setTexto] = useState('')
   useEffect(() => { textoDe(version, refe).then(setTexto, () => setTexto('No se pudo cargar el texto.')) }, [version, refe])
-  const p = PALETAS[hash(refe) % PALETAS.length]
+  const vista = aspectoDe(refe, texto)
+  const p = vista.paleta
   return (
     <li style={{ background: p.campo, color: p.tinta }}>
       <h2>{nombreRef(refe)}</h2>
@@ -91,6 +93,7 @@ function Guardado({ refe, acciones }) {
         <button className="icono" aria-pressed={!!corazones[refe]} aria-label={corazones[refe] ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe)}><Corazon lleno={!!corazones[refe]} /></button>
         <button className="icono" aria-label="Editar nota" onClick={() => acciones.nota(refe)}><Nota lleno={!!notas[refe]} /></button>
         <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>
+        <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista)}><Compartir /></button>
       </div>
     </li>
   )

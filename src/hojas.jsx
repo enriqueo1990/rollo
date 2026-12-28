@@ -5,7 +5,7 @@ import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { Cerrar } from './iconos.jsx'
 
-function Hoja({ titulo, cerrar, children }) {
+export function Hoja({ titulo, cerrar, children }) {
   const el = useRef(null)
   useEffect(() => { el.current.showModal(); el.current.querySelector('h2').focus() }, [])
   return (

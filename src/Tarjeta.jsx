@@ -54,14 +54,14 @@ function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, 
       />
       <div ref={fijo} className="fijo" style={{ height: H }}>
         {unidad.tipo === 'verso'
-          ? <Verso {...{ unidad, s, modo, version, texto, acciones }} />
+          ? <Verso {...{ unidad, s, modo, version, texto, acciones }} vista={{ paleta, motivo, semilla }} />
           : <Pausa {...{ unidad, acciones }} />}
       </div>
     </article>
   )
 }
 
-function Verso({ unidad, s, modo, version, texto, acciones }) {
+function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
   const { corazones, notas } = useGuardado()
   const { ref, frases } = unidad
   const { libro } = leerRef(ref)
@@ -92,7 +92,7 @@ function Verso({ unidad, s, modo, version, texto, acciones }) {
         <button onClick={() => acciones.corazon(ref)} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
         <button onClick={() => acciones.nota(ref)} aria-label="Escribir una nota"><Nota lleno={!!notas[ref]} /></button>
         <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>
-        <button onClick={() => acciones.compartir(ref, unidad.texto)} aria-label="Enviar"><Compartir /></button>
+        <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
     </>
   )

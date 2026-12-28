@@ -2,8 +2,8 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, 
 import Tarjeta from './Tarjeta.jsx'
 import { trozos } from './lib/trozos.js'
 import { hash } from './lib/azar.js'
-import { NOMBRES_MOTIVO, motivoDe } from './lib/arte.js'
-import { PALETAS } from './lib/paletas.js'
+import { motivoDe } from './lib/arte.js'
+import { aspecto } from './lib/aspecto.js'
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)')
 let contador = 0
@@ -23,17 +23,6 @@ function preparar(unidades, vecina, antes) {
     for (const u of listas) { u.base = base; base += u.frases.length }
   }
   return listas
-}
-
-const modulo = (n, m) => ((n % m) + m) % m
-
-function aspecto(u, s) {
-  const n = u.base + s
-  return {
-    paleta: PALETAS[modulo(n * 3, PALETAS.length)],
-    motivo: (s === 0 && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)],
-    semilla: u.semilla + s * 7919,
-  }
 }
 
 export default function Rollo({ fuente, modo, letra, version, alCambiar, alCorazon, acciones, ref }) {
