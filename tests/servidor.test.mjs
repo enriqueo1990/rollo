@@ -245,3 +245,10 @@ test('perfil: foto, nombre y bio', async () => {
   await api('borrarCuenta', { token, clave })
   assert.equal((await ver(ultima)).status, 404)
 })
+
+test('un grupo se registra y entra desde la misma red', async () => {
+  const desde = async (accion, datos) => (await fetch(`http://127.0.0.1:${PUERTO}/`, { method: 'POST', headers: { 'X-Real-IP': '10.9.9.9' }, body: JSON.stringify({ accion, ...datos }) })).status
+  const gente = Array.from({ length: 25 }, (_, i) => `joven${i}`)
+  for (const usuario of gente) assert.equal(await desde('registro', { usuario, nombre: usuario, clave, edad: true }), 200, usuario)
+  assert.equal(await desde('registro', { usuario: 'joven0', nombre: 'x', clave, edad: true }), 409)
+})

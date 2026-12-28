@@ -12,6 +12,7 @@ const INICIAL = {
   quitados: {}, // ref → fecha en que se quitó; hace falta para avisar a los otros dispositivos
   pendientes: {}, // ref → true: falta subirlo a la cuenta
   dueño: null, // la cuenta a la que pertenece lo guardado
+  notasDe: {}, // "@usuario" → notas de quien salió de su cuenta; vuelven cuando entra
   capitulos: {}, // "JHN.3" → true
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   aprendio: false,
@@ -48,4 +49,23 @@ export function alternarCorazon(ref, forzar) {
       pendientes: { ...pendientes, [ref]: true },
     }
   })
+}
+
+// Cambia de quién es lo que se ve en este dispositivo (null: nadie). Lo escrito sin cuenta
+// pasa a la primera que entra; lo de otra persona se aparta y nunca se mezcla.
+export function cambiarDueño({ dueño, corazones, notas, notasDe }, nuevo) {
+  const apartadas = { ...notasDe }
+  if (dueño) apartadas[`@${dueño}`] = notas
+  let mias = dueño ? {} : notas
+  if (nuevo) {
+    const { [`@${nuevo}`]: suyas = {} } = apartadas
+    delete apartadas[`@${nuevo}`]
+    mias = { ...mias }
+    for (const [ref, nota] of Object.entries(suyas)) mias[ref] = mias[ref] && mias[ref] !== nota ? `${nota}\n\n${mias[ref]}` : nota
+  }
+  const guardados = dueño ? {} : corazones
+  return {
+    dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
+    pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),
+  }
 }

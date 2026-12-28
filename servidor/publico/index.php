@@ -219,8 +219,14 @@ function atender(array $e, string $ip): array {
         if ($nombre === '') fallar(400, 'Escribe tu nombre');
         if (empty($e['edad'])) fallar(400, 'Para tener cuenta hay que tener 13 años o más y aceptar el aviso de privacidad');
         $correo = correo($e);
+        // Una iglesia o un colegio salen todos por la misma dirección: el tope es para robots, no para un grupo.
+        // Un usuario ya ocupado gasta de otra cuenta, así equivocarse de nombre no deja afuera a los demás.
+        if (fila('SELECT 1 FROM usuarios WHERE usuario = ?', [$usuario])) {
+            limitar("ocupado|$ip", 150, 3600);
+            fallar(409, 'Ese usuario ya está en uso. Prueba con otro');
+        }
         $clave = claveNueva($e, 'clave');
-        limitar("registro|$ip", 10, 3600);
+        limitar("registro|$ip", 80, 3600);
         try {
             correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado) VALUES (?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time()]);
         } catch (PDOException $x) {
@@ -231,13 +237,15 @@ function atender(array $e, string $ip): array {
     }
     if ($accion === 'entrar') {
         $usuario = nombreUsuario($e, 'usuario');
-        limitar("entrar|$ip", 30, 900);
+        limitar("entrar|$ip", 60, 900);
         limitar("entrar|$usuario", 10, 900);
         $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
         // Se verifica siempre algo, para que el tiempo no diga si el usuario existe.
         $bien = password_verify(is_string($e['clave'] ?? null) ? $e['clave'] : '', $u['clave'] ?? '$2y$12$abcdefghijklmnopqrstuuWm9Zp0Zt0oZr8Qe0o1mX8p5m1Q0n9lK');
         if (!$u || !$bien) fallar(403, 'El usuario o la contraseña no coinciden');
         correr('DELETE FROM intentos WHERE clave = ?', ["entrar|$usuario"]);
+        // Entrar bien no cuenta: solo suman los intentos fallidos.
+        correr('DELETE FROM intentos WHERE rowid = (SELECT MAX(rowid) FROM intentos WHERE clave = ?)', ["entrar|$ip"]);
         return abrirSesion($u);
     }
 

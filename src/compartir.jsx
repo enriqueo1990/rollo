@@ -4,6 +4,15 @@ import { EnviarAmigo } from './mensajes.jsx'
 import { Imagen, Texto, Copiar, Bajar } from './iconos.jsx'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { leer } from './lib/guardado.js'
+import { enlaceA } from './lib/enlace.js'
+
+// En iPhone, sumarle texto a una imagen hace que algunas apps manden solo una de las dos cosas:
+// ahí va la imagen sola, que ya lleva la dirección escrita.
+const esApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
+function conImagen(archivo, text) {
+  const todo = { files: [archivo], text }
+  return !esApple && navigator.canShare(todo) ? todo : { files: [archivo] }
+}
 
 export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar }) {
   const [formato, setFormato] = useState('historia')
@@ -11,6 +20,8 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
   const [fallo, setFallo] = useState(false)
   const { pregunta, titulo, subtitulo, sello } = rotulos(refe, leer().version)
   const mensaje = `${pregunta ? `${pregunta}\n` : ''}${texto}\n\n${titulo} (${subtitulo})`
+  const enlace = enlaceA(refe, leer().version)
+  const conEnlace = `${mensaje}\n\nLéelo deslizando: ${enlace}`
   const nombre = `${titulo.replace(/[:. ]+/g, '-')}.png`
 
   // La imagen se prepara antes del toque: iOS solo deja compartir justo al tocar.
@@ -61,12 +72,12 @@ export function HojaCompartir({ refe, texto, vista, irAMensajes, avisar, cerrar 
         ))}
       </div>
       <div className="salidas">
-        {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share({ files: [lamina.archivo] }))}><Imagen />Compartir imagen</button>}
-        {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: mensaje }))}><Texto />Compartir texto</button>}
+        {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
+        {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: conEnlace }))}><Texto />Compartir texto</button>}
+        <button onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>
         <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>
         {puede.copiar && <button disabled={!lamina} onClick={hacer(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': lamina.archivo })]), 'Imagen copiada')}><Copiar />Copiar imagen</button>}
-        <button onClick={hacer(() => navigator.clipboard.writeText(mensaje), 'Texto copiado')}><Copiar />Copiar texto</button>
-        <button onClick={hacer(() => navigator.clipboard.writeText(`${location.origin}${location.pathname}#p=${refe}`), 'Enlace copiado')}><Copiar />Copiar enlace</button>
+        <button onClick={hacer(() => navigator.clipboard.writeText(conEnlace), 'Texto copiado')}><Copiar />Copiar texto</button>
       </div>
     </Hoja>
   )

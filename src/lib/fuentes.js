@@ -67,14 +67,17 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       previa = r
       elegidas.push(r)
     }
-    const unidades = await Promise.all(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await textoDe(version, ref) })))
+    const llegan = await Promise.allSettled(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await textoDe(version, ref) })))
+    // Sin conexión, sigue con los libros que ya están en el dispositivo. El pasaje pedido sí es imprescindible.
+    const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
+    if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
     if (primera && origen.de) unidades[0].de = origen.de
     const conCitas = unidades.flatMap((u, i) => {
       if (!citas || !CITA_TRAS.includes(i + 1)) return [u]
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })
-    return [...conCitas, { tipo: 'pausa', refs: elegidas.filter((r) => !CITA[r]) }]
+    return [...conCitas, { tipo: 'pausa', refs: unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])) }]
   }
   return {
     inicio: async () => ({ unidades: await tanda(origen.ref ?? (primeraVez ? PRIMERO : undefined)), en: 0 }),

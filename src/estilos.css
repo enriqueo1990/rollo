@@ -79,6 +79,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
   background: #fff; color: var(--texto); font-weight: 700; animation: invitar 1.5s cubic-bezier(.45, 0, .3, 1) infinite alternate;
 }
 @keyframes invitar { from { transform: translateY(6px); } to { transform: translateY(-12px); } }
+.sin-red { position: absolute; left: 50%; bottom: 26px; translate: -50%; width: max-content; max-width: 90%; padding: 9px 20px; border-radius: 24px; background: #fff; color: var(--texto); font-weight: 700; text-align: center; pointer-events: none; }
 .flechas { display: none; }
 @media (hover: hover) and (min-width: 900px) {
   .flechas { position: absolute; right: 28px; top: 50%; translate: 0 -50%; display: grid; gap: 10px; }

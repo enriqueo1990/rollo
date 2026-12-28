@@ -9,7 +9,9 @@ import { PantallaMensajes, HojaCuenta } from './mensajes.jsx'
 import { useCuenta, sinLeer, refrescar } from './lib/api.js'
 import { useGuardado, guardar, leer, alternarCorazon } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
-import { leerRef, refValida } from './lib/ref.js'
+import { leerRef } from './lib/ref.js'
+import { leerEnlace } from './lib/enlace.js'
+import { VERSIONES } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { TEMA } from './datos/temas.js'
 import { iniciarSincronia, sincronizar, pronto } from './lib/sincronia.js'
@@ -22,10 +24,12 @@ const NAV = [
 
 // Un enlace compartido, …/rollo/#p=JHN.3.16, abre ese pasaje.
 function enlazado() {
-  const ref = location.hash.match(/^#p=(.+)$/)?.[1]
-  if (!ref) return undefined
+  if (!location.hash.startsWith('#p=')) return undefined
+  const e = leerEnlace(location.hash)
   history.replaceState(null, '', location.pathname + location.search)
-  return refValida(ref) ? ref : undefined
+  // Quien llega por primera vez lee la misma versión que le enviaron; los demás, la suya.
+  if (e && !leer().aprendio && Object.hasOwn(VERSIONES, e.version ?? '')) guardar({ version: e.version })
+  return e?.ref
 }
 const llegada = enlazado()
 

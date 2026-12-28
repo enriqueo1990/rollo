@@ -1,6 +1,6 @@
 // Lleva los guardados a la cuenta y los trae a cada dispositivo. Gana siempre el cambio más nuevo.
 // Las notas no viajan: se quedan en el dispositivo.
-import { guardar, leer } from './guardado.js'
+import { guardar, leer, cambiarDueño } from './guardado.js'
 import { cuenta, pedir, salir, borrarCuenta } from './api.js'
 import { refValida } from './ref.js'
 
@@ -8,15 +8,6 @@ const TANDA = 300
 let corriendo = null
 let otraVez = false
 let espera
-
-// Antes de la primera vuelta con una cuenta: ¿de quién es lo guardado aquí?
-function adoptar(usuario) {
-  const { dueño, corazones } = leer()
-  if (dueño === usuario) return
-  // Sin dueño, se guardó antes de tener cuenta: entra en ella. De otra persona, no se mezcla.
-  const mios = dueño ? {} : corazones
-  guardar({ dueño: usuario, corazones: mios, quitados: {}, pendientes: Object.fromEntries(Object.keys(mios).map((r) => [r, true])) })
-}
 
 // Devuelve el estado con lo del servidor aplicado encima, salvo donde lo de aquí es más nuevo.
 export function mezclar({ corazones, quitados, pendientes }, enviados, filas) {
@@ -35,7 +26,7 @@ export function mezclar({ corazones, quitados, pendientes }, enviados, filas) {
 async function vuelta() {
   const { yo, token } = cuenta()
   if (!yo) return
-  adoptar(yo.usuario)
+  if (leer().dueño !== yo.usuario) guardar((e) => cambiarDueño(e, yo.usuario))
   for (let primera = true; primera || Object.keys(leer().pendientes).length; primera = false) {
     const { corazones, quitados, pendientes } = leer()
     const cambios = Object.keys(pendientes).slice(0, TANDA)
@@ -65,13 +56,14 @@ export function iniciarSincronia() {
   enSilencio()
 }
 
-// Al salir, lo guardado queda en la cuenta y deja de verse aquí. Si no se pudo subir, no se sale.
+// Al salir, lo guardado queda en la cuenta, las notas se apartan y nada de eso se ve aquí.
+// Si lo guardado no se pudo subir, no se sale.
 export async function cerrarSesion() {
   clearTimeout(espera)
   await sincronizar()
   if (Object.keys(leer().pendientes).length) await sincronizar()
   await salir()
-  guardar({ corazones: {}, quitados: {}, pendientes: {}, dueño: null })
+  guardar((e) => cambiarDueño(e, null))
 }
 
 // Al borrar la cuenta, lo guardado sigue en este dispositivo.

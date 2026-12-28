@@ -51,7 +51,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     return { u, s }
   }, [pasos])
 
-  vivo.current = { unidades, pos, tam, mover }
+  vivo.current = { unidades, pos, tam, mover, fuente }
 
   // ── Carga ────────────────────────────────────────────────
   const iniciar = useCallback(() => {
@@ -67,21 +67,36 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
   }, [fuente])
   useEffect(iniciar, [iniciar])
 
+  const [fallos, setFallos] = useState(0)
+  const [intento, setIntento] = useState(0)
   useEffect(() => {
     if (!unidades.length || cargando.current) return
     const falta = pos.u >= unidades.length - 4 ? 'despues' : pos.u <= 1 ? 'antes' : null
     if (!falta) return
     cargando.current = true
     fuente[falta]().then((us) => {
-      if (!us.length) return
+      setFallos(0)
+      if (!us.length || vivo.current.fuente !== fuente) return
       if (falta === 'despues') setUnidades((l) => [...l, ...preparar(us, l.at(-1))])
       else {
         const nuevas = preparar(us, unidades[0], true)
         setUnidades((l) => [...nuevas, ...l])
         setPos((p) => ({ ...p, u: p.u + nuevas.length }))
       }
-    }, () => {}).finally(() => { cargando.current = false })
-  }, [pos.u, unidades, fuente])
+    }, () => setFallos((n) => n + 1)).finally(() => {
+      cargando.current = false
+      if (vivo.current.fuente !== fuente) setIntento((n) => n + 1)
+    })
+  }, [pos.u, unidades, fuente, intento])
+
+  // Tras un corte se reintenta solo: al volver la conexión y, por si no avisa, cada pocos segundos.
+  useEffect(() => {
+    if (!fallos && !error) return
+    const otra = () => (error ? iniciar() : setIntento((n) => n + 1))
+    const t = setTimeout(otra, Math.min(3000 * Math.max(1, fallos), 15000))
+    addEventListener('online', otra)
+    return () => { clearTimeout(t); removeEventListener('online', otra) }
+  }, [fallos, error, iniciar])
 
   // Al cambiar de modo, el paso actual puede dejar de existir.
   useEffect(() => { setPos((p) => (p.s ? { ...p, s: 0 } : p)) }, [modo])
@@ -291,6 +306,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
           registrar={registrar} acciones={acciones}
         />
       ))}
+      {fallos > 0 && pos.u >= unidades.length - 1 && <p className="sin-red" role="status">Sin conexión. Seguimos apenas vuelva</p>}
       <p className="solo-lector" aria-live="polite">{leido}</p>
     </div>
   )

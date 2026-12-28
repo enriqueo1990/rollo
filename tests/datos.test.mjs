@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import { TEMAS, PRIMERO } from '../src/datos/temas.js'
 import { LIBROS } from '../src/datos/libros.js'
 import { leerRef, refValida } from '../src/lib/ref.js'
+import { enlaceA, leerEnlace } from '../src/lib/enlace.js'
+import { cambiarDueño } from '../src/lib/guardado.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
@@ -78,4 +80,25 @@ test('la receta de una tarjeta la reproduce igual', () => {
     assert.deepEqual(deReceta(ref, r, ''), { ...v, version: 'vbl' })
   }
   for (const mala of [null, '99.camino.1.vbl', '1.nada.1.vbl', 'x']) assert.deepEqual(deReceta('PSA.23.1', mala, 'x'), aspectoDe('PSA.23.1', 'x'))
+})
+
+test('un enlace lleva el pasaje y la versión', () => {
+  const de = (ref, v) => leerEnlace(new URL(enlaceA(ref, v, 'https://rollobiblia.com/')).hash)
+  assert.deepEqual(de('PHP.4.6-7', 'vbl'), { ref: 'PHP.4.6-7', version: 'vbl' })
+  assert.deepEqual(de('cita:H1', 'rv1909'), { ref: 'cita:H1', version: 'rv1909' })
+  assert.deepEqual(leerEnlace('#p=JHN.3.16'), { ref: 'JHN.3.16', version: undefined }, 'los enlaces de antes siguen sirviendo')
+  for (const h of ['#p=', '#p=XXX.1.1', '#p=JHN.3.16&v=<b>', '#otra']) assert.equal(leerEnlace(h), null, h)
+})
+
+test('las notas de una persona nunca se le muestran a otra', () => {
+  let e = { dueño: null, corazones: { a: 1 }, notas: { a: 'antes' }, notasDe: {} }
+  e = cambiarDueño(e, 'ana')
+  assert.deepEqual([e.notas, e.corazones, e.pendientes], [{ a: 'antes' }, { a: 1 }, { a: true }], 'lo escrito sin cuenta pasa a ser suyo')
+  e = cambiarDueño({ ...e, notas: { a: 'antes', b: 'secreta' } }, null)
+  assert.deepEqual([e.notas, e.corazones], [{}, {}], 'al salir no queda nada a la vista')
+  e = cambiarDueño({ ...e, notas: { a: 'suelta' } }, '__proto__')
+  assert.deepEqual(e.notas, { a: 'suelta' })
+  e = cambiarDueño(e, 'ana') // la sesión anterior venció sin salir
+  assert.deepEqual([e.notas, e.corazones], [{ a: 'antes', b: 'secreta' }, {}])
+  assert.deepEqual(cambiarDueño(e, '__proto__').notas, { a: 'suelta' })
 })

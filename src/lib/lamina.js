@@ -51,7 +51,7 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
   ctx.fillStyle = paleta.campo
   ctx.fillRect(0, 0, W, H)
   // Bajo el paisaje queda una franja de suelo para la firma.
-  const suelo = 56
+  const suelo = 88
   ctx.fillStyle = paleta.hondo
   ctx.fillRect(0, H - suelo - 2, W, suelo + 2)
   const alto = Math.round(H * parte) - suelo
@@ -115,9 +115,9 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
   }
 
   ctx.fillStyle = '#fff'
-  ctx.font = letra(700, 36)
+  ctx.font = letra(800, 54)
   ctx.textAlign = 'center'
-  ctx.fillText('Rollo', W / 2, H - 30)
+  ctx.fillText('rollobiblia.com', W / 2, H - 34)
 
   return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error('No se pudo crear la imagen'))), 'image/png'))
 }

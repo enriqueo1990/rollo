@@ -192,7 +192,7 @@ function Cuenta({ yo }) {
           <button className="enlace" onClick={() => abrir('clave')}>Cambiar mi contraseña</button>
           <button className="enlace" disabled={saliendo} onClick={irse}>Salir</button>
           <button className="enlace" onClick={() => abrir('borrar')}>Borrar mi cuenta</button>
-          <p className="menor">Tus guardados están en tu cuenta. Al salir dejan de verse en este dispositivo, y vuelven cuando entres. Lee el <Privacidad />.</p>
+          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. Las notas están solo aquí: no se copian a otros dispositivos. Lee el <Privacidad />.</p>
         </>
       )}
       {abierto === 'correo' && (
