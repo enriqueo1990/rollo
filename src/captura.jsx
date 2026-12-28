@@ -41,6 +41,9 @@ function dibujo(refe, receta, propia, formato) {
   return dibujos.get(clave)
 }
 
+// Adelanta un dibujo que seguramente se va a pedir.
+export const adelantar = (refe, receta, propia, formato) => { dibujo(refe, receta, propia, formato).catch(() => {}) }
+
 export function Captura({ refe, receta, abrir, formato = 'publicacion' }) {
   const { version } = useGuardado()
   const Caja = abrir ? 'button' : 'div'

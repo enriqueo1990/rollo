@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
-import { Captura } from './captura.jsx'
+import { Captura, adelantar } from './captura.jsx'
 import { Cerrar, Compartir } from './iconos.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { useGuardado, guardar } from './lib/guardado.js'
@@ -12,7 +12,9 @@ const conHoy = (chats) => chats?.filter((c) => c.estado === 'amigos' && c.hoy) ?
 // El versículo que le quedó a cada amigo, arriba de los mensajes. Dura un día.
 export function FilaHoy({ abrirHoja }) {
   const { yo, chats, hoy } = useCuenta()
-  const { historias } = useGuardado()
+  const { historias, version } = useGuardado()
+  const sigue = conHoy(chats).find((c) => historias[c.usuario] !== c.hoy.t)?.hoy
+  useEffect(() => { if (sigue) adelantar(sigue.ref, sigue.vista, version, 'historia') }, [sigue?.ref, sigue?.vista, version])
   if (!chats?.some((c) => c.estado === 'amigos')) return null
   return (
     <ul className="caras fila-hoy" aria-label="Versículos de hoy">
@@ -63,6 +65,10 @@ export function HojaHoy({ usuario, cerrar, avisar, abrirPasaje, irAPasajes }) {
   const [ocupado, setOcupado] = useState(false)
   const t = persona?.hoy?.t
   useEffect(() => { if (quien && t) guardar((e) => ({ historias: { ...e.historias, [quien]: t } })) }, [quien, t])
+
+  const { version } = useGuardado()
+  const siguiente = chats?.find((c) => c.usuario === orden[orden.indexOf(quien) + 1])?.hoy
+  useEffect(() => { if (quien && siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [quien])
 
   if (!usuario) {
     if (!mio) {
