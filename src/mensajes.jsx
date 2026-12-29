@@ -51,6 +51,10 @@ const Clave = ({ children, name = 'clave', nueva }) => (
 const Usuario = (props) => (
   <label>Usuario<input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
 )
+// Para entrar sirve cualquiera de los dos.
+const UsuarioOCorreo = () => (
+  <label>Usuario o correo<input name="usuario" required maxLength="254" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
+)
 const Terminos = () => <a href={`${import.meta.env.BASE_URL}terminos.html`} target="_blank" rel="noopener">términos de uso</a>
 const Privacidad = () => <a href={`${import.meta.env.BASE_URL}privacidad.html`} target="_blank" rel="noopener">aviso de privacidad</a>
 
@@ -79,7 +83,7 @@ function Olvido({ volver }) {
       <h1>Olvidé mi contraseña</h1>
       {pedido ? <p className="entrada" role="status">Si esa cuenta tiene un correo, te enviamos un enlace que sirve durante una hora. Mira también en el correo no deseado.</p> : (
         <form className="formulario" onSubmit={enviar}>
-          <Usuario />
+          <UsuarioOCorreo />
           {error}
           <button className="boton" disabled={ocupado}>Enviarme un enlace</button>
           <p className="menor">Si no dejaste un correo en tu cuenta, escribe a <a href="mailto:hola@rollobiblia.com">hola@rollobiblia.com</a>.</p>
@@ -113,7 +117,7 @@ function Entrada({ luego, mirar }) {
           : 'Envía pasajes a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
       <form className="formulario" onSubmit={enviar}>
         {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" onChange={(e) => proponer(e.target.value)} /></label>}
-        {nueva ? <Usuario value={usuario} onFocus={(e) => { if (!propio) e.target.select() }} onChange={(e) => { setPropio(true); setUsuario(deUsuario(e.target.value)) }} minLength={3} /> : <Usuario key="entrar" />}
+        {nueva ? <Usuario value={usuario} onFocus={(e) => { if (!propio) e.target.select() }} onChange={(e) => { setPropio(true); setUsuario(deUsuario(e.target.value)) }} minLength={3} /> : <UsuarioOCorreo />}
         {nueva && <p className="menor">Así te encuentran tus amigos. Puedes cambiar el que te proponemos: de 3 a 20 letras o números.</p>}
         <Clave nueva={nueva}>Contraseña</Clave>
         {nueva && <p className="menor">Al menos 8 caracteres.</p>}
