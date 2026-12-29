@@ -2,6 +2,7 @@
 // Van dentro de la receta, 8 letras cada uno: qué es (2), dónde (2 + 2), tamaño (1) y giro (1), en base 36.
 // Las listas solo crecen por el final: una tarjeta ya enviada apunta a su lugar en ellas.
 import { circulo, elipse, estrella, hoja, linea, oveja, trazo } from './trazos.js'
+import { RULOS } from './rulo-pegatinas.js'
 
 export const MAXIMO = 12
 const [rojo, amarillo, naranja, azul, celeste, verde, lila, rosa, crema, cafe, noche] =
@@ -28,7 +29,10 @@ export const STICKERS = [
   ['Brillos', estrella(38, 42, 34, amarillo, 4) + estrella(76, 70, 20, amarillo, 4) + estrella(78, 22, 14, amarillo, 4)],
   ['Mariposa', elipse(28, 36, 22, 17, rosa, 25) + elipse(72, 36, 22, 17, rosa, -25) + elipse(32, 68, 16, 13, lila, -25) + elipse(68, 68, 16, 13, lila, 25) + linea('M50 28V78', noche, 6) + linea('M50 28C46 16 40 12 35 12M50 28C54 16 60 12 65 12', noche, 3)],
   ['Cinta', trazo('M2 38H98V62H2Z', rosa) + [12, 34, 56, 78].map((x) => trazo(`M${x} 38H${x + 9}L${x + 1} 62H${x - 8}Z`, crema)).join('')],
+  ...RULOS, // Rulo en cada gesto; ya traen su borde
 ]
+// En qué orden se ofrecen: Rulo primero. El lugar en la lista (que es lo que viaja) no cambia.
+export const ORDEN_STICKERS = STICKERS.map((_, i) => i).sort((a, b) => STICKERS[b][0].startsWith('Rulo: ') - STICKERS[a][0].startsWith('Rulo: '))
 
 export const EMOJIS = ['😍', '🥹', '😭', '😂', '😊', '😇', '🥰', '😎', '🤗', '😌', '🥳', '😮', '🤔', '😴', '🫶', '🙌', '🙏', '👏', '💪', '👑', '❤️', '🧡', '💛', '💚', '💙', '💜', '🩷', '💖', '💯', '✨', '🔥', '⭐', '🌈', '☀️', '🌙', '⚡',
   '🌸', '🌻', '🌷', '🌿', '🍀', '🌊', '⛰️', '🦋', '🐑', '🦁', '🕊️', '🐶', '🐱', '🐻', '🍓', '🍞', '🍇', '🍕', '🧁', '🎉', '🎈', '🎁', '🎀', '🎵', '🎧', '⚽', '🏀', '🎨', '📖', '✏️', '🕯️', '⚓', '🚀', '💌', '💎', '✝️']
@@ -67,7 +71,7 @@ export function deTexto(s) {
 }
 
 // El borde blanco de los stickers de papel: el mismo dibujo, más gordo y en blanco, por debajo.
-const borde = (svg) => svg
+const borde = (svg) => svg.includes('<filter') ? '' : svg
   .replace(/stroke="#[^"]+" stroke-width="([\d.]+)"/g, (_, g) => `stroke="#fff" stroke-width="${+g + 12}"`)
   .replace(/fill="#[^"]+"/g, 'fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"')
 export const svgDe = (svg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" width="480" height="480">${borde(svg)}${svg}</svg>`

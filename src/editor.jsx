@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Cerrar } from './iconos.jsx'
 import { arte } from './lib/arte.js'
 import { CAPAS, marcar } from './lib/capas.js'
-import { EMOJIS, MAXIMO, PALABRAS, STICKERS, deTexto, aTexto, dibujarAdorno, idEmoji, idPalabra, idSticker, ladoDe, queEs, svgDe } from './lib/adornos.js'
+import { EMOJIS, MAXIMO, ORDEN_STICKERS, PALABRAS, STICKERS, deTexto, aTexto, dibujarAdorno, idEmoji, idPalabra, idSticker, ladoDe, queEs, svgDe } from './lib/adornos.js'
 import { paletasDe } from './lib/aspecto.js'
 import { leer } from './lib/guardado.js'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
@@ -179,7 +179,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         </div>
         <div className="solapas" role="group" aria-label="Qué agregar">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={(ev) => { setSeccion(id); ev.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }}>{n}</button>)}</div>
         <div className="tira" data-que={seccion} key={seccion}>
-          {seccion === 'stickers' && STICKERS.map(([n, svg], i) => <button key={n} aria-label={`Pegar ${n}`} onClick={() => agregar(idSticker(i))} dangerouslySetInnerHTML={{ __html: svgDe(svg) }} />)}
+          {seccion === 'stickers' && ORDEN_STICKERS.map((i) => <button key={i} aria-label={`Pegar ${STICKERS[i][0]}`} onClick={() => agregar(idSticker(i))} dangerouslySetInnerHTML={{ __html: svgDe(STICKERS[i][1]) }} />)}
           {seccion === 'emojis' && EMOJIS.map((m, i) => <button key={m} aria-label={`Pegar ${m}`} onClick={() => agregar(idEmoji(i))}>{m}</button>)}
           {seccion === 'palabras' && PALABRAS.map(([t, c], i) => <button key={t} style={{ background: c }} aria-label={`Pegar ${t}`} onClick={() => agregar(idPalabra(i))}>{t}</button>)}
           {seccion === 'color' && paletas.map((p, i) => <button key={i} aria-label={`Color ${paletas.length === COLORES.length ? COLORES[i] : i + 1}`} aria-pressed={p === paleta} style={{ background: `linear-gradient(${p.campo} 58%, ${p.a} 58% 80%, ${p.hondo} 80%)` }} onClick={() => cambiar({ paleta: p, foto: undefined })} />)}
