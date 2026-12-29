@@ -31,14 +31,14 @@ function delDia(dias) {
 }
 
 async function armar(a) {
-  let { titulo = 'Rollo', texto = 'Tienes un mensaje nuevo' } = a
+  let { titulo = 'Rollo Biblia', texto = 'Tienes un mensaje nuevo' } = a
   let image
   try {
     const ref = a.dia ? delDia((await json('avisos.json')).dias) : a.ref
     if (ref) {
       const p = await aTiempo(pasaje(ref, a.version), 4000)
       image = p.image
-      if (a.dia) { titulo = `Pasaje de hoy: ${p.nombre}`; texto = p.texto ? corto(p.texto, 220) : 'Ábrelo en Rollo' } else {
+      if (a.dia) { titulo = `Pasaje de hoy: ${p.nombre}`; texto = p.texto ? corto(p.texto, 220) : 'Ábrelo en Rollo Biblia' } else {
         texto = [`${texto} ${p.nombre}`, a.dice && corto(a.dice, 160), p.texto && `«${corto(p.texto, 150)}»`].filter(Boolean).join('\n')
       }
     } else if (a.dice) texto = a.solo ? corto(a.dice, 220) : `${texto}: ${corto(a.dice, 180)}`

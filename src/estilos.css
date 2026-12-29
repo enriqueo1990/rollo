@@ -600,3 +600,25 @@ a.boton { text-align: center; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .chat { animation: none; } }
 .hoja::backdrop { transition: opacity .19s; }
 .hoja[data-sale]::backdrop { opacity: 0; }
+
+/* ── Panel de administración ── */
+.panel { display: grid; gap: 14px; }
+.panel h3 { margin-top: 6px; }
+.panel .total strong { display: block; font-size: 60px; font-weight: 800; line-height: 1; }
+.panel dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
+.panel dt { color: var(--tenue); font-size: 15px; line-height: 1.2; }
+.panel dd { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.15; }
+.barras { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 130px; margin-top: 8px; border-top: 1px solid #e4e9ee; border-bottom: 1px solid #aab4bf; touch-action: pan-y; }
+.barras i { display: flex; align-items: end; justify-content: center; padding: 0 1px; }
+.barras b { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: #1f7fae; }
+.barras [data-elegido] { background: linear-gradient(var(--suave), var(--suave)) center / 100% no-repeat; }
+.barras [data-elegido] b { background: var(--boton); }
+.barras .tope { position: absolute; top: 2px; left: 0; color: var(--tenue); font-size: 14px; line-height: 1; pointer-events: none; }
+.panel .eje { display: flex; justify-content: space-between; color: var(--tenue); font-size: 15px; }
+.panel summary { padding: 10px 0; font-weight: 700; cursor: pointer; }
+.panel table { width: 100%; border-collapse: collapse; }
+.panel th, .panel td { padding: 6px 0; border-bottom: 1px solid #e4e9ee; text-align: left; }
+.panel :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.uso li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #e4e9ee; }
+.uso li span { min-width: 0; overflow-wrap: anywhere; }
+.uso small, .uso time { color: var(--tenue); font-size: 15px; white-space: nowrap; }

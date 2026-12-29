@@ -120,7 +120,7 @@ export function HojaTerminos({ cerrar }) {
     try { await aceptarTerminos(); cerrar() } catch (x) { setError(x.message); setOcupado(false) }
   }
   return (
-    <Hoja titulo="Rollo ahora tiene términos de uso" cerrar={cerrar}>
+    <Hoja titulo="Rollo Biblia ahora tiene términos de uso" cerrar={cerrar}>
       <p>Son las reglas para cuidarnos cuando nos escribimos. En pocas palabras:</p>
       <ul className="puntos">
         <li>Para tener cuenta hay que tener 13 años o más.</li>

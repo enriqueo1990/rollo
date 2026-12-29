@@ -26,7 +26,7 @@ export function HojaAyuda({ cerrar }) {
       <p>Tu mamá o tu papá, un familiar, un profesor, tu pastor. Si la persona que te hace daño es una de ellas, busca a otra. Si no te cree o te pide callar, cuéntaselo a alguien más. Lo que te hicieron no es tu culpa.</p>
       <h3>Si es un amigo quien está mal</h3>
       <p>No tienes que resolverlo. Quédate con él, pregúntale directamente y avísale a un adulto, aunque te haya pedido que no lo cuentes.</p>
-      <p className="menor">Nadie en Rollo vigila las conversaciones ni atiende emergencias. Teléfonos revisados en {REVISADAS}.</p>
+      <p className="menor">Nadie en Rollo Biblia vigila las conversaciones ni atiende emergencias. Teléfonos revisados en {REVISADAS}.</p>
     </Hoja>
   )
 }

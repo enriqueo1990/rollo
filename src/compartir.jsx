@@ -66,9 +66,9 @@ export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMe
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}
       </div>
       <button className="boton claro personalizar" onClick={personalizar}><Brillo />{vista.adornos?.length || vista.foto ? 'Seguir personalizando' : 'Personalizar con stickers'}</button>
-      {vista.foto ? <p className="menor">Con tu foto puedes compartirla fuera de Rollo. A tu historia y a tus amigos les llega con un paisaje. <button className="enlace" onClick={sinFoto}>Usar un paisaje</button></p>
+      {vista.foto ? <p className="menor">Con tu foto puedes compartirla fuera de Rollo Biblia. A tu historia y a tus amigos les llega con un paisaje. <button className="enlace" onClick={sinFoto}>Usar un paisaje</button></p>
         : <EnviarAmigo {...{ refe, vista, irAMensajes, avisar, cerrar }} />}
-      <h3>Fuera de Rollo</h3>
+      <h3>Fuera de Rollo Biblia</h3>
       <div className="salidas">
         {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
         {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}

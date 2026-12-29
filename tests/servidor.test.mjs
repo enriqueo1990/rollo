@@ -619,3 +619,21 @@ test('quien ya tenía cuenta acepta los términos una vez', async () => {
   assert.equal((await api('aceptarTerminos', { token })).yo.terminos, true)
   assert.equal((await api('entrar', { usuario: 'termino1', clave })).yo.terminos, true)
 })
+
+test('el panel es solo de quien administra, y no trae correos ni mensajes', async () => {
+  const jefa = await alta('jefa.panel')
+  assert.equal((await api('panel', { token: jefa })).estado, 403)
+  assert.equal((await api('editarPerfil', { token: jefa, nombre: 'Jefa', bio: '', admin: 1 })).yo.admin, undefined)
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.exec("UPDATE usuarios SET admin = 1 WHERE usuario = 'jefa.panel'")
+  const total = bd.prepare('SELECT COUNT(*) n FROM usuarios').get().n
+  bd.close()
+  assert.equal((await api('chats', { token: jefa })).yo.admin, true)
+  const p = await api('panel', { token: jefa, zona: 'America/Argentina/Buenos_Aires' })
+  assert.equal(p.total, total)
+  assert.equal(p.dias.length, 30)
+  assert.equal(p.dias.reduce((n, d) => n + d.n, 0), total)
+  assert.equal(p.ultimos[0].usuario, 'jefa.panel')
+  assert.deepEqual(Object.keys(p.ultimos[0]).sort(), ['nombre', 't', 'usuario'])
+  assert.equal((await api('panel', { token: jefa, zona: 'No/Existe' })).dias.length, 30)
+})

@@ -25,7 +25,7 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
     try { irAChat((await pedir('buscar', { con: new FormData(e.target).get('con') })).persona.usuario) } catch (x) { setError(x.message) }
   }
   const url = invitacionDe(yo?.usuario)
-  const texto = `Estoy leyendo la Biblia en Rollo: deslizas, como en las redes, y cada tarjeta te muestra un poco más del versículo. Es gratis.${yo ? ` Soy @${yo.usuario}.` : ''}`
+  const texto = `Estoy usando Rollo Biblia: deslizas, como en las redes, y cada tarjeta te muestra un poco más del versículo. Es gratis.${yo ? ` Soy @${yo.usuario}.` : ''}`
   const [qr, setQr] = useState(null)
   useEffect(() => {
     import('qrcode-generator').then(({ default: crear }) => {
@@ -76,8 +76,8 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
       <p>Que escanee este código con la cámara de su teléfono.</p>
       <div className="qr" style={{ background: p.campo, color: p.tinta }}>
         <svg className="fondo" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
-        {yo ? <><Retrato persona={yo} medida={64} /><strong>{yo.nombre}</strong><p>@{yo.usuario}</p></> : <strong>Rollo</strong>}
-        {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={yo ? `Código QR de @${yo.usuario}` : 'Código QR de Rollo'} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
+        {yo ? <><Retrato persona={yo} medida={64} /><strong>{yo.nombre}</strong><p>@{yo.usuario}</p></> : <strong>Rollo Biblia</strong>}
+        {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={yo ? `Código QR de @${yo.usuario}` : 'Código QR de Rollo Biblia'} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
       </div>
       {!yo && <><h3>¿Quieren escribirse por aquí?</h3><p>Con una cuenta, tu enlace también los conecta.</p><button className="boton claro" onClick={crearCuenta}>Crear mi cuenta</button></>}
       {yo && <><h3>¿Ya sabes su usuario?</h3>
