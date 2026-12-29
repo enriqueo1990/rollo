@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { VERSIONES } from './biblia.js'
+import { empezarRulo } from '../datos/novedades.js'
 
 const CLAVE = 'rollo'
 const INICIAL = {
@@ -53,13 +54,16 @@ const INICIAL = {
   instalar: 0, // última vez que se ofreció instalarla
   juego: { mejor: 0, llego: 0 }, // Camino a casa: el camino más largo sin caer y cuántas veces llegó
   invita: null, // { de, ref?, t }: llegó por el enlace de alguien y todavía no conectaron
+  rulo: null, // { t, desde, visto }: cuándo empezó a contarle novedades, desde cuál y la última que vio
   gestos: false, // ya respondió deslizando o puso un corazón
 }
 
 let estado = INICIAL
 export let pasoANbv = false
+let yaEstaba = false
 try {
   const antes = JSON.parse(localStorage.getItem(CLAVE))
+  yaEstaba = !!antes
   // Antes solo se ofrecía la de 1909: quien ya usaba Rollo pasa una vez a la nueva, y puede volver en Ajustes.
   pasoANbv = !!antes && !antes.nbv
   estado = { ...INICIAL, ...antes, ...(pasoANbv && { version: 'nbv', nbv: true }) }
@@ -68,6 +72,7 @@ try {
 // Quien leía en una versión que ya no se ofrece sigue en la inicial.
 const conVersion = (e) => (Object.hasOwn(VERSIONES, e.version) ? e : { ...e, version: INICIAL.version })
 estado = conVersion(estado)
+if (!estado.rulo) estado = { ...estado, rulo: empezarRulo(yaEstaba) }
 
 const oyentes = new Set()
 
@@ -76,6 +81,14 @@ export function guardar(cambio) {
   try { localStorage.setItem(CLAVE, JSON.stringify(estado)) } catch { /* sin espacio: vive en memoria */ }
   oyentes.forEach((o) => o())
 }
+
+// Cada pestaña guarda todo su estado: sin esto, otra que ya estaba abierta volvería a marcar a Rulo como no leído.
+globalThis.addEventListener?.('storage', (e) => {
+  if (e.key !== CLAVE || !e.newValue) return
+  let visto
+  try { visto = JSON.parse(e.newValue).rulo?.visto } catch { return }
+  if (visto > estado.rulo.visto) { estado = { ...estado, rulo: { ...estado.rulo, visto } }; oyentes.forEach((o) => o()) }
+})
 
 export const leer = () => estado
 export const useGuardado = () =>

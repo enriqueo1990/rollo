@@ -790,6 +790,7 @@ function atender(array $e, string $ip): array {
                 $oracion => $de + ['texto' => '🙏 Te pide que ores por algo'],
                 (bool) $ref => $de + ['texto' => 'Te envió', 'ref' => $ref, 'version' => versionDe($vista)] + ($texto === '' || esSticker($texto) ? [] : ['dice' => $texto]),
                 esSticker($texto) => $de + ['texto' => 'Te mandó un sticker'],
+                $texto === ':juego-camino:' => $de + ['texto' => 'Te invita a jugar Camino a casa'], // src/datos/juegos.js
                 default => $de + ['texto' => 'Te escribió', 'dice' => $texto, 'solo' => true],
             });
             return ['id' => $nuevo];

@@ -12,6 +12,7 @@ import { Rulo } from './rulo.jsx'
 import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
+import { ruloNuevo } from './datos/novedades.js'
 import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido, pasoANbv, vioHistoria } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef } from './lib/ref.js'
@@ -403,7 +404,8 @@ export default function App() {
           <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null); setLuego(null) }}>
             <Icono lleno={vista === id} />{nombre}
             {id === 'mensajes' && (nuevos > 0 ? <i aria-label={`${nuevos} sin leer`}>{nuevos}</i>
-              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas && !r.leido))) && <i className="punto" aria-label="Novedades de tus amigos" />)}
+              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas && !r.leido))) ? <i className="punto" aria-label="Novedades de tus amigos" />
+                : yo && ruloNuevo(g.rulo) && <i className="punto" aria-label="Rulo tiene algo que contarte" />)}
           </button>
         ))}
       </nav>
@@ -430,7 +432,8 @@ export default function App() {
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
         <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
-      {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} leerSalmo={() => leerDesde('PSA.23.1')} />}
+      {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} leerSalmo={() => leerDesde('PSA.23.1')} invitar={yo && chats?.some((c) => c.estado === 'amigos') ? () => setHoja({ tipo: 'invitarJuego' }) : undefined} />}
+      {P && hoja?.tipo === 'invitarJuego' && yo && <P.HojaInvitarJuego avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
         <P.HojaHoy key={hoja.nueva ? 'nueva' : 'ver'} usuario={hoja.usuario} t={hoja.t} nueva={hoja.nueva} subir={(ref, vista) => setHoja({ tipo: 'hoy', nueva: { ref, vista } })} personalizar={async (ref, receta) => {

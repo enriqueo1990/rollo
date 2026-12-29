@@ -32,7 +32,7 @@ const Pausa = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="curren
 const Rueda = () => <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-3-6.5M16.5 12a4.5 4.5 0 1 1-4.5-4.5c1.7 0 2.6 1.2 2.6 2.6" /><path d="M20.8 2.500v4h-4" strokeLinejoin="round" /></svg>
 const Cayado = () => <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M8 21.500V8a4.5 4.5 0 1 1 9 0v1.5" /></svg>
 
-export function HojaJuego({ cerrar, leerSalmo }) {
+export function HojaJuego({ cerrar, leerSalmo, invitar }) {
   const { version, juego, sonido } = useGuardado()
   const [salmo, setSalmo] = useState(null)
   const [falla, setFalla] = useState(false)
@@ -191,6 +191,7 @@ export function HojaJuego({ cerrar, leerSalmo }) {
           <Cartel titulo="Camino a casa" listo={!!salmo}>
             <p>Rulo cruza el Salmo 23. Cada rollo que recoge trae la frase que sigue.</p>
             {falla ? <p>No se pudo cargar el salmo. Revisa tu conexión y vuelve a entrar.</p> : <button className="boton" disabled={!salmo} onClick={() => empezar()}>Empezar</button>}
+            {invitar && <button className="boton segundo" onClick={invitar}>Invitar a un amigo</button>}
             {juego.mejor > 0 && <p className="juego-marca">Tu mejor camino: {cuentaPasos(juego.mejor)}</p>}
           </Cartel>
         )}
@@ -214,6 +215,7 @@ export function HojaJuego({ cerrar, leerSalmo }) {
             <p className="juego-marca">{cuentaPasos(r.marca.total)}{r.marca.nueva ? ', tu mejor camino' : ''}</p>
             <button className="boton" onClick={() => empezar({ vuelta: ver.vuelta + 1, sigue: true })}>Otra vuelta, más rápido</button>
             <button className="boton segundo" onClick={leerSalmo}>Leer el Salmo 23</button>
+            {invitar && <button className="boton segundo" onClick={invitar}>Invitar a un amigo</button>}
           </Cartel>
         )}
       </div>

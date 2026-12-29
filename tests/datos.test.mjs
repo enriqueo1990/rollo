@@ -440,3 +440,29 @@ test('el color elegido manda sobre el del usuario, y sin elegir vuelve el de sie
   anotarColores({ usuario: 'ana', nombre: 'Ana' }); assert.equal(colorDe('ana'), otro, 'sin el dato no se borra')
   anotarColores({ yo: { usuario: 'ana', color: null } }); assert.equal(colorDe('ana'), suyo)
 })
+
+test('Rulo: quien ya estaba ve todas las novedades, quien llega solo la bienvenida, y lo nuevo les llega a los dos', async () => {
+  const { NOVEDADES, RULO, empezarRulo, deRulo, ruloNuevo } = await import('../src/datos/novedades.js')
+  const { STICKERS } = await import('../src/datos/stickers.js')
+  const pantallas = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(RULO, /^[a-z0-9._]{3,20}$/, 'no se confunde con una cuenta')
+  NOVEDADES.forEach((n, i) => {
+    assert.equal(n.id, i + 1)
+    assert.ok(!i || n.dia >= NOVEDADES[i - 1].dia, 'van por fecha')
+    if (n.gesto) assert.ok(STICKERS.some(([g]) => g === n.gesto))
+    if (n.boton) assert.ok(pantallas.includes(`hoja?.tipo === '${n.boton[1]}' &&`), `no existe la hoja ${n.boton[1]}`)
+  })
+  const llega = Date.parse('2027-03-01T15:00:00Z')
+  const viejo = empezarRulo(true, llega), nuevo = empezarRulo(false, llega)
+  assert.deepEqual(deRulo(viejo).map((n) => n.id), NOVEDADES.map((n) => n.id))
+  assert.deepEqual(deRulo(nuevo).map((n) => n.id), [1])
+  assert.ok(deRulo(viejo).every((n) => n.t >= llega / 1000), 'nada es anterior a su llegada')
+  for (const r of [viejo, nuevo]) {
+    assert.ok(ruloNuevo(r))
+    const leido = { ...r, visto: deRulo(r).at(-1).id }
+    assert.ok(!ruloNuevo(leido))
+    const mas = [...NOVEDADES, { id: NOVEDADES.length + 1, dia: '2027-04-01', texto: 'Otra' }]
+    assert.ok(ruloNuevo(leido, mas))
+    assert.equal(deRulo(leido, mas).at(-1).texto, 'Otra')
+  }
+})
