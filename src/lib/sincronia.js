@@ -1,7 +1,7 @@
 // Lleva los guardados a la cuenta y los trae a cada dispositivo. Gana siempre el cambio más nuevo.
 // Las notas viajan solo si la persona lo pidió; si no, se quedan en el dispositivo.
 import { guardar, leer, cambiarDueño, activarNotas } from './guardado.js'
-import { cuenta, pedir, salir, borrarCuenta } from './api.js'
+import { cuenta, pedir, salir, borrarCuenta, ponerAlDia } from './api.js'
 import { refValida } from './ref.js'
 import { loMio, mezclarSigue, porSubir, mezclarLeidos } from './sigue.js'
 import { diasPorSubir, mezclarDias } from './racha.js'
@@ -47,9 +47,10 @@ export async function llevarNotas(si) {
 }
 
 async function vuelta() {
+  ponerAlDia()
   const { yo, token } = cuenta()
   if (!yo) return
-  if (leer().dueño !== yo.usuario) guardar((e) => cambiarDueño(e, yo.usuario))
+  if (leer().dueño !== yo.usuario) guardar((e) => (e.dueño === yo.usuario ? {} : cambiarDueño(e, yo.usuario))) // otra pestaña pudo hacerlo recién
   for (let primera = true; primera || Object.keys(leer().pendientes).length; primera = false) {
     const { corazones, quitados, pendientes } = leer()
     const cambios = Object.keys(pendientes).slice(0, TANDA)
@@ -103,7 +104,7 @@ export async function cerrarSesion() {
   await sincronizar()
   if (faltaSubir()) await sincronizar()
   await salir()
-  guardar((e) => cambiarDueño(e, null))
+  guardar((e) => (e.dueño ? cambiarDueño(e, null) : {}))
 }
 
 // Al borrar la cuenta, lo guardado sigue en este dispositivo.

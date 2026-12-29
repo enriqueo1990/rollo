@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { VERSIONES } from './biblia.js'
+import { crearDisco } from './disco.js'
 import { empezarRulo } from '../datos/novedades.js'
 
 const CLAVE = 'rollo'
@@ -58,37 +59,39 @@ const INICIAL = {
   gestos: false, // ya respondió deslizando o puso un corazón
 }
 
-let estado = INICIAL
-export let pasoANbv = false
-let yaEstaba = false
-try {
-  const antes = JSON.parse(localStorage.getItem(CLAVE))
-  yaEstaba = !!antes
-  // Antes solo se ofrecía la de 1909: quien ya usaba Rollo pasa una vez a la nueva, y puede volver en Ajustes.
-  pasoANbv = !!antes && !antes.nbv
-  estado = { ...INICIAL, ...antes, ...(pasoANbv && { version: 'nbv', nbv: true }) }
-} catch { /* almacenamiento bloqueado o dañado: se empieza de cero */ }
+// Lo que decide qué trae el rollo sigue igual en una pestaña abierta aunque se cambie en otra: si no, perdería el lugar.
+const DE_LA_PESTAÑA = ['version', 'citas', 'temasAqui']
 
 // Quien leía en una versión que ya no se ofrece sigue en la inicial.
 const conVersion = (e) => (Object.hasOwn(VERSIONES, e.version) ? e : { ...e, version: INICIAL.version })
-estado = conVersion(estado)
-if (!estado.rulo) estado = { ...estado, rulo: empezarRulo(yaEstaba) }
 
 const oyentes = new Set()
+const disco = crearDisco(CLAVE, () => { if (ponerAlDia()) oyentes.forEach((o) => o()) })
+const antes = disco.nuevo()
+// Antes solo se ofrecía la de 1909: quien ya usaba Rollo pasa una vez a la nueva, y puede volver en Ajustes.
+export const pasoANbv = !!antes && !antes.nbv
+// comun es lo que comparten las pestañas; estado, lo que ve esta.
+let comun = conVersion({ ...INICIAL, ...antes, ...(pasoANbv && { version: 'nbv', nbv: true }) })
+if (!comun.rulo) comun = { ...comun, rulo: empezarRulo(!!antes) }
+let estado = comun
 
-export function guardar(cambio) {
-  estado = conVersion({ ...estado, ...(typeof cambio === 'function' ? cambio(estado) : cambio) })
-  try { localStorage.setItem(CLAVE, JSON.stringify(estado)) } catch { /* sin espacio: vive en memoria */ }
-  oyentes.forEach((o) => o())
+// Toma lo que haya guardado otra pestaña. Dice si había algo.
+function ponerAlDia() {
+  const otro = disco.nuevo()
+  if (!otro) return false
+  comun = conVersion({ ...INICIAL, ...otro, rulo: otro.rulo ?? comun.rulo })
+  estado = { ...comun, ...Object.fromEntries(DE_LA_PESTAÑA.map((k) => [k, estado[k]])) }
+  return true
 }
 
-// Cada pestaña guarda todo su estado: sin esto, otra que ya estaba abierta volvería a marcar a Rulo como no leído.
-globalThis.addEventListener?.('storage', (e) => {
-  if (e.key !== CLAVE || !e.newValue) return
-  let visto
-  try { visto = JSON.parse(e.newValue).rulo?.visto } catch { return }
-  if (visto > estado.rulo.visto) { estado = { ...estado, rulo: { ...estado.rulo, visto } }; oyentes.forEach((o) => o()) }
-})
+export function guardar(cambio) {
+  ponerAlDia()
+  const nuevo = typeof cambio === 'function' ? cambio(estado) : cambio
+  comun = conVersion({ ...comun, ...nuevo })
+  estado = conVersion({ ...estado, ...nuevo })
+  disco.escribir(comun)
+  oyentes.forEach((o) => o())
+}
 
 export const leer = () => estado
 export const useGuardado = () =>

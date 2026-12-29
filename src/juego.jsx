@@ -114,7 +114,7 @@ export function HojaJuego({ cerrar, leerSalmo, invitar }) {
     else if (ev === 'cae' || ev === 'llego') {
       const total = r.antes + pasos(e), { juego: j } = leer(), llego = ev === 'llego'
       r.marca = { total, nueva: total > j.mejor && j.mejor > 0 }
-      guardar({ juego: { mejor: Math.max(j.mejor, total), llego: j.llego + (llego ? 1 : 0) } })
+      guardar(({ juego: j }) => ({ juego: { mejor: Math.max(j.mejor, total), llego: j.llego + (llego ? 1 : 0) } }))
       if (suena) llego ? sonar('meta') : toque(0.4)
       navigator.vibrate?.(llego ? [20, 60, 20, 60, 40] : 45)
       setCayado(false)

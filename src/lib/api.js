@@ -1,5 +1,6 @@
 // Cuenta y mensajes. El servidor es servidor/publico/index.php.
 import { crearSalida } from './salida.js'
+import { crearDisco } from './disco.js'
 import { useSyncExternalStore } from 'react'
 import { quitarSuscripcion } from './avisos.js'
 import { fechaDe, pasajeDelDia } from './dia.js'
@@ -9,7 +10,8 @@ const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://local
 const CLAVE = 'rollo-cuenta'
 
 let estado = { token: null, yo: null, eco: null, chats: null, hoy: null, historias: [], lecturas: [] }
-try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
+const disco = crearDisco(CLAVE, () => ponerAlDia())
+estado = { ...estado, ...disco.nuevo() }
 anotarColores(estado.yo)
 const oyentes = new Set()
 // Las conversaciones abiertas en esta visita, para volver a ellas sin esperar. Solo en memoria, y se van con la cuenta.
@@ -17,10 +19,26 @@ export const charlas = new Map()
 // Los mensajes que todavía están saliendo.
 export const salida = crearSalida((...a) => pedir(...a))
 
+const SIN_NADA = { chats: null, hoy: null, historias: [], lecturas: [], eco: null }
+// En otra pestaña se entró, se salió o se cambió el perfil: esta sigue a la misma cuenta. Dice si cambió la sesión.
+export function ponerAlDia() {
+  const otro = disco.nuevo()
+  if (!otro) return false
+  const cambio = otro.token !== estado.token
+  if (cambio) { charlas.clear(); salida.vaciar() }
+  estado = { ...estado, ...(cambio && SIN_NADA), token: otro.token, yo: otro.yo }
+  anotarColores(estado.yo)
+  oyentes.forEach((o) => o())
+  if (cambio) refrescar()
+  return cambio
+}
+
 function poner(cambio) {
-  if ('token' in cambio) { charlas.clear(); salida.vaciar(); cambio = { eco: null, ...cambio } }
+  // Lo que llegó era para una sesión que otra pestaña ya cerró.
+  if (!('token' in cambio) && ponerAlDia()) return
+  if ('token' in cambio) { charlas.clear(); salida.vaciar(); cambio = { ...SIN_NADA, ...cambio } }
   estado = { ...estado, ...cambio }
-  try { localStorage.setItem(CLAVE, JSON.stringify({ token: estado.token, yo: estado.yo })) } catch { /* vive en memoria */ }
+  disco.escribir({ token: estado.token, yo: estado.yo })
   oyentes.forEach((o) => o())
 }
 export const cuenta = () => estado
@@ -33,9 +51,12 @@ export async function pedir(accion, datos) {
     // Texto plano a propósito: así el navegador no hace una consulta previa por cada pedido.
     r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ accion, token, ...datos }), signal: AbortSignal.timeout(15000) })
   } catch { throw new Error('No hay conexión. Prueba en un momento') }
+  ponerAlDia()
   const salida = await r.json().catch(() => ({ error: 'Algo falló en el servidor. Prueba en un momento' }))
   if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] })
   if (!r.ok) throw new Error(salida.error)
+  // La respuesta es de una cuenta que ya no es la de aquí: no se mezcla con la nueva.
+  if (token && token !== estado.token) throw new Error('Cambió la cuenta en este dispositivo. Prueba otra vez')
   anotarColores(salida)
   return salida
 }

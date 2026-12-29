@@ -112,7 +112,7 @@ export function HojaLeccion({ plan: id, cerrar, leer, abrirPlan }) {
           <p><strong>Terminaste {plan.nombre}.</strong> ¿Seguimos con otra?</p>
           <div className="botones">
             {otras(id, terminadas).map((x) => <button key={x} className="boton claro" onClick={() => abrirPlan(x)}>{PLANES[x].nombre}</button>)}
-            <button className="enlace" onClick={() => guardar({ planes: { ...planes, [id]: [] } })}>Volver a empezar</button>
+            <button className="enlace" onClick={() => guardar((e) => ({ planes: { ...e.planes, [id]: [] } }))}>Volver a empezar</button>
           </div>
         </div>
       )}
