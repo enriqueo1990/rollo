@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hoja } from './hojas.jsx'
+import { RuloVivo } from './rulo-vivo.jsx'
 import { useCuenta, editarPerfil, urlFoto, fijar, perfilDe } from './lib/api.js'
 import { Captura } from './captura.jsx'
 import { sePuedeInstalar } from './lib/instalacion.js'
@@ -146,7 +147,7 @@ function Guardados({ abrirHoja }) {
   const [vistas, setVistas] = useState(actuales)
   const nuevas = actuales.filter((r) => !vistas.includes(r))
   if (nuevas.length) setVistas([...nuevas, ...vistas])
-  if (!vistas.length) return <><ul className="cuadricula siluetas" aria-hidden="true">{[1, 4, 7].map((i) => <li key={i} style={{ background: PALETAS[i].campo }} />)}</ul><p className="entrada">Toca dos veces un versículo mientras deslizas y lo encontrarás aquí, junto con tus notas.</p></>
+  if (!vistas.length) return <><ul className="cuadricula siluetas" aria-hidden="true">{[1, 4, 7].map((i) => <li key={i} style={{ background: PALETAS[i].campo }} />)}</ul><div className="con-rulo-vivo"><RuloVivo gesto="lee" medida={76} /><p className="entrada">Toca dos veces un versículo mientras deslizas y lo encontrarás aquí, junto con tus notas.</p></div></>
   return (
     <ul className="cuadricula">
       {vistas.map((r) => <Ficha key={r} refe={r} abrir={() => abrirHoja({ tipo: 'guardado', ref: r })} />)}
