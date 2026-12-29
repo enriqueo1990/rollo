@@ -456,8 +456,31 @@ details .formatos { margin: 4px 0 12px; }
 @media (max-height: 700px) { .reaccionar { bottom: 80px; } }
 .historia .captura { animation: asomar .22s cubic-bezier(.2, .85, .25, 1); }
 @keyframes asomar { from { scale: .94; opacity: 0; } }
-.vuela { position: fixed; left: 50%; bottom: 25%; z-index: 1; font-size: 64px; translate: -50%; pointer-events: none; animation: volar .7s cubic-bezier(.2, .8, .3, 1) forwards; }
-@keyframes volar { 0% { transform: scale(.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-180px) scale(1.6); opacity: 0; } }
+.lluvia { position: fixed; left: 50%; bottom: 13%; z-index: 2; pointer-events: none; }
+.lluvia i { position: absolute; left: 0; bottom: 0; font-size: 44px; font-style: normal; line-height: 1; opacity: 0; translate: -50%; animation: subir 1.15s cubic-bezier(.2, .7, .3, 1) forwards; }
+.lluvia i:first-child { font-size: 84px; animation-name: latir; animation-duration: .9s; }
+@keyframes subir { 0% { transform: translate(0, 0) scale(.3) rotate(0deg); opacity: 0; } 18% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--a)) scale(var(--s)) rotate(var(--g)); opacity: 0; } }
+@keyframes latir { 0% { transform: translateY(-34vh) scale(.2); opacity: 0; } 30% { transform: translateY(-34vh) scale(1.25); opacity: 1; } 50% { transform: translateY(-34vh) scale(.95); } 70% { transform: translateY(-34vh) scale(1.05); opacity: 1; } 100% { transform: translateY(-38vh) scale(1.1); opacity: 0; } }
+.historia .rapida[data-recien] { animation: saltar .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes saltar { 0% { scale: .5; } 60% { scale: 1.35; } 100% { scale: 1; } }
+.reacciones button { animation: brotar .28s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.reacciones button:nth-child(2) { animation-delay: 30ms; } .reacciones button:nth-child(3) { animation-delay: 60ms; } .reacciones button:nth-child(4) { animation-delay: 90ms; } .reacciones button:nth-child(5) { animation-delay: 120ms; }
+@keyframes brotar { from { scale: .3; opacity: 0; translate: 0 14px; } }
+.historia header .icono { flex: none; width: 44px; height: 44px; color: #fff; }
+.historia .nadie { font-size: 15px; opacity: .75; }
+.actividad { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 18px 6px 8px; border: 0; border-radius: 24px; background: #ffffff24; color: #fff; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.actividad .caras { display: flex; } .actividad .caras .retrato + .retrato { margin-left: -9px; } .actividad .caras .retrato { box-shadow: 0 0 0 2px var(--hondo); }
+.actividad .ultimas { font-size: 20px; letter-spacing: 2px; }
+.opciones { position: absolute; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: 0 10px calc(env(safe-area-inset-bottom) + 10px); background: #0009; animation: aclarar .16s; }
+.opciones > div { width: min(100%, 520px); display: grid; border-radius: 18px; overflow: hidden; background: #fff; color: #14202e; animation: trepar .22s cubic-bezier(.2, .85, .25, 1); }
+.opciones button { min-height: 56px; padding: 8px 16px; border: 0; border-top: 1px solid #14202e1a; background: none; color: inherit; font: inherit; font-size: 18px; text-align: center; cursor: pointer; }
+.opciones button:first-child { border-top: 0; }
+.opciones button:last-child { font-weight: 700; }
+.opciones .peligro { color: #b3261e; font-weight: 700; }
+.opciones p { padding: 18px 18px 14px; text-align: center; text-wrap: balance; }
+.opciones button:focus-visible { outline-offset: -4px; }
+@keyframes aclarar { from { opacity: 0; } }
+@keyframes trepar { from { translate: 0 40px; opacity: 0; } }
 .publicar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
 .publicar li { display: grid; gap: 4px; font-size: 16px; font-weight: 700; text-align: center; }
 .publicar .captura { width: 100%; }
@@ -512,7 +535,8 @@ details .formatos { margin: 4px 0 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pista, .hoja, .amor, .señalado .globo, .historia .captura, .reaccionar span, .lomas i { animation: none; }
-  .vuela, .recortes { display: none; }
+  .lluvia, .recortes { display: none; }
+  .opciones, .opciones > div, .reacciones button, .historia .rapida[data-recien] { animation: none; }
   .latido { animation-timing-function: step-end; }
 }
 

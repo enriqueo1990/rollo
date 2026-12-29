@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura, adelantar } from './captura.jsx'
-import { Brillo, Cerrar, Compartir } from './iconos.jsx'
+import { Brillo, Cerrar, Compartir, Puntos } from './iconos.jsx'
 import { useCuenta, pedir, refrescar, sinVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
@@ -108,7 +108,7 @@ function useDeslizar(el, hay, pasar, arriba) {
       const s = g.current
       s.corre = s.baja = s.sube = false
       s.t = e.timeStamp
-      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas')) return
+      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas, .opciones')) return
       Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, avance: 0 })
     },
     onPointerMove: (e) => {
@@ -138,6 +138,11 @@ function useDeslizar(el, hay, pasar, arriba) {
 }
 
 const nada = () => {}
+// La reacción sube en varias, cada una por su lado: se siente que salió.
+function Lluvia({ r }) {
+  const [gotas] = useState(() => Array.from({ length: 9 }, (_, i) => ({ x: Math.round((Math.random() - .5) * 220), s: (.7 + Math.random() * .9).toFixed(2), g: Math.round((Math.random() - .5) * 50), d: i ? Math.round(Math.random() * 260) : 0, a: Math.round(300 + Math.random() * 260) })))
+  return <span className="lluvia" aria-hidden="true">{gotas.map((g, i) => <i key={i} style={{ '--x': `${g.x}px`, '--s': g.s, '--g': `${g.g}deg`, '--a': `-${g.a}px`, animationDelay: `${g.d}ms` }}>{r}</i>)}</span>
+}
 // Cuánto queda a la vista una historia antes de pasar sola: lo que lleva leerla con calma.
 const segundos = (texto, frase) => Math.min(25, Math.max(7, 4 + (texto + ' ' + frase).trim().split(/\s+/).length * .33))
 function useDuracion(hoy, version, auto) {
@@ -154,11 +159,15 @@ function useDuracion(hoy, version, auto) {
   }, [clave, auto])
   return d?.clave === clave ? d.s : null
 }
-function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, arriba, auto = false, pausa = false, verPersona, children }) {
+function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, arriba, auto = false, pausa = false, opciones, verPersona, children }) {
   const el = useRef(null)
   const { version } = useGuardado()
   // Avanza sola, como las historias que ya conocen. Se detiene al mantenerla apretada, al responder y si la pantalla no se ve.
   const [quieta, setQuieta] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [pregunta, setPregunta] = useState(null) // la opción que pide confirmar
+  const cerrarMenu = () => { setMenu(false); setPregunta(null) }
+  useEffect(cerrarMenu, [hoy.ref, hoy.t])
   const [oculta, setOculta] = useState(document.hidden)
   const [sola] = useState(() => auto && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   const dura = useDuracion(hoy, version, sola)
@@ -171,16 +180,33 @@ function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo
     <dialog ref={el} tabIndex={-1} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}
       onPointerDown={(e) => { gestos.onPointerDown(e); if (!e.target.closest('button, input, a')) setQuieta(true) }} onPointerUp={(e) => { gestos.onPointerUp(e); setQuieta(false) }} onPointerCancel={(e) => { gestos.onPointerCancel(e); setQuieta(false) }}
       onKeyDown={(e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && !e.target.closest('input')) tocar(n) }}>
-      {(tramos > 1 || sola) && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`} data-pausa={quieta || pausa || oculta || undefined}>{Array.from({ length: tramos }, (_, i) => (
+      {(tramos > 1 || sola) && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`} data-pausa={quieta || pausa || oculta || menu || undefined}>{Array.from({ length: tramos }, (_, i) => (
         <i key={i} data-hecho={(sola ? i < tramo : i <= tramo) || undefined}>{sola && i === tramo && dura && <b key={`${hoy.ref}${hoy.t}`} style={{ animationDuration: `${dura}s` }} onAnimationEnd={() => tocar(1)} />}</i>))}</div>}
       <header>
         <button className="quien" onClick={verPersona} aria-label={`Ver el perfil de ${persona.nombre}`}><Retrato persona={persona} medida={40} /><span><strong>{persona.nombre}</strong><small>{subtitulo}</small></span></button>
+        {opciones && <button className="icono" aria-label="Más opciones" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(true)}><Puntos /></button>}
         <button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button>
       </header>
       <div className="escenario" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); tocar(e.clientX - r.left < r.width / 3 ? -1 : 1) }}>
         <Captura key={`${hoy.ref}${hoy.t}`} refe={hoy.ref} receta={hoy.vista} formato="historia" />
       </div>
       <footer>{hoy.frase && <p className="frase">{hoy.frase}</p>}{children}</footer>
+      {menu && (
+        <div className="opciones" onClick={(e) => e.target === e.currentTarget && cerrarMenu()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu() } }}>
+          {pregunta ? (
+            <div role="alertdialog" aria-label={pregunta.confirmar}>
+              <p>{pregunta.confirmar}</p>
+              <button className="peligro" autoFocus onClick={() => { cerrarMenu(); pregunta.accion() }}>{pregunta.si}</button>
+              <button onClick={cerrarMenu}>Cancelar</button>
+            </div>
+          ) : (
+            <div role="menu" aria-label="Opciones de la historia">
+              {opciones.map((o, i) => <button key={o.texto} role="menuitem" autoFocus={!i} className={o.confirmar ? 'peligro' : undefined} onClick={() => { if (o.confirmar) setPregunta(o); else { cerrarMenu(); o.accion() } }}>{o.texto}</button>)}
+              <button role="menuitem" onClick={cerrarMenu}>Cancelar</button>
+            </div>
+          )}
+        </div>
+      )}
     </dialog>
   )
 }
@@ -262,6 +288,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
   const [ocupado, setOcupado] = useState(false)
   const [vuela, setVuela] = useState(null)
   const [responde, setResponde] = useState(false)
+  const [abierta, setAbierta] = useState(false) // la lista de respuestas a mi historia
   const campo = useRef(null)
 
   const ultima = quien || otra ? 0 : Math.max(0, ...mias.flatMap((x) => x.respuestas.map((r) => r.id)))
@@ -272,11 +299,11 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
   const siguiente = lista[donde + 1] ?? (vecino(1) !== undefined ? de(vecino(1)).find((x) => x.t === inicio(vecino(1))) : null)
   useEffect(() => { if (siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [siguiente?.t, version])
 
-  const ir = (q, cual) => { setDonde({ quien: q, t: cual }); setTexto(''); setEnviado(null); setVuela(null); setResponde(false) }
+  const ir = (q, cual) => { setDonde({ quien: q, t: cual }); setTexto(''); setEnviado(null); setVuela(null); setResponde(false); setAbierta(false) }
   const hay = (n) => n > 0 || orden.indexOf(quien) > 0 // después de la última persona, se cierra
   const pasar = (n) => { if (vecino(n) !== undefined) ir(vecino(n), inicio(vecino(n))); else if (n > 0) cerrar() }
   const tocar = (n) => {
-    if (responde) { setResponde(false); campo.current?.blur(); return } // como en las historias: tocar afuera cierra la respuesta
+    if (responde || abierta) { setResponde(false); setAbierta(false); campo.current?.blur(); return } // como en las historias: tocar afuera cierra la respuesta
     if (lista[donde + n]) ir(quien, lista[donde + n].t)
     else if (n < 0 && vecino(n) !== undefined) ir(vecino(n), de(vecino(n)).at(-1)?.t)
     else pasar(n)
@@ -295,13 +322,20 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       setOcupado(false)
     }
     return (
-      <Historia persona={yo} subtitulo={`${hace(h.t)}. Dura un día`} {...comun} auto pausa={ocupado} verPersona={() => verPersona(null)}>
-        {h.respuestas.length > 0 ? (
-          <ul className="respuestas" aria-label="Respuestas">
-            {h.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
-          </ul>
-        ) : <p>Cuando un amigo reaccione, lo verás aquí. Nadie más lo ve.</p>}
-        <div className="pie"><button className="boton" onClick={() => setOtra(true)}>Agregar otra</button><button className="enlace" disabled={ocupado} onClick={quitar}>Quitar esta</button></div>
+      <Historia persona={yo} subtitulo={`${hace(h.t)}. Dura un día`} {...comun} auto pausa={ocupado || abierta} arriba={h.respuestas.length ? () => setAbierta(true) : undefined} verPersona={() => verPersona(null)}
+        opciones={[{ texto: 'Agregar otra historia', accion: () => setOtra(true) }, { texto: 'Quitar esta historia', confirmar: '¿Quitar esta historia? Tus amigos dejan de verla.', si: 'Quitar', accion: quitar }]}>
+        {!h.respuestas.length ? <p className="nadie">Todavía nadie respondió. Las respuestas las ves solo tú.</p>
+          : abierta ? (
+            <ul className="respuestas" aria-label="Respuestas">
+              {h.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
+            </ul>
+          ) : (
+            <button className="actividad" onClick={() => setAbierta(true)}>
+              <span className="caras">{[...new Map(h.respuestas.map((r) => [r.usuario, r])).values()].slice(0, 3).map((r) => <Retrato key={r.usuario} persona={r} medida={28} />)}</span>
+              {h.respuestas.length === 1 ? '1 respuesta' : `${h.respuestas.length} respuestas`}
+              <span className="ultimas" aria-hidden="true">{h.respuestas.filter((r) => esReaccion(r.texto)).slice(0, 3).map((r) => r.texto).join('')}</span>
+            </button>
+          )}
       </Historia>
     )
   }
@@ -316,14 +350,15 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       setResponde(false)
       campo.current?.blur()
       setEnviado(que.trim())
-      if (esReaccion(que.trim())) setVuela({ r: que.trim(), id: Date.now() })
+      if (esReaccion(que.trim())) { setVuela({ r: que.trim(), id: Date.now() }); navigator.vibrate?.(12) }
       refrescar()
     } catch (x) { avisar(x.message) }
     setOcupado(false)
   }
   return (
-    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} auto pausa={responde || ocupado || !!texto} arriba={() => { setResponde(true); campo.current?.focus() }} verPersona={() => verPersona(persona)}>
-      {vuela && <span key={vuela.id} className="vuela" aria-hidden="true">{vuela.r}</span>}
+    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} auto pausa={responde || ocupado || !!texto} arriba={() => { setResponde(true); campo.current?.focus() }} verPersona={() => verPersona(persona)}
+      opciones={[{ texto: 'Leer deslizando', accion: () => abrirPasaje(h.ref, persona.nombre) }, { texto: 'Subir a mi historia', accion: () => subir(h.ref, h.vista) }, { texto: `Ver el perfil de ${primerNombre(persona.nombre)}`, accion: () => verPersona(persona) }]}>
+      {vuela && <Lluvia key={vuela.id} r={vuela.r} />}
       {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : responde && (
         <div className="reacciones" role="group" aria-label="Reaccionar">
           {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
@@ -332,9 +367,8 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       <form onSubmit={(e) => { e.preventDefault(); mandar(texto) }}>
         <input ref={campo} value={texto} maxLength="1000" enterKeyHint="send" onFocus={() => setResponde(true)} onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
         {responde || texto ? <button className="icono" aria-label="Enviar respuesta" disabled={!texto.trim() || ocupado}><Compartir /></button>
-          : <button type="button" className="rapida" aria-pressed={esReaccion(enviado ?? h.mia ?? '')} disabled={ocupado} onClick={() => mandar(REACCIONES[0])} aria-label={`Reaccionar con ${REACCIONES[0]}`}>{esReaccion(enviado ?? h.mia ?? '') ? enviado ?? h.mia : REACCIONES[0]}</button>}
+          : <button type="button" key={vuela?.id ?? 0} className="rapida" data-recien={!!vuela || undefined} aria-pressed={esReaccion(enviado ?? h.mia ?? '')} disabled={ocupado} onClick={() => mandar(REACCIONES[0])} aria-label={`Reaccionar con ${REACCIONES[0]}`}>{esReaccion(enviado ?? h.mia ?? '') ? enviado ?? h.mia : REACCIONES[0]}</button>}
       </form>
-      <div className="pie" hidden={responde}><button className="enlace" onClick={() => abrirPasaje(h.ref, persona.nombre)}>Leer deslizando</button><button className="enlace" onClick={() => subir(h.ref, h.vista)}>Subir a mi historia</button></div>
     </Historia>
   )
 }
