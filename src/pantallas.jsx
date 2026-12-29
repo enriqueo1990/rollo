@@ -6,6 +6,7 @@ import { GRUPOS, ESTANTES } from './datos/explorar.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { useCuenta } from './lib/api.js'
 import { PLANES } from './datos/planes.js'
+import { HISTORIAS } from './datos/historias.js'
 import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
@@ -46,7 +47,7 @@ function useTexto(ref) {
   return texto
 }
 
-export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, setBuscando, abrirHoy, abrir, abrirPasaje, leerDesde, abrirHoja }) {
+export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, setBuscando, abrirHoy, abrir, abrirHistoria, abrirPasaje, leerDesde, abrirHoja }) {
   const pantalla = useRef(null)
   // La sección nueva empieza por arriba; si el título ya se había ido, sigue escondido.
   useLayoutEffect(() => {
@@ -65,13 +66,13 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, se
         </div>
         {!activo && <div className="secciones" style={{ '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>}
       </div>
-      {busca.trim() ? <Resultados texto={busca} abrirTema={(id) => abrirHoja({ tipo: 'tema', id })} abrirPasaje={abrirPasaje} leerDesde={leerDesde} />
+      {busca.trim() ? <Resultados texto={busca} abrirHistoria={abrirHistoria} abrirTema={(id) => abrirHoja({ tipo: 'tema', id })} abrirPasaje={abrirPasaje} leerDesde={leerDesde} />
         : activo ? <section className="pruebas"><h2>Prueba con</h2><div>{PRUEBAS.map((t) => <button key={t} className="pastilla" onClick={() => buscar(t)}>{t}</button>)}</div></section>
           : (
             <div className="seccion">
               {seccion === 'hoy' ? <Hoy abrirHoy={abrirHoy} abrir={abrir} leerDesde={leerDesde} abrirHoja={abrirHoja} />
                 : seccion === 'temas' ? <Temas abrirHoja={abrirHoja} />
-                  : seccion === 'libros' ? <Libros abrirHoja={abrirHoja} /> : <Lecturas abrirHoja={abrirHoja} />}
+                  : seccion === 'libros' ? <Libros abrirHoja={abrirHoja} /> : <Lecturas abrirHistoria={abrirHistoria} abrirHoja={abrirHoja} />}
             </div>
           )}
     </main>
@@ -226,24 +227,45 @@ function Versiculos({ libro, cap, volver, leerDesde }) {
 }
 
 // Las mismas que se leen de a dos, para hacerlas a solas. Arriba, las que están a medias con un amigo.
-function Lecturas({ abrirHoja }) {
+function Lecturas({ abrirHistoria, abrirHoja }) {
   const { planes } = useGuardado()
   const { lecturas, yo, chats } = useCuenta()
   const orden = (id) => { const n = planes[id]?.length ?? 0; return n === PLANES[id].dias.length ? 2 : n ? 0 : 1 } // a medias, sin empezar, terminadas
   const conAmigos = yo && chats?.some((c) => c.estado === 'amigos')
   return (
     <>
-      <p className="entrada">Libros cortos, un capítulo por vez. A solas o con un amigo.</p>
       {lecturas.length > 0 && (
         <section><h2>Con tus amigos</h2>
           <ul className="lecturas">{lecturas.map((l) => <Plan key={l.id} id={l.plan} van={l.mias} detalle={`Con ${primerNombre(l.nombre)}, que va por ${l.suyas} de ${l.total}`} abrir={() => abrirHoja({ tipo: 'lectura', id: l.id })} />)}</ul>
         </section>
       )}
-      <section>{lecturas.length > 0 && <h2>A tu ritmo</h2>}
+      <Historias abrir={abrirHistoria} />
+      <section><h2>Libros cortos</h2>
+        <p className="entrada">Un capítulo por vez, a solas o con un amigo.</p>
         <ul className="lecturas">{Object.keys(PLANES).sort((a, b) => orden(a) - orden(b)).map((id) => <Plan key={id} id={id} van={planes[id]?.length ?? 0} detalle={PLANES[id].detalle} abrir={() => abrirHoja({ tipo: 'leccion', plan: id })} />)}</ul>
       </section>
       <button className="pastilla" onClick={() => abrirHoja({ tipo: conAmigos ? 'leerCon' : 'enlace' })}><Invitar />{conAmigos ? 'Leer con un amigo' : 'Invita a un amigo para leer juntos'}</button>
     </>
+  )
+}
+
+// Escenas de la Biblia en pocas tarjetas. Primero las que no leyó.
+const A_LA_VISTA = 4
+function Historias({ abrir }) {
+  const { historiasLeidas } = useGuardado()
+  const [todas, setTodas] = useState(false)
+  const lista = HISTORIAS.map((h, i) => [h, PALETAS[(i * 3) % PALETAS.length]]).sort(([a], [b]) => !!historiasLeidas[a.id] - !!historiasLeidas[b.id])
+  return (
+    <section><h2>Historias</h2>
+      <ul className="temas">{lista.slice(0, todas ? undefined : A_LA_VISTA).map(([h, p]) => (
+        <li key={h.id}><button style={colores(p)} onClick={() => abrir(h.id)}>
+          <Arte motivo={h.motivo} p={p} semilla={h.id} caja="0 0 420 360" />
+          <strong>{h.titulo}</strong>
+          {historiasLeidas[h.id] && <span className="sigues" style={{ background: p.tinta, color: p.campo }}><Listo /><span className="solo-lector">Leída</span></span>}
+        </button></li>
+      ))}</ul>
+      {!todas && <button className="pastilla mas-historias" onClick={() => setTodas(true)}>Ver las {HISTORIAS.length} historias</button>}
+    </section>
   )
 }
 

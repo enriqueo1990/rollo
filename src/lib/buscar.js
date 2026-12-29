@@ -1,4 +1,5 @@
 // Buscar en la Biblia: por cita («juan 3 16», «sal 23»), por palabras o por tema. Todo pasa en el dispositivo.
+import { HISTORIAS } from '../datos/historias.js'
 import { LIBROS } from '../datos/libros.js'
 import { TEMAS } from '../datos/temas.js'
 import { refUnida } from './biblia.js'
@@ -31,6 +32,12 @@ export function leerCita(texto) {
 export const temasDe = (texto) => {
   const t = junto(texto)
   return t.length < 3 ? [] : TEMAS.filter((x) => palabras(x.nombre).some((p) => p.startsWith(t)) || junto(x.nombre).startsWith(t))
+}
+
+// «goliat» o «hijo que volvio». Las palabras de tres letras sueltas («que», «los») no alcanzan.
+export const historiasDe = (texto) => {
+  const t = junto(texto)
+  return t.length < 3 ? [] : HISTORIAS.filter((x) => palabras(x.titulo).some((p) => p.length > 3 && p.startsWith(t)) || (t.length > 3 && junto(x.titulo).includes(t)))
 }
 
 // «perdon» encuentra «perdonar»; las cortas van enteras, para que «no» no encuentre «noche».

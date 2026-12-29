@@ -22,13 +22,16 @@ const candidatos = {
   memoria: () => barajar(Object.entries(leer().corazones).filter(([r, t]) => refValida(r) && !r.startsWith('cita:') && t < Date.now() - 864e5)).map(([r]) => [r, r]),
 }
 
+// La portada y sus partes. La última dice de qué historia es: al llegar ahí, queda leída.
+export async function armarHistoria(h, version) {
+  const textos = await Promise.all(h.partes.map((r) => textoDe(version, r)))
+  const de = h.partes.length
+  return [{ tipo: 'historia', titulo: h.titulo, intro: h.intro, motivo: h.motivo, de },
+    ...h.partes.map((ref, i) => ({ tipo: 'verso', ref, texto: textos[i], motivo: h.motivo, historia: `${h.titulo}, ${i + 1} de ${de}`, ...(i === de - 1 && { termina: h.id }) }))]
+}
+
 const armar = {
-  async historia(h, version) {
-    const textos = await Promise.all(h.partes.map((r) => textoDe(version, r)))
-    const de = h.partes.length
-    return [{ tipo: 'historia', titulo: h.titulo, intro: h.intro, motivo: h.motivo, de },
-      ...h.partes.map((ref, i) => ({ tipo: 'verso', ref, texto: textos[i], motivo: h.motivo, historia: `${h.titulo}, ${i + 1} de ${de}` }))]
-  },
+  historia: armarHistoria,
   oracion: async ([ref, ora], version) => [{ tipo: 'verso', ref, texto: await textoDe(version, ref), ora }],
   async memoria(refe, version) {
     const texto = await textoDe(version, refe)
