@@ -158,6 +158,10 @@ export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
         ['completo', 'Un versículo por tarjeta', 'Para leer capítulos enteros.'],
         ['revelar', 'Revelar cada versículo', 'Frase por frase, más despacio.'],
       ]} />
+      <Opciones titulo="Al terminar un capítulo" nombre="sonido" valor={g.sonido} cambiar={(sonido) => guardar({ sonido })} opciones={[
+        [true, 'Con sonido'],
+        [false, 'En silencio'],
+      ]} />
       {Object.keys(VERSIONES).length > 1 && <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
         opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />}
       <Credito version={g.version} />

@@ -4,6 +4,10 @@ import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
 import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
+import { racha, conDia, METAS } from './lib/racha.js'
+import { sonar } from './lib/sonido.js'
+import { LIBRO } from './datos/libros.js'
+import { Lampara, textoRacha } from './lampara.jsx'
 import { Rulo } from './rulo.jsx'
 import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
@@ -101,6 +105,7 @@ const SECCIONES = ['temas', 'libros', 'lecturas']
 export default function App() {
   const { chats, yo, historias } = useCuenta()
   const nuevos = sinLeer(chats)
+  const miRacha = racha(useGuardado().dias)
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
@@ -175,7 +180,17 @@ export default function App() {
       return
     }
     if (unidad.tipo === 'fin') {
-      guardar((e) => conLeido(e, `${unidad.libro}.${unidad.cap}`))
+      // El festejo: la primera vez del día la lámpara sube.
+      const c = `${unidad.libro}.${unidad.cap}`, antes = leer(), subio = !antes.dias[fechaDe()]
+      guardar((e) => ({ ...conLeido(e, c), ...conDia(e) }))
+      const n = racha(leer().dias).n
+      const entero = Array.from({ length: LIBRO[unidad.libro].capitulos }, (_, i) => leer().capitulos[`${unidad.libro}.${i + 1}`]).every(Boolean) && !antes.capitulos[c]
+      const meta = (subio && METAS.includes(n)) || entero
+      if (subio || antes.festejo?.c !== c) {
+        guardar({ festejo: { c, subio, meta, entero, volvio: subio && n === 1 && Object.keys(antes.dias).length > 0 } })
+        if (leer().sonido) sonar(meta ? 'meta' : subio ? 'racha' : 'capitulo')
+        navigator.vibrate?.(meta ? [20, 60, 20, 60, 40] : 18)
+      }
       if (cuenta().yo) pronto()
       if (!origen.juntos) guardar({ leyo: true })
       const j = leer().juntos
@@ -347,7 +362,8 @@ export default function App() {
               <button aria-current={origen.tipo === 'leer' || undefined} onClick={() => pestaña('leer')}>Leer</button>
             </div>
           )}
-          {P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} /> : <span />}
+          {P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} />
+            : miRacha.n > 0 ? <button className="chapa-racha" data-hoy={miRacha.hoy || undefined} onClick={() => setHoja({ tipo: 'racha' })} aria-label={`Tu lámpara: ${textoRacha(miRacha.n)}`}><Lampara medida={22} />{miRacha.n}</button> : <span />}
         </div>
         {!g.aprendio && <p className={origen.invita ? 'pista alta con-rulo' : 'pista con-rulo'}><Rulo ojos="abiertos" medida={34} />Hola, soy Rulo. Desliza hacia arriba</p>}
         {pistaLado && <p className="pista alta lado" onAnimationIteration={(e) => { if (e.elapsedTime > 5) setPistaLado(false) }}>De lado, pasas al siguiente pasaje</p>}
@@ -422,6 +438,7 @@ export default function App() {
       {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'versiones' && <P.HojaVersiones refe={hoja.ref} elegir={(version) => { setHoja(null); seguirAqui({ version }) }} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'memoria' && <P.HojaMemoria refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} version={g.version} cerrar={() => setHoja(hoja.volver ?? null)} />}
+      {P && hoja?.tipo === 'racha' && <P.HojaRacha cerrar={() => setHoja(null)} leer={() => { setHoja(null); setVista('inicio'); pestaña('leer') }} />}
       {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes invitar={() => setHoja({ tipo: 'enlace' })} seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
   )

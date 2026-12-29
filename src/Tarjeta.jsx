@@ -1,5 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Rulo } from './rulo.jsx'
+import { Lampara, Semana } from './lampara.jsx'
+import { racha } from './lib/racha.js'
 import { arte } from './lib/arte.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
@@ -120,7 +122,7 @@ function Version({ version, abrir }) {
 }
 
 function Pausa({ unidad, acciones }) {
-  const { juntos } = useGuardado()
+  const { juntos, dias, festejo } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
       <div className="pausa elegir-version">
@@ -141,11 +143,15 @@ function Pausa({ unidad, acciones }) {
     )
   }
   if (unidad.tipo === 'fin') {
+    const r = racha(dias), f = festejo?.c === `${unidad.libro}.${unidad.cap}` ? festejo : null
     const deDos = juntos && (unidad.dia !== undefined || (juntos.libro === unidad.libro && juntos.cap === unidad.cap)) && juntos
     return (
-      <div className="pausa">
-        <h2>Terminaste {LIBRO[unidad.libro].nombre} {unidad.cap}</h2>
-        <p>Háblalo con Dios un minuto, con tus palabras.</p>
+      <div className="pausa festejo" data-sube={f?.subio || undefined} data-meta={f?.meta || undefined}>
+        <div className="festeja"><Rulo medida={84} /><Lampara encendida={r.n > 0} medida={64} />{f?.meta && <span className="chispas" aria-hidden="true">{['✨', '🎉', '✨', '⭐', '🎉', '✨'].map((x, i) => <i key={i} style={{ '--i': i }}>{x}</i>)}</span>}</div>
+        <h2>{f?.entero ? `Terminaste todo ${LIBRO[unidad.libro].nombre}` : `Terminaste ${LIBRO[unidad.libro].nombre} ${unidad.cap}`}</h2>
+        {r.n > 0 && <p className="racha-linea"><b key={r.n}>{r.n}</b>{r.n === 1 ? 'día leyendo' : 'días seguidos'}</p>}
+        <Semana dias={dias} />
+        <p>{f?.volvio ? 'Volviste. Eso es lo que cuenta.' : 'Háblalo con Dios un minuto, con tus palabras.'}</p>
         {deDos?.solo ? <button className="boton" onClick={() => acciones.leccion(deDos.plan)}>Seguir con {deDos.nombre}</button>
           : deDos ? <button className="boton" onClick={() => acciones.lectura(deDos.id)}>Contarle a {deDos.nombre}</button>
           : <button className="boton" onClick={() => acciones.nota(`${unidad.libro}.${unidad.cap}.1`)}>Escribir una nota</button>}

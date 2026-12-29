@@ -282,6 +282,17 @@ test('los temas y el lugar de lectura siguen a la persona, y gana lo último', a
   for (const x of [{ temas: { v: ['<b>'], t: 1 } }, { temas: { v: ['gozo'] } }, { temas: 'x' }, { lugar: { v: { libro: 'ROM', cap: '1', ver: 1 }, t: 1 } }, { lugar: { v: { libro: 'x', cap: 1, ver: 1 }, t: 1 } }]) assert.equal((await s(x)).estado, 400)
 })
 
+test('los días leídos se suman entre dispositivos y son solo de cada uno', async () => {
+  const token = await alta('dia1'); const ajena = await alta('dia2')
+  const s = (dias, t = token) => api('sincronizar', { token: t, cambios: [], dias })
+  assert.deepEqual((await s(undefined)).dias, [])
+  await s(['2026-12-27', '2026-12-28'])
+  assert.deepEqual((await s(['2026-12-28', '2026-12-29'])).dias.sort(), ['2026-12-27', '2026-12-28', '2026-12-29'])
+  assert.deepEqual((await s([], ajena)).dias, [])
+  for (const x of ['x', [1], ['2026-13-01'], ['2026-1-1'], ['1999-01-01'], ['2099-01-01'], ['<b>'], Array(1501).fill('2026-12-01')]) assert.equal((await s(x)).estado, 400)
+  assert.equal((await s([])).dias.length, 3)
+})
+
 test('los capítulos leídos se suman entre dispositivos', async () => {
   const token = await alta('leia'); const ajena = await alta('levi')
   const s = (leidos, t = token) => api('sincronizar', { token: t, cambios: [], leidos })

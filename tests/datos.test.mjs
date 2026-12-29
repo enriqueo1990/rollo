@@ -14,6 +14,7 @@ import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
 import { conLugar, conLeido } from '../src/lib/guardado.js'
 import { loMio, mezclarSigue, porSubir, mezclarLeidos } from '../src/lib/sigue.js'
+import { racha, mejor, conDia, semana, diasPorSubir, mezclarDias } from '../src/lib/racha.js'
 import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
 import { trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
@@ -337,4 +338,26 @@ test('de lado: del chat se vuelve, y Explorar recorre sus secciones antes de cam
   assert.equal(a({ vista: 'explorar', seccion: 'temas', buscando: true }, 1), 'mensajes')
   assert.equal(a({ vista: 'perfil' }, 1), null)
   assert.ok(alcanza(40, 375, 80) && alcanza(150, 375, 900) && !alcanza(60, 375, 600))
+})
+
+test('la racha cuenta días seguidos, perdona uno por semana y no castiga el de hoy', () => {
+  const d = (...l) => Object.fromEntries(l.map((x) => [`2026-12-${String(x).padStart(2, '0')}`, true])), hoy = '2026-12-20'
+  assert.deepEqual(racha({}, hoy), { n: 0, hoy: false })
+  assert.deepEqual(racha(d(20), hoy), { n: 1, hoy: true })
+  assert.deepEqual(racha(d(17, 18, 19), hoy), { n: 3, hoy: false }, 'hoy todavía no cuenta como falta')
+  assert.equal(racha(d(16, 17, 18, 20), hoy).n, 4, 'un día perdonado')
+  assert.equal(racha(d(16, 17, 18), hoy).n, 3, 'ayer faltó y hoy aún no leyó: sigue encendida')
+  assert.equal(racha(d(16, 17), hoy).n, 0, 'dos días seguidos sin leer la apagan')
+  assert.equal(racha(d(13, 14, 16, 17, 19, 20), hoy).n, 4, 'un solo perdón por semana')
+  assert.equal(racha(d(10, 11, 13, 14, 15, 16, 17, 18, 20), hoy).n, 9, 'pasada una semana se perdona otro')
+  assert.equal(racha({ '2026-12-31': true, '2027-01-01': true }, '2027-01-01').n, 2, 'cruza de año')
+  assert.equal(mejor(d(1, 2, 3, 4, 5, 10, 11)), 5)
+  assert.deepEqual(semana(d(18, 20), hoy).map((x) => [x.letra, x.leyo, x.hoy].join()), ['L,false,false', 'M,false,false', 'M,false,false', 'J,false,false', 'V,true,false', 'S,false,false', 'D,true,true'])
+  let e = { dias: d(19), diasPend: null }
+  assert.deepEqual(diasPorSubir(e), ['2026-12-19'])
+  const enviados = diasPorSubir(e); e = { ...e, ...conDia(e, hoy) }
+  e = { ...e, ...mezclarDias(e, enviados, ['2026-12-19', '2026-12-01', 'x']) }
+  assert.deepEqual([Object.keys(e.dias).sort(), diasPorSubir(e)], [['2026-12-01', '2026-12-19', '2026-12-20'], ['2026-12-20']])
+  assert.deepEqual(conDia(e, hoy), {}); assert.deepEqual(mezclarDias(e, [], undefined), {})
+  const c = cambiarDueño({ corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, dias: d(1), dueño: 'ana' }, null); assert.deepEqual(c.dias, {}, 'los días de otra persona no pasan')
 })

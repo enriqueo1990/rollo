@@ -58,6 +58,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS portadas (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS dias (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, dia TEXT NOT NULL, PRIMARY KEY (usuario, dia)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS leidos (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, capitulo TEXT NOT NULL, PRIMARY KEY (usuario, capitulo)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS sobre (usuario INTEGER PRIMARY KEY REFERENCES usuarios ON DELETE CASCADE, pais TEXT, edad TEXT, genero TEXT);
@@ -379,6 +380,21 @@ function seguir(int $id, mixed $mio, int $tope): object {
     return (object) $sigue;
 }
 
+// Los días en que terminó un capítulo, para su racha. Solo se suman, y nadie más los ve.
+function dias(int $id, mixed $nuevos): array {
+    $nuevos ??= [];
+    if (!is_array($nuevos) || count($nuevos) > 1500) fallar(400, 'Datos incompletos');
+    $tope = date('Y-m-d', time() + 2 * 86400); // el día es el del teléfono, que puede ir adelantado
+    foreach ($nuevos as $d) if (!is_string($d) || !preg_match('/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/D', $d) || $d > $tope) fallar(400, 'Datos incompletos');
+    if ($nuevos) {
+        bd()->beginTransaction();
+        foreach ($nuevos as $d) correr('INSERT OR IGNORE INTO dias VALUES (?, ?)', [$id, $d]);
+        if (fila('SELECT COUNT(*) n FROM dias WHERE usuario = ?', [$id])['n'] > 6000) { bd()->rollBack(); fallar(400, 'Datos incompletos'); }
+        bd()->commit();
+    }
+    return correr('SELECT dia FROM dias WHERE usuario = ?', [$id])->fetchAll(PDO::FETCH_COLUMN);
+}
+
 // Los capítulos leídos solo se suman: lo leído en un dispositivo vale en todos.
 function leidos(int $id, mixed $nuevos): array {
     $nuevos ??= [];
@@ -496,7 +512,7 @@ function atender(array $e, string $ip): array {
             $n = fila('SELECT COUNT(*) n FROM guardados WHERE usuario = ?', [$id])['n'];
             if ($n > 20000) { bd()->rollBack(); fallar(400, 'Llegaste al máximo de guardados'); }
             bd()->commit();
-            return ['sigue' => seguir($id, $e['sigue'] ?? null, $tope), 'leidos' => leidos($id, $e['leidos'] ?? null), 'notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
+            return ['sigue' => seguir($id, $e['sigue'] ?? null, $tope), 'leidos' => leidos($id, $e['leidos'] ?? null), 'dias' => dias($id, $e['dias'] ?? null), 'notas' => (bool) $yo['notas'], 'guardados' => array_map(fn ($g) => [...$g, 'si' => (bool) $g['si']], correr('SELECT ref, t, si FROM guardados WHERE usuario = ?', [$id])->fetchAll())];
         case 'guardarNotas':
             // Al apagarlo se borran de aquí; cada dispositivo conserva las suyas.
             limitar("guardarNotas|$id", 30, 3600);
