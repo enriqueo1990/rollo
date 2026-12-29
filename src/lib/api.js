@@ -51,8 +51,8 @@ export async function pedir(accion, datos) {
     // Texto plano a propósito: así el navegador no hace una consulta previa por cada pedido.
     r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ accion, token, ...datos }), signal: AbortSignal.timeout(15000) })
   } catch { throw new Error('No hay conexión. Prueba en un momento') }
-  ponerAlDia()
   const salida = await r.json().catch(() => ({ error: 'Algo falló en el servidor. Prueba en un momento' }))
+  ponerAlDia() // si la sesión que venció ya se cambió en otra pestaña, la nueva no se toca
   if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] })
   if (!r.ok) throw new Error(salida.error)
   // La respuesta es de una cuenta que ya no es la de aquí: no se mezcla con la nueva.

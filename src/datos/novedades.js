@@ -5,6 +5,7 @@ export const RULO = ':rulo' // no puede ser el usuario de nadie: no admiten dos 
 export const NOVEDADES = [
   { id: 1, dia: '2026-12-29', gesto: 'saluda', texto: 'Hola, soy Rulo. Cuando haya algo nuevo en Rollo Biblia, te lo cuento por aquí.' }, // la bienvenida
   { id: 2, dia: '2026-12-29', texto: 'Hice un juego con el Salmo 23. ¿Me ayudas a llegar a casa?', boton: ['Jugar', 'juego'] },
+  { id: 3, dia: '2026-12-29', texto: 'El juego creció: ahora son diez caminos, cada uno con su pasaje. ¿Hasta cuál llegas?', boton: ['Jugar', 'juego'] },
 ]
 const ULTIMA = NOVEDADES.at(-1).id
 
