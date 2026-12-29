@@ -4,12 +4,12 @@ import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura, adelantar } from './captura.jsx'
 import { Brillo, Cerrar, Compartir } from './iconos.jsx'
-import { useCuenta, pedir, refrescar, porVer } from './lib/api.js'
+import { useCuenta, pedir, refrescar, sinVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
-import { useGuardado, guardar, guardarTarjeta, leer } from './lib/guardado.js'
+import { useGuardado, guardar, guardarTarjeta, leer, vioHistoria } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
 export function Caritas({ personas, abrir }) {
@@ -20,30 +20,46 @@ export function Caritas({ personas, abrir }) {
   )
 }
 
-// Por hora de la historia: responder o escribir no las cambia de lugar.
-const conHoy = (chats) => (chats?.filter((c) => c.estado === 'amigos' && c.hoy) ?? []).sort((a, b) => b.hoy.t - a.hoy.t)
+// Primero los que tienen algo sin ver; después, por la hora de la última.
+const conHistorias = (chats, vistas) => {
+  const falta = (c) => sinVer(c, vistas).length > 0
+  return (chats?.filter((c) => c.historias?.length) ?? []).sort((a, b) => falta(b) - falta(a) || b.hoy.t - a.hoy.t)
+}
+const respuestasNuevas = (h, desde) => h.respuestas.filter((r) => r.id > desde).length
 
-// La historia de cada amigo, un versículo, arriba de los mensajes. Dura un día.
+// Un tramo por historia; en color, las que faltan ver.
+function Aro({ total, faltan }) {
+  const largo = 100 / total, hueco = total > 1 ? 3.5 : 0
+  return (
+    <svg className="aro" viewBox="0 0 74 74" aria-hidden="true">
+      {Array.from({ length: total }, (_, i) => <circle key={i} cx="37" cy="37" r="35" pathLength="100" data-falta={i >= total - faltan || undefined} strokeDasharray={`${largo - hueco} ${100 - largo + hueco}`} strokeDashoffset={-i * largo - hueco / 2} />)}
+    </svg>
+  )
+}
+
+// Las historias de cada amigo, arriba de los mensajes. Duran un día.
 export function FilaHoy({ abrirHoja }) {
-  const { yo, chats, hoy } = useCuenta()
+  const { yo, chats, historias: mias } = useCuenta()
   const { historias, respuestasVistas, version } = useGuardado()
-  const sinVer = hoy?.respuestas.filter((r) => r.id > respuestasVistas).length
-  const nuevas = porVer(chats, historias)
-  const sigue = nuevas[0]?.hoy
+  const nuevas = mias.reduce((n, h) => n + respuestasNuevas(h, respuestasVistas), 0)
+  const lista = conHistorias(chats, historias)
+  const sigue = lista[0] && sinVer(lista[0], historias)[0]
   useEffect(() => { if (sigue) adelantar(sigue.ref, sigue.vista, version, 'historia') }, [sigue?.ref, sigue?.vista, version])
   if (!chats?.some((c) => c.estado === 'amigos')) return null
   return (
     <ul className="caras fila-hoy" aria-label="Historias">
       <li>
-        <button onClick={() => abrirHoja({ tipo: 'hoy' })} data-hoy={hoy ? 'visto' : undefined}>
-          <Retrato persona={yo} medida={62} /><span>Tu historia</span>
-          {!hoy && <b aria-hidden="true">+</b>}
-          {sinVer > 0 && <i aria-label={`${sinVer} respuestas nuevas`}>{sinVer}</i>}
+        <button onClick={() => abrirHoja({ tipo: 'hoy' })} data-hoy={mias.length ? 'visto' : undefined}>
+          {mias.length > 0 && <Aro total={mias.length} faltan={0} />}
+          <Retrato persona={yo} medida={62} /><span>{mias.length > 1 ? 'Tus historias' : 'Tu historia'}</span>
+          {!mias.length && <b aria-hidden="true">+</b>}
+          {nuevas > 0 && <i aria-label={`${nuevas} respuestas nuevas`}>{nuevas}</i>}
         </button>
       </li>
-      {conHoy(chats).map((c) => (
-        <li key={c.usuario}><button data-hoy={nuevas.includes(c) ? 'nuevo' : 'visto'} aria-label={`${primerNombre(c.nombre)}${nuevas.includes(c) ? ', nuevo' : ''}`} onClick={() => abrirHoja({ tipo: 'hoy', usuario: c.usuario })}><Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span></button></li>
-      ))}
+      {lista.map((c) => {
+        const faltan = sinVer(c, historias).length
+        return <li key={c.usuario}><button data-hoy={faltan ? 'nuevo' : 'visto'} aria-label={`${primerNombre(c.nombre)}${faltan ? `, ${faltan} ${faltan > 1 ? 'nuevas' : 'nueva'}` : ''}`} onClick={() => abrirHoja({ tipo: 'hoy', usuario: c.usuario })}><Aro total={c.historias.length} faltan={faltan} /><Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span></button></li>
+      })}
       <li><button onClick={() => abrirHoja({ tipo: 'enlace' })}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Invitar</span></button></li>
     </ul>
   )
@@ -54,7 +70,7 @@ const hace = (t) => {
   return min < 60 ? `Hace ${min} min` : `Hace ${Math.round(min / 60)} h`
 }
 
-// Como en las historias que ya conocen: de lado pasa de una a otra (a la izquierda la siguiente), hacia abajo
+// Como en las historias que ya conocen: de lado pasa de una persona a otra (a la izquierda la siguiente), hacia abajo
 // la cierra, y mantenerla apretada la deja quieta: al soltar no pasa.
 const APRETADO = 350
 function useDeslizar(el, hay, pasar) {
@@ -116,13 +132,16 @@ function useDeslizar(el, hay, pasar) {
   }
 }
 
-function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, cerrar, hay, tocar, verPersona, children }) {
+const nada = () => {}
+function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, verPersona, children }) {
   const el = useRef(null)
   useEffect(() => { el.current.showModal() }, [])
-  const gestos = useDeslizar(el, hay, tocar)
+  const gestos = useDeslizar(el, hay, pasar)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
-    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}>
+    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}
+      onKeyDown={(e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && !e.target.closest('input')) tocar(n) }}>
+      {tramos > 1 && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`}>{Array.from({ length: tramos }, (_, i) => <i key={i} data-hecho={i <= tramo || undefined} />)}</div>}
       <header>
         <button className="quien" onClick={verPersona} aria-label={`Ver el perfil de ${persona.nombre}`}><Retrato persona={persona} medida={40} /><span><strong>{persona.nombre}</strong><small>{subtitulo}</small></span></button>
         <button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button>
@@ -130,13 +149,12 @@ function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo
       <div className="escenario" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); tocar(e.clientX - r.left < r.width / 3 ? -1 : 1) }}>
         <Captura key={`${hoy.ref}${hoy.t}`} refe={hoy.ref} receta={hoy.vista} formato="historia" />
       </div>
-      <footer>{children}</footer>
+      <footer>{hoy.frase && <p className="frase">{hoy.frase}</p>}{children}</footer>
     </dialog>
   )
 }
 
 // Una tarjeta en grande, tal como la armó quien la envió.
-const nada = () => {}
 export function HojaVer({ persona, subtitulo, refe, vista, cerrar, leer, compartir, avisar, verPersona }) {
   const { vistas, corazones, version } = useGuardado()
   const receta = vista ?? aReceta(refe, aspectoDe(refe, ''), version)
@@ -153,16 +171,19 @@ export function HojaVer({ persona, subtitulo, refe, vista, cerrar, leer, compart
 }
 
 // Elegir el de hoy o algo que ya guardó, ver cómo queda y recién ahí publicarlo.
-function Publicar({ cerrar, avisar, personalizar }) {
+function Publicar({ nueva, cerrar, avisar, personalizar }) {
   const { corazones, vistas } = useGuardado()
   const [ocupado, setOcupado] = useState(false)
-  const [ref, setRef] = useState(null)
+  const [ref, setRef] = useState(nueva?.ref ?? null)
+  const [frase, setFrase] = useState('')
+  const vista = ref && ref === nueva?.ref ? nueva.vista : vistas[ref]
   const guardados = Object.keys(corazones).filter(refValida).sort((a, b) => corazones[b] - corazones[a])
   const refs = [...new Set([pasajeDelDia(), ...guardados])].slice(0, 9)
-  const publicar = async () => {
+  const publicar = async (e) => {
+    e.preventDefault()
     setOcupado(true)
     try {
-      await pedir('ponerHoy', { ref, vista: vistas[ref] ?? aReceta(ref, aspectoDe(ref, ''), leer().version) })
+      await pedir('ponerHoy', { ref, vista: vista ?? aReceta(ref, aspectoDe(ref, ''), leer().version), frase })
       refrescar()
       avisar('Está en tu historia')
       cerrar()
@@ -171,14 +192,17 @@ function Publicar({ cerrar, avisar, personalizar }) {
   if (ref) {
     return (
       <Hoja key="previa" titulo="Así se verá" cerrar={cerrar}>
-        <div className="previa"><Captura refe={ref} receta={vistas[ref]} formato="historia" /></div>
-        <div className="botones"><button className="boton" disabled={ocupado} onClick={publicar}>Agregar a mi historia</button><button className="boton claro" disabled={ocupado} onClick={() => setRef(null)}>Elegir otro</button><button className="boton claro ancho" disabled={ocupado} onClick={() => personalizar(ref, vistas[ref])}><Brillo />Personalizar con stickers</button></div>
+        <form className="formulario" onSubmit={publicar}>
+          <div className="previa"><Captura refe={ref} receta={vista} formato="historia" /></div>
+          <label>Di algo, si quieres<input value={frase} maxLength="120" onChange={(e) => setFrase(e.target.value)} placeholder="Por qué te gustó este versículo" autoComplete="off" /></label>
+          <div className="botones"><button className="boton" disabled={ocupado}>Agregar a mi historia</button><button type="button" className="boton claro" disabled={ocupado} onClick={() => setRef(null)}>Elegir otro</button><button type="button" className="boton claro ancho" disabled={ocupado} onClick={() => personalizar(ref, vista)}><Brillo />Personalizar con stickers</button></div>
+        </form>
       </Hoja>
     )
   }
   return (
     <Hoja key="elegir" titulo="Agregar a tu historia" cerrar={cerrar}>
-      <p>Elige un versículo. Tus amigos lo ven durante un día.</p>
+      <p>Elige un versículo. Tus amigos lo ven durante un día, y puedes subir varios.</p>
       <ul className="publicar">
         {refs.map((r, i) => <li key={r}><Captura refe={r} receta={vistas[r]} abrir={() => setRef(r)} /><span>{i ? tituloDe(r) : 'Pasaje de hoy'}</span></li>)}
       </ul>
@@ -187,55 +211,73 @@ function Publicar({ cerrar, avisar, personalizar }) {
   )
 }
 
-export function HojaHoy({ usuario, personalizar, cerrar, avisar, abrirPasaje, verPersona }) {
-  const { yo, chats, hoy: mio } = useCuenta()
-  // El orden se fija al abrir, para que pasar lleve siempre al siguiente. La propia ('') va primero.
-  const [orden] = useState(() => [...(mio ? [''] : []), ...conHoy(chats).map((c) => c.usuario)])
-  const [quien, setQuien] = useState(usuario ?? '')
+export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar, avisar, abrirPasaje, verPersona }) {
+  const { yo, chats, historias: mias } = useCuenta()
+  const { version } = useGuardado()
+  const de = (q) => (q ? chats?.find((c) => c.usuario === q)?.historias : mias) ?? []
+  // Se empieza por la primera sin ver. En las propias, por la que tiene respuestas nuevas.
+  const inicio = (q) => (q ? sinVer({ usuario: q, historias: de(q) }, leer().historias)[0] : mias.find((h) => respuestasNuevas(h, leer().respuestasVistas)))?.t ?? de(q)[0]?.t
+  // El orden se fija al abrir, para que pasar lleve siempre al siguiente. Las propias ('') van primero.
+  const [orden] = useState(() => [...(mias.length ? [''] : []), ...conHistorias(chats, leer().historias).map((c) => c.usuario)])
+  const [{ quien, t }, setDonde] = useState(() => ({ quien: usuario ?? '', t: enCual ?? inicio(usuario ?? '') }))
+  const [otra, setOtra] = useState(!!nueva)
   const persona = quien && chats?.find((c) => c.usuario === quien)
+  const lista = de(quien)
+  // Si justo venció o la quitó, se muestra la que le sigue.
+  const donde = Math.max(0, lista.findIndex((h) => h.t >= t))
+  const h = lista[donde]
   const [texto, setTexto] = useState('')
   const [enviado, setEnviado] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const [vuela, setVuela] = useState(null)
-  const ultima = !quien && mio?.respuestas[0]?.id
+
+  const ultima = quien || otra ? 0 : Math.max(0, ...mias.flatMap((x) => x.respuestas.map((r) => r.id)))
   useEffect(() => { if (ultima > leer().respuestasVistas) guardar({ respuestasVistas: ultima }) }, [ultima])
-  const t = persona?.hoy?.t
-  useEffect(() => { if (quien && t) guardar((e) => ({ historias: { ...e.historias, [quien]: t } })) }, [quien, t])
+  const visto = quien && h?.t
+  useEffect(() => { if (visto) vioHistoria(quien, visto) }, [quien, visto])
+  const vecino = (n) => orden[orden.indexOf(quien) + n]
+  const siguiente = lista[donde + 1] ?? (vecino(1) !== undefined ? de(vecino(1)).find((x) => x.t === inicio(vecino(1))) : null)
+  useEffect(() => { if (siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [siguiente?.t, version])
 
-  const { version } = useGuardado()
-  const siguiente = chats?.find((c) => c.usuario === orden[orden.indexOf(quien) + 1])?.hoy
-  useEffect(() => { if (siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [quien])
-
-  const hay = (n) => n > 0 || orden.indexOf(quien) > 0 // después de la última, se cierra
+  const ir = (q, cual) => { setDonde({ quien: q, t: cual }); setTexto(''); setEnviado(null); setVuela(null) }
+  const hay = (n) => n > 0 || orden.indexOf(quien) > 0 // después de la última persona, se cierra
+  const pasar = (n) => { if (vecino(n) !== undefined) ir(vecino(n), inicio(vecino(n))); else if (n > 0) cerrar() }
   const tocar = (n) => {
-    const sigue = orden[orden.indexOf(quien) + n]
-    if (sigue !== undefined) { setQuien(sigue); setTexto(''); setEnviado(null); setVuela(null) } else if (n > 0) cerrar()
+    if (lista[donde + n]) ir(quien, lista[donde + n].t)
+    else if (n < 0 && vecino(n) !== undefined) ir(vecino(n), de(vecino(n)).at(-1)?.t)
+    else pasar(n)
   }
+  const comun = { hoy: h, tramos: lista.length, tramo: donde, cerrar, hay, pasar, tocar }
 
+  if (otra || (!quien && !h)) return <Publicar nueva={nueva} cerrar={cerrar} avisar={avisar} personalizar={personalizar} />
   if (!quien) {
-    if (!mio) return <Publicar cerrar={cerrar} avisar={avisar} personalizar={personalizar} />
     const quitar = async () => {
       setOcupado(true)
-      try { await pedir('ponerHoy', { ref: '' }); await refrescar(); cerrar() } catch (x) { avisar(x.message); setOcupado(false) }
+      try {
+        await pedir('quitarHistoria', { t: h.t })
+        if (lista.length === 1) cerrar(); else setDonde({ quien, t: (lista[donde + 1] ?? lista[donde - 1]).t })
+        await refrescar()
+      } catch (x) { avisar(x.message) }
+      setOcupado(false)
     }
     return (
-      <Historia persona={yo} subtitulo={`${hace(mio.t)}. Lo ven tus amigos durante un día`} hoy={mio} cerrar={cerrar} hay={hay} tocar={tocar} verPersona={() => verPersona(null)}>
-        {mio.respuestas.length > 0 ? (
+      <Historia persona={yo} subtitulo={`${hace(h.t)}. Dura un día`} {...comun} verPersona={() => verPersona(null)}>
+        {h.respuestas.length > 0 ? (
           <ul className="respuestas" aria-label="Respuestas">
-            {mio.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
+            {h.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
           </ul>
         ) : <p>Cuando un amigo reaccione, lo verás aquí. Nadie más lo ve.</p>}
-        <button className="enlace" disabled={ocupado} onClick={quitar}>Quitarlo</button>
+        <div className="pie"><button className="boton" onClick={() => setOtra(true)}>Agregar otra</button><button className="enlace" disabled={ocupado} onClick={quitar}>Quitar esta</button></div>
       </Historia>
     )
   }
 
-  if (!persona?.hoy) return <Hoja titulo="Historia" cerrar={cerrar}><p>Ya pasó un día y no se ve más.</p></Hoja>
+  if (!h) return <Hoja titulo="Historia" cerrar={cerrar}><p>Esta historia ya no se ve. Duran un día.</p></Hoja>
   const mandar = async (que) => {
     if (!que.trim() || ocupado) return
     setOcupado(true)
     try {
-      await pedir('responderHoy', { con: quien, texto: que })
+      await pedir('responderHoy', { con: quien, t: h.t, texto: que })
       setTexto('')
       setEnviado(que.trim())
       if (esReaccion(que.trim())) setVuela({ r: que.trim(), id: Date.now() })
@@ -244,18 +286,18 @@ export function HojaHoy({ usuario, personalizar, cerrar, avisar, abrirPasaje, ve
     setOcupado(false)
   }
   return (
-    <Historia persona={persona} subtitulo={hace(persona.hoy.t)} hoy={persona.hoy} cerrar={cerrar} hay={hay} tocar={tocar} verPersona={() => verPersona(persona)}>
+    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} verPersona={() => verPersona(persona)}>
       {vuela && <span key={vuela.id} className="vuela" aria-hidden="true">{vuela.r}</span>}
       {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : (
         <div className="reacciones" role="group" aria-label="Reaccionar">
-          {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? persona.hoy.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
+          {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
         </div>
       )}
       <form onSubmit={(e) => { e.preventDefault(); mandar(texto) }}>
         <input value={texto} maxLength="1000" onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
         <button className="icono" aria-label="Enviar respuesta" disabled={!texto.trim() || ocupado}><Compartir /></button>
       </form>
-      <button className="enlace" onClick={() => abrirPasaje(persona.hoy.ref, persona.nombre)}>Leer deslizando</button>
+      <div className="pie"><button className="enlace" onClick={() => abrirPasaje(h.ref, persona.nombre)}>Leer deslizando</button><button className="enlace" onClick={() => subir(h.ref, h.vista)}>Subir a mi historia</button></div>
     </Historia>
   )
 }

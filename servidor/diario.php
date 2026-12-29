@@ -21,4 +21,6 @@ foreach (correr('SELECT * FROM denuncias WHERE avisada = 0 AND t < ?', [time() -
     try { avisarDenuncia($d); } catch (Throwable $x) { error_log("Denuncia {$d['id']} sin avisar: {$x->getMessage()}"); }
 }
 correr('DELETE FROM denuncias WHERE t < ?', [time() - 90 * 86400]);
+// Las historias duran un día.
+correr('DELETE FROM historias WHERE t <= ?', [time() - 86400]);
 if ($n) echo date('c', $ahora), " $n\n";

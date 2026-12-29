@@ -30,7 +30,7 @@ const INICIAL = {
   leyo: null, // ya leyó de verdad en Leer, no solo se asomó
   asoma: null, // por dónde va Para ti con ese libro; el lugar de Leer no se mueve
   aprendio: false,
-  historias: {}, // usuario → t del último versículo de hoy que se le vio
+  historias: {}, // usuario → t de la última historia que se le vio
   vistos: {}, // ref → último día que salió en Para ti
   citasVistas: {}, // id → último día que salió
   animoVisto: null, // último día de «¿Cómo llegas hoy?»
@@ -139,3 +139,5 @@ export function cambiarDueño({ dueño, temasAqui = 0, corazones, notas, notasDe
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),
   }
 }
+
+export const vioHistoria = (usuario, t) => { if (!(leer().historias[usuario] >= t)) guardar((e) => ({ historias: { ...e.historias, [usuario]: t } })) }

@@ -27,7 +27,10 @@ try {
   }
   const refs = ['PSA.23.1', 'JHN.3.16', 'cita:H1', 'ROM.8.28', 'PHP.4.6-7', 'ISA.41.10', 'JHN.8.12', 'PSA.119.105']
   await api('sincronizar', { token: ana, cambios: refs.map((ref, i) => ({ ref, t: Date.now() - (30 + i) * 864e5, si: true })) })
+  for (const token of [ana, beto, lucy]) await api('ponerHoy', { token, ref: '' }) // para que no se junten al repetirlo
   await api('ponerHoy', { token: beto, ref: 'ISA.41.10', vista: '6.montes.31.vbl' })
+  await api('ponerHoy', { token: beto, ref: 'JHN.16.33', vista: '3.mar.12.nbv', frase: 'Para mañana, que rindo' })
+  await api('ponerHoy', { token: beto, ref: 'PSA.23.1', vista: '3.ovejas.42.nbv' })
   await api('ponerHoy', { token: lucy, ref: 'PHP.4.6-7', vista: '4.mar.77.vbl' })
   await api('ponerHoy', { token: ana, ref: 'PSA.119.105', vista: '7.lampara.42.rv1909' })
   await api('responderHoy', { token: beto, con: 'ana', texto: '🔥' })

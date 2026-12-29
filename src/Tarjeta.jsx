@@ -84,7 +84,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : <Version {...{ version }} abrir={() => acciones.versiones(ref)} />}</small>
           {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
-          {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}</small>}
+          {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}{unidad.amigo.frase && `: «${unidad.amigo.frase}»`}</small>}
           {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
           {unidad.recuerdo && <small className="de">{unidad.recuerdo}</small>}
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
@@ -104,7 +104,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         {!cita && <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>}
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
-      {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario)} />}
+      {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario, unidad.amigo.t)} />}
       {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
       {unidad.invita && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>

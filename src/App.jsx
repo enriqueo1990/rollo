@@ -4,10 +4,10 @@ import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
 import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
-import { useCuenta, cuenta, sinLeer, porVer, pedir, refrescar } from './lib/api.js'
+import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
-import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido, pasoANbv } from './lib/guardado.js'
+import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido, pasoANbv, vioHistoria } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
@@ -98,7 +98,7 @@ const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['temas', 'libros', 'lecturas']
 
 export default function App() {
-  const { chats, yo, hoy } = useCuenta()
+  const { chats, yo, historias } = useCuenta()
   const nuevos = sinLeer(chats)
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
@@ -164,7 +164,7 @@ export default function App() {
       if (unidad.deHoy && leer().diaVisto !== hoy) guardar({ diaVisto: hoy })
       if (unidad.tipo === 'animo') guardar({ animoVisto: hoy })
       if (unidad.recuerdo) guardar({ recuerdoVisto: hoy })
-      if (unidad.amigo) guardar((e) => ({ historias: { ...e.historias, [unidad.amigo.usuario]: unidad.amigo.t } }))
+      if (unidad.amigo) vioHistoria(unidad.amigo.usuario, unidad.amigo.t)
       if (unidad.sigue) {
         const { libro, cap, desde } = leerRef(unidad.ref)
         guardar({ asoma: { libro, cap, ver: desde } })
@@ -242,7 +242,7 @@ export default function App() {
     subir: async (ref) => {
       try { await pedir('ponerHoy', { ref, vista: aReceta(ref, aspectoDe(ref, ''), leer().version) }); refrescar(); setAviso('Está en tu historia'); return true } catch (x) { setAviso(x.message) }
     },
-    historia: (usuario) => setHoja({ tipo: 'hoy', usuario }),
+    historia: (usuario, t) => setHoja({ tipo: 'hoy', usuario, t }),
     leccion: (plan) => setHoja({ tipo: 'leccion', plan }),
     conectar: () => conCuenta({ tipo: 'conectar' }),
     lectura: (id) => conCuenta({ tipo: 'lectura', id }),
@@ -259,12 +259,13 @@ export default function App() {
     if (origen.tipo !== 'parati' || origen.ref || cargada !== fuente || !g.aprendio) return
     if (puestas.current.fuente !== fuente) puestas.current = { fuente, ya: new Set() }
     const { ya } = puestas.current
-    const faltan = nuevasDe.filter((c) => !ya.has(`${c.usuario}${c.hoy.t}`)).slice(0, 3)
+    // De cada amigo, la primera que falta ver; las demás van apareciendo en las próximas vueltas.
+    const faltan = nuevasDe.map((c) => ({ ...c, h: sinVer(c, g.historias)[0] })).filter((c) => !ya.has(`${c.usuario}${c.h.t}`)).slice(0, 3)
     if (!faltan.length) return
-    faltan.forEach((c) => ya.add(`${c.usuario}${c.hoy.t}`))
+    faltan.forEach((c) => ya.add(`${c.usuario}${c.h.t}`))
     Promise.allSettled(faltan.map(async (c) => {
-      const amigo = { usuario: c.usuario, nombre: c.nombre, t: c.hoy.t }
-      return CITA[c.hoy.ref] ? { tipo: 'cita', ...CITA[c.hoy.ref], ref: c.hoy.ref, amigo } : { tipo: 'verso', ref: c.hoy.ref, texto: await textoDe(g.version, c.hoy.ref), amigo }
+      const amigo = { usuario: c.usuario, nombre: c.nombre, t: c.h.t, frase: c.h.frase }
+      return CITA[c.h.ref] ? { tipo: 'cita', ...CITA[c.h.ref], ref: c.h.ref, amigo } : { tipo: 'verso', ref: c.h.ref, texto: await textoDe(g.version, c.h.ref), amigo }
     })).then((l) => {
       const us = l.flatMap((x) => (x.status === 'fulfilled' ? [x.value] : []))
       if (us.length && puestas.current.fuente === fuente) rollo.current?.intercalar(us)
@@ -364,7 +365,7 @@ export default function App() {
           <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null); setLuego(null) }}>
             <Icono lleno={vista === id} />{nombre}
             {id === 'mensajes' && (nuevos > 0 ? <i aria-label={`${nuevos} sin leer`}>{nuevos}</i>
-              : (nuevasDe.length > 0 || hoy?.respuestas.some((r) => r.id > g.respuestasVistas)) && <i className="punto" aria-label="Novedades de tus amigos" />)}
+              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas))) && <i className="punto" aria-label="Novedades de tus amigos" />)}
           </button>
         ))}
       </nav>
@@ -373,7 +374,7 @@ export default function App() {
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
-      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'editor' && (
         <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
           listo={(vista) => {
@@ -391,7 +392,7 @@ export default function App() {
       )}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
-        <P.HojaHoy usuario={hoja.usuario} personalizar={async (ref, receta) => {
+        <P.HojaHoy key={hoja.nueva ? 'nueva' : 'ver'} usuario={hoja.usuario} t={hoja.t} nueva={hoja.nueva} subir={(ref, vista) => setHoja({ tipo: 'hoy', nueva: { ref, vista } })} personalizar={async (ref, receta) => {
           try { const texto = CITA[ref]?.texto ?? await textoDe(g.version, ref); setHoja({ tipo: 'editor', ref, texto, vista: deReceta(ref, receta, '') }) } catch { setAviso('No se pudo cargar el pasaje. Revisa tu conexión') }
         }} avisar={setAviso} cerrar={() => setHoja(null)}
           abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })}

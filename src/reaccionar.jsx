@@ -5,7 +5,7 @@ import { REACCIONES, primerNombre } from './datos/reacciones.js'
 // En el rollo, sobre la historia de un amigo.
 export function Reaccionar({ amigo, responder }) {
   const { chats } = useCuenta()
-  const [mia, setMia] = useState(chats?.find((c) => c.usuario === amigo.usuario)?.hoy?.mia ?? null)
+  const [mia, setMia] = useState(chats?.find((c) => c.usuario === amigo.usuario)?.historias?.find((h) => h.t === amigo.t)?.mia ?? null)
   const [error, setError] = useState(false)
   const [llego, setLlego] = useState(!!mia)
   const nombre = primerNombre(amigo.nombre)
@@ -14,7 +14,7 @@ export function Reaccionar({ amigo, responder }) {
     setMia(r)
     setError(false)
     navigator.vibrate?.(8)
-    try { await pedir('responderHoy', { con: amigo.usuario, texto: r }); setLlego(true); refrescar() } catch { setMia(antes); setError(true) }
+    try { await pedir('responderHoy', { con: amigo.usuario, t: amigo.t, texto: r }); setLlego(true); refrescar() } catch { setMia(antes); setError(true) }
   }
   return (
     <div className="reaccionar" role="group" aria-label={`Reaccionar a la historia de ${amigo.nombre}`}>

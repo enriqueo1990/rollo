@@ -445,7 +445,7 @@ test('el versículo de hoy lo ven solo los amigos', async () => {
   await api('ponerHoy', { token: gil, ref: 'PSA.23.1', vista: '3.mar.1.vbl' })
   await api('ponerHoy', { token: gil, ref: 'JHN.3.16', vista: '' })
   const de = async (t) => (await api('chats', { token: t })).chats[0].hoy
-  assert.equal((await de(hue)).ref, 'JHN.3.16', 'uno por persona, el último')
+  assert.equal((await de(hue)).ref, 'JHN.3.16', 'las versiones anteriores ven la última')
   assert.equal(await de(ivo), null, 'quien no aceptó no lo ve')
   assert.equal((await api('chats', { token: gil })).hoy.ref, 'JHN.3.16')
   await api('ponerHoy', { token: gil, ref: '' })
@@ -491,25 +491,41 @@ test('reaccionar y responder al versículo de hoy', async () => {
   await api('responderHoy', { token: rex, con: 'pia', texto: '🙏' })
   await api('responderHoy', { token: rex, con: 'pia', texto: 'Me hizo bien' })
   assert.equal((await api('chats', { token: rex })).chats[0].hoy.mia, '🙏', 'escribir después no borra la reacción')
-  const { hoy } = await api('chats', { token: pia })
+  const { hoy, historias: [primera] } = await api('chats', { token: pia })
   assert.deepEqual(hoy.respuestas.map((r) => [r.usuario, r.texto]), [['rex', 'Me hizo bien'], ['rex', '🙏']])
   const m = (await api('chat', { token: pia, con: 'rex' })).mensajes.at(-1)
   assert.deepEqual([m.hoy, m.ref, m.vista, m.texto], [true, 'PSA.23.1', '3.mar.1.vbl', 'Me hizo bien'])
   assert.equal('respuestas' in ((await api('chats', { token: rex })).chats[0].hoy), false, 'los demás no ven quién respondió')
   await api('ponerHoy', { token: pia, ref: 'JHN.3.16' })
-  assert.equal((await api('chats', { token: pia })).hoy.respuestas.length, 0, 'uno nuevo empieza de cero')
+  const van = (await api('chats', { token: pia })).historias
+  assert.deepEqual(van.map((h) => [h.ref, h.respuestas.length]), [['PSA.23.1', 2], ['JHN.3.16', 0]], 'cada historia con lo suyo')
+  // Aunque se repita el versículo, son historias distintas.
+  await api('ponerHoy', { token: pia, ref: 'JHN.3.16', frase: '  Me   sostuvo hoy ' })
+  const [, b, c] = (await api('chats', { token: rex })).chats[0].historias
+  assert.ok(c.t > b.t); assert.equal(c.frase, 'Me sostuvo hoy')
+  await api('responderHoy', { token: rex, con: 'pia', t: b.t, texto: '🔥' })
+  assert.deepEqual((await api('chats', { token: rex })).chats[0].historias.map((h) => h.mia), ['🙏', '🔥', null])
+  assert.equal((await api('ponerHoy', { token: pia, ref: 'JHN.3.16', frase: 'x'.repeat(121) })).estado, 400)
+  assert.equal((await api('ponerHoy', { token: pia, ref: 'JHN.3.16', frase: 'puta' })).estado, 400)
+  await api('quitarHistoria', { token: rex, t: b.t })
+  assert.equal((await api('chats', { token: pia })).historias.length, 3, 'solo quien la subió la quita')
+  await api('quitarHistoria', { token: pia, t: b.t })
+  assert.deepEqual((await api('chats', { token: pia })).historias.map((h) => h.t), [primera.t, c.t])
+  assert.equal((await api('responderHoy', { token: rex, con: 'pia', t: b.t, texto: '🙏' })).estado, 404)
+  for (let i = 0; i < 8; i++) assert.equal((await api('ponerHoy', { token: pia, ref: 'PSA.1.1' })).estado, 200)
+  assert.match((await api('ponerHoy', { token: pia, ref: 'PSA.1.1' })).error, /Ya tienes 10/)
 })
 
 test('muchos pedidos a la vez pueden estrenar una base vieja', async () => {
   const vieja = join(dir, 'vieja.sqlite')
-  execFileSync('php', ['-r', `$b = new PDO('sqlite:' . $argv[1]); $b->exec("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL UNIQUE, nombre TEXT NOT NULL, clave TEXT NOT NULL, creado INTEGER NOT NULL); CREATE TABLE mensajes (id INTEGER PRIMARY KEY AUTOINCREMENT, de INTEGER NOT NULL, para INTEGER NOT NULL, texto TEXT NOT NULL, ref TEXT, t INTEGER NOT NULL, leido INTEGER NOT NULL DEFAULT 0); INSERT INTO usuarios VALUES (1,'vieja','V','x',1),(2,'otra','O','x',1); INSERT INTO mensajes VALUES (1,1,2,'hola',NULL,1,0)");`, vieja])
+  execFileSync('php', ['-r', `$b = new PDO('sqlite:' . $argv[1]); $b->exec("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, usuario TEXT NOT NULL UNIQUE, nombre TEXT NOT NULL, clave TEXT NOT NULL, creado INTEGER NOT NULL); CREATE TABLE mensajes (id INTEGER PRIMARY KEY AUTOINCREMENT, de INTEGER NOT NULL, para INTEGER NOT NULL, texto TEXT NOT NULL, ref TEXT, t INTEGER NOT NULL, leido INTEGER NOT NULL DEFAULT 0); INSERT INTO usuarios VALUES (1,'vieja','V','x',1),(2,'otra','O','x',1); INSERT INTO mensajes VALUES (1,1,2,'hola',NULL,1,0); CREATE TABLE hoy (usuario INTEGER PRIMARY KEY, ref TEXT NOT NULL, vista TEXT, t INTEGER NOT NULL); INSERT INTO hoy VALUES (1,'PSA.1.1',NULL,50); ALTER TABLE mensajes ADD COLUMN hoy INTEGER NOT NULL DEFAULT 0; INSERT INTO mensajes VALUES (2,2,1,'🙏','PSA.1.1',60,0,1)");`, vieja])
   const p2 = spawn('php', ['-S', `127.0.0.1:${PUERTO + 3}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: vieja, PHP_CLI_SERVER_WORKERS: '8' }, stdio: 'ignore', detached: true })
   try {
     for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PUERTO + 3}/`); break } catch { await new Promise((r) => setTimeout(r, 100)) } }
     const estados = await Promise.all(Array.from({ length: 24 }, () => fetch(`http://127.0.0.1:${PUERTO + 3}/`, { method: 'POST', body: '{"accion":"chats","token":"x"}' }).then((r) => r.status)))
     assert.deepEqual(new Set(estados), new Set([401]), 'ninguno falla por la actualización')
-    const salida = execFileSync('php', ['-r', "$b = new PDO('sqlite:' . $argv[1]); echo $b->query('SELECT COUNT(*) FROM aceptados')->fetchColumn(), ' ', $b->query('SELECT texto FROM mensajes')->fetchColumn();", vieja], { encoding: 'utf8' })
-    assert.equal(salida, '1 hola', 'y conserva lo que había')
+    const salida = execFileSync('php', ['-r', "$b = new PDO('sqlite:' . $argv[1]); echo $b->query('SELECT COUNT(*) FROM aceptados')->fetchColumn(), ' ', $b->query('SELECT texto FROM mensajes')->fetchColumn(), ' ', implode(',', $b->query('SELECT h.t, m.historia FROM historias h JOIN mensajes m ON m.id = 2')->fetch(PDO::FETCH_NUM));", vieja], { encoding: 'utf8' })
+    assert.equal(salida, '2 hola 50,50', 'y conserva lo que había')
   } finally { process.kill(-p2.pid) }
 })
 

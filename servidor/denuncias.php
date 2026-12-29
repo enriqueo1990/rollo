@@ -21,6 +21,7 @@ if ($orden === 'listar') {
     $c = json_decode($d['copia'], true);
     echo "Denuncia {$d['id']}, {$hora($d['t'])}\nMotivo: {$d['motivo']}\nDe @{$d['quien']} contra @{$d['contra']}\nDetalle: {$d['detalle']}\nPerfil: {$c['nombre']} | {$c['bio']}\n\n";
     foreach ($c['mensajes'] as $m) echo $hora($m['t']) . ($m['suyo'] ? "  @{$d['contra']}: " : "  @{$d['quien']}: ") . ($m['ref'] ? "[{$m['ref']}] " : '') . "{$m['texto']}\n";
+    foreach ($c['historias'] ?? [] as $h) echo "{$hora($h['t'])}  Historia de @{$d['contra']}: [{$h['ref']}] {$h['frase']}\n";
 } elseif ($orden === 'resolver') {
     echo correr('UPDATE denuncias SET resuelta = 1 WHERE id = ?', [$dato])->rowCount() ? "Marcada como revisada\n" : "No existe\n";
 } elseif ($orden === 'suspender' || $orden === 'habilitar') {

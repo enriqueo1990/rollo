@@ -846,7 +846,7 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
 }
 
 // En la hoja de compartir: a quiénes, y con qué palabras.
-export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
+export function EnviarAmigo({ refe, vista, irAMensajes, aHistoria, avisar, cerrar }) {
   const { yo, chats } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const [elegidos, setElegidos] = useState([])
@@ -871,14 +871,6 @@ export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
     cerrar()
   })
   if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo Biblia</button>
-  const ponerHoy = async () => {
-    try {
-      await pedir('ponerHoy', { ref: refe, vista: aReceta(refe, vista, leer().version) })
-      refrescar()
-      avisar('Está en tu historia')
-      cerrar()
-    } catch (x) { avisar(x.message) }
-  }
   const alternar = (u) => setElegidos((l) => (l.includes(u) ? l.filter((x) => x !== u) : l.length < 20 ? [...l, u] : l))
   return (
     <form className="formulario" onSubmit={envio.enviar}>
@@ -901,7 +893,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
       {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>}
       {envio.error}
       {(elegidos.length > 0 || conNuevo) && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
-      {!!amigos.length && !elegidos.length && !nuevo && <button type="button" className="boton claro" onClick={ponerHoy}>Agregar a mi historia</button>}
+      {!!amigos.length && !elegidos.length && !nuevo && <button type="button" className="boton claro" onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</button>}
     </form>
   )
 }

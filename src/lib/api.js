@@ -5,7 +5,7 @@ import { quitarSuscripcion } from './avisos.js'
 const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
-let estado = { token: null, yo: null, chats: null, hoy: null, lecturas: [] }
+let estado = { token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] }
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
 const oyentes = new Set()
 // Las conversaciones abiertas en esta visita, para volver a ellas sin esperar. Solo en memoria, y se van con la cuenta.
@@ -28,12 +28,12 @@ export async function pedir(accion, datos) {
     r = await fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ accion, token, ...datos }), signal: AbortSignal.timeout(15000) })
   } catch { throw new Error('No hay conexión. Prueba en un momento') }
   const salida = await r.json().catch(() => ({ error: 'Algo falló en el servidor. Prueba en un momento' }))
-  if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null, hoy: null, lecturas: [] })
+  if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] })
   if (!r.ok) throw new Error(salida.error)
   return salida
 }
 
-export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null, hoy: null, lecturas: [] }); refrescar() }
+export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null, hoy: null, historias: [], lecturas: [] }); refrescar() }
 export const urlFoto = (id) => `${URL_API}?foto=${id}`
 export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
 export const fijar = async (fijados) => { const { yo } = await pedir('fijar', { fijados }); poner({ yo }) }
@@ -42,22 +42,23 @@ export const contarSobre = async (datos) => { const { yo } = await pedir('sobre'
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
 // Las fotos de los amigos no quedan en el dispositivo de quien ya no está.
 const olvidarFotos = () => globalThis.caches?.delete('fotos').catch(() => {})
-export const salir = async () => { olvidarFotos(); await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null, hoy: null, lecturas: [] }) }
-export const borrarCuenta = async (clave) => { olvidarFotos(); await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null, hoy: null, lecturas: [] }) }
+export const salir = async () => { olvidarFotos(); await quitarSuscripcion(); await pedir('salir').catch(() => {}); poner({ token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] }) }
+export const borrarCuenta = async (clave) => { olvidarFotos(); await pedir('borrarCuenta', { clave }); poner({ token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] }) }
 
 export async function refrescar() {
   const { token } = estado
   if (!token || document.hidden) return
   try {
-    const { chats, yo, hoy, lecturas = [] } = await pedir('chats')
+    const { chats, yo, hoy, historias = [], lecturas = [] } = await pedir('chats')
     // `yo` también viene: el perfil pudo cambiar en otro dispositivo.
-    if (token === estado.token && JSON.stringify([chats, yo, hoy, lecturas]) !== JSON.stringify([estado.chats, estado.yo, estado.hoy, estado.lecturas])) poner({ chats, yo, hoy, lecturas })
+    if (token === estado.token && JSON.stringify([chats, yo, hoy, historias, lecturas]) !== JSON.stringify([estado.chats, estado.yo, estado.hoy, estado.historias, estado.lecturas])) poner({ chats, yo, hoy, historias, lecturas })
   } catch { /* se reintenta en la próxima vuelta */ }
 }
 setInterval(refrescar, 45000)
 document.addEventListener('visibilitychange', refrescar)
 refrescar()
 
-// Historias de amigos que todavía no vi.
-export const porVer = (chats, historias) => chats?.filter((c) => c.estado === 'amigos' && c.hoy && historias[c.usuario] !== c.hoy.t) ?? []
+// Historias de amigos que todavía no vi. De cada uno se anota hasta cuál llegué.
+export const sinVer = (c, vistas) => c.historias?.filter((h) => h.t > (vistas[c.usuario] ?? 0)) ?? []
+export const porVer = (chats, vistas) => chats?.filter((c) => sinVer(c, vistas).length) ?? []
 export const sinLeer = (chats) => chats?.reduce((n, c) => n + c.nuevos, 0) ?? 0
