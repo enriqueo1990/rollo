@@ -532,8 +532,8 @@ test('el perfil de un amigo: sus guardados, solo para amigos y si no lo apagó',
   assert.equal((await api('mostrarGuardados', { token: ema, si: false })).yo.abierto, false)
   assert.equal((await api('perfilDe', { token: tom, con: 'ema9' })).guardados, null, 'apagado: no se muestra')
   await api('mostrarGuardados', { token: ema, si: true })
-  await api('bloquear', { token: ema, con: 'tobi' })
-  assert.notEqual((await api('perfilDe', { token: tom, con: 'ema9' })).estado, undefined, 'bloqueado: no se ve')
+  assert.equal((await api('bloquear', { token: ema, con: 'tobi', valor: true })).bloqueado, true)
+  assert.equal((await api('perfilDe', { token: tom, con: 'ema9' })).estado, 403, 'bloqueado: no se ve')
 })
 
 test('versículos fijados: hasta tres, y solo para amigos', async () => {
