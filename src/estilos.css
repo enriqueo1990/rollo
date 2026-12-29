@@ -214,7 +214,7 @@ a { color: var(--boton); font-weight: 700; }
 .chat > header { display: flex; align-items: center; gap: 6px; margin-left: -10px; padding-bottom: 8px; border-bottom: 1px solid #dbe2e9; }
 .chat h1 { flex: 1; min-width: 0; font-size: 24px; margin: 0; letter-spacing: 0; overflow-wrap: anywhere; }
 .chat h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--tenue); }
-.chat > header .enlace { margin: 0; }
+.chat > header .icono:last-child { margin-right: -10px; }
 .atras svg { rotate: -90deg; }
 .hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
 .hilo { overflow-x: hidden; }
@@ -222,7 +222,7 @@ a { color: var(--boton); font-weight: 700; }
 .hilo li[data-amor] { margin-bottom: 14px; }
 /* La misma burbuja en el chat y en el pasaje de hoy: la esquina corta mira a quien habla. */
 .globo, .eco-globo { padding: 10px 16px 12px; border-radius: 6px 20px 20px; background: var(--suave); }
-[data-mio] .globo, [data-mio] .eco-globo { border-radius: 20px 6px 20px 20px; background: var(--boton); color: #fff; }
+[data-mio] .globo, [data-mio] .eco-globo { border-radius: 20px 6px 20px 20px; background: var(--mio, var(--boton)); color: #fff; }
 .globo { position: relative; overflow-wrap: anywhere; touch-action: pan-y; }
 .flecha-responder { position: absolute; left: 6px; top: 50%; translate: 0 -50%; color: var(--tenue); opacity: 0; transition: opacity .12s; }
 [data-mio] > .flecha-responder { left: auto; right: 6px; scale: -1 1; }

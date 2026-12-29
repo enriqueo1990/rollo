@@ -5,7 +5,7 @@ import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
-import { aReceta } from './lib/aspecto.js'
+import { aReceta, burbujaDe } from './lib/aspecto.js'
 import { Hoja, Contacto } from './hojas.jsx'
 import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
@@ -16,7 +16,7 @@ import { esReaccion, primerNombre } from './datos/reacciones.js'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
 import { RuloVivo } from './rulo-vivo.jsx'
-import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar } from './iconos.jsx'
+import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos } from './iconos.jsx'
 
 const LARGO = 1000
 
@@ -719,12 +719,12 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const alerta = pideAyuda(texto) || mensajes.slice(-6).some((m) => pideAyuda(m.texto))
 
   return (
-    <main className="pantalla chat">
+    <main className="pantalla chat" style={{ '--mio': burbujaDe(yo?.usuario) }}>
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
         <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={40} /></button>
         <h1>{persona?.nombre ?? `@${con}`}<small>@{con}</small></h1>
-        <button className="enlace" onClick={() => setOpciones(true)}>Opciones</button>
+        <button className="icono" aria-label="Más opciones" aria-haspopup="dialog" onClick={() => setOpciones(true)}><Puntos /></button>
       </header>
       {lectura && (
         <button className="lectura-viva" onClick={() => abrirHoja({ tipo: 'lectura', id: lectura.id })}>

@@ -10,7 +10,7 @@ import { nombreRef } from './lib/ref.js'
 import { Corazon, Flecha, Lapiz, Libro, Marcador, Mensaje } from './iconos.jsx'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
-import { aReceta, aspectoDe } from './lib/aspecto.js'
+import { aReceta, aspectoDe, burbujaDe } from './lib/aspecto.js'
 import { REACCIONES, nombrar, primerNombre } from './datos/reacciones.js'
 
 const pelada = (f) => f.replace(/[\s,;:]+$/, '')
@@ -69,7 +69,7 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
       {iguales.length > 0 && <p className="eco-iguales">{iguales.length > 1 ? `${nombrar(iguales)} eligieron lo mismo que tú` : `${primerNombre(iguales[0].nombre)} y tú eligieron lo mismo`}</p>}
         <VerCapitulo refe={p.ref} abrir={() => verCapitulo(p.ref)} />
       </section>
-      <ul className="ecos">
+      <ul className="ecos" style={{ '--mio': burbujaDe(yo?.usuario) }}>
         {conPalabras.map((h) => <Eco key={h.usuario} {...{ h, p, verPersona, escribir }} otra={texto && enParte(h) < 0} />)}
         <li data-mio>
           <div className="eco-dicho">

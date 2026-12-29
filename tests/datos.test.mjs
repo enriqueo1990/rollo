@@ -399,3 +399,11 @@ test('cada pasaje de hoy tiene su pregunta, y la lista no nombra pasajes que no 
   assert.equal(preguntaDe('PRO.12.15'), '¿Qué te enseña hoy?')
   assert.equal(preguntaDe('PSA.100.3'), '¿Qué te muestra de Dios?')
 })
+
+test('la letra blanca se lee sobre las burbujas de cualquier cuenta', async () => {
+  const { burbujaDe } = await import('../src/lib/aspecto.js')
+  const luz = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((s, v, n) => s + v * [.2126, .7152, .0722][n], 0)
+  const colores = new Set(Array.from({ length: 200 }, (_, i) => burbujaDe(`persona${i}`)))
+  assert.equal(colores.size, 10)
+  for (const c of colores) assert.ok(1.05 / (luz(c) + .05) >= 7, c)
+})

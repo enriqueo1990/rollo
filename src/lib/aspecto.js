@@ -12,6 +12,10 @@ const EN_BLANCO = [0, 1, 4, 7, 8].map((i) => ({ ...PALETAS[i], campo: '#ffffff',
 // La paleta de una persona es siempre la misma: su inicial, su perfil, su chat.
 export const paletaDe = (usuario) => PALETAS[hash(usuario ?? '') % PALETAS.length]
 
+// Sus burbujas llevan letra blanca: el color de su círculo o, si es claro, el oscuro de la misma paleta.
+const brillo = (c) => [1, 3, 5].reduce((s, i, n) => s + parseInt(c.slice(i, i + 2), 16) * [.3, .59, .11][n], 0)
+export const burbujaDe = (usuario) => { const p = paletaDe(usuario); return brillo(p.campo) < 110 ? p.campo : p.hondo }
+
 // El paisaje que pide el pasaje: el del mapa o, si no está, el de sus palabras. Puede no haber ninguno.
 export const motivoPara = (ref, texto) => (ref && escenaDe(ref)) ?? (texto ? motivoDe(texto) : undefined)
 
