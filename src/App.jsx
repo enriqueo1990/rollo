@@ -186,10 +186,12 @@ export default function App() {
       const n = racha(leer().dias).n
       const entero = Array.from({ length: LIBRO[unidad.libro].capitulos }, (_, i) => leer().capitulos[`${unidad.libro}.${i + 1}`]).every(Boolean) && !antes.capitulos[c]
       const meta = (subio && METAS.includes(n)) || entero
-      if (subio || antes.festejo?.c !== c) {
+      if (leer().rachas && (subio || antes.festejo?.c !== c)) {
         guardar({ festejo: { c, subio, meta, entero, nuevo: !antes.capitulos[c], t: Date.now(), volvio: subio && n === 1 && Object.keys(antes.dias).length > 0 } })
         if (leer().sonido) sonar(meta ? 'meta' : subio ? 'racha' : 'capitulo')
         navigator.vibrate?.(meta ? [20, 60, 20, 60, 40] : 18)
+        // La primera vez se cuenta qué es y que se puede apagar. Una sola vez.
+        if (!antes.rachaVista) { guardar({ rachaVista: true }); setTimeout(() => setHoja((h) => h ?? { tipo: 'rachaNueva' }), 2600) }
       }
       if (cuenta().yo) pronto()
       if (!origen.juntos) guardar({ leyo: true })
@@ -363,7 +365,7 @@ export default function App() {
             </div>
           )}
           {P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} />
-            : miRacha.n > 0 ? <button className="chapa-racha" data-hoy={miRacha.hoy || undefined} onClick={() => setHoja({ tipo: 'racha' })} aria-label={`Tu lámpara: ${textoRacha(miRacha.n)}`}><Lampara medida={22} />{miRacha.n}</button> : <span />}
+            : g.rachas && miRacha.n > 0 ? <button className="chapa-racha" data-hoy={miRacha.hoy || undefined} onClick={() => setHoja({ tipo: 'racha' })} aria-label={`Tu lámpara: ${textoRacha(miRacha.n)}`}><Lampara medida={22} />{miRacha.n}</button> : <span />}
         </div>
         {!g.aprendio && <p className={origen.invita ? 'pista alta con-rulo' : 'pista con-rulo'}><Rulo ojos="abiertos" medida={34} />Hola, soy Rulo. Desliza hacia arriba</p>}
         {pistaLado && <p className="pista alta lado" onAnimationIteration={(e) => { if (e.elapsedTime > 5) setPistaLado(false) }}>De lado, pasas al siguiente pasaje</p>}
@@ -438,6 +440,7 @@ export default function App() {
       {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'versiones' && <P.HojaVersiones refe={hoja.ref} elegir={(version) => { setHoja(null); seguirAqui({ version }) }} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'memoria' && <P.HojaMemoria refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} version={g.version} cerrar={() => setHoja(hoja.volver ?? null)} />}
+      {P && hoja?.tipo === 'rachaNueva' && <P.HojaRachaNueva cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'racha' && <P.HojaRacha cerrar={() => setHoja(null)} leer={() => { setHoja(null); setVista('inicio'); pestaña('leer') }} />}
       {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes invitar={() => setHoja({ tipo: 'enlace' })} seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>

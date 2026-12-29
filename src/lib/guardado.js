@@ -29,6 +29,8 @@ const INICIAL = {
   diasPend: null, // igual que capPend
   festejo: null, // { c, subio, meta }: lo último que se festejó
   sonido: true, // el festejo suena
+  rachas: true, // quiere ver su racha y el festejo
+  rachaVista: false, // ya se le contó qué es y que se puede apagar
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   lugarT: 0, // cuándo llegó a ese lugar
   leyo: null, // ya leyó de verdad en Leer, no solo se asomó

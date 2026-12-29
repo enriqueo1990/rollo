@@ -791,3 +791,5 @@ a.boton { text-align: center; text-decoration: none; }
 .tarjeta:not([inert]) .festejo .logros > div { animation: subir-texto .45s cubic-bezier(.2, .8, .3, 1) .45s backwards; }
 .tarjeta:not([inert]) .festejo .logros > div + div { animation-delay: .55s; }
 .tarjeta:not([inert]) .festejo .logros b[data-subio] { animation: contar .55s cubic-bezier(.2, .9, .3, 1.5); }
+.con-rulo-hoja { display: flex; align-items: center; gap: 14px; }
+.con-rulo-hoja p { margin: 0; }

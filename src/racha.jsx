@@ -1,4 +1,5 @@
-import { useGuardado } from './lib/guardado.js'
+import { useGuardado, guardar } from './lib/guardado.js'
+import { Rulo } from './rulo.jsx'
 import { racha, mejor } from './lib/racha.js'
 import { Hoja } from './hojas.jsx'
 import { Lampara, Semana } from './lampara.jsx'
@@ -22,6 +23,20 @@ export function HojaRacha({ cerrar, leer }) {
       </dl>
       {!r.hoy && <button className="boton" onClick={leer}>Leer ahora</button>}
       <p className="menor">Cuenta los días en que terminas un capítulo. Si un día no puedes, la lámpara te espera: se perdona uno por semana. Solo la ves tú.</p>
+    </Hoja>
+  )
+}
+
+// Se muestra una sola vez, después del primer festejo.
+export function HojaRachaNueva({ cerrar }) {
+  return (
+    <Hoja titulo="Esta es tu racha" cerrar={cerrar}>
+      <div className="con-rulo-hoja"><Rulo medida={64} /><p>Cada día que terminas un capítulo, suma. Si un día no puedes, se perdona uno por semana. Solo la ves tú.</p></div>
+      <p>Si prefieres leer sin rachas, apágalas cuando quieras en Ajustes.</p>
+      <div className="botones">
+        <button className="boton" onClick={cerrar}>Me gusta, seguir</button>
+        <button className="boton claro" onClick={() => { guardar({ rachas: false }); cerrar() }}>Leer sin rachas</button>
+      </div>
     </Hoja>
   )
 }

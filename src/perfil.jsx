@@ -55,7 +55,7 @@ async function guardarNotas(notas) {
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { yo, chats } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
-  const { dueño, notas, notasCuenta, sobreNo, dias, capitulos } = useGuardado()
+  const { dueño, notas, notasCuenta, sobreNo, dias, capitulos, rachas } = useGuardado()
   const r = racha(dias), leidos = Object.keys(capitulos).length
   return (
     <main className="pantalla con-papel">
@@ -77,7 +77,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
           {!yo.fijados?.length && <p className="menor">Elige hasta tres. Los ven tus amigos en tu perfil.</p>}
         </section>
       )}
-      {(r.n > 0 || leidos > 0) && (
+      {rachas && (r.n > 0 || leidos > 0) && (
         <button className="mi-racha" onClick={() => abrirHoja({ tipo: 'racha' })}>
           <Lampara encendida={r.n > 0} medida={34} />
           <span><b>{r.n > 0 ? textoRacha(r.n) : 'Lámpara apagada'}</b><small>{leidos === 1 ? '1 capítulo leído' : `${leidos} capítulos leídos`}. Solo lo ves tú.</small></span>

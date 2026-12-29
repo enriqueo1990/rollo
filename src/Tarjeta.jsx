@@ -148,7 +148,7 @@ function Cuenta({ n, t, sube }) {
 }
 
 function Pausa({ unidad, acciones }) {
-  const { juntos, dias, festejo, capitulos } = useGuardado()
+  const { juntos, dias, festejo, capitulos, rachas } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
       <div className="pausa elegir-version">
@@ -174,14 +174,16 @@ function Pausa({ unidad, acciones }) {
     const deDos = juntos && (unidad.dia !== undefined || (juntos.libro === unidad.libro && juntos.cap === unidad.cap)) && juntos
     return (
       <div className="pausa festejo" data-sube={f?.subio || undefined} data-meta={f?.meta || undefined}>
-        {f && (f.subio || f.meta) && <Confeti key={f.t} n={f.meta ? 44 : 20} />}
-        <div className="festeja"><span className="rayos" /><Rulo medida={96} /></div>
+        {rachas && f && (f.subio || f.meta) && <Confeti key={f.t} n={f.meta ? 44 : 20} />}
+        <div className="festeja">{rachas && <span className="rayos" />}<Rulo medida={96} /></div>
         <h2>{f?.entero ? `Terminaste todo ${LIBRO[unidad.libro].nombre}` : `Terminaste ${LIBRO[unidad.libro].nombre} ${unidad.cap}`}</h2>
+        {rachas && <>
         <dl className="logros">
           <div data-racha><dd><Lampara encendida={r.n > 0} medida={30} /><Cuenta n={r.n} t={f?.t} sube={f?.subio} /></dd><dt>{r.n === 1 ? 'día seguido' : 'días seguidos'}</dt></div>
           <div><dd><Cuenta n={leidos} t={f?.t} sube={f?.nuevo} /></dd><dt>{leidos === 1 ? 'capítulo leído' : 'capítulos leídos'}</dt></div>
         </dl>
         <Semana dias={dias} />
+        </>}
         <p>{f?.volvio ? 'Volviste. Eso es lo que cuenta.' : 'Háblalo con Dios un minuto, con tus palabras.'}</p>
         {deDos?.solo ? <button className="boton" onClick={() => acciones.leccion(deDos.plan)}>Seguir con {deDos.nombre}</button>
           : deDos ? <button className="boton" onClick={() => acciones.lectura(deDos.id)}>Contarle a {deDos.nombre}</button>

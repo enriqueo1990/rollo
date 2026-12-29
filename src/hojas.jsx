@@ -159,11 +159,15 @@ export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
         ['completo', 'Un versículo por tarjeta', 'Para leer capítulos enteros.'],
         ['revelar', 'Revelar cada versículo', 'Frase por frase, más despacio.'],
       ]} />
-      <Opciones titulo="Al terminar un capítulo" nombre="sonido" valor={g.sonido} cambiar={(sonido) => guardar({ sonido })} opciones={[
+      <Opciones titulo="Rachas" nombre="rachas" valor={g.rachas} cambiar={(rachas) => guardar({ rachas })} opciones={[
+        [true, 'Mostrar mi racha', 'Festejo al terminar un capítulo y cuenta de días seguidos.'],
+        [false, 'Leer sin rachas', 'Sin festejo ni números. Lo que lees se sigue guardando.'],
+      ]} />
+      {g.rachas && <Opciones titulo="Sonido del festejo" nombre="sonido" valor={g.sonido} cambiar={(sonido) => guardar({ sonido })} opciones={[
         [true, 'Con sonido'],
         [false, 'En silencio'],
-      ]} />
-      {g.sonido && <button className="enlace" onClick={() => sonar('racha')}>Escuchar cómo suena</button>}
+      ]} />}
+      {g.rachas && g.sonido && <button className="enlace" onClick={() => sonar('racha')}>Escuchar cómo suena</button>}
       {Object.keys(VERSIONES).length > 1 && <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
         opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />}
       <Credito version={g.version} />
