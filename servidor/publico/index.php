@@ -8,7 +8,7 @@ const HISTORIAS = 10; // a la vez, por persona
 const TERMINOS = 20261229; // fecha de public/terminos.html: al subirla, la app vuelve a pedir que se acepten
 const PLANES = ['calma' => 3, 'jonas' => 4, 'rut' => 4, 'filipenses' => 4, 'santiago' => 5, 'juan' => 5]; // id => capítulos (src/datos/planes.js)
 const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' => 'Rut', 'filipenses' => 'Filipenses', 'santiago' => 'Santiago', 'juan' => '1 Juan'];
-const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
+const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12}(\.~[0-5][A-Za-z0-9_-]{2,128}){0,2})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
 
 final class Fallo extends Exception {}
@@ -208,6 +208,15 @@ function fea(string $texto): bool {
     $t = preg_replace('/\s+/u', ' ', $t);
     return preg_match(FEAS, $t) || preg_match(FEAS, preg_replace('/(\p{L})\1+/u', '$1', $t));
 }
+// Los textos que alguien escribió sobre su tarjeta viajan al final de la receta: cortos, sin letras raras y sin insultos.
+function vistaLimpia(?string $vista): void {
+    foreach (array_slice(explode('.', $vista ?? ''), 5) as $f) {
+        $b = strtr(substr($f, 2), '-_', '+/');
+        $t = base64_decode(str_pad($b, strlen($b) + (4 - strlen($b) % 4) % 4, '='), true);
+        if ($t === false || !mb_check_encoding($t, 'UTF-8') || trim($t) === '' || mb_strlen($t) > 24 || preg_match('/\p{Cc}/u', $t)) fallar(400, 'Datos incompletos');
+        limpio($t);
+    }
+}
 function limpio(string ...$textos): void {
     foreach ($textos as $t) if (fea($t)) fallar(400, 'En Rollo Biblia no se usan insultos ni palabras sexuales. Cámbialo y prueba de nuevo');
 }
@@ -295,6 +304,9 @@ function destinoValido(string $d): bool {
     if ($prueba && str_starts_with($d, $prueba)) return true;
     return strlen($d) < 1000 && (bool) preg_match('#^https://(?:fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)/[\x21-\x7e]+$#D', $d);
 }
+
+// Un sticker de Rulo viaja como texto (src/datos/stickers.js); en el aviso no se muestra su código.
+function esSticker(string $texto): bool { return (bool) preg_match('/^:rulo-[a-z]+:$/D', $texto); }
 
 // Corre después de responder: quien envía no espera a Apple ni a Google.
 // Lo que se escribe libremente va en 'dice', y solo a los aparatos que aceptaron mostrarlo.
@@ -750,8 +762,9 @@ function atender(array $e, string $ip): array {
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             limpio($texto);
             if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
-            $vista = $ref ? (campo($e, 'vista', 160) ?: null) : null;
+            $vista = $ref ? (campo($e, 'vista', 420) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
+            vistaLimpia($vista);
             if (bloqueado($o['id'], $id)) fallar(403, 'No puedes escribirle a esta persona');
             if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
             $oracion = !empty($e['oracion']);
@@ -775,7 +788,8 @@ function atender(array $e, string $ip): array {
             $GLOBALS['despues'] = fn () => notificar($o['id'], match (true) {
                 $solicitud => ['titulo' => 'Quieren conectar contigo', 'texto' => 'Te comparten', 'ref' => $ref, 'version' => versionDe($vista)],
                 $oracion => $de + ['texto' => '🙏 Te pide que ores por algo'],
-                (bool) $ref => $de + ['texto' => 'Te envió', 'ref' => $ref, 'version' => versionDe($vista)] + ($texto === '' ? [] : ['dice' => $texto]),
+                (bool) $ref => $de + ['texto' => 'Te envió', 'ref' => $ref, 'version' => versionDe($vista)] + ($texto === '' || esSticker($texto) ? [] : ['dice' => $texto]),
+                esSticker($texto) => $de + ['texto' => 'Te mandó un sticker'],
                 default => $de + ['texto' => 'Te escribió', 'dice' => $texto, 'solo' => true],
             });
             return ['id' => $nuevo];
@@ -876,8 +890,9 @@ function atender(array $e, string $ip): array {
             $fijados = [];
             foreach ($lista as $f) {
                 $ref = is_array($f) ? campo($f, 'ref', 30) : '';
-                $vista = is_array($f) ? campo($f, 'vista', 160) : '';
+                $vista = is_array($f) ? campo($f, 'vista', 420) : '';
                 if (!preg_match(REF, $ref) || ($vista !== '' && !preg_match(VISTA, $vista))) fallar(400, 'Ese pasaje no existe');
+                vistaLimpia($vista);
                 $fijados[$ref] = ['ref' => $ref, 'vista' => $vista ?: null];
             }
             limitar("perfil|$id", 40, 3600);
@@ -886,7 +901,8 @@ function atender(array $e, string $ip): array {
         case 'ponerHoy':
             // Hasta diez a la vez. Las ven sus amigos durante un día y después se borran.
             $ref = campo($e, 'ref', 30);
-            $vista = campo($e, 'vista', 160) ?: null;
+            $vista = campo($e, 'vista', 420) ?: null;
+            if ($vista && preg_match(VISTA, $vista)) vistaLimpia($vista);
             $frase = preg_replace('/\s+/u', ' ', campo($e, 'frase', 120));
             if ($ref === '') { correr('DELETE FROM historias WHERE usuario = ?', [$id]); return []; } // las versiones anteriores quitan así
             if (!preg_match(REF, $ref) || ($vista && !preg_match(VISTA, $vista))) fallar(400, 'Ese pasaje no existe');
@@ -934,7 +950,7 @@ function atender(array $e, string $ip): array {
             correr('INSERT INTO mensajes (de, para, texto, ref, vista, t, hoy, historia) VALUES (?, ?, ?, ?, ?, ?, 1, ?)', [$id, $o['id'], $texto, $h['ref'], $h['vista'], time(), $h['t']]);
             $n = (int) bd()->lastInsertId();
             $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'mia' => $h['t'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a tu historia:", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
-                : ['texto' => 'Respondió a tu historia', 'dice' => $texto]));
+                : (esSticker($texto) ? ['texto' => 'Respondió a tu historia con un sticker'] : ['texto' => 'Respondió a tu historia', 'dice' => $texto])));
             return ['id' => $n];
         case 'ecos':
             return ecos($id, ...pasajeDe($e));

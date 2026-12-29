@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Tarjeta from './Tarjeta.jsx'
+import { Rulo } from './rulo.jsx'
 import { trozos } from './lib/trozos.js'
 import { hash } from './lib/azar.js'
 import { aspecto, motivoPara } from './lib/aspecto.js'
@@ -339,7 +340,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
           registrar={registrar} acciones={acciones}
         />
       ))}
-      {fallos > 0 && pos.u >= unidades.length - 1 && <p className="sin-red" role="status">Sin conexión. Seguimos apenas vuelva</p>}
+      {fallos > 0 && pos.u >= unidades.length - 1 && <p className="sin-red" role="status"><Rulo ojos="dormida" medida={30} />Sin conexión. Seguimos apenas vuelva</p>}
       <p className="solo-lector" aria-live="polite">{leido}</p>
     </div>
   )

@@ -5,6 +5,7 @@ import { buscarTexto, leerCita, llano, marcar, temasDe } from './lib/buscar.js'
 import { useGuardado } from './lib/guardado.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { Buscar, Cerrar } from './iconos.jsx'
+import { RuloVivo } from './rulo-vivo.jsx'
 
 const DE_A = 30
 
@@ -90,9 +91,11 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
       )}
       {verso?.ref && <ul className="hallados"><li><button onClick={() => abrirPasaje(verso.ref)}><strong>{nombreRef(verso.ref)}</strong><span>{verso.texto}</span></button></li></ul>}
       {verso?.no && <p className="entrada">{LIBRO[cita.libro].nombre} {cita.cap} tiene {verso.no} versículos.</p>}
-      {verso?.error && <p className="entrada">No se pudo cargar ese pasaje. Revisa tu conexión. {otraVez}</p>}
+      {verso?.error && <div className="con-rulo-vivo"><RuloVivo gesto="triste" medida={64} /><p className="entrada">No se pudo cargar ese pasaje. Revisa tu conexión. {otraVez}</p></div>}
       {porPalabra && (
         <>
+          <div className={hallado && !n ? 'con-rulo-vivo' : undefined}>
+          {hallado && !n && <RuloVivo gesto={hallado.faltan === LIBROS.length ? 'triste' : 'picara'} medida={64} />}
           <p className="entrada" role="status">
             {!hallado ? 'Buscando en toda la Biblia…'
               : hallado.faltan === LIBROS.length ? 'No se pudo buscar. Revisa tu conexión.'
@@ -102,6 +105,7 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
             {hallado?.faltan > 0 && <> {otraVez}</>}
             {donde !== version && n > 0 && `. Las palabras se buscan en la ${VERSIONES[donde].nombre}; al abrir uno, lo lees en tu versión.`}
           </p>
+          </div>
           {n > 0 && (
             <ul className="hallados">
               {hallado.refs.slice(0, cuantos).map((ref) => (

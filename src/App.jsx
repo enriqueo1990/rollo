@@ -133,6 +133,7 @@ export default function App() {
   const [pistaLado, setPistaLado] = useState(false)
   const pasos = useRef(0)
   const leidos = useRef(0)
+  const personalizadas = useRef({})
   const [luego, setLuego] = useState(invitado && leer().invita && !cuenta().yo ? { tipo: 'conectar' } : null)
   const [aviso, setAviso] = useState(pasoANbv ? 'Ahora lees la Nueva Biblia Viva. En Ajustes puedes volver a la Reina Valera' : null)
   const [latido, setLatido] = useState(null)
@@ -279,7 +280,8 @@ export default function App() {
     lectura: (id) => conCuenta({ tipo: 'lectura', id }),
     tema: (id) => { setOrigen({ tipo: 'tema', id }); setVista('inicio') },
     contexto: (ref) => setHoja({ tipo: 'capitulo', ref }),
-    compartir: (ref, texto, vista) => setHoja({ tipo: 'compartir', ref, texto, vista: vista ?? aspectoDe(ref, '') }),
+    // Desde Mi perfil se comparte esa tarjeta guardada tal cual (fija); desde un versículo, la última que se personalizó.
+    compartir: (ref, texto, vista, fija) => setHoja({ tipo: 'compartir', ref, texto, vista: (fija ? vista : personalizadas.current[ref] ?? vista) ?? aspectoDe(ref, '') }),
   }), [])
 
   const abrir = (o) => { setOrigen(o); setVista('inicio'); setHoja(null) }
@@ -414,6 +416,8 @@ export default function App() {
           listo={(vista) => {
             // La foto no se guarda: es solo para compartirla ahora.
             if (!vista.foto) { guardarTarjeta(hoja.ref, aReceta(hoja.ref, vista, leer().version)); setAviso('Guardada en Mi perfil') }
+            // Mientras la app siga abierta, volver a compartir ese versículo trae la tarjeta como quedó.
+            personalizadas.current[hoja.ref] = vista
             setHoja({ ...hoja, tipo: 'compartir', vista })
           }} />
       )}

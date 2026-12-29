@@ -194,6 +194,10 @@ test('avisa a quien recibe, cifrado', async () => {
   const alTel = avisos.filter((a) => a.url === '/tel')
   assert.equal(alTel.length, 12)
   assert.equal(avisos.filter((a) => a.url === '/baja').length, 1, 'el aparato dado de baja se olvida')
+  // Un sticker de Rulo: el aviso no muestra su código.
+  await api('enviar', { token: ines, con: 'juan', texto: ':rulo-celebra:' })
+  const deSticker = descifrar(avisos.filter((a) => a.url === '/tel').pop().cuerpo, ecdh, secreto)
+  assert.equal(deSticker.texto, 'Te mandó un sticker'); assert.equal(deSticker.dice, undefined)
   assert.deepEqual(descifrar(alTel[0].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te escribió', dice: 'secreto', solo: true, nuevos: 1 })
   assert.deepEqual(descifrar(alTel[1].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te envió', ref: 'PSA.23.1', version: null, dice: 'secreto', nuevos: 2 })
   const p = Buffer.from(llave, 'base64url')
@@ -215,7 +219,7 @@ test('avisa a quien recibe, cifrado', async () => {
   // La historia se avisa una vez por día; reaccionar muestra el emoji.
   await api('ponerHoy', { token: ines, ref: 'JHN.3.16', vista: '3.mar.1.vbl' }); await api('ponerHoy', { token: ines, ref: 'PSA.1.1' })
   assert.equal(avisos.length, 1)
-  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Subió a su historia', ref: 'JHN.3.16', version: 'vbl', nuevos: 14 })
+  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Subió a su historia', ref: 'JHN.3.16', version: 'vbl', nuevos: 15 })
   await api('ponerHoy', { token: juan, ref: 'PSA.1.1' }); await api('responderHoy', { token: ines, con: 'juan', texto: '🙏' })
   assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).texto, 'Reaccionó 🙏 a tu historia:')
 
@@ -245,6 +249,16 @@ test('responder a un mensaje y ponerle un corazón', async () => {
   const pegado = `3.camino.123.rv1909.${'s0iiiig0'.repeat(12)}`
   assert.ok((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: pegado })).estado !== 400, 'con stickers')
   assert.equal((await api('chats', { token: mar })).chats[0].hoy.vista, pegado)
+  // Texto propio sobre la tarjeta: pasa si es corto y limpio; no pasa con insultos, ni largo, ni roto.
+  const b64 = (t) => Buffer.from(t).toString('base64url')
+  const conTexto = (t, c = 1) => `3.camino.123.rv1909.t0iiiig0.~${c}${b64(t)}`
+  assert.ok((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: conTexto('Para Mar, con cariño 💛') })).estado !== 400, 'con texto propio')
+  assert.equal((await api('chats', { token: mar })).chats[0].hoy.vista, conTexto('Para Mar, con cariño 💛'))
+  for (const mala of [conTexto('sos una puta'), conTexto('p.u.t.a'), conTexto('x'.repeat(25)), conTexto('hola', 9), '3.camino.123.rv1909.t0iiiig0.~1%%%%', `3.camino.123.rv1909.t0iiiig0.~1${Buffer.from([0xff, 0xfe, 0xfd]).toString('base64url')}`, `${conTexto('a')}${'.~1' + b64('b')}${'.~1' + b64('c')}`]) {
+    assert.equal((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
+    assert.equal((await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
+  }
+  await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: pegado })
   for (const mala of [`${pegado}s0iiiig0`, `${pegado}a`, '3.camino.123.rv1909.', '3.camino.123.rv1909.S0IIIIG0']) assert.equal((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
   const { id: ajeno } = await api('enviar', { token: lia, con: 'noe', ref: 'GEN.1.1' })
   assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: ajeno })).estado, 404, 'no se cita otra conversación')
@@ -655,7 +669,7 @@ test('mensajes anteriores: de a 200, con sus corazones y sin repetir', async () 
   const a = await alta('lola1'); const b = await alta('memo1'); const otra = await alta('nadia1')
   await amistar(a, 'lola1', b, 'memo1'); await amistar(a, 'lola1', otra, 'nadia1')
   await api('enviar', { token: otra, con: 'lola1', texto: 'de otra persona' })
-  const sql = (q) => execFileSync('sqlite3', [join(dir, 'bd.sqlite'), q], { encoding: 'utf8' }).trim()
+  const sql = (q) => execFileSync('sqlite3', ['-cmd', '.timeout 5000', join(dir, 'bd.sqlite'), q], { encoding: 'utf8' }).trim()
   sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 450) INSERT INTO mensajes (de, para, texto, t) SELECT (SELECT id FROM usuarios WHERE usuario = 'memo1'), (SELECT id FROM usuarios WHERE usuario = 'lola1'), 'm' || i, 1700000000 + i FROM n`)
   const uno = await api('chat', { token: a, con: 'memo1' })
   assert.equal(uno.mensajes.length, 200); assert.equal(uno.hayMas, true); assert.equal(uno.mensajes.at(-1).texto, 'm450')

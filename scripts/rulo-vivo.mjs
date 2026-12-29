@@ -18,7 +18,7 @@ let dibujo = entre('aria-label="Rulo, una oveja con un rulo enrollado en la fren
 if (/ id="/.test(dibujo) || !dibujo.includes('rv-espiral" ') && !dibujo.includes('class="rv-espiral"')) throw new Error('El dibujo no salió como se esperaba')
 
 // Los movimientos. Cada regla queda dentro de .rulo-vivo y cada animación lleva un nombre propio, para no chocar con las de la app.
-const GESTOS = ['saluda', 'salta', 'lee', 'duerme', 'celebra', 'triste', 'enojada', 'picara', 'guina']
+const GESTOS = ['saluda', 'abraza', 'ora', 'gracias', 'celebra', 'lee', 'guina', 'picara', 'salta', 'triste', 'enojada', 'duerme', 'animo', 'amen']
 const lineas = entre('/* Cada pieza gira o se estira desde su propio punto de apoyo. */', '  @media (prefers-reduced-motion').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('/*'))
 const nombres = lineas.filter((l) => l.startsWith('@keyframes')).map((l) => l.split(/\s+/)[1])
 const css = lineas.map((l) => {
@@ -28,5 +28,5 @@ const css = lineas.map((l) => {
   return `${quien} ${cuerpo}`
 })
 writeFileSync(new URL('../src/lib/rulo-vivo.js', import.meta.url), `// Hecho por scripts/rulo-vivo.mjs a partir de diseno/rulo-simple.html. No se edita a mano.\nexport const GESTOS = ${JSON.stringify(['quieta', ...GESTOS])}\nexport const DIBUJO = ${JSON.stringify(dibujo)}\n`)
-writeFileSync(new URL('../src/rulo-vivo.css', import.meta.url), `/* Hecho por scripts/rulo-vivo.mjs a partir de diseno/rulo-simple.html. No se edita a mano. */\n.rulo-vivo { display: block; flex: none; overflow: visible; }\n${css.join('\n')}\n@media (prefers-reduced-motion: reduce) { .rulo-vivo:not(.celebra), .rulo-vivo:not(.celebra) * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }\n`)
+writeFileSync(new URL('../src/rulo-vivo.css', import.meta.url), `/* Hecho por scripts/rulo-vivo.mjs a partir de diseno/rulo-simple.html. No se edita a mano. */\n.rulo-vivo { display: block; flex: none; overflow: visible; }\n.rulo-vivo.sticker { overflow: hidden; }\n.rulo-vivo.pausa, .rulo-vivo.pausa * { animation-play-state: paused !important; }\n${css.join('\n')}\n@media (prefers-reduced-motion: reduce) { .rulo-vivo:not(.celebra), .rulo-vivo:not(.celebra) * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }\n`)
 console.log(`${css.length} reglas, ${nombres.length} animaciones, dibujo de ${dibujo.length} letras`)

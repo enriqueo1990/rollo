@@ -2,6 +2,7 @@
 // Van dentro de la receta, 8 letras cada uno: qué es (2), dónde (2 + 2), tamaño (1) y giro (1), en base 36.
 // Las listas solo crecen por el final: una tarjeta ya enviada apunta a su lugar en ellas.
 import { circulo, elipse, estrella, hoja, linea, oveja, trazo } from './trazos.js'
+import { RULOS } from './rulo-pegatinas.js'
 
 export const MAXIMO = 12
 const [rojo, amarillo, naranja, azul, celeste, verde, lila, rosa, crema, cafe, noche] =
@@ -28,7 +29,10 @@ export const STICKERS = [
   ['Brillos', estrella(38, 42, 34, amarillo, 4) + estrella(76, 70, 20, amarillo, 4) + estrella(78, 22, 14, amarillo, 4)],
   ['Mariposa', elipse(28, 36, 22, 17, rosa, 25) + elipse(72, 36, 22, 17, rosa, -25) + elipse(32, 68, 16, 13, lila, -25) + elipse(68, 68, 16, 13, lila, 25) + linea('M50 28V78', noche, 6) + linea('M50 28C46 16 40 12 35 12M50 28C54 16 60 12 65 12', noche, 3)],
   ['Cinta', trazo('M2 38H98V62H2Z', rosa) + [12, 34, 56, 78].map((x) => trazo(`M${x} 38H${x + 9}L${x + 1} 62H${x - 8}Z`, crema)).join('')],
+  ...RULOS, // Rulo en cada gesto; ya traen su borde
 ]
+// En qué orden se ofrecen: Rulo primero. El lugar en la lista (que es lo que viaja) no cambia.
+export const ORDEN_STICKERS = STICKERS.map((_, i) => i).sort((a, b) => STICKERS[b][0].startsWith('Rulo: ') - STICKERS[a][0].startsWith('Rulo: '))
 
 export const EMOJIS = ['😍', '🥹', '😭', '😂', '😊', '😇', '🥰', '😎', '🤗', '😌', '🥳', '😮', '🤔', '😴', '🫶', '🙌', '🙏', '👏', '💪', '👑', '❤️', '🧡', '💛', '💚', '💙', '💜', '🩷', '💖', '💯', '✨', '🔥', '⭐', '🌈', '☀️', '🌙', '⚡',
   '🌸', '🌻', '🌷', '🌿', '🍀', '🌊', '⛰️', '🦋', '🐑', '🦁', '🕊️', '🐶', '🐱', '🐻', '🍓', '🍞', '🍇', '🍕', '🧁', '🎉', '🎈', '🎁', '🎀', '🎵', '🎧', '⚽', '🏀', '🎨', '📖', '✏️', '🕯️', '⚓', '🚀', '💌', '💎', '✝️']
@@ -47,8 +51,28 @@ export const ladoDe = (t) => 90 + t * 16 // en una tarjeta de 1080 de ancho
 export const idSticker = (i) => `s${de36(i, 1)}`
 export const idEmoji = (i) => `${'ef'[Math.floor(i / 36)]}${de36(i % 36, 1)}`
 export const idPalabra = (i) => `p${de36(i, 1)}`
-export function queEs(id) {
+
+// Lo que cada uno escribe: pocas y cortas. Viajan aparte, al final de la receta, y el sticker (t0, t1) dice cuál es.
+export const MAX_FRASES = 2
+export const LARGO_FRASE = 24
+export const COLORES_FRASE = [rojo, azul, verde, lila, naranja, noche]
+export const idFrase = (i) => `t${i}`
+export const limpiarFrase = (t) => [...String(t).replace(/[\p{Cc}\s]+/gu, ' ').trim()].slice(0, LARGO_FRASE).join('').trim()
+const a64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const de64 = (s) => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))
+export const frasesATexto = (frases = []) => frases.slice(0, MAX_FRASES).map(([c, t]) => `.~${c}${a64(t)}`).join('')
+export function frasesDe(trozos = []) {
+  const l = []
+  for (const s of trozos.slice(0, MAX_FRASES)) {
+    if (!/^~[0-5][A-Za-z0-9_-]{2,128}$/.test(s)) return []
+    try { const t = limpiarFrase(de64(s.slice(2))); if (!t) return []; l.push([+s[1], t]) } catch { return [] }
+  }
+  return l
+}
+
+export function queEs(id, frases = []) {
   const n = parseInt(id[1], 36)
+  if (id[0] === 't') return frases[n] && { tipo: 'palabra', nombre: frases[n][1], color: COLORES_FRASE[frases[n][0]] ?? noche, propia: true }
   if (id[0] === 's') return STICKERS[n] && { tipo: 'sticker', nombre: STICKERS[n][0], svg: STICKERS[n][1] }
   if (id[0] === 'p') return PALABRAS[n] && { tipo: 'palabra', nombre: PALABRAS[n][0], color: PALABRAS[n][1] }
   const e = 'ef'.includes(id[0]) && EMOJIS['ef'.indexOf(id[0]) * 36 + n]
@@ -59,18 +83,18 @@ export const aTexto = (adornos) => adornos.slice(0, MAXIMO).map(({ id, x, y, t, 
   id + de36(entre(x, 0, 1) * LUGAR, 2) + de36(entre(y, 0, 1) * LUGAR, 2) + de36(entre(t, 0, 35), 1) + de36(((Math.round(g / 10) % 36) + 36) % 36, 1)).join('')
 
 // Lo que no se entiende (de una versión más nueva, o dañado) se salta.
-export function deTexto(s) {
+export function deTexto(s, frases) {
   if (!s || !/^([a-z0-9]{8}){1,12}$/.test(s)) return []
   return s.match(/.{8}/g).map((a) => ({
     id: a.slice(0, 2), x: parseInt(a.slice(2, 4), 36) / LUGAR, y: parseInt(a.slice(4, 6), 36) / LUGAR, t: parseInt(a[6], 36), g: parseInt(a[7], 36) * 10,
-  })).filter((a) => queEs(a.id))
+  })).filter((a) => queEs(a.id, frases))
 }
 
-// El borde blanco de los stickers de papel: el mismo dibujo, más gordo y en blanco, por debajo.
-const borde = (svg) => svg
+// El borde blanco de los stickers de papel: el mismo dibujo, más gordo y en blanco, por debajo. Y una sombra leve, que los despega del fondo.
+const borde = (svg) => svg.includes('<filter') ? '' : svg
   .replace(/stroke="#[^"]+" stroke-width="([\d.]+)"/g, (_, g) => `stroke="#fff" stroke-width="${+g + 12}"`)
   .replace(/fill="#[^"]+"/g, 'fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"')
-export const svgDe = (svg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" width="480" height="480">${borde(svg)}${svg}</svg>`
+export const svgDe = (svg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" width="480" height="480"><filter id="sombra-sticker" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.5" flood-color="#0a1420" flood-opacity=".3"/></filter><g filter="url(#sombra-sticker)">${borde(svg)}${svg}</g></svg>`
 
 export function imagenDe(svg) {
   return new Promise((ok, mal) => {
@@ -82,8 +106,8 @@ export function imagenDe(svg) {
 }
 
 // El mismo dibujo en el editor, en la historia, en el chat y en la imagen que sale de la app.
-export async function dibujarAdorno(id, lado) {
-  const q = queEs(id)
+export async function dibujarAdorno(id, lado, frases) {
+  const q = queEs(id, frases)
   const c = document.createElement('canvas')
   const ctx = c.getContext('2d')
   if (q.tipo === 'palabra') {

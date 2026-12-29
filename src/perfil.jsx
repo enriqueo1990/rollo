@@ -227,7 +227,7 @@ export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
         <button className="icono" aria-pressed={amado} aria-label={amado ? 'Quitar de guardados' : 'Guardar'} onClick={() => acciones.corazon(refe, vista)}><Corazon lleno={amado} /></button>
         {!cita && <button className="icono" aria-label="Editar nota" onClick={() => acciones.nota(refe)}><Nota lleno={!!notas[refe]} /></button>}
         {!cita && <button className="icono" aria-label="Ver capítulo" onClick={() => acciones.contexto(refe)}><Libro /></button>}
-        <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista)}><Compartir /></button>
+        <button className="icono" aria-label="Compartir" onClick={() => acciones.compartir(refe, texto, vista, true)}><Compartir /></button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="botones">

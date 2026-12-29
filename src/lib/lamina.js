@@ -42,7 +42,7 @@ export function yEn(formato, y) {
   return b[i] + ((y - a[i]) / (a[i + 1] - a[i])) * (b[i + 1] - b[i])
 }
 
-export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta: suya, motivo, semilla, adornos = [], foto, marca = true }, formato, escala = 1) {
+export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta: suya, motivo, semilla, adornos = [], frases, foto, marca = true, alMedir }, formato, escala = 1) {
   const { W, H, arriba, arte: parte } = FORMATOS[formato]
   const paleta = foto ? { ...suya, tinta: '#ffffff' } : suya
   const lienzo = document.createElement('canvas')
@@ -139,9 +139,11 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
     ctx.font = letra(peso, px)
     ctx.fillText(l, MARGEN, y0 + px * 0.86 + y)
   }
+  // Dónde termina el texto, de 0 a 1: el editor pega los stickers nuevos por debajo.
+  alMedir?.((y0 + filas.at(-1).y + px * 1.08) / H)
 
   for (const a of adornos) {
-    const d = await dibujarAdorno(a.id, ladoDe(a.t))
+    const d = await dibujarAdorno(a.id, ladoDe(a.t), frases)
     ctx.save()
     ctx.translate(a.x * W, yEn(formato, a.y) * H)
     ctx.rotate((a.g * Math.PI) / 180)
