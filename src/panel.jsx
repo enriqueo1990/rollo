@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, Espera } from './hojas.jsx'
 import { pedir } from './lib/api.js'
 import { EDADES, GENEROS, PAISES } from './datos/sobre.js'
 
@@ -19,7 +19,7 @@ export function HojaPanel({ cerrar }) {
   return (
     <Hoja titulo="Panel" cerrar={cerrar}>
       {error && <><p className="error" role="alert">{error}</p><button className="boton claro" onClick={traer}>Probar de nuevo</button></>}
-      {!p && !error && <p className="menor">Trayendo los números…</p>}
+      {!p && !error && <Espera forma="filas" />}
       {p && (
         <div className="panel">
           <p className="total"><strong>{p.total}</strong> {p.total === 1 ? 'persona registrada' : 'personas registradas'}</p>

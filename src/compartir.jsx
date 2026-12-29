@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, despedir } from './hojas.jsx'
 import { EnviarAmigo } from './mensajes.jsx'
 import { Brillo, Imagen, Texto, Copiar, Bajar, Compartir } from './iconos.jsx'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
@@ -48,9 +48,9 @@ export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMe
     try {
       await accion()
       if (listo) avisar(listo)
-      cerrar()
+      despedir(cerrar)
     } catch (e) {
-      if (e.name !== 'AbortError') { avisar('No se pudo. Prueba con otra opción'); cerrar() }
+      if (e.name !== 'AbortError') { avisar('No se pudo. Prueba con otra opción'); despedir(cerrar) }
     }
   }
   const descargar = () => {

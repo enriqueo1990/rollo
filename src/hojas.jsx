@@ -8,27 +8,56 @@ import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { Cerrar, Invitar } from './iconos.jsx'
 import { useBajar } from './lib/bajar.js'
+import { CURVA, quieto, velo } from './lib/movimiento.js'
 
+// Se va por donde vino. Al terminar cierra el diálogo, y es su onClose el que avisa.
+function irseHoja(d) {
+  if (d.dataset.sale !== undefined) return
+  if (quieto()) return d.close()
+  d.dataset.sale = ''
+  const ancha = matchMedia('(min-width: 700px)').matches
+  d.animate([{ transform: 'none', opacity: 1 }, ancha ? { transform: 'translateY(24px)', opacity: 0 } : { transform: 'translateY(100%)', opacity: 1 }], { duration: 190, easing: CURVA, fill: 'forwards' }).onfinish = () => { if (d.isConnected) d.close() }
+}
+
+// Para cerrar desde un botón de adentro («Guardar», «Enviar») con la misma salida que la X.
+export function despedir(cerrar) {
+  const d = [...document.querySelectorAll('dialog.hoja[open]')].at(-1)
+  if (d) irseHoja(d)
+  else cerrar()
+}
+
+let cerro = -Infinity // cuándo se fue el último panel: si uno lleva a otro, el fondo no parpadea
 export function Hoja({ titulo, cerrar, children }) {
   const el = useRef(null)
-  useEffect(() => { el.current.showModal(); el.current.querySelector('h2').focus() }, [])
-  useBajar(el)
-  // Se va por donde vino.
-  const salir = () => {
+  useEffect(() => {
     const d = el.current
-    if (d.dataset.sale) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return d.close()
-    d.dataset.sale = ''
-    const ancha = matchMedia('(min-width: 700px)').matches
-    d.animate([{ transform: 'none', opacity: 1 }, ancha ? { transform: 'translateY(24px)', opacity: 0 } : { transform: 'translateY(100%)', opacity: 1 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { if (d.isConnected) d.close() }
-  }
+    d.showModal()
+    d.querySelector('h2').focus()
+    if (performance.now() - cerro > 120) velo(d).ir(0, 1, 260)
+    return () => { cerro = performance.now() }
+  }, [])
+  useBajar(el)
+  const salir = () => irseHoja(el.current)
   return (
-    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onClick={(e) => e.target === el.current && salir()}>
+    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onCancel={(e) => { if (e.target === el.current) { e.preventDefault(); salir() } }}
+      onClick={(e) => e.target === el.current && salir()}>
       <div className="hoja-cuerpo">
         <header><h2 tabIndex="-1">{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={salir}><Cerrar /></button></header>
         {children}
       </div>
     </dialog>
+  )
+}
+
+// La forma de lo que viene, mientras carga. Tarda un instante en verse: si llega enseguida, no parpadea.
+const FORMAS = { lineas: ['92%', '100%', '64%'], partes: ['100%', '100%', '100%'], filas: ['100%', '100%', '100%', '100%'], chats: ['46%', '62%', '38%', '54%'], globos: ['58%', '44%', '66%', '36%'] }
+export function Espera({ forma = 'lineas' }) {
+  const E = forma === 'globos' ? 'li' : 'div'
+  return (
+    <E className="espera" data-forma={forma} role="status">
+      <span className="solo-lector">Cargando</span>
+      {FORMAS[forma].map((ancho, i) => <i key={i} style={{ '--ancho': ancho }} />)}
+    </E>
   )
 }
 
@@ -40,7 +69,7 @@ export function HojaNota({ refe, cerrar }) {
   useEffect(() => { textoDe(version, refe).then(setTexto, () => {}) }, [version, refe])
   const listo = () => {
     if (valor.trim() !== (notas[refe] ?? '')) { guardarNota(refe, valor.trim(), desdeN); pronto() }
-    cerrar()
+    despedir(cerrar)
   }
   return (
     <Hoja titulo={nombreRef(refe)} cerrar={cerrar}>
@@ -118,7 +147,7 @@ export function HojaTerminos({ cerrar }) {
   const aceptar = async () => {
     setOcupado(true)
     setError(null)
-    try { await aceptarTerminos(); cerrar() } catch (x) { setError(x.message); setOcupado(false) }
+    try { await aceptarTerminos(); despedir(cerrar) } catch (x) { setError(x.message); setOcupado(false) }
   }
   return (
     <Hoja titulo="Rollo Biblia ahora tiene términos de uso" cerrar={cerrar}>

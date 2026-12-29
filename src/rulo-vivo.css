@@ -90,10 +90,10 @@
 .rulo-vivo.triste .rv-cuerpo { animation: rv-solloza .55s ease-in-out infinite; }
 .rulo-vivo.triste .rv-oreja-i { animation: none; transform: rotate(-16deg); }
 .rulo-vivo.triste .rv-oreja-d { transform: rotate(16deg); }
-.rulo-vivo .chorro { stroke-dasharray: 20 9; animation: rv-chorro .32s linear infinite; }
-.rulo-vivo .chorro.fino { stroke-dasharray: 9 16; animation-duration: .26s; }
-.rulo-vivo .rv-charco { transform-box: fill-box; transform-origin: 50% 50%; animation: rv-charco 2.4s ease-in-out infinite alternate; }
-.rulo-vivo .rv-boca-triste { transform-box: fill-box; transform-origin: 50% 0; animation: rv-berrea .28s ease-in-out infinite alternate; }
+.rulo-vivo.triste .chorro { stroke-dasharray: 20 9; animation: rv-chorro .32s linear infinite; }
+.rulo-vivo.triste .chorro.fino { stroke-dasharray: 9 16; animation-duration: .26s; }
+.rulo-vivo.triste .rv-charco { transform-box: fill-box; transform-origin: 50% 50%; animation: rv-charco 2.4s ease-in-out infinite alternate; }
+.rulo-vivo.triste .rv-boca-triste { transform-box: fill-box; transform-origin: 50% 0; animation: rv-berrea .28s ease-in-out infinite alternate; }
 .rulo-vivo.triste .rv-brazo-i { transform: rotate(158deg); animation: rv-frota-i .3s ease-in-out infinite alternate; }
 .rulo-vivo.triste .rv-brazo-d { transform: rotate(-158deg); animation: rv-frota-d .3s ease-in-out infinite alternate; }
 .rulo-vivo.enojada .rv-todo { animation: rv-pataleo 1.3s ease-in-out infinite; }
@@ -101,8 +101,8 @@
 .rulo-vivo.enojada .iris { transform: translateY(-2.5px); }
 .rulo-vivo.enojada .rv-brazo-i { transform: rotate(40deg); }
 .rulo-vivo.enojada .rv-brazo-d { transform: rotate(-40deg); }
-.rulo-vivo .rv-marca-enojo g { transform-box: fill-box; transform-origin: 50% 100%; animation: rv-humo 1.3s ease-out infinite; }
-.rulo-vivo .rv-marca-enojo g + g { animation-delay: .65s; }
+.rulo-vivo.enojada .rv-marca-enojo g { transform-box: fill-box; transform-origin: 50% 100%; animation: rv-humo 1.3s ease-out infinite; }
+.rulo-vivo.enojada .rv-marca-enojo g + g { animation-delay: .65s; }
 .rulo-vivo.picara .rv-cabeza { animation: rv-ladea 2.2s ease-in-out infinite alternate; }
 .rulo-vivo.picara .iris { animation: rv-reojo 2.8s ease-in-out infinite; }
 .rulo-vivo.picara .rv-cuerpo { animation: rv-risita .26s ease-in-out infinite alternate; }

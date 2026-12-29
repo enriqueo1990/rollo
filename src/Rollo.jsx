@@ -125,6 +125,8 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
       const rel = t.k * H + off.current
       t.el.style.transform = `translate3d(0,${rel}px,0)`
       t.el.style.visibility = Math.abs(rel) < H ? 'visible' : 'hidden'
+      // El paisaje llega y se va más despacio que el papel: se siente lejos. Solo baja, para no dejar hueco al pie.
+      if (t.arte) t.arte.style.transform = quieto.matches ? 'none' : `translate3d(0,${Math.min(H, Math.abs(rel)) * 0.2}px,0)`
       const clavado = rel > 0 ? t.unidaPrevia : t.unidaSiguiente
       t.fijo.style.transform = clavado ? `translate3d(0,${-rel}px,0)` : 'none'
       const p = rel > 0 ? 1 - rel / H : 1

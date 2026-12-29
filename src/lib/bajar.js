@@ -1,6 +1,7 @@
 // Deslizar hacia abajo cierra un panel, como en cualquier app. Si su contenido se puede subir, primero se sube.
 // Con algo ya escrito no se cierra así: se perdería por un gesto sin querer.
 import { useEffect } from 'react'
+import { CURVA, quieto, velo } from './movimiento.js'
 
 const CAMPO = 'textarea, select, input:not([type=radio]):not([type=checkbox])'
 
@@ -9,9 +10,11 @@ export function useBajar(el) {
     const d = el.current
     let g = null
     let escrito = false
-    const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+    const fondo = velo(d)
+    const cuanto = (avance) => Math.min(1, avance / d.clientHeight)
     const ir = (desde, hasta, listo) => {
-      const a = d.animate([{ transform: `translateY(${desde}px)` }, { transform: `translateY(${hasta}px)` }], { duration: quieto() ? 0 : 180, easing: 'cubic-bezier(.2, .85, .25, 1)', fill: 'forwards' })
+      fondo.ir(1 - cuanto(desde), 1 - cuanto(hasta), 180)
+      const a = d.animate([{ transform: `translateY(${desde}px)` }, { transform: `translateY(${hasta}px)` }], { duration: quieto() ? 0 : 180, easing: CURVA, fill: 'forwards' })
       a.onfinish = () => { d.style.transform = ''; listo?.(); a.cancel() }
     }
     const subido = (x) => { for (let n = x; n && n !== d; n = n.parentElement) if (n.scrollTop > 0) return false; return true }
@@ -33,6 +36,7 @@ export function useBajar(el) {
       e.preventDefault()
       g.avance = Math.max(0, dy)
       d.style.transform = `translateY(${g.avance}px)`
+      fondo.seguir(cuanto(g.avance))
     }
     const soltar = (e) => {
       const s = g
