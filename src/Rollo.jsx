@@ -27,6 +27,7 @@ function preparar(unidades, vecina, antes) {
 
 export default function Rollo({ fuente, modo, letra, version, alCambiar, alCorazon, alSaltar, acciones, ref }) {
   const [unidades, setUnidades] = useState([])
+  const [suya, setSuya] = useState(null) // la fuente de esas unidades
   const [pos, setPos] = useState({ u: 0, s: 0 })
   const [error, setError] = useState(false)
   const [tam, setTam] = useState({ W: innerWidth, H: innerHeight })
@@ -61,6 +62,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
       if (!activo) return
       off.current = 0
       setUnidades(preparar(us))
+      setSuya(fuente)
       setPos({ u: en, s: 0 })
     }, () => activo && setError(true))
     return () => { activo = false }
@@ -102,9 +104,10 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
   useEffect(() => { setPos((p) => (p.s ? { ...p, s: 0 } : p)) }, [modo])
 
   const actual = unidades[pos.u]
+  // Mientras carga otra fuente sigue en pantalla la tarjeta de la anterior: esa no se avisa.
   useEffect(() => {
-    if (actual) alCambiar(actual, pos.s, aspecto(actual, pos.s).paleta)
-  }, [actual, pos.s, alCambiar])
+    if (actual && suya === fuente) alCambiar(actual, pos.s, aspecto(actual, pos.s).paleta)
+  }, [actual, pos.s, alCambiar, suya, fuente])
 
   // ── Medidas ──────────────────────────────────────────────
   useLayoutEffect(() => {
