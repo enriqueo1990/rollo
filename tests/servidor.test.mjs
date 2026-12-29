@@ -602,10 +602,10 @@ test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () =>
   const mal = ['PUTA', 'p.u.t.a', 'puuuta', 'put4', 'puta_123', 'Pu\u200bta', 'hijo de puta', 'mándame nudes', 'mátate', 'ojalá te mueras', 'eres una perra', 'maricón']
   assert.deepEqual(revisar(mal), mal)
 
-  const nora = await alta('nora'); const paz = await alta('paz')
-  await amistar(nora, 'nora', paz, 'paz')
-  assert.equal((await api('enviar', { token: nora, con: 'paz', texto: 'sos una mierda' })).estado, 400)
-  assert.equal((await api('chat', { token: paz, con: 'nora' })).mensajes.length, 2, 'no se guarda')
+  const nora = await alta('filtro1'); const paz = await alta('filtro2')
+  await amistar(nora, 'filtro1', paz, 'filtro2')
+  assert.equal((await api('enviar', { token: nora, con: 'filtro2', texto: 'sos una mierda' })).estado, 400)
+  assert.equal((await api('chat', { token: paz, con: 'filtro1' })).mensajes.length, 2, 'no se guarda')
   assert.equal((await api('editarPerfil', { token: nora, nombre: 'Nora', bio: 'puto el que lee' })).estado, 400)
   assert.equal((await api('registro', { usuario: 'puta.123', nombre: 'x', clave, edad: true })).estado, 400)
 })
