@@ -115,6 +115,8 @@ test('una historia abierta desde Explorar va de la portada al final y no sigue c
   }
   const { unidades, en } = await crearFuente({ tipo: 'historia', id: 'zaqueo', ref: 'LUK.19.7' }, { version: 'nbv' }).inicio()
   assert.equal(unidades[en].ref, 'LUK.19.7', 'al cambiar de versión sigue donde estaba')
+  const fin = await crearFuente({ tipo: 'historia', id: 'zaqueo', ref: 'finHistoria' }, { version: 'nbv' }).inicio()
+  assert.equal(fin.unidades[fin.en].tipo, 'finHistoria', 'si se recarga al final, sigue en el final')
 })
 
 test('«Otra historia» ofrece una que falta, y se buscan por su nombre', () => {
