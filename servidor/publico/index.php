@@ -889,7 +889,7 @@ function atender(array $e, string $ip): array {
             }
             correr('INSERT INTO mensajes (de, para, texto, ref, vista, t, hoy, historia) VALUES (?, ?, ?, ?, ?, ?, 1, ?)', [$id, $o['id'], $texto, $h['ref'], $h['vista'], time(), $h['t']]);
             $n = (int) bd()->lastInsertId();
-            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a tu historia:", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
+            $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'mia' => $h['t'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a tu historia:", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
                 : ['texto' => 'Respondió a tu historia', 'dice' => $texto]));
             return ['id' => $n];
         case 'leerJuntos':

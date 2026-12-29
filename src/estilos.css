@@ -378,6 +378,9 @@ details .formatos { margin: 4px 0 12px; }
 .historia .rapida { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 30px; line-height: 1; }
 .historia .rapida[aria-pressed=true] { background: #ffffff2e; }
 .historia .pie[hidden] { display: none; }
+.historia form .lado { flex: none; width: 44px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.nota-historia { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 150px); z-index: 2; translate: -50%; padding: 9px 20px; border-radius: 24px; background: #fff; color: #14202e; font-weight: 700; white-space: nowrap; pointer-events: none; animation: trepar .2s cubic-bezier(.2, .85, .25, 1); }
+.historia form .lado svg { width: 28px; height: 28px; }
 .historia[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 560px); justify-content: center; gap: 10px; }
 .historia header { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
 .historia header .quien { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
@@ -530,6 +533,12 @@ details .formatos { margin: 4px 0 12px; }
 .planes em { font-style: normal; font-weight: 700; margin-top: 5px; }
 .siluetas { margin-bottom: 14px; }
 .quien-ve { margin: -4px 0 12px; }
+.mis-amigos { margin-bottom: 22px; }
+.mis-amigos .caras { margin: 0 -18px; padding: 4px 14px; }
+.mis-amigos button { width: 76px; display: grid; justify-items: center; gap: 6px; font-size: 15px; line-height: 1.15; }
+.mis-amigos button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.con-historia { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; box-shadow: 0 0 0 4px #fff, 0 0 0 8px #c8421e; }
+.persona > .con-historia { position: relative; line-height: 0; }
 .de-amigo { margin-top: 22px; }
 .de-amigo h3 { margin-bottom: 10px; }
 .hoja .de-amigo .cuadricula { margin: 0; }

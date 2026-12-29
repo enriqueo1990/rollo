@@ -45,8 +45,8 @@ async function guardarNotas(notas) {
 
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { yo, chats } = useCuenta()
+  const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const { dueño, notas, notasCuenta, sobreNo, corazones, capitulos } = useGuardado()
-  const amigos = chats?.filter((c) => c.estado === 'amigos').length ?? 0
   return (
     <main className="pantalla con-papel">
       <Papel persona={yo} />
@@ -60,7 +60,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         {yo && (
           <ul className="cifras">
             <li><strong>{Object.keys(corazones).filter((r) => !esCita(r) || CITA[r]).length}</strong>guardados</li>
-            <li><button onClick={() => abrirHoja({ tipo: amigos ? 'amigos' : 'enlace' })} aria-label={`${amigos} amigos. Ver la lista`}><strong>{amigos}</strong>{amigos === 1 ? 'amigo' : 'amigos'}</button></li>
+            <li><button onClick={() => abrirHoja({ tipo: amigos.length ? 'amigos' : 'enlace' })} aria-label={`${amigos.length} amigos. Ver la lista`}><strong>{amigos.length}</strong>{amigos.length === 1 ? 'amigo' : 'amigos'}</button></li>
             <li><strong>{Object.keys(capitulos).length}</strong>capítulos</li>
           </ul>
         )}
@@ -72,6 +72,14 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
           <h2>Mis versículos</h2>
           <Fijados lista={yo.fijados ?? []} abrir={(ref) => abrirHoja({ tipo: 'guardado', ref })} elegir={() => abrirHoja({ tipo: 'elegir' })} />
           {!yo.fijados?.length && <p className="menor">Elige hasta tres. Los ven tus amigos en tu perfil.</p>}
+        </section>
+      )}
+      {amigos.length > 0 && (
+        <section className="mis-amigos">
+          <h2>Amigos</h2>
+          <ul className="caras">
+            {amigos.map((c) => <li key={c.usuario}><button onClick={() => abrirHoja({ tipo: 'persona', persona: c })} aria-label={`Ver el perfil de ${c.nombre}`}><Retrato persona={c} medida={58} /><span>{primerNombre(c.nombre)}</span></button></li>)}
+          </ul>
         </section>
       )}
       {yo && yo.sobre === null && !sobreNo && (
@@ -261,12 +269,11 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
   persona = perfil?.persona ?? persona
   return (
     <Hoja titulo={persona.nombre} cerrar={cerrar}>
-      <div className="persona con-papel"><Papel persona={persona} /><Retrato persona={persona} medida={112} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
+      <div className="persona con-papel"><Papel persona={persona} />{amigo && chat.historias?.length ? <button className="con-historia" aria-label={`Ver la historia de ${quien}`} onClick={() => abrirHoja({ tipo: 'hoy', usuario: persona.usuario })}><Retrato persona={persona} medida={112} /></button> : <Retrato persona={persona} medida={112} />}<p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
       {amigo && (
         <div className="botones">
           <button className="boton" onClick={() => irAChat(persona.usuario)}>Escribirle</button>
           <button className="boton claro" onClick={() => abrirHoja({ tipo: 'planes', con: persona.usuario, nombre: persona.nombre })}>Leer juntos</button>
-          {chat.hoy && <button className="boton claro ancho" onClick={() => abrirHoja({ tipo: 'hoy', usuario: persona.usuario })}>Ver la historia de {primerNombre(persona.nombre)}</button>}
         </div>
       )}
       {persona.fijados?.length > 0 && <section className="fijados"><h3>Sus versículos</h3><Fijados lista={persona.fijados} abrir={abrirPasaje} /></section>}
