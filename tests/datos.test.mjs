@@ -16,6 +16,7 @@ import { conLugar, conLeido } from '../src/lib/guardado.js'
 import { loMio, mezclarSigue, porSubir, mezclarLeidos } from '../src/lib/sigue.js'
 import { racha, mejor, conDia, semana, diasPorSubir, mezclarDias } from '../src/lib/racha.js'
 import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
+import { ENSEÑAN, preguntaDe } from '../src/datos/pregunta.js'
 import { ideas, trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
@@ -391,4 +392,10 @@ test('un pedido de oración va primero solo tres días', () => {
   assert.equal(urge({ pide: true, pideT: 1000 }, 1000 + 2 * 86400), true)
   assert.equal(urge({ pide: true, pideT: 1000 }, 1000 + 4 * 86400), false)
   assert.equal(urge({ pide: false, pideT: 1000 }, 1001), false)
+})
+
+test('cada pasaje de hoy tiene su pregunta, y la lista no nombra pasajes que no salen', () => {
+  for (const ref of ENSEÑAN) assert.ok(DEL_DIA.includes(ref), `${ref} no está entre los del día`)
+  assert.equal(preguntaDe('PRO.12.15'), '¿Qué te enseña hoy?')
+  assert.equal(preguntaDe('PSA.100.3'), '¿Qué te muestra de Dios?')
 })

@@ -13,7 +13,7 @@ import { useCuenta } from './lib/api.js'
 import { Reaccionar } from './reaccionar.jsx'
 import { nombrar, primerNombre } from './datos/reacciones.js'
 import { fechaDe, pasajeDelDia } from './lib/dia.js'
-import { PREGUNTA_HOY } from './lib/trozos.js'
+import { preguntaDe } from './datos/pregunta.js'
 import { ANIMOS } from './datos/animos.js'
 import { Corazon, Nota, Libro, Compartir, Abre } from './iconos.jsx'
 
@@ -127,7 +127,7 @@ function BotonEco({ abrir }) {
   const { mio, quienes = [] } = eco?.dia === fechaDe() ? eco : {}
   return (
     <button className="conectar eco" onClick={abrir}>
-      {mio ? (quienes.length ? 'Ver qué respondieron' : 'Ver tu respuesta') : PREGUNTA_HOY}
+      {mio ? (quienes.length ? 'Ver qué respondieron' : 'Ver tu respuesta') : preguntaDe(pasajeDelDia())}
       {quienes.length > 0 && <small>{nombrar(quienes)} {quienes.length > 1 ? 'respondieron' : 'respondió'}</small>}
     </button>
   )

@@ -3,7 +3,8 @@ import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { textoDe } from './lib/biblia.js'
-import { ideas, PREGUNTA_HOY } from './lib/trozos.js'
+import { ideas } from './lib/trozos.js'
+import { preguntaDe } from './datos/pregunta.js'
 import { ecosNuevos, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { nombreRef } from './lib/ref.js'
 import { Libro } from './iconos.jsx'
@@ -33,33 +34,53 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const hayAmigos = amigos.length > 0
   const elige = d && (!d.mio || cambia)
-  const eligio = !texto || ideas(texto).length > 1
 
   if (!d || (elige && !texto)) return <Hoja titulo="Pasaje de hoy" cerrar={cerrar}><p role={error ? 'alert' : undefined}>{error ?? 'Cargando'}</p></Hoja>
   if (elige) {
     return (
-      <Hoja titulo={PREGUNTA_HOY} cerrar={cerrar}>
+      <Hoja titulo={preguntaDe(p.ref)} cerrar={cerrar}>
         <Elegir {...{ p, texto, d, hayAmigos }} clave={`${yo?.usuario}|${p.dia}`} verCapitulo={() => verCapitulo(p.ref)} listo={(nuevo) => { setD(nuevo); setCambia(false); refrescar() }} />
       </Hoja>
     )
   }
+  // El pasaje una sola vez, con las caras donde eligió cada uno. Quien lee otra versión marcó otras palabras: lo suyo va abajo.
+  const partes = texto ? ideas(texto) : []
+  const varias = partes.length > 1
+  const enParte = (h) => partes.findIndex((f) => pelada(f) === h.marca)
+  const mia = enParte(d.mio)
+  const iguales = varias && mia >= 0 ? d.ecos.filter((h) => enParte(h) === mia) : []
+  const conPalabras = d.ecos.filter((h) => h.frase || (texto && enParte(h) < 0))
   return (
     <Hoja titulo="Pasaje de hoy" cerrar={cerrar}>
       <p className="menor">{nombreRef(p.ref)}. <button className="enlace" onClick={() => verCapitulo(p.ref)}>Ver el capítulo</button></p>
+      {!texto && <p className="eco-marca"><mark>{d.mio.marca}</mark></p>}
+      <ul className="eco-partes">
+        {partes.map((f, n) => {
+          const suyos = d.ecos.filter((h) => enParte(h) === n)
+          const caras = varias ? [...suyos, ...(n === mia ? [{ ...yo, soyYo: true }] : [])] : []
+          return (
+            <li key={n}>
+              <p>{suyos.length || n === mia ? <mark>{f}</mark> : f}</p>
+              {caras.length > 0 && <span className="eco-caras" role="img" aria-label={`La ${caras.length > 1 ? 'eligieron' : 'eligió'} ${caras.map((h) => (h.soyYo ? 'tú' : primerNombre(h.nombre))).join(', ')}`}>{caras.slice(0, 4).map((h) => <Retrato key={h.usuario} persona={h} medida={30} />)}{caras.length > 4 && <b>+{caras.length - 4}</b>}</span>}
+            </li>
+          )
+        })}
+      </ul>
+      {iguales.length > 0 && <p className="eco-iguales">{iguales.length > 1 ? `${nombrar(iguales)} eligieron lo mismo que tú` : `${primerNombre(iguales[0].nombre)} y tú eligieron lo mismo`}</p>}
       <ul className="ecos">
+        {conPalabras.map((h) => <Eco key={h.usuario} {...{ h, p, verPersona, escribir }} otra={texto && enParte(h) < 0} />)}
         <li>
-          <strong className="eco-quien">{eligio ? 'Tú elegiste' : 'Tú'}</strong>
-          <p className="eco-marca"><mark>{d.mio.marca}</mark></p>
+          <strong className="eco-quien">Tu respuesta</strong>
           {d.mio.frase && <p>{d.mio.frase}</p>}
+          {texto && mia < 0 && <p className="eco-marca"><mark>{d.mio.marca}</mark></p>}
           {d.mio.gestos.length > 0 && <p className="eco-gestos">{d.mio.gestos.map((g) => <span key={g.usuario}>{g.gesto} {primerNombre(g.nombre)}</span>)}</p>}
-          <div><button className="enlace" onClick={() => setCambia(true)}>Cambiar</button><ComoNota refe={p.ref} mio={d.mio} /></div>
+          <div className="eco-acciones"><button className="enlace" onClick={() => setCambia(true)}>Cambiar</button><ComoNota refe={p.ref} mio={d.mio} /></div>
         </li>
-        {d.ecos.map((h) => <Eco key={h.usuario} {...{ h, p, eligio, verPersona, escribir }} />)}
       </ul>
       {!d.ecos.length && (hayAmigos
         ? <p>Por ahora, solo tú. Cuando un amigo responda, lo ves aquí.</p>
         : <><p>Invita a un amigo y lean juntos el pasaje de cada día.</p><button className="boton" onClick={invitar}>Invitar a un amigo</button></>)}
-      <Preguntar {...{ p, version }} pregunta={`Es el pasaje de hoy. ${PREGUNTA_HOY}`} yo={yo?.usuario} faltan={amigos.filter((c) => !d.ecos.some((h) => h.usuario === c.usuario))} />
+      <Preguntar {...{ p, version }} pregunta={`Es el pasaje de hoy. ${preguntaDe(p.ref)}`} yo={yo?.usuario} faltan={amigos.filter((c) => !d.ecos.some((h) => h.usuario === c.usuario))} />
     </Hoja>
   )
 }
@@ -138,27 +159,34 @@ function Elegir({ p, texto, d, hayAmigos, clave, verCapitulo, listo }) {
   )
 }
 
-function Eco({ h, p, eligio, verPersona, escribir }) {
+function Eco({ h, p, otra, verPersona, escribir }) {
   const [mia, setMia] = useState(h.mia)
+  const [elige, setElige] = useState(false)
   const [error, setError] = useState(null)
   const nombre = primerNombre(h.nombre)
   const mandar = async (r) => {
     const antes = mia
     setMia(r)
+    setElige(false)
     setError(null)
     navigator.vibrate?.(8)
     try { await pedir('gesto', { ...p, con: h.usuario, texto: r }) } catch (x) { setMia(antes); setError(x.message) }
   }
   return (
     <li>
-      <button className="eco-quien" aria-label={`Ver el perfil de ${h.nombre}`} onClick={() => verPersona({ usuario: h.usuario, nombre: h.nombre, foto: h.foto })}><Retrato persona={h} medida={36} /><strong>{nombre}{eligio && ' eligió'}</strong></button>
-      <p className="eco-marca"><mark>{h.marca}</mark></p>
+      <button className="eco-quien" aria-label={`Ver el perfil de ${h.nombre}`} onClick={() => verPersona({ usuario: h.usuario, nombre: h.nombre, foto: h.foto })}><Retrato persona={h} medida={36} /><strong>{nombre}</strong></button>
+      {otra && <p className="eco-marca"><mark>{h.marca}</mark></p>}
       {h.frase && <p>{h.frase}</p>}
-      <div className="eco-reacciones" role="group" aria-label={`Reaccionar a lo de ${h.nombre}`}>
-        {REACCIONES.map((r) => <button key={r} aria-pressed={mia === r} aria-label={`Reaccionar con ${r}`} onClick={() => mandar(r)}><span key={mia === r}>{r}</span></button>)}
+      <div className="eco-acciones">
+        <button className="enlace" aria-expanded={elige} aria-label={mia ? `Reaccionaste ${mia}. Cambiar` : `Reaccionar a lo de ${nombre}`} onClick={() => setElige(!elige)}>{mia ? <span className="eco-mia" key={mia}>{mia}</span> : 'Reaccionar'}</button>
+        <button className="enlace" onClick={() => escribir({ con: h.usuario, nombre: h.nombre }, h.marca)}>Escribirle</button>
       </div>
+      {elige && (
+        <div className="eco-reacciones" role="group" aria-label={`Reaccionar a lo de ${h.nombre}`}>
+          {REACCIONES.map((r) => <button key={r} aria-pressed={mia === r} aria-label={`Reaccionar con ${r}`} onClick={() => mandar(r)}>{r}</button>)}
+        </div>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
-      <button className="enlace" onClick={() => escribir({ con: h.usuario, nombre: h.nombre }, h.marca)}>Escribirle a {nombre}</button>
     </li>
   )
 }
@@ -176,7 +204,7 @@ export function FilaPasaje({ abrirHoja }) {
       <button data-nuevo={!mio || nuevas > 0 || undefined} onClick={() => abrirHoja({ tipo: 'eco' })}>
         <span className="retrato libro-hoy" aria-hidden="true"><Libro /></span>
         <strong>Pasaje de hoy</strong>
-        <span>{mio ? respondieron || 'Por ahora, solo tú' : respondieron ? `${respondieron}. ¿Y\u00a0tú?` : PREGUNTA_HOY}</span>
+        <span>{mio ? respondieron || 'Por ahora, solo tú' : respondieron ? `${respondieron}. ¿Y\u00a0tú?` : preguntaDe(pasajeDelDia())}</span>
         {nuevas > 0 && <i aria-label={`${nuevas} ${nuevas > 1 ? 'respuestas nuevas' : 'respuesta nueva'}`}>{nuevas}</i>}
       </button>
     </li>

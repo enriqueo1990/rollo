@@ -63,5 +63,3 @@ export function ideas(texto) {
   if (corta.length) { if (salida.length) salida.at(-1).push(...corta); else salida.push(corta) }
   return salida.flatMap(aliviar).map((p) => p.join(' '))
 }
-// La misma todos los días: lleva la mirada a Dios y al texto antes que a uno mismo.
-export const PREGUNTA_HOY = '¿Qué te muestra de Dios?'

@@ -704,7 +704,8 @@ a.boton { text-align: center; text-decoration: none; }
 .invita-sobre .enlace { margin: 0; }
 
 /* El pasaje de hoy con amigos: se marca con resaltador, como en una Biblia de papel. */
-.conectar.eco { display: grid; justify-items: center; align-content: center; gap: 2px; }
+.conectar.eco { display: grid; justify-items: center; align-content: center; gap: 2px; width: max-content; max-width: calc(100% - 136px); }
+@media (max-height: 700px) { .conectar.eco { bottom: 88px; max-width: calc(100% - 32px); } }
 .conectar.eco small { font-size: 15px; font-weight: 500; color: var(--tenue); }
 .eco-texto { display: flex; flex-wrap: wrap; gap: 8px; font-size: 23px; font-weight: 700; line-height: 1.2; }
 .eco-texto button { min-height: 46px; padding: 8px 14px; border-radius: 12px; background: var(--suave); font: inherit; color: inherit; text-align: left; transition: background-color .15s, scale .15s; }
@@ -736,7 +737,17 @@ button.eco-quien { display: flex; align-items: center; gap: 10px; min-height: 44
 .eco-reacciones { display: flex; gap: 6px; margin-left: -8px; }
 .eco-reacciones button { width: 46px; height: 46px; border-radius: 50%; font-size: 26px; line-height: 1; }
 .eco-reacciones [aria-pressed=true] { background: #fbd9cf; }
-.eco-reacciones [aria-pressed=true] span { display: block; animation: brotar .3s cubic-bezier(.2, 1.4, .4, 1); }
+.eco-mia { display: inline-block; font-size: 26px; line-height: 1; animation: brotar .3s cubic-bezier(.2, 1.4, .4, 1); }
+.eco-acciones { display: flex; align-items: center; gap: 22px; }
+.eco-partes { display: grid; gap: 12px; }
+.eco-partes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.eco-partes p { font-size: 23px; font-weight: 700; line-height: 1.4; }
+.eco-partes mark { padding: 2px 6px; margin-left: -6px; border-radius: 5px; background: #ffe07a; color: #1b2430; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.eco-caras { display: flex; align-items: center; flex: none; }
+.eco-caras .retrato { box-shadow: 0 0 0 2px #fff; }
+.eco-caras .retrato + .retrato { margin-left: -8px; }
+.eco-caras b { margin-left: 4px; font-size: 16px; }
+.eco-iguales { font-weight: 800; }
 
 /* La racha: festejo al terminar un capítulo y la lámpara. */
 .lampara { flex: none; color: currentColor; overflow: visible; }
