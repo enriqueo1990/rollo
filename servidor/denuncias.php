@@ -1,5 +1,5 @@
 <?php
-// Revisar denuncias, en el servidor:
+// Revisar denuncias, en el servidor (sudo -u rollo php8.5 /home/rollo/denuncias.php):
 //   php denuncias.php                       las pendientes
 //   php denuncias.php ver 3                 una, con la copia de la conversación
 //   php denuncias.php resolver 3            la marca como revisada

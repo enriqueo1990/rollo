@@ -345,7 +345,7 @@ function bloquear(int $de, int $a): void {
 // El correo dice que hay una denuncia y de quién, sin los mensajes: eso se lee en el servidor.
 function avisarDenuncia(array $d): void {
     $motivo = ['acoso' => 'acoso o amenazas', 'sexual' => 'algo sexual', 'suplantacion' => 'se hace pasar por otra persona', 'otro' => 'otra cosa'][$d['motivo']];
-    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nphp /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nphp /home/rollo/denuncias.php suspender {$d['contra']}\n");
+    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nsudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nsudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}\n");
     correr('UPDATE denuncias SET avisada = 1 WHERE id = ?', [$d['id']]);
 }
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
