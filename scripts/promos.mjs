@@ -44,6 +44,14 @@ const piezas = {}
 const pieza = (nombre, W, H, dentro) => { piezas[nombre] = { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${dentro}</svg>` } }
 const pie = (W, H, color, alto = 150, fondo) => `${fondo ? `<rect y="${H - alto}" width="${W}" height="${alto}" fill="${fondo}"/>` : ''}${texto('rollobiblia.com', W / 2, H - alto * .37, alto * .43, 800, color, { centro: true })}`
 
+// 0. Rulo se presenta.
+pieza('0-soy-rulo', 1080, 1920, `<rect width="1080" height="1920" fill="${SOL}"/>
+  ${texto(['Hola,', 'soy Rulo'], 78, 300, 190, 800, N)}
+  ${texto(['El rulo de mi frente es un rollo:', 'ahí llevo la Biblia para leerla contigo.'], 82, 620, 56, 500, N, { salto: 1.22 })}
+  ${texto('el rollo', 330, 800, 60, 800, N)}
+  ${poner(oveja({ ojos: 'feliz', rubor: true }), 540, 1750, 890)}
+  <path d="M560 782C700 776 742 880 664 968" fill="none" stroke="${N}" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 26"/><path d="M700 962l-40 10 2-42" fill="none" stroke="${N}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  ${pie(1080, 1920, N, 140)}`)
 // 1. El rebaño mira el teléfono; la nuestra también, pero pasta en otro lado.
 {
   const p = PALETAS[3], gris = '#c3cdc0'
@@ -96,7 +104,7 @@ const instalar = (nombre, donde, pasos) => {
     ${poner(cabeza({ mira: [-18, 2], rubor: true }), 815, 1310, 470, 12)}
     <rect x="${X}" y="${Y}" width="${w}" height="640" rx="64" fill="${N}"/><rect x="${X + 14}" y="${Y + 14}" width="${w - 28}" height="612" rx="52" fill="#12304d"/>${grilla}
     ${[[-70, -30, -24], [0, -62, 0], [70, -30, 24]].map(([dx, dy, a]) => `<rect x="${X + 28 + g + sep + g / 2 + dx - 5}" y="${Y + 70 + 2 * (g + 44) + dy - 34}" width="10" height="30" rx="5" fill="${SOL}" transform="rotate(${a} ${X + 28 + g + sep + g / 2 + dx} ${Y + 70 + 2 * (g + 44) + dy - 19})"/>`).join('')}
-    ${pastilla(donde, 78, 1318, 40, N, C)}${lista}${pie(1080, 1920, N, 140)}`)
+    ${pastilla(donde, 78, 1318, 40, N, C)}${lista}${pie(1080, 1920, N, 140)}${texto('Rulo', 880, 1262, 58, 800, N, { centro: true })}`)
 }
 instalar('4-instalar-iphone', 'En iPhone', [['Abre rollobiblia.com en Safari'], ['Toca Compartir'], ['Elige «Agregar a inicio»']])
 instalar('5-instalar-android', 'En Android', [['Abre rollobiblia.com en Chrome'], ['Toca los tres puntos'], ['Elige «Agregar a la', 'pantalla principal»']])
@@ -108,7 +116,8 @@ instalar('5-instalar-android', 'En Android', [['Abre rollobiblia.com en Chrome']
     ${texto(['Gratis, sin anuncios y sin crear una cuenta.'], 114, 520, 56, 500, p.tinta)}
     ${loma(1920, 940, 150, p.a, .2)}${loma(1920, 1030, 90, p.hondo, -.1)}
     ${qr(114, 590, 330)}${texto(['Apunta la cámara', 'y empieza.'], 490, 700, 60, 800, p.tinta, { salto: 1.15 })}${texto('rollobiblia.com', 490, 850, 52, 800, p.b)}
-    ${poner(oveja({ ojos: 'feliz', rubor: true }), 1420, 1010, 780)}`)
+    ${poner(oveja({ ojos: 'feliz', rubor: true }), 1420, 1010, 780)}
+    ${texto('Rulo te espera adentro', 1420, 150, 50, 800, p.b, { centro: true })}`)
 }
 // 7. La oveja perdida, con el teléfono encendido en lo oscuro.
 {
