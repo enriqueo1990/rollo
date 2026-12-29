@@ -1,11 +1,35 @@
-// Lo que se manda por el chat se ve en el momento y sale por atrás, en orden. Vive en memoria: salir del chat no lo corta.
+// Lo que se manda por el chat se ve en el momento y sale por atrás, en orden. Queda anotado en el dispositivo:
+// sin conexión espera, y sale solo cuando vuelve, aunque se haya cerrado la app.
 const NADA = []
+const PREFIJO = 'rollo-salida:'
 
-export function crearSalida(pedir) {
-  const chats = new Map() // con → [{ clave, texto, a, tras, estado: enviando | revisando | enviado | fallo, error }]
+// Una entrada por mensaje: dos pestañas abiertas no se pisan la lista.
+export const crearCaja = (disco) => ({
+  poner(s) { try { disco.setItem(PREFIJO + s.clave, JSON.stringify(s)); return true } catch { return false } },
+  quitar(clave) { try { disco.removeItem(PREFIJO + clave) } catch { /* bloqueado */ } },
+  tiene(clave) { try { return disco.getItem(PREFIJO + clave) !== null } catch { return false } },
+  todos() {
+    const l = []
+    try {
+      for (let i = 0; i < disco.length; i++) {
+        const k = disco.key(i)
+        if (k.startsWith(PREFIJO)) try { l.push(JSON.parse(disco.getItem(k))) } catch { /* dañado */ }
+      }
+    } catch { /* bloqueado */ }
+    return l.sort((a, b) => a.t - b.t)
+  },
+})
+
+// Un corte o una caída del servidor se arreglan esperando; lo demás tiene que verlo la persona.
+const pasajero = (x) => !x.estado || x.estado >= 500 || x.estado === 429
+
+export function crearSalida(pedir, caja, demora = (n) => Math.min(60, 4 * 2 ** n) * 1000) {
+  const chats = new Map() // con → [{ clave, texto, a, t, estado: enviando | espera | enviado | fallo, error, anotado, espero }]
   const oyentes = new Set()
   const andando = new Set()
-  let cuenta = 0
+  let usuario = null
+  let intentos = 0
+  let reloj
 
   const de = (con) => chats.get(con) ?? NADA
   const poner = (con, lista) => {
@@ -14,19 +38,38 @@ export function crearSalida(pedir) {
     oyentes.forEach((o) => o())
   }
   const cambiar = (con, cuales, cambio) => { if (de(con).some(cuales)) poner(con, de(con).map((s) => (cuales(s) ? { ...s, ...cambio } : s))) }
+  const sacar = (con, clave) => { caja?.quitar(clave); poner(con, de(con).filter((s) => s.clave !== clave)) }
 
+  const insistir = () => {
+    clearTimeout(reloj)
+    for (const con of [...chats.keys()]) {
+      cambiar(con, (s) => s.estado === 'espera', { estado: 'enviando' })
+      andar(con)
+    }
+  }
   const andar = async (con) => {
     if (andando.has(con)) return
     andando.add(con)
     let s
     while ((s = de(con).find((x) => x.estado === 'enviando'))) {
       const { clave } = s
+      // Otra pestaña ya lo mandó o lo quitó.
+      if (s.anotado && !caja.tiene(clave)) { sacar(con, clave); continue }
       try {
-        await pedir('enviar', { con, texto: s.texto, responde: s.a?.id ?? null })
+        // La clave es la misma en cada intento: si ya había llegado, el servidor no lo repite.
+        await pedir('enviar', { con, texto: s.texto, responde: s.a?.id ?? null, clave })
+        intentos = 0
+        caja?.quitar(clave)
         cambiar(con, (x) => x.clave === clave, { estado: 'enviado' })
       } catch (x) {
         // Los que venían detrás también esperan: si no, llegarían antes que este.
-        cambiar(con, (y) => y.estado === 'enviando', { estado: 'fallo', error: x.message })
+        const espera = pasajero(x)
+        cambiar(con, (y) => y.estado === 'enviando', espera ? { estado: 'espera', espero: true } : { estado: 'fallo', error: x.message })
+        if (espera) {
+          clearTimeout(reloj)
+          reloj = setTimeout(insistir, demora(intentos++))
+          reloj.unref?.()
+        }
       }
     }
     andando.delete(con)
@@ -34,35 +77,43 @@ export function crearSalida(pedir) {
 
   return {
     de,
-    // Algo que todavía no llegó, o que falló y se puede reintentar: solo está en memoria.
-    pendiente: () => [...chats.values()].some((l) => l.some((s) => s.estado !== 'enviado')),
+    insistir,
+    // Lo que se perdería al recargar, o que está justo saliendo.
+    pendiente: () => [...chats.values()].some((l) => l.some((s) => s.estado === 'enviando' || (s.estado !== 'enviado' && !s.anotado))),
     oir: (o) => { oyentes.add(o); return () => oyentes.delete(o) },
-    // tras: el último mensaje que se había visto. Lo que llegue después con este texto es este mismo.
-    mandar(con, { texto, a = null, tras }) {
-      poner(con, [...de(con), { clave: `s${++cuenta}`, texto, a, tras, estado: 'enviando', t: Date.now() / 1000 }])
+    mandar(con, { texto, a = null }) {
+      const s = { clave: crypto.randomUUID(), texto, a, t: Date.now() / 1000 }
+      const anotado = !!usuario && !!caja?.poner({ ...s, con, usuario })
+      cambiar(con, (x) => x.estado === 'espera', { estado: 'enviando' }) // los de antes van primero
+      poner(con, [...de(con), { ...s, anotado, estado: 'enviando' }])
       return andar(con)
     },
-    // Un corte puede haber perdido solo la respuesta: primero se mira si llegó, para no mandarlo dos veces.
-    async reintentar(con, mirar) {
-      cambiar(con, (s) => s.estado === 'fallo', { estado: 'revisando', error: undefined })
-      await mirar()
-      cambiar(con, (s) => s.estado === 'revisando', { estado: 'enviando' })
+    reintentar(con) {
+      cambiar(con, (s) => s.estado === 'fallo', { estado: 'enviando', error: undefined })
       return andar(con)
     },
-    quitar: (con, clave) => poner(con, de(con).filter((s) => s.clave !== clave)),
+    quitar: sacar,
     // Ya vinieron del servidor. Devuelve cuáles eran de acá, que no tienen que volver a entrar.
     llegaron(con, nuevos) {
-      const mios = new Set()
-      let quedan = de(con)
-      for (const m of nuevos) {
-        const s = m.mio && !m.ref && !m.oracion && quedan.find((x) => x.texto === m.texto && m.id > x.tras)
-        if (!s) continue
-        mios.add(m.id)
-        quedan = quedan.filter((x) => x !== s)
+      const claves = new Set(de(con).map((s) => s.clave))
+      const mios = nuevos.filter((m) => m.clave && claves.has(m.clave))
+      if (mios.length) {
+        const ya = new Set(mios.map((m) => m.clave))
+        ya.forEach((c) => caja?.quitar(c))
+        poner(con, de(con).filter((s) => !ya.has(s.clave)))
       }
-      if (mios.size) poner(con, quedan)
-      return mios
+      return new Set(mios.map((m) => m.id))
     },
-    vaciar() { chats.clear(); oyentes.forEach((o) => o()) },
+    // Entró esta cuenta: sigue con lo que le había quedado.
+    cargar(quien) {
+      usuario = quien
+      for (const { con, usuario: suyo, ...s } of caja?.todos() ?? []) {
+        if (suyo === quien && !de(con).some((x) => x.clave === s.clave)) poner(con, [...de(con), { ...s, anotado: true, estado: 'enviando' }])
+      }
+      insistir()
+    },
+    // La sesión terminó. Lo anotado espera a que esa cuenta vuelva, salvo que haya elegido salir.
+    vaciar() { clearTimeout(reloj); usuario = null; chats.clear(); oyentes.forEach((o) => o()) },
+    olvidar() { caja?.todos().forEach((s) => { if (s.usuario === usuario) caja.quitar(s.clave) }) },
   }
 }

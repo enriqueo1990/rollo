@@ -47,6 +47,22 @@ async function armar(a) {
   return [titulo, { body: texto, image, icon: 'icono-192.png', lang: 'es', tag, renotify: true, data: { con: a.con, hoy: a.hoy, dia: a.dia, mia: a.mia, eco: a.eco } }]
 }
 
+// Lo que la misma persona escribió y sigue sin abrirse va en un solo aviso, con lo último al final.
+async function juntar([titulo, o]) {
+  if (!o.tag.startsWith('chat-')) return [titulo, o]
+  const linea = corto(o.body.replace(/\s*\n\s*/g, ' '), 120)
+  const [antes] = await self.registration.getNotifications({ tag: o.tag }).catch(() => [])
+  const { lineas = [], cuantos = 0 } = antes?.data ?? {}
+  const todas = [...lineas, linea].slice(-5)
+  const n = cuantos + 1
+  // Sin permiso para mostrar lo escrito, todas dicen lo mismo: alcanza con una.
+  const distintas = todas.filter((l, i) => l !== todas[i - 1])
+  return [n > 1 ? `${titulo} (${n})` : titulo, { ...o, body: n > 1 ? distintas.join('\n') : o.body, data: { ...o.data, lineas: todas, cuantos: n } }]
+}
+// De a uno: dos avisos a la vez leerían el mismo anterior y uno se perdería.
+let turno = Promise.resolve()
+const mostrar = (a) => (turno = turno.catch(() => {}).then(async () => self.registration.showNotification(...await juntar(await armar(a)))))
+
 self.addEventListener('push', (e) => e.waitUntil((async () => {
   let a = {}
   try { a = e.data.json() } catch { /* aviso sin datos */ }
@@ -56,7 +72,7 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
   // Con Rollo a la vista basta el número en Mensajes. Safari exige mostrar siempre algo.
   const safari = !/Chrome|Firefox/.test(self.navigator.userAgent)
   if (!safari && ventanas.some((v) => v.visibilityState === 'visible')) return
-  await self.registration.showNotification(...await armar(a))
+  await mostrar(a)
 })()))
 
 self.addEventListener('notificationclick', (e) => {
