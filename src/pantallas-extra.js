@@ -1,6 +1,6 @@
 // Todo lo que no es el rollo. Se baja en un solo pedazo aparte, apenas se ve la primera tarjeta (ver App.jsx).
 export { PantallaExplorar } from './pantallas.jsx'
-export { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
+export { HojaNota, HojaCapitulo, HojaAjustes, HojaTerminos } from './hojas.jsx'
 export { PantallaPerfil, HojaPerfil, HojaGuardado, HojaElegir, HojaPersona } from './perfil.jsx'
 export { HojaVersiones } from './versiones.jsx'
 export { HojaMemoria } from './memoria.jsx'

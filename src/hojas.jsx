@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { aceptarTerminos } from './lib/api.js'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
 import { VERSIONES, cargarCapitulo, esRemota, textoDe, unir } from './lib/biblia.js'
@@ -97,6 +98,30 @@ function Opciones({ titulo, nombre, valor, opciones, cambiar }) {
         </label>
       ))}
     </fieldset>
+  )
+}
+
+// Para quien creó su cuenta antes de estos términos. Si la cierra, vuelve la próxima vez que abra la app.
+export function HojaTerminos({ cerrar }) {
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const aceptar = async () => {
+    setOcupado(true)
+    setError(null)
+    try { await aceptarTerminos(); cerrar() } catch (x) { setError(x.message); setOcupado(false) }
+  }
+  return (
+    <Hoja titulo="Rollo ahora tiene términos de uso" cerrar={cerrar}>
+      <p>Son las reglas para cuidarnos cuando nos escribimos. En pocas palabras:</p>
+      <ul className="puntos">
+        <li>Para tener cuenta hay que tener 13 años o más.</li>
+        <li>No se permite insultar, acosar ni enviar nada sexual.</li>
+        <li>Puedes bloquear o denunciar a quien lo haga, y podemos cerrar su cuenta.</li>
+      </ul>
+      <p>Lee los <a href={`${import.meta.env.BASE_URL}terminos.html`} target="_blank" rel="noopener">términos de uso</a> y el <a href={`${import.meta.env.BASE_URL}privacidad.html`} target="_blank" rel="noopener">aviso de privacidad</a>.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="botones"><button className="boton" disabled={ocupado} onClick={aceptar}>Aceptar</button><button className="boton claro" onClick={cerrar}>Ahora no</button></div>
+    </Hoja>
   )
 }
 

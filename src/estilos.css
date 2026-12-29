@@ -395,6 +395,8 @@ details .formatos { margin: 4px 0 12px; }
 .fijados { margin-bottom: 24px; }
 .fijados ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 560px; }
 .fijados .captura { width: 100%; border-radius: 10px; box-shadow: 0 0 0 1px #14202e1f; font-size: 14px; }
+.puntos { list-style: disc; padding-left: 1.2em; }
+.puntos li { margin: 4px 0; }
 .hueco { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; border-radius: 10px; border: 2px dashed #8795a5; color: var(--tenue); }
 .fijados .menor { margin: 10px 0 0; }
 .pantalla .fijados h2 { margin: 0 0 10px; }

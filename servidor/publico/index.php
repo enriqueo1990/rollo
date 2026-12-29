@@ -4,6 +4,7 @@
 declare(strict_types=1);
 
 const TEXTO = 1000;
+const TERMINOS = 20261229; // fecha de public/terminos.html: al subirla, la app vuelve a pedir que se acepten
 const PLANES = ['calma' => 3, 'jonas' => 4, 'rut' => 4, 'filipenses' => 4, 'santiago' => 5, 'juan' => 5]; // id => capítulos (src/datos/planes.js)
 const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' => 'Rut', 'filipenses' => 'Filipenses', 'santiago' => 'Santiago', 'juan' => '1 Juan'];
 const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
@@ -91,6 +92,7 @@ function actualizar(PDO $bd): void {
     if (!in_array('hoy', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN hoy INTEGER NOT NULL DEFAULT 0');
     // Pedido de oración: 1 pedido, 2 ya oraron.
     if (!in_array('oracion', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN oracion INTEGER NOT NULL DEFAULT 0');
+    if (!in_array('terminos', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN terminos INTEGER NOT NULL DEFAULT 0');
     if (!in_array('suspendido', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN suspendido INTEGER NOT NULL DEFAULT 0');
     if (!in_array('fijados', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN fijados TEXT NOT NULL DEFAULT '[]'");
     if (!in_array('lectura', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN lectura INTEGER REFERENCES lecturas ON DELETE CASCADE');
@@ -125,7 +127,7 @@ function juntarNotas(string $a, string $b): string {
     return $a === '' || str_contains($b, $a) ? $b : "$a\n\n$b";
 }
 
-function propio(array $u): array { return ficha($u) + ['correo' => $u['correo']]; }
+function propio(array $u): array { return ficha($u) + ['correo' => $u['correo'], 'terminos' => $u['terminos'] >= TERMINOS]; }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 function fotoLimpia(string $b64): string {
@@ -385,7 +387,7 @@ function atender(array $e, string $ip): array {
         $clave = claveNueva($e, 'clave');
         limitar("registro|$ip", 80, 3600);
         try {
-            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado) VALUES (?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time()]);
+            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado, terminos) VALUES (?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time(), TERMINOS]);
         } catch (PDOException $x) {
             if ($x->getCode() === '23000') fallar(409, 'Ese usuario ya está en uso. Prueba con otro');
             throw $x;
@@ -685,6 +687,9 @@ function atender(array $e, string $ip): array {
                 if (fila('SELECT 1 FROM mensajes WHERE de = ? AND para = ?', [$id, $o['id']])) aceptar($id, $o['id']);
             }
             return ['bloqueado' => !empty($e['valor'])];
+        case 'aceptarTerminos':
+            correr('UPDATE usuarios SET terminos = ? WHERE id = ?', [TERMINOS, $id]);
+            return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'denunciar':
             $o = otro($e, $yo);
             $motivo = $e['motivo'] ?? '';

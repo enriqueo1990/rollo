@@ -114,7 +114,9 @@ export default function App() {
   const [luego, setLuego] = useState(invitado && leer().invita && !cuenta().yo ? { tipo: 'conectar' } : null)
   const [aviso, setAviso] = useState(pasoANbv ? 'Ahora lees la Nueva Biblia Viva. En Ajustes puedes volver a la Reina Valera' : null)
   const [latido, setLatido] = useState(null)
-  const P = usePantallas(vista !== 'inicio' || !!hoja)
+  const [luegoTerminos, setLuegoTerminos] = useState(false)
+  const faltanTerminos = yo?.terminos === false && !luegoTerminos
+  const P = usePantallas(vista !== 'inicio' || !!hoja || faltanTerminos)
   const rollo = useRef(null)
   const actual = useRef(null)
 
@@ -393,6 +395,7 @@ export default function App() {
         <P.HojaLeccion key={hoja.plan} plan={hoja.plan} cerrar={() => setHoja(null)} abrirPlan={(plan) => setHoja({ tipo: 'leccion', plan })}
           leer={leerPlan} />
       )}
+      {P && !hoja && faltanTerminos && <P.HojaTerminos cerrar={() => setLuegoTerminos(true)} />}
       {P && hoja?.tipo === 'ayuda' && <P.HojaAyuda cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'persona' && <P.HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} abrirHoja={setHoja} irAChat={irAChat} abrirPasaje={(ref, vista) => setHoja({ tipo: 'ver', ref, vista, persona: hoja.persona, subtitulo: 'En su perfil', volver: hoja })} />}
       {P && hoja?.tipo === 'ver' && <P.HojaVer persona={hoja.persona} subtitulo={hoja.subtitulo} refe={hoja.ref} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja((h) => (h?.tipo === 'ver' ? h.volver ?? null : h))}

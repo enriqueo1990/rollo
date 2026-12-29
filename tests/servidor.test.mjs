@@ -609,3 +609,13 @@ test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () =>
   assert.equal((await api('editarPerfil', { token: nora, nombre: 'Nora', bio: 'puto el que lee' })).estado, 400)
   assert.equal((await api('registro', { usuario: 'puta.123', nombre: 'x', clave, edad: true })).estado, 400)
 })
+
+test('quien ya tenía cuenta acepta los términos una vez', async () => {
+  const token = await alta('termino1')
+  assert.equal((await api('chats', { token })).yo.terminos, true, 'al crearla ya se aceptan')
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.prepare("UPDATE usuarios SET terminos = 0 WHERE usuario = 'termino1'").run(); bd.close()
+  assert.equal((await api('chats', { token })).yo.terminos, false)
+  assert.equal((await api('aceptarTerminos', { token })).yo.terminos, true)
+  assert.equal((await api('entrar', { usuario: 'termino1', clave })).yo.terminos, true)
+})
