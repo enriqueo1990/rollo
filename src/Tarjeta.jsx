@@ -1,4 +1,5 @@
-import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { SUBE_A } from './lib/sonido.js'
 import { Rulo } from './rulo.jsx'
 import { Lampara, Semana } from './lampara.jsx'
 import { racha } from './lib/racha.js'
@@ -121,6 +122,31 @@ function Version({ version, abrir }) {
   return <><button className="version" aria-label={`${nombre}. Ver en otras versiones`} onClick={abrir}>{sigla}<Abre /></button>{dueño && <a href={enlace} target="_blank" rel="noreferrer">© {dueño}</a>}</>
 }
 
+// Papelitos que caen una vez. Cada uno con su lugar, color y giro, siempre los mismos.
+const COLORES = ['#ffc64a', '#ff7a59', '#5ad1b0', '#7aa8ff', '#fff', '#f48fb1']
+function Confeti({ n }) {
+  return (
+    <span className="confeti" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => {
+        const a = (i * 61) % 100, b = (i * 37) % 10
+        return <i key={i} style={{ left: `${a}%`, background: COLORES[i % COLORES.length], width: 7 + (b % 3) * 3, height: 10 + (b % 4) * 3, borderRadius: b % 3 ? 2 : '50%', '--x': `${(b - 4.5) * 9}px`, '--g': `${(b + 2) * 130}deg`, animationDelay: `${(i % 9) * 0.07}s`, animationDuration: `${1.9 + (b % 5) * 0.28}s` }} />
+      })}
+    </span>
+  )
+}
+
+// El número sube delante de los ojos: muestra el de ayer y salta al de hoy.
+function Cuenta({ n, f }) {
+  const [visto, setVisto] = useState(n)
+  useEffect(() => {
+    if (!f?.subio || n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) { setVisto(n); return }
+    setVisto(n - 1)
+    const r = setTimeout(() => setVisto(n), Math.max(0, f.t + SUBE_A * 1000 - Date.now()))
+    return () => clearTimeout(r)
+  }, [n, f?.t, f?.subio])
+  return <b key={visto} data-subio={visto === n && f?.subio || undefined}>{visto}</b>
+}
+
 function Pausa({ unidad, acciones }) {
   const { juntos, dias, festejo } = useGuardado()
   if (unidad.tipo === 'version') {
@@ -147,9 +173,10 @@ function Pausa({ unidad, acciones }) {
     const deDos = juntos && (unidad.dia !== undefined || (juntos.libro === unidad.libro && juntos.cap === unidad.cap)) && juntos
     return (
       <div className="pausa festejo" data-sube={f?.subio || undefined} data-meta={f?.meta || undefined}>
-        <div className="festeja"><Rulo medida={84} /><Lampara encendida={r.n > 0} medida={64} />{f?.meta && <span className="chispas" aria-hidden="true">{['✨', '🎉', '✨', '⭐', '🎉', '✨'].map((x, i) => <i key={i} style={{ '--i': i }}>{x}</i>)}</span>}</div>
+        {f && (f.subio || f.meta) && <Confeti key={f.t} n={f.meta ? 44 : 20} />}
+        <div className="festeja"><span className="rayos" /><Rulo medida={96} /><Lampara encendida={r.n > 0} medida={68} /></div>
         <h2>{f?.entero ? `Terminaste todo ${LIBRO[unidad.libro].nombre}` : `Terminaste ${LIBRO[unidad.libro].nombre} ${unidad.cap}`}</h2>
-        {r.n > 0 && <p className="racha-linea"><b key={r.n}>{r.n}</b>{r.n === 1 ? 'día leyendo' : 'días seguidos'}</p>}
+        {r.n > 0 && <p className="racha-linea"><Cuenta n={r.n} f={f} />{r.n === 1 ? 'día leyendo' : 'días seguidos'}</p>}
         <Semana dias={dias} />
         <p>{f?.volvio ? 'Volviste. Eso es lo que cuenta.' : 'Háblalo con Dios un minuto, con tus palabras.'}</p>
         {deDos?.solo ? <button className="boton" onClick={() => acciones.leccion(deDos.plan)}>Seguir con {deDos.nombre}</button>

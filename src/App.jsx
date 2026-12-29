@@ -187,7 +187,7 @@ export default function App() {
       const entero = Array.from({ length: LIBRO[unidad.libro].capitulos }, (_, i) => leer().capitulos[`${unidad.libro}.${i + 1}`]).every(Boolean) && !antes.capitulos[c]
       const meta = (subio && METAS.includes(n)) || entero
       if (subio || antes.festejo?.c !== c) {
-        guardar({ festejo: { c, subio, meta, entero, volvio: subio && n === 1 && Object.keys(antes.dias).length > 0 } })
+        guardar({ festejo: { c, subio, meta, entero, t: Date.now(), volvio: subio && n === 1 && Object.keys(antes.dias).length > 0 } })
         if (leer().sonido) sonar(meta ? 'meta' : subio ? 'racha' : 'capitulo')
         navigator.vibrate?.(meta ? [20, 60, 20, 60, 40] : 18)
       }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { sonar } from './lib/sonido.js'
 import { aceptarTerminos } from './lib/api.js'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
@@ -162,6 +163,7 @@ export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
         [true, 'Con sonido'],
         [false, 'En silencio'],
       ]} />
+      {g.sonido && <button className="enlace" onClick={() => sonar('racha')}>Escuchar cómo suena</button>}
       {Object.keys(VERSIONES).length > 1 && <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
         opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />}
       <Credito version={g.version} />
