@@ -1,4 +1,4 @@
-import { CAMINO, juegoDe } from '../src/datos/juegos.js'
+import { CAMINO, invitacionDe, juegoDe } from '../src/datos/juegos.js'
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { EDADES, GENEROS, PAISES } from '../src/datos/sobre.js'
@@ -203,6 +203,9 @@ test('avisa a quien recibe, cifrado', async () => {
   await api('enviar', { token: ines, con: 'juan', texto: CAMINO })
   const deJuego = descifrar(avisos.filter((a) => a.url === '/tel').pop().cuerpo, ecdh, secreto)
   assert.equal(deJuego.texto, `Te invita a jugar ${juegoDe(CAMINO)}`); assert.equal(deJuego.dice, undefined)
+  await api('enviar', { token: ines, con: 'juan', texto: invitacionDe({ caminos: { pastor: { llego: 1 }, perdida: { llego: 2 } } }) })
+  const conAvance = descifrar(avisos.filter((a) => a.url === '/tel').pop().cuerpo, ecdh, secreto)
+  assert.equal(conAvance.texto, 'Te invita a jugar Camino a casa. Ya llegó al final del camino 2'); assert.equal(conAvance.dice, undefined)
   assert.deepEqual(descifrar(alTel[0].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te escribió', dice: 'secreto', solo: true, nuevos: 1 })
   assert.deepEqual(descifrar(alTel[1].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te envió', ref: 'PSA.23.1', version: null, dice: 'secreto', nuevos: 2 })
   const p = Buffer.from(llave, 'base64url')
@@ -224,7 +227,7 @@ test('avisa a quien recibe, cifrado', async () => {
   // La historia se avisa una vez por día; reaccionar muestra el emoji.
   await api('ponerHoy', { token: ines, ref: 'JHN.3.16', vista: '3.mar.1.vbl' }); await api('ponerHoy', { token: ines, ref: 'PSA.1.1' })
   assert.equal(avisos.length, 1)
-  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Subió a su historia', ref: 'JHN.3.16', version: 'vbl', nuevos: 16 })
+  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Subió a su historia', ref: 'JHN.3.16', version: 'vbl', nuevos: 17 })
   await api('ponerHoy', { token: juan, ref: 'PSA.1.1' }); await api('responderHoy', { token: ines, con: 'juan', texto: '🙏' })
   assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).texto, 'Reaccionó 🙏 a tu historia:')
 

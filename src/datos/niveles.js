@@ -74,3 +74,6 @@ export const NIVELES = [
     { ref: 'JHN.14.6', paisaje: 'ciudad', v: 346, cosas: ['cerca', 'arco', 'cantaro', 'rama', 'arroyo'], corderos: 3 },
   ] },
 ]
+
+// Lo que lleva alguien en un camino. Antes había uno solo, el del Salmo 23, y su marca se guardaba suelta.
+export const marcaDe = (juego, id) => juego.caminos?.[id] ?? (id === NIVELES[0].id ? { mejor: juego.mejor, llego: juego.llego } : { mejor: 0, llego: 0 })
