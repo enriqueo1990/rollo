@@ -1,0 +1,61 @@
+/* ── Camino a casa ── */
+.juego { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--cielo); color: var(--tinta); transition: color .9s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.juego:focus { outline: none; }
+.instalada .juego { height: 100vh; }
+.juego canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.juego-arriba { position: relative; width: min(100%, 724px); margin: auto; padding: calc(env(safe-area-inset-top) + 8px) 22px 0; pointer-events: none; }
+.juego-arriba button { pointer-events: auto; }
+.juego-barra { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; margin: 0 -12px 8px; }
+.juego-barra .tramos { grid-area: 1 / 2; margin: 0; }
+.juego-barra .tramos i { position: relative; overflow: hidden; background: color-mix(in srgb, currentColor 30%, transparent); opacity: 1; }
+.juego-barra .tramos i::after { content: ''; position: absolute; inset: 0; background: currentColor; transform: scaleX(var(--va)); transform-origin: left; transition: transform .4s cubic-bezier(.2, .85, .25, 1); }
+.juego-cita { display: grid; grid-template-columns: 1fr auto; align-items: center; line-height: 1.15; }
+.juego-cita strong { font-size: 20px; font-weight: 800; }
+.juego-cita small { grid-row: 2; font-size: 15px; }
+.juego-cita b { grid-area: 1 / 2 / 3; font-weight: 700; }
+.juego-cita b span { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.juego-verso { margin-top: 14px; font-size: calc(clamp(30px, min(11vw, 5.6dvh), 58px) * var(--letra)); font-weight: 800; line-height: 1.08; letter-spacing: -.012em; }
+.juego-verso > span { transition: opacity .2s; animation: juego-llega .42s cubic-bezier(.2, .85, .25, 1); }
+.juego-verso > [data-falta] { opacity: 0; animation: none; }
+@keyframes juego-llega { from { opacity: 0; } }
+
+.juego-cartel { display: grid; justify-items: start; gap: 12px; padding-top: 10px; max-width: 480px; animation: juego-cartel .34s cubic-bezier(.2, .85, .25, 1); }
+@keyframes juego-cartel { from { opacity: 0; transform: translateY(14px); } }
+.juego-cartel h2 { font-size: clamp(38px, min(12vw, 7dvh), 64px); letter-spacing: -.015em; }
+.juego-cartel h2:focus { outline: none; }
+.juego-cartel p, .juego-cartel blockquote { margin: 0; font-size: 20px; line-height: 1.3; max-width: 32ch; }
+.juego-cartel cite { display: block; font-style: normal; font-weight: 700; font-size: 17px; margin-top: 2px; }
+.juego-cartel .juego-marca { font-weight: 800; }
+.juego-cartel .boton { min-height: 52px; border-radius: 26px; background: var(--tinta); color: var(--cielo); font-size: 19px; }
+.juego-cartel .segundo { background: none; box-shadow: inset 0 0 0 2.5px currentColor; color: inherit; }
+
+.juego-abajo { position: absolute; inset: auto 0 0; width: min(100%, 724px); margin: auto; padding: 0 18px calc(env(safe-area-inset-bottom) + 16px); display: flex; align-items: center; gap: 14px; color: #fff; pointer-events: none; }
+.juego-abajo p { flex: 1; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.juego-abajo p span { display: block; animation: juego-cartel .34s cubic-bezier(.2, .85, .25, 1); }
+.juego-rueda { flex: none; pointer-events: auto; touch-action: none; display: grid; place-items: center; align-content: center; width: 78px; height: 78px; border-radius: 50%; background: var(--borde); color: var(--hondo); font-size: 15px; font-weight: 800; line-height: 1; gap: 2px; transition: scale .12s, background-color .9s; }
+.juego-rueda:active:not(:disabled) { scale: .9; }
+.juego-rueda[data-llama] { animation: juego-llama 1s ease-in-out infinite alternate; }
+@keyframes juego-llama { to { box-shadow: 0 0 0 9px color-mix(in srgb, var(--borde) 35%, transparent); } }
+.juego-cayado { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #e2a52e; color: #3b2a06; animation: juego-cartel .34s cubic-bezier(.2, .85, .25, 1); }
+
+/* Acostado o en una ventana baja, el texto deja lugar al camino. */
+@media (max-height: 520px) {
+  .juego-verso { font-size: calc(clamp(19px, 7dvh, 30px) * (.4 + .6 * var(--letra))); margin-top: 6px; }
+  .juego-cartel { display: flex; flex-wrap: wrap; gap: 7px 10px; padding-top: 0; max-width: none; }
+  .juego-cartel > :not(button) { flex: 0 0 100%; }
+  .juego-cartel h2 { font-size: 30px; }
+  .juego-cartel p, .juego-cartel blockquote { font-size: 17px; max-width: none; }
+  .juego-cartel .boton { min-height: 44px; }
+  .juego-rueda { width: 60px; height: 60px; font-size: 13px; }
+}
+
+.tarjeta-juego { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; width: 100%; height: 132px; margin-top: 12px; padding: 14px 18px; border-radius: 18px; overflow: hidden; text-align: left; }
+.tarjeta-juego:active:not(:disabled) { scale: .98; }
+.tarjeta-juego svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tarjeta-juego span, .tarjeta-juego strong { position: relative; }
+.tarjeta-juego span { font-weight: 700; }
+.tarjeta-juego strong { font-size: 27px; font-weight: 800; line-height: 1.05; }
+
+@media (prefers-reduced-motion: reduce) {
+  .juego-verso > span, .juego-cartel, .juego-abajo p span, .juego-rueda[data-llama], .juego-cayado { animation: none; }
+}

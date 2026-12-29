@@ -430,6 +430,7 @@ export default function App() {
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
         <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
+      {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} leerSalmo={() => leerDesde('PSA.23.1')} />}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
         <P.HojaHoy key={hoja.nueva ? 'nueva' : 'ver'} usuario={hoja.usuario} t={hoja.t} nueva={hoja.nueva} subir={(ref, vista) => setHoja({ tipo: 'hoy', nueva: { ref, vista } })} personalizar={async (ref, receta) => {

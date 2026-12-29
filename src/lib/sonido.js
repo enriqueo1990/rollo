@@ -69,6 +69,30 @@ const MELODIAS = {
 }
 export const SUBE_A = 0.78 // segundos: cuándo cambia el número, para que el «pop» caiga justo
 
+// Las notas del juego: cada frase del salmo trae la que sigue de una misma melodía.
+const CAMINO = [DO5, MI5, SOL5, DO6, SOL5, MI5, 587.33, SOL5, 880, DO6, 880, SOL5]
+const cuandoSuene = (hacer) => {
+  if (!ctx) return
+  const ya = () => { if (ctx.state === 'running') hacer(ctx.currentTime + 0.01) }
+  if (ctx.state === 'running') ya()
+  else Promise.resolve(ctx.resume()).then(ya, () => {})
+  dormir(4000)
+}
+export const nota = (n) => cuandoSuene((t) => { const f = CAMINO[(n - 1) % CAMINO.length]; campana(f, t, 0.2, 0.8); campana(f * 1.5, t + 0.07, 0.07, 0.6) })
+// Un toquecito de madera: saltar (1), dar la vuelta en el aire (más agudo) o tropezar (más grave).
+export const toque = (k = 1) => cuandoSuene((t) => {
+  const o = ctx.createOscillator(), g = ctx.createGain()
+  o.type = 'triangle'
+  o.frequency.setValueAtTime(300 * k, t)
+  o.frequency.exponentialRampToValueAtTime((k < 1 ? 160 : 520) * k, t + 0.09)
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(k < 1 ? 0.2 : 0.06, t + 0.01)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (k < 1 ? 0.3 : 0.11))
+  o.connect(g).connect(salida)
+  o.start(t)
+  o.stop(t + 0.32)
+})
+
 export function sonar(tipo) {
   if (!ctx) return false
   const tocar = () => {

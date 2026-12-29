@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 // Dos @keyframes con el mismo nombre no avisan: gana el último y rompe la animación del otro.
-const css = ['estilos', 'rulo-vivo'].map((n) => readFileSync(new URL(`../src/${n}.css`, import.meta.url), 'utf8')).join('\n')
+const css = ['estilos', 'rulo-vivo', 'juego'].map((n) => readFileSync(new URL(`../src/${n}.css`, import.meta.url), 'utf8')).join('\n')
 const nombres = [...css.matchAll(/@keyframes\s+([^\s{]+)/g)].map((m) => m[1])
 
 test('cada @keyframes tiene un nombre propio', () => {
