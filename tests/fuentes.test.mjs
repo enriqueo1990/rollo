@@ -72,3 +72,34 @@ test('tocar «Leer» desde cualquier tarjeta no falla: solo un versículo es un 
   for (const u of us) assert.equal(!!lugarDe(u), u.tipo === 'verso', u.tipo)
   assert.deepEqual(lugarDe({ tipo: 'verso', ref: 'GEN.1.11-12' }), { libro: 'GEN', cap: 1, ver: 11 })
 })
+
+test('con una versión del servidor, la primera tarjeta no espera a las demás', async () => {
+  const { pasajeDelDia, fechaDe } = await import('../src/lib/dia.js')
+  const { leer } = await import('../src/lib/guardado.js')
+  const antes = globalThis.fetch
+  let soltar
+  const lento = new Promise((r) => { soltar = r })
+  let pedidos = 0
+  globalThis.fetch = async (u) => {
+    if (!String(u).includes('biblia.php')) return antes(u)
+    if (pedidos++) await lento
+    return new Response(JSON.stringify({ versos: Array.from({ length: 180 }, (_, i) => `Verso ${i + 1}.`) }))
+  }
+  try {
+    guardar({ vistos: {}, leyo: false, asoma: null, diaVisto: null, preparada: null })
+    const f = crearFuente({ tipo: 'parati' }, { version: 'nbla', seguidos: [], citas: false })
+    const { unidades } = await f.inicio()
+    assert.deepEqual(unidades.map((u) => [u.ref, u.deHoy]), [[pasajeDelDia(), true]])
+    soltar()
+    const resto = await f.despues()
+    assert.ok(resto.filter((u) => u.tipo === 'verso').length >= 9)
+    assert.ok(!resto.some((u) => u.ref === pasajeDelDia()), 'la primera no se repite')
+    // Y deja lista la de la próxima vez.
+    await new Promise((r) => setTimeout(r, 20))
+    const { preparada } = leer()
+    assert.equal(preparada.version, 'nbla')
+    guardar({ diaVisto: fechaDe() })
+    const otra = await crearFuente({ tipo: 'parati' }, { version: 'nbla', seguidos: [], citas: false }).inicio()
+    assert.deepEqual(otra.unidades.map((u) => u.ref), [preparada.ref])
+  } finally { soltar(); globalThis.fetch = antes }
+})

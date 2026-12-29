@@ -9,6 +9,9 @@
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 html, body, #raiz { height: 100%; overflow: hidden; overscroll-behavior: none; background: #fff; }
+/* Mientras carga, el azul del arranque (index.html y vite.config.js) y no un destello blanco. */
+html, body { background: #0b5673; }
+#raiz:empty { background: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; transition: scale .14s ease-out; }
 /* Todo lo que se toca responde al dedo. Lo que necesita otra medida la pone en su regla. */
 button:active:not(:disabled), a.boton:active { scale: .97; }
