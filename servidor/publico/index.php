@@ -58,6 +58,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS leidos (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, capitulo TEXT NOT NULL, PRIMARY KEY (usuario, capitulo)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS sobre (usuario INTEGER PRIMARY KEY REFERENCES usuarios ON DELETE CASCADE, pais TEXT, edad TEXT, genero TEXT);
         CREATE TABLE IF NOT EXISTS denuncias (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, quien TEXT NOT NULL, contra TEXT NOT NULL, motivo TEXT NOT NULL, detalle TEXT NOT NULL, copia TEXT NOT NULL, avisada INTEGER NOT NULL DEFAULT 0, resuelta INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
@@ -129,7 +130,14 @@ function juntarNotas(string $a, string $b): string {
     return $a === '' || str_contains($b, $a) ? $b : "$a\n\n$b";
 }
 
-function propio(array $u): array { return ficha($u) + ['correo' => $u['correo'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
+// Lo que cada quien cuenta de sí, si quiere (src/datos/sobre.js). Lo ve solo esa persona; el panel recibe totales.
+const SOBRE = [
+    'pais' => ['AR', 'BO', 'BR', 'CA', 'CL', 'CO', 'CR', 'CU', 'EC', 'SV', 'ES', 'US', 'GT', 'GQ', 'HN', 'MX', 'NI', 'PA', 'PY', 'PE', 'PR', 'DO', 'UY', 'VE', 'ZZ'],
+    'edad' => ['13', '18', '25', '35', '50'],
+    'genero' => ['m', 'h'],
+];
+const MINIMO = 5; // con menos respuestas, un total ya señala a alguien
+function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 function fotoLimpia(string $b64): string {
@@ -692,6 +700,17 @@ function atender(array $e, string $ip): array {
         case 'aceptarTerminos':
             correr('UPDATE usuarios SET terminos = ? WHERE id = ?', [TERMINOS, $id]);
             return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
+        case 'sobre':
+            $v = [];
+            foreach (SOBRE as $k => $validos) {
+                $x = campo($e, $k, 10);
+                if ($x !== '' && !in_array($x, $validos, true)) fallar(400, 'Datos incompletos');
+                $v[$k] = $x === '' ? null : $x;
+            }
+            limitar("sobre|$id", 40, 3600);
+            if (array_filter($v, fn ($x) => $x !== null)) correr('INSERT OR REPLACE INTO sobre VALUES (?, ?, ?, ?)', [$id, $v['pais'], $v['edad'], $v['genero']]);
+            else correr('DELETE FROM sobre WHERE usuario = ?', [$id]);
+            return ['yo' => propio($yo)];
         case 'panel':
             // Números, y de las cuentas nuevas solo nombre, usuario y fecha. Nada de correos ni mensajes.
             if (!$yo['admin']) fallar(403, 'Esto es solo para quien administra');
@@ -716,6 +735,12 @@ function atender(array $e, string $ip): array {
                 'leen' => $n('SELECT COUNT(DISTINCT usuario) FROM leidos'),
                 'avisos' => $n('SELECT COUNT(DISTINCT s.usuario_id) FROM avisos a JOIN sesiones s ON s.hash = a.sesion'),
                 'denuncias' => $n('SELECT COUNT(*) FROM denuncias WHERE resuelta = 0'),
+                'minimo' => MINIMO,
+                'sobre' => array_map(function ($k) {
+                    $filas = correr("SELECT $k v, COUNT(*) n FROM sobre WHERE $k IS NOT NULL GROUP BY $k ORDER BY n DESC, v")->fetchAll();
+                    $son = array_sum(array_column($filas, 'n'));
+                    return ['que' => $k, 'son' => $son, 'filas' => $son >= MINIMO ? $filas : []];
+                }, array_keys(SOBRE)),
                 'ultimos' => correr('SELECT nombre, usuario, creado AS t FROM usuarios ORDER BY id DESC LIMIT 20')->fetchAll(),
             ];
         case 'denunciar':

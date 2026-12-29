@@ -202,7 +202,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'perfil', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -383,6 +383,7 @@ export default function App() {
           }} />
       )}
       {P && hoja?.tipo === 'perfil' && yo && <P.HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'sobre' && yo && <P.HojaSobre avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'panel' && yo?.admin && <P.HojaPanel cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'enlace' && <P.HojaEnlace crearCuenta={() => conCuenta({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (

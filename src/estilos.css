@@ -622,3 +622,12 @@ a.boton { text-align: center; text-decoration: none; }
 .uso li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #e4e9ee; }
 .uso li span { min-width: 0; overflow-wrap: anywhere; }
 .uso small, .uso time { color: var(--tenue); font-size: 15px; white-space: nowrap; }
+
+.reparto li { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 2em; align-items: center; gap: 10px; padding: 5px 0; }
+.reparto i { height: 14px; border-bottom: 0; }
+.reparto b { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #1f7fae; }
+.reparto strong { text-align: right; font-variant-numeric: tabular-nums; }
+.invita-sobre { display: grid; gap: 10px; margin: 22px 0; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
+.invita-sobre > div { display: flex; align-items: center; gap: 16px; }
+.invita-sobre .boton { background: #fff; }
+.invita-sobre .enlace { margin: 0; }

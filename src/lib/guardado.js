@@ -37,6 +37,7 @@ const INICIAL = {
   recuerdoVisto: null, // último día de «Hace un mes guardaste esto»
   planes: {}, // lecturas a solas: id → capítulos leídos
   respuestasVistas: 0, // última respuesta a mi versículo que ya vi
+  sobreNo: false, // no quiere contar su país, edad o género
   avisosNo: false, // dijo que ahora no quiere avisos
   diaVisto: null, // último pasaje del día que se mostró
   juntos: null, // { id, libro, cap, nombre }: capítulo de una lectura de a dos que se está leyendo
