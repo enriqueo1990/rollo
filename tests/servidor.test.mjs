@@ -6,7 +6,8 @@ import { createServer } from 'node:http'
 import { promisify } from 'node:util'
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
 import { spawn, execFile, execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { CITA } from '../src/datos/citas.js'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -588,4 +589,23 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
   assert.match(php('denuncias', 'ver', '1'), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
   assert.match(php('denuncias', 'resolver', '1'), /revisada/)
+})
+
+test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () => {
+  const revisar = (textos) => JSON.parse(execFileSync('php', ['-d', 'memory_limit=512M', '-r', "const SOLO_FUNCIONES = true; require 'servidor/publico/index.php'; echo json_encode(array_values(array_filter(json_decode(stream_get_contents(STDIN)), 'fea')));"], { input: JSON.stringify(textos), encoding: 'utf8', maxBuffer: 1e8 }))
+  const biblia = ['nbv', 'rv1909'].flatMap((v) => readdirSync(`public/biblia/${v}`).flatMap((f) => JSON.parse(readFileSync(`public/biblia/${v}/${f}`, 'utf8'))).flat(3).filter((t) => typeof t === 'string'))
+  assert.ok(biblia.length > 60000)
+  assert.deepEqual(revisar(biblia), [])
+  assert.deepEqual(revisar(Object.values(CITA).map((c) => `${c.pregunta ?? ''} ${c.texto}`)), [])
+  const bien = ['La computadora disputa', 'me siento una mierda', 'ya no quiero vivir', 'lucho con la pornografía, ora por mí', 'Rahab era prostituta', 'mi mamá me va a matar', 'como la paja que se lleva el viento', 'y a o e', 'Salmo 51:10', 'reputación', 'Concha viene hoy', 'mi 1 a 1 con Dios']
+  assert.deepEqual(revisar(bien), [])
+  const mal = ['PUTA', 'p.u.t.a', 'puuuta', 'put4', 'puta_123', 'Pu\u200bta', 'hijo de puta', 'mándame nudes', 'mátate', 'ojalá te mueras', 'eres una perra', 'maricón']
+  assert.deepEqual(revisar(mal), mal)
+
+  const nora = await alta('nora'); const paz = await alta('paz')
+  await amistar(nora, 'nora', paz, 'paz')
+  assert.equal((await api('enviar', { token: nora, con: 'paz', texto: 'sos una mierda' })).estado, 400)
+  assert.equal((await api('chat', { token: paz, con: 'nora' })).mensajes.length, 2, 'no se guarda')
+  assert.equal((await api('editarPerfil', { token: nora, nombre: 'Nora', bio: 'puto el que lee' })).estado, 400)
+  assert.equal((await api('registro', { usuario: 'puta.123', nombre: 'x', clave, edad: true })).estado, 400)
 })
