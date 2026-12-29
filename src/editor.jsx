@@ -65,7 +65,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   useEffect(() => {
     let activo = true
     let url
-    dibujarLamina({ texto, ...rotulos(refe, leer().version), paleta, motivo, semilla, foto }, 'historia', 0.6).then((b) => {
+    dibujarLamina({ texto, ...rotulos(refe, leer().version), paleta, motivo, semilla, foto, marca: false }, 'historia', 0.6).then((b) => {
       if (!activo) return
       url = URL.createObjectURL(b)
       setFondo(url)
