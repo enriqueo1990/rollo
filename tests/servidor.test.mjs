@@ -249,6 +249,16 @@ test('responder a un mensaje y ponerle un corazón', async () => {
   const pegado = `3.camino.123.rv1909.${'s0iiiig0'.repeat(12)}`
   assert.ok((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: pegado })).estado !== 400, 'con stickers')
   assert.equal((await api('chats', { token: mar })).chats[0].hoy.vista, pegado)
+  // Texto propio sobre la tarjeta: pasa si es corto y limpio; no pasa con insultos, ni largo, ni roto.
+  const b64 = (t) => Buffer.from(t).toString('base64url')
+  const conTexto = (t, c = 1) => `3.camino.123.rv1909.t0iiiig0.~${c}${b64(t)}`
+  assert.ok((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: conTexto('Para Mar, con cariño 💛') })).estado !== 400, 'con texto propio')
+  assert.equal((await api('chats', { token: mar })).chats[0].hoy.vista, conTexto('Para Mar, con cariño 💛'))
+  for (const mala of [conTexto('sos una puta'), conTexto('p.u.t.a'), conTexto('x'.repeat(25)), conTexto('hola', 9), '3.camino.123.rv1909.t0iiiig0.~1%%%%', `3.camino.123.rv1909.t0iiiig0.~1${Buffer.from([0xff, 0xfe, 0xfd]).toString('base64url')}`, `${conTexto('a')}${'.~1' + b64('b')}${'.~1' + b64('c')}`]) {
+    assert.equal((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
+    assert.equal((await api('enviar', { token: lia, con: 'mar', ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
+  }
+  await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: pegado })
   for (const mala of [`${pegado}s0iiiig0`, `${pegado}a`, '3.camino.123.rv1909.', '3.camino.123.rv1909.S0IIIIG0']) assert.equal((await api('ponerHoy', { token: lia, ref: 'PSA.23.1', vista: mala })).estado, 400, mala)
   const { id: ajeno } = await api('enviar', { token: lia, con: 'noe', ref: 'GEN.1.1' })
   assert.equal((await api('enviar', { token: mar, con: 'lia', texto: 'no', responde: ajeno })).estado, 404, 'no se cita otra conversación')

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Cerrar } from './iconos.jsx'
 import { arte } from './lib/arte.js'
 import { CAPAS, marcar } from './lib/capas.js'
-import { EMOJIS, MAXIMO, ORDEN_STICKERS, PALABRAS, STICKERS, deTexto, aTexto, dibujarAdorno, idEmoji, idPalabra, idSticker, ladoDe, queEs, svgDe } from './lib/adornos.js'
+import { COLORES_FRASE, EMOJIS, LARGO_FRASE, MAXIMO, MAX_FRASES, ORDEN_STICKERS, PALABRAS, STICKERS, deTexto, aTexto, idFrase, limpiarFrase, dibujarAdorno, idEmoji, idPalabra, idSticker, ladoDe, queEs, svgDe } from './lib/adornos.js'
 import { paletasDe } from './lib/aspecto.js'
 import { leer } from './lib/guardado.js'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
@@ -21,14 +21,16 @@ const COLORES = ['Azul', 'Vino', 'Amarillo', 'Oliva', 'Noche', 'Durazno', 'Cielo
 
 // Cada sticker es la misma imagen que después va en la tarjeta.
 const hechas = new Map()
-function useAdorno(id) {
-  const [d, setD] = useState(() => hechas.get(id))
+function useAdorno(id, frases) {
+  // Un texto propio se reconoce por lo que dice y su color, no por su lugar.
+  const clave = id[0] === 't' ? `t:${frases[id[1]]}` : id
+  const [d, setD] = useState(() => hechas.get(clave))
   useEffect(() => {
     if (d) return
     let activo = true
-    dibujarAdorno(id, 360).then((c) => {
+    dibujarAdorno(id, 360, frases).then((c) => {
       const x = { url: c.toDataURL(), parte: c.width / 360 }
-      hechas.set(id, x)
+      hechas.set(clave, x)
       if (activo) setD(x)
     }, () => {})
     return () => { activo = false }
@@ -36,10 +38,10 @@ function useAdorno(id) {
   return d
 }
 
-function Pegado({ a, elegido, elegir, tecla }) {
-  const d = useAdorno(a.id)
+function Pegado({ a, frases, elegido, elegir, tecla }) {
+  const d = useAdorno(a.id, frases)
   return (
-    <button className="pegado" data-k={a.k} data-elegido={elegido || undefined} aria-label={`${queEs(a.id).nombre}, pegado`} aria-pressed={elegido} onFocus={elegir} onKeyDown={tecla}
+    <button className="pegado" data-k={a.k} data-elegido={elegido || undefined} aria-label={`${queEs(a.id, frases).nombre}, pegado`} aria-pressed={elegido} onFocus={elegir} onKeyDown={tecla}
       style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%`, width: `${((d?.parte ?? 1) * ladoDe(a.t) * 100) / W}%`, transform: `translate(-50%, -50%) rotate(${a.g}deg)` }}>
       {d && <img src={d.url} alt="" draggable="false" />}
     </button>
@@ -51,7 +53,9 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   const hoja = useRef(null)
   const cuenta = useRef(0)
   const conClave = (l) => l.map((a) => ({ ...a, k: ++cuenta.current }))
-  const [e, setE] = useState(() => ({ paleta: vista.paleta, motivo: vista.motivo, semilla: vista.semilla, foto: vista.foto, adornos: conClave(vista.adornos ?? []) }))
+  const [e, setE] = useState(() => ({ paleta: vista.paleta, motivo: vista.motivo, semilla: vista.semilla, foto: vista.foto, frases: vista.frases ?? [], adornos: conClave(vista.adornos ?? []) }))
+  const [escribe, setEscribe] = useState(null) // el texto propio que se está escribiendo: { hay, color }
+  const campo = useRef(null) // el campo va suelto: si React le repone el valor, algunos teclados mandan el cursor al principio
   const [antes, setAntes] = useState([])
   const [elegido, setElegido] = useState(null)
   const [seccion, setSeccion] = useState('stickers')
@@ -87,18 +91,34 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   const deshacer = () => { setE(antes.at(-1)); setAntes((l) => l.slice(0, -1)); setElegido(null); setAviso(null) }
   const tocarUno = (k, f) => setE((x) => ({ ...x, adornos: x.adornos.map((a) => (a.k === k ? { ...a, ...f(a) } : a)) }))
   const ajustar = (f) => { recordar(); tocarUno(elegido, f) }
-  const agregar = (id) => {
+  const agregar = (id, frases = e.frases) => {
     if (e.adornos.length >= MAXIMO) { setAviso(`Entran hasta ${MAXIMO}. Quita uno para pegar otro.`); return }
     const k = ++cuenta.current
     const n = e.adornos.length
     recordar()
     // Cae debajo del texto, y Rulo un poco más grande: así se le ve la cara.
     const base = entre(finTexto.current + 0.1, 0.6, 0.78)
-    const rulo = queEs(id).nombre.startsWith('Rulo: ')
-    setE((x) => ({ ...x, adornos: [...x.adornos, { k, id, x: [0.5, 0.26, 0.74][n % 3], y: base + [0, 0.1, 0.05, 0.14][n % 4], t: rulo ? 15 : 11, g: [0, -10, 10][n % 3] }] }))
+    const q = queEs(id, frases)
+    // Un texto largo entra más chico, para no salirse de la tarjeta.
+    const t = q.nombre.startsWith('Rulo: ') ? 15 : q.propia ? ([...q.nombre].length > 14 ? 5 : 9) : 11
+    setE((x) => ({ ...x, frases, adornos: [...x.adornos, { k, id, x: q.propia ? 0.5 : [0.5, 0.26, 0.74][n % 3], y: base + [0, 0.1, 0.05, 0.14][n % 4], t, g: q.propia ? 0 : [0, -10, 10][n % 3] }] }))
     setElegido(k)
   }
   const quitar = () => { const quedan = e.adornos.filter((a) => a.k !== elegido); cambiar({ adornos: quedan }); setElegido(quedan.at(-1)?.k ?? null) }
+  // Los textos propios que ya no están pegados dejan su lugar.
+  const enUso = e.frases.map((_, i) => e.adornos.some((a) => a.id === idFrase(i)))
+  const pegarTexto = (ev) => {
+    ev.preventDefault()
+    const texto = limpiarFrase(campo.current.value)
+    if (!texto) return
+    const libre = [0, 1].find((i) => !enUso[i])
+    if (libre === undefined || libre >= MAX_FRASES) { setAviso(`Entran hasta ${MAX_FRASES} textos tuyos. Quita uno para escribir otro.`); setEscribe(null); return }
+    const frases = [...e.frases]
+    frases[libre] = [escribe.color, texto]
+    for (let i = 0; i < libre; i++) frases[i] ??= [0, '']
+    setEscribe(null)
+    agregar(idFrase(libre), frases)
+  }
   // Lo que quedó tapado se alcanza mandando atrás lo que lo tapa.
   const atras = () => cambiar({ adornos: [...e.adornos.filter((a) => a.k === elegido), ...e.adornos.filter((a) => a.k !== elegido)] })
 
@@ -160,7 +180,13 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
     try { cambiar({ foto: await abrirFoto(f, W, H) }) } catch (x) { setAviso(x.message) }
   }
   const salir = () => { if (antes.length) setSaliendo(true); else cerrar() }
-  const terminar = () => listo({ paleta, motivo, semilla, foto, adornos: deTexto(aTexto(e.adornos)) })
+  const terminar = () => {
+    // Solo viajan los textos que siguen pegados, numerados de nuevo.
+    const lugar = enUso.map((si, i) => (si ? enUso.slice(0, i).filter(Boolean).length : -1))
+    const frases = e.frases.filter((_, i) => enUso[i])
+    const adornos = e.adornos.map((a) => (a.id[0] === 't' ? { ...a, id: idFrase(lugar[a.id[1]]) } : a))
+    listo({ paleta, motivo, semilla, foto, adornos: deTexto(aTexto(adornos), frases), ...(frases.length && { frases }) })
+  }
   const paletas = paletasDe(refe)
   const miniaturas = useMemo(() => seccion === 'paisaje' && Object.keys(CAPAS).map((m) => [m, arte(m, paleta, marcar(7), 420)]), [seccion, paleta])
   const uno = e.adornos.find((a) => a.k === elegido)
@@ -176,7 +202,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
       <div className="mesa">
         <div ref={hoja} className="lienzo" style={{ background: paleta.campo }} onPointerDown={abajo} onPointerMove={mover} onPointerUp={arriba} onPointerCancel={arriba} onContextMenu={(ev) => ev.preventDefault()}>
           {fondo && <img className="base" src={fondo} alt={texto} draggable="false" />}
-          {e.adornos.map((a) => <Pegado key={a.k} a={a} elegido={a.k === elegido} elegir={() => setElegido(a.k)} tecla={tecla} />)}
+          {e.adornos.map((a) => <Pegado key={a.k} a={a} frases={e.frases} elegido={a.k === elegido} elegir={() => setElegido(a.k)} tecla={tecla} />)}
           {/* Lo que la imagen lleva escrito al salir de la app, para no pegarle nada encima. */}
           <span className="marca-al-salir" aria-hidden="true">rollobiblia.com</span>
         </div>
@@ -199,6 +225,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         <div className="tira" data-que={seccion} key={seccion}>
           {seccion === 'stickers' && ORDEN_STICKERS.map((i) => <button key={i} aria-label={`Pegar ${STICKERS[i][0]}`} onClick={() => agregar(idSticker(i))} dangerouslySetInnerHTML={{ __html: svgDe(STICKERS[i][1]) }} />)}
           {seccion === 'emojis' && EMOJIS.map((m, i) => <button key={m} aria-label={`Pegar ${m}`} onClick={() => agregar(idEmoji(i))}>{m}</button>)}
+          {seccion === 'palabras' && <button className="propia" onClick={() => setEscribe({ hay: false, color: 1 })}>+ Escribe la tuya</button>}
           {seccion === 'palabras' && PALABRAS.map(([t, c], i) => <button key={t} style={{ background: c }} aria-label={`Pegar ${t}`} onClick={() => agregar(idPalabra(i))}>{t}</button>)}
           {seccion === 'color' && paletas.map((p, i) => <button key={i} aria-label={`Color ${paletas.length === COLORES.length ? COLORES[i] : i + 1}`} aria-pressed={p === paleta} style={{ background: `linear-gradient(${p.campo} 58%, ${p.a} 58% 80%, ${p.hondo} 80%)` }} onClick={() => cambiar({ paleta: p, foto: undefined })} />)}
           {seccion === 'paisaje' && miniaturas.map(([m, svg]) => (
@@ -216,6 +243,20 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         </div>
         <input ref={archivo} type="file" accept="image/*" hidden onChange={elegirFoto} aria-label="Elegir foto de fondo" />
       </footer>
+    {escribe && (
+        <div className="opciones" onClick={(ev) => ev.target === ev.currentTarget && setEscribe(null)}>
+          <form className="tu-texto" onSubmit={pegarTexto}>
+            <label htmlFor="tu-texto">Tu texto</label>
+            <input id="tu-texto" ref={campo} autoFocus autoComplete="off" enterKeyHint="done" maxLength={LARGO_FRASE} placeholder="Para Cami, con cariño" onInput={(ev) => { const hay = !!limpiarFrase(ev.target.value); if (hay !== escribe.hay) setEscribe({ ...escribe, hay }) }}
+              style={{ background: COLORES_FRASE[escribe.color] }} />
+            <div className="tintas" role="radiogroup" aria-label="Color">
+              {COLORES_FRASE.map((c, i) => <button type="button" key={c} role="radio" aria-checked={i === escribe.color} aria-label={['Rojo', 'Azul', 'Verde', 'Lila', 'Naranja', 'Noche'][i]} style={{ background: c }} onClick={() => setEscribe({ ...escribe, color: i })} />)}
+            </div>
+            <p>Hasta {LARGO_FRASE} letras. Lo ve quien reciba la tarjeta.</p>
+            <div className="botones"><button type="button" onClick={() => setEscribe(null)}>Cancelar</button><button className="pegar" disabled={!escribe.hay}>Pegar</button></div>
+          </form>
+        </div>
+      )}
     {saliendo && (
         <div className="opciones" onClick={(ev) => ev.target === ev.currentTarget && setSaliendo(false)}>
           <div role="alertdialog" aria-label="¿Salir sin guardar?">

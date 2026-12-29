@@ -292,6 +292,21 @@ test('lo que se pega en una tarjeta viaja en la receta y vuelve igual', async ()
   const receta = aReceta('JHN.3.16', vista, 'rv1909')
   assert.ok(receta.length <= 160)
   assert.equal(aReceta('JHN.3.16', deReceta('JHN.3.16', receta, ''), 'rv1909'), receta)
+
+  // Lo que cada uno escribe viaja al final de la receta y vuelve igual, con tildes y emojis.
+  const { idFrase, limpiarFrase, LARGO_FRASE } = await import('../src/lib/adornos.js')
+  const frases = [[1, 'Para Cami, con cariño 💛'], [4, '¡Ánimo, ñandú!']]
+  const propia = { ...aspecto({ tipo: 'pasaje', base: 3, semilla: 9 }, 0), adornos: [{ id: idFrase(1), x: 0.5, y: 0.7, t: 9, g: 0 }, { id: idSticker(0), x: 0.2, y: 0.8, t: 9, g: 0 }], frases }
+  const conTexto = aReceta('JHN.3.16', propia, 'nbv')
+  assert.match(conTexto, /^\d+\.[a-z]+\.\d+\.nbv\.[a-z0-9]{16}(\.~[0-5][A-Za-z0-9_-]+){2}$/)
+  const vuelta = deReceta('JHN.3.16', conTexto, '')
+  assert.deepEqual(vuelta.frases, frases)
+  assert.equal(queEs(vuelta.adornos[0].id, vuelta.frases).nombre, '¡Ánimo, ñandú!')
+  assert.equal(aReceta('JHN.3.16', vuelta, 'nbv'), conTexto)
+  // Un texto dañado no rompe la tarjeta: se va el texto y queda lo demás.
+  assert.deepEqual(deReceta('JHN.3.16', conTexto.replace(/~1[^.]+/, '~1!!'), '').adornos.map((a) => a.id), [idSticker(0)])
+  assert.equal(limpiarFrase('  hola\n\tqué   tal  '), 'hola qué tal')
+  assert.equal([...limpiarFrase('x'.repeat(60))].length, LARGO_FRASE)
 })
 
 test('los versículos que una traducción une salen juntos, desde cualquiera de ellos', () => {
