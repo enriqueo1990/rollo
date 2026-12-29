@@ -6,7 +6,10 @@ let permiso = null
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); permiso = e })
 addEventListener('appinstalled', () => { permiso = null })
 
-const instalada = () => !!navigator.standalone || matchMedia('(display-mode: standalone)').matches
+// La app de iPhone (ios/) abre este mismo sitio y se presenta con ese nombre.
+export const enLaApp = () => /RolloApp\//.test(navigator.userAgent)
+
+const instalada = () => enLaApp() || !!navigator.standalone || matchMedia('(display-mode: standalone)').matches
 const esIphone = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 export const sePuedeInstalar = () => !instalada() && (permiso ? 'boton' : esIphone() ? 'iphone' : null)
 

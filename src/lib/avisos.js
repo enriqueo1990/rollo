@@ -1,6 +1,7 @@
 // Avisos al teléfono. El service worker (public/avisos.js) los muestra.
 import { pedir } from './api.js'
 import { leer } from './guardado.js'
+import { enLaApp } from './instalacion.js'
 
 const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 const esApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -21,6 +22,7 @@ export const preferirAvisos = async ({ detalle, hora }) => {
 }
 
 export async function estadoAvisos() {
+  if (enLaApp()) return { estado: 'no' } // los avisos de la web no llegan a la app: van a necesitar los de Apple
   if (!puede()) return esApple() && !navigator.standalone ? { estado: 'instalar' } : { estado: 'no' }
   if (Notification.permission === 'denied') return { estado: 'bloqueados' }
   const s = Notification.permission === 'granted' && await suscripcion()

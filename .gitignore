@@ -7,3 +7,7 @@ dist
 
 # Bocetos del ícono; el definitivo está en diseno/icono
 diseno/iconos/
+
+# Xcode
+xcuserdata/
+ios/build/
