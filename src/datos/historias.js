@@ -19,3 +19,12 @@ export const HISTORIAS = [
   h('magdalena', 'María frente al sepulcro', 'colinas', 'Es domingo, muy temprano. Pedro y Juan ya se fueron.', 'JHN.20.11-12 JHN.20.13 JHN.20.14-15 JHN.20.16 JHN.20.17-18'),
   h('belen', 'La noche en Belén', 'estrellas', 'El emperador ordena un censo, y cada uno va a anotarse a su ciudad.', 'LUK.2.4-5 LUK.2.6-7 LUK.2.8-9 LUK.2.10-12 LUK.2.13-14 LUK.2.15-16 LUK.2.20', 'navidad'),
 ]
+
+export const HISTORIA = Object.fromEntries(HISTORIAS.map((x) => [x.id, x]))
+
+// La que sigue a esta entre las que faltan leer; si ya leyó todas, la siguiente de la lista.
+export function otraHistoria(id, leidas) {
+  const i = HISTORIAS.findIndex((x) => x.id === id)
+  const resto = [...HISTORIAS.slice(i + 1), ...HISTORIAS.slice(0, i)]
+  return (resto.find((x) => !leidas[x.id]) ?? resto[0]).id
+}

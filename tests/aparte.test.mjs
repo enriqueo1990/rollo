@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { HISTORIAS } from '../src/datos/historias.js'
+import { HISTORIAS, otraHistoria } from '../src/datos/historias.js'
+import { historiasDe } from '../src/lib/buscar.js'
 import { ORACIONES } from '../src/datos/oraciones.js'
 import { TEMPORADAS, pascua, temporadaDe } from '../src/datos/fechas.js'
 import { NOMBRES_MOTIVO } from '../src/lib/arte.js'
@@ -101,4 +102,25 @@ test('un tema y la primera visita no traen nada aparte', async () => {
     assert.ok(![...(await f.inicio()).unidades, ...await f.despues()].some((u) => u.aparte || u.fecha))
   }
   assert.deepEqual(leer().aparte, {})
+})
+
+test('una historia abierta desde Explorar va de la portada al final y no sigue con otra cosa', async () => {
+  for (const h of HISTORIAS) {
+    const f = crearFuente({ tipo: 'historia', id: h.id }, { version: 'nbv' })
+    const { unidades, en } = await f.inicio()
+    assert.deepEqual([en, unidades[0].tipo, unidades[0].sola, unidades.at(-1).tipo], [0, 'historia', true, 'finHistoria'])
+    assert.deepEqual(unidades.slice(1, -1).map((u) => u.ref), h.partes)
+    assert.deepEqual(unidades.filter((u) => u.termina).map((u) => [u.ref, u.termina]), [[h.partes.at(-1), h.id]])
+    assert.deepEqual([await f.despues(), await f.antes()], [[], []])
+  }
+  const { unidades, en } = await crearFuente({ tipo: 'historia', id: 'zaqueo', ref: 'LUK.19.7' }, { version: 'nbv' }).inicio()
+  assert.equal(unidades[en].ref, 'LUK.19.7', 'al cambiar de versión sigue donde estaba')
+})
+
+test('«Otra historia» ofrece una que falta, y se buscan por su nombre', () => {
+  assert.equal(otraHistoria('prodigo', {}), 'goliat')
+  assert.equal(otraHistoria('prodigo', { goliat: 'x', tormenta: 'x' }), 'zaqueo')
+  assert.equal(otraHistoria('belen', Object.fromEntries(HISTORIAS.map((h) => [h.id, 'x']))), 'prodigo')
+  const ids = (t) => historiasDe(t).map((h) => h.id)
+  assert.deepEqual([ids('Goliat'), ids('daniel'), ids('jose'), ids('hijo que volvió'), ids('que'), ids('el')], [['goliat'], ['leones'], ['jose'], ['prodigo'], [], []])
 })

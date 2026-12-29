@@ -15,6 +15,7 @@ import { nombrar, primerNombre } from './datos/reacciones.js'
 import { fechaDe, pasajeDelDia } from './lib/dia.js'
 import { preguntaDe } from './datos/pregunta.js'
 import { ANIMOS } from './datos/animos.js'
+import { HISTORIA, otraHistoria } from './datos/historias.js'
 import { saltito } from './lib/movimiento.js'
 import { Corazon, Nota, Libro, Compartir, Abre } from './iconos.jsx'
 
@@ -171,7 +172,7 @@ function Cuenta({ n, t, sube }) {
 }
 
 function Pausa({ unidad, acciones }) {
-  const { juntos, dias, festejo, capitulos, rachas } = useGuardado()
+  const { juntos, dias, festejo, capitulos, rachas, historiasLeidas } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
       <div className="pausa elegir-version">
@@ -199,7 +200,20 @@ function Pausa({ unidad, acciones }) {
         <p>{unidad.intro}</p>
         <div className="botones">
           <button className="boton" onClick={() => acciones.saltar(1)}>Empezar</button>
-          <button className="enlace" onClick={() => acciones.saltar(unidad.de + 1)}>Ahora no</button>
+          {!unidad.sola && <button className="enlace" onClick={() => acciones.saltar(unidad.de + 1)}>Ahora no</button>}
+        </div>
+      </div>
+    )
+  }
+  if (unidad.tipo === 'finHistoria') {
+    const { titulo, partes } = HISTORIA[unidad.id]
+    return (
+      <div className="pausa">
+        <p>Fin de la historia</p>
+        <h2>{titulo}</h2>
+        <div className="botones">
+          <button className="boton" onClick={() => acciones.contar(otraHistoria(unidad.id, historiasLeidas))}>Otra historia</button>
+          <button className="enlace" onClick={() => acciones.contexto(partes[0])}>Ver el capítulo</button>
         </div>
       </div>
     )
@@ -210,7 +224,7 @@ function Pausa({ unidad, acciones }) {
         <h2>¿Cómo seguía?</h2>
         <p>Guardaste {nombreRef(unidad.refe)}.</p>
         <p className="texto" lang="es">
-          {unidad.palabras.map((w, i) => <span key={i}>{w.antes}{w.paso > 1 ? w.medio : <><i aria-hidden="true">{w.medio}</i><span className="solo-voz">palabra escondida</span></>}{w.despues} </span>)}
+          {unidad.palabras.map((w, i) => <span key={i}>{w.antes}{w.paso > 1 ? w.medio : <><i aria-hidden="true">{w.medio}</i><span className="solo-lector">palabra escondida</span></>}{w.despues} </span>)}
         </p>
         <button className="boton" onClick={() => acciones.memoria(unidad.refe, unidad.textoEntero)}>Aprenderlo de memoria</button>
       </div>

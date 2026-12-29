@@ -5,6 +5,7 @@ import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } f
 import { convieneOfrecer } from './lib/instalacion.js'
 import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { conAparte } from './lib/aparte.js'
+import { HISTORIA } from './datos/historias.js'
 import { racha, conDia, METAS } from './lib/racha.js'
 import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
@@ -192,6 +193,8 @@ export default function App() {
       if (unidad.tipo === 'animo') guardar({ animoVisto: hoy })
       if (unidad.recuerdo) guardar({ recuerdoVisto: hoy })
       if (unidad.aparte && leer().aparte[unidad.aparte[1]] !== hoy) guardar((e) => ({ aparte: conAparte(e.aparte, unidad.aparte, hoy) }))
+      // Leída por acá o por Explorar, Para ti no la repite por un tiempo.
+      if (unidad.termina && leer().historiasLeidas[unidad.termina] !== hoy) guardar((e) => ({ historiasLeidas: { ...e.historiasLeidas, [unidad.termina]: hoy }, aparte: conAparte(e.aparte, [`historia:${unidad.termina}`], hoy) }))
       if (unidad.amigo) vioHistoria(unidad.amigo.usuario, unidad.amigo.t)
       if (unidad.sigue) {
         const { libro, cap, desde } = leerRef(unidad.ref)
@@ -277,6 +280,7 @@ export default function App() {
       setOrigen({ tipo: 'parati' })
     },
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
+    contar: (id) => setOrigen({ tipo: 'historia', id }),
     saltar: (n) => rollo.current.saltar(n),
     ayuda: () => setHoja({ tipo: 'ayuda' }),
     versiones: (ref) => setHoja({ tipo: 'versiones', ref }),
@@ -384,6 +388,7 @@ export default function App() {
   }))
   const pestaña = (tipo) => abrir(tipo === 'leer' ? { tipo, ...leer().lugar } : { tipo })
   const enInicio = vista === 'inicio'
+  const fuera = origen.tipo === 'tema' ? TEMA[origen.id].nombre : origen.tipo === 'historia' ? HISTORIA[origen.id].titulo : null
   // Dentro de una conversación la barra de abajo queda tapada: ese lugar es para leer.
   const enChat = !!P && vista === 'mensajes' && !!con && !!yo && !codigo
 
@@ -394,9 +399,9 @@ export default function App() {
         <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
         <div className="cabecera">
           <button className="icono" onClick={() => setHoja({ tipo: 'ajustes' })} aria-label="Ajustes"><Ajustes /></button>
-          {origen.tipo === 'tema' ? (
-            <button className="chapa" onClick={() => pestaña('parati')} aria-label={`Salir de ${TEMA[origen.id].nombre}`}>
-              {TEMA[origen.id].nombre}<Cerrar />
+          {fuera ? (
+            <button className="chapa" onClick={() => pestaña('parati')} aria-label={`Salir de ${fuera}`}>
+              {fuera}<Cerrar />
             </button>
           ) : (
             <div className="pestañas">
@@ -416,7 +421,7 @@ export default function App() {
         {latido && <span key={latido.id} className="latido" style={{ left: latido.x, top: latido.y }} onAnimationEnd={() => setLatido(null)}><Corazon lleno /></span>}
       </main>
 
-      {P && seVe('explorar') && <div key="explorar" className="capa" data-vista="explorar" inert={vista !== 'explorar'}><P.PantallaExplorar seccion={seccion} cambiar={setSeccion} {...{ busca, buscando, setBuscando }} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} /></div>}
+      {P && seVe('explorar') && <div key="explorar" className="capa" data-vista="explorar" inert={vista !== 'explorar'}><P.PantallaExplorar seccion={seccion} cambiar={setSeccion} {...{ busca, buscando, setBuscando }} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} abrirHistoria={(id) => abrir({ tipo: 'historia', id })} leerDesde={leerDesde} abrirHoja={setHoja} /></div>}
       {P && seVe('mensajes') && <div key="mensajes" className="capa" data-vista="mensajes" inert={vista !== 'mensajes'}><P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} volver={volver} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} /></div>}
       {P && seVe('perfil') && <div key="perfil" className="capa" data-vista="perfil" inert={vista !== 'perfil'}><P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} /></div>}
 

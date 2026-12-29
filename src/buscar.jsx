@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LIBROS, LIBRO } from './datos/libros.js'
 import { cargarLibro, cargarVersos, cortar, cortarVersos, esRemota, unir, VERSIONES } from './lib/biblia.js'
-import { buscarTexto, leerCita, llano, marcar, temasDe } from './lib/buscar.js'
+import { buscarTexto, historiasDe, leerCita, llano, marcar, temasDe } from './lib/buscar.js'
 import { useGuardado } from './lib/guardado.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { Buscar, Cerrar } from './iconos.jsx'
@@ -39,11 +39,12 @@ export function Buscador({ valor, cambiar }) {
   )
 }
 
-export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
+export function Resultados({ texto, abrirTema, abrirHistoria, abrirPasaje, leerDesde }) {
   const { version } = useGuardado()
   const consulta = texto.trim()
   const cita = useMemo(() => leerCita(consulta), [consulta])
   const temas = useMemo(() => temasDe(consulta), [consulta])
+  const historias = useMemo(() => historiasDe(consulta), [consulta])
   const [verso, setVerso] = useState(null)
   const [hallado, setHallado] = useState(null)
   const [cuantos, setCuantos] = useState(DE_A)
@@ -83,10 +84,11 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
   const n = hallado?.refs.length
   return (
     <div className="resultados">
-      {(cita || temas.length > 0) && (
+      {(cita || temas.length > 0 || historias.length > 0) && (
         <ul className="atajos">
           {cita && <li><button onClick={() => leerDesde(`${cita.libro}.${cita.cap ?? 1}.1`)}>Leer {LIBRO[cita.libro].nombre}{cita.cap ? ` ${cita.cap}` : ''}</button></li>}
           {temas.map((t) => <li key={t.id}><button onClick={() => abrirTema(t.id)}>Tema: {t.nombre}</button></li>)}
+          {historias.map((h) => <li key={h.id}><button onClick={() => abrirHistoria(h.id)}>Historia: {h.titulo}</button></li>)}
         </ul>
       )}
       {verso?.ref && <ul className="hallados"><li><button onClick={() => abrirPasaje(verso.ref)}><strong>{nombreRef(verso.ref)}</strong><span>{verso.texto}</span></button></li></ul>}

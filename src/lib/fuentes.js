@@ -10,7 +10,8 @@ import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
 import { barajar } from './azar.js'
 import { leerRef, refValida } from './ref.js'
 import { siguienteCita } from './citas.js'
-import { siguienteAparte } from './aparte.js'
+import { armarHistoria, siguienteAparte } from './aparte.js'
+import { HISTORIA } from '../datos/historias.js'
 import { CITA } from '../datos/citas.js'
 
 const CADA = 10 // versículos entre pausas
@@ -19,7 +20,22 @@ const CITA_TRAS = [3, 8] // en cada tanda: una cita cada cinco pasajes, lejos de
 const MUESTRA = 'MAT.11.28' // corto: entra en tres versiones aun en un teléfono chico
 
 export function crearFuente(origen, { version, seguidos, citas, primeraVez }) {
+  if (origen.tipo === 'historia') return historia(origen, version)
   return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, citas, primeraVez)
+}
+
+// Una historia sola, abierta desde Explorar.
+function historia({ id, ref }, version) {
+  return {
+    async inicio() {
+      const [portada, ...partes] = await armarHistoria(HISTORIA[id], version)
+      guardarLibros(version, partes.map((u) => u.ref))
+      const unidades = [{ ...portada, sola: true }, ...partes, { tipo: 'finHistoria', id, motivo: portada.motivo }]
+      return { unidades, en: Math.max(0, unidades.findIndex((u) => ref && u.ref === ref)) }
+    },
+    despues: async () => [],
+    antes: async () => [],
+  }
 }
 
 function lectura({ libro, cap, ver, dias }, version) {

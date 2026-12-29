@@ -42,6 +42,7 @@ const INICIAL = {
   vistos: {}, // ref → último día que salió en Para ti
   citasVistas: {}, // id → último día que salió
   aparte: {}, // historias, oraciones y repasos de Para ti: clase o «clase:cuál» → último día que salió
+  historiasLeidas: {}, // id de la historia de la Biblia → día en que llegó al final
   animoVisto: null, // último día de «¿Cómo llegas hoy?»
   recuerdoVisto: null, // último día de «Hace un mes guardaste esto»
   planes: {}, // lecturas a solas: id → capítulos leídos
