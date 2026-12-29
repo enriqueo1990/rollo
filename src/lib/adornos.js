@@ -70,11 +70,11 @@ export function deTexto(s) {
   })).filter((a) => queEs(a.id))
 }
 
-// El borde blanco de los stickers de papel: el mismo dibujo, más gordo y en blanco, por debajo.
+// El borde blanco de los stickers de papel: el mismo dibujo, más gordo y en blanco, por debajo. Y una sombra leve, que los despega del fondo.
 const borde = (svg) => svg.includes('<filter') ? '' : svg
   .replace(/stroke="#[^"]+" stroke-width="([\d.]+)"/g, (_, g) => `stroke="#fff" stroke-width="${+g + 12}"`)
   .replace(/fill="#[^"]+"/g, 'fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"')
-export const svgDe = (svg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" width="480" height="480">${borde(svg)}${svg}</svg>`
+export const svgDe = (svg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120" width="480" height="480"><filter id="sombra-sticker" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.5" flood-color="#0a1420" flood-opacity=".3"/></filter><g filter="url(#sombra-sticker)">${borde(svg)}${svg}</g></svg>`
 
 export function imagenDe(svg) {
   return new Promise((ok, mal) => {
