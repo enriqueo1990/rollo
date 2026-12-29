@@ -15,7 +15,7 @@ import { CITA } from './datos/citas.js'
 import { ruloNuevo } from './datos/novedades.js'
 import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido, pasoANbv, vioHistoria } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
-import { leerRef } from './lib/ref.js'
+import { leerRef, lugarDe } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
 import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
@@ -215,9 +215,10 @@ export default function App() {
       if (j?.solo && dia !== undefined) guardar((e) => ({ planes: { ...e.planes, [j.plan]: [...new Set([...(e.planes[j.plan] ?? []), dia])] } }))
     }
     else if (!origen.juntos) { // leer con un amigo no mueve el lugar propio
-      const { libro, cap, desde } = leerRef(unidad.ref)
+      const lugar = lugarDe(unidad)
+      if (!lugar) return
       leidos.current = otra ? leidos.current + 1 : 0
-      guardar((e) => ({ ...conLugar(e, { libro, cap, ver: desde }), ...(leidos.current >= 3 && { leyo: true, asoma: null }) }))
+      guardar((e) => ({ ...conLugar(e, lugar), ...(leidos.current >= 3 && { leyo: true, asoma: null }) }))
       if (cuenta().yo) prontoLugar()
     }
   }, [origen, fuente])

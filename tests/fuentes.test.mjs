@@ -9,6 +9,7 @@ globalThis.fetch = async (u) => new Response(leerArchivo(String(u).replace(/^.*?
 globalThis.location ??= { origin: 'http://localhost', href: 'http://localhost/' }
 const { crearFuente } = await import('../src/lib/fuentes.js')
 const { guardar } = await import('../src/lib/guardado.js')
+const { lugarDe } = await import('../src/lib/ref.js')
 
 test('una lectura sigue con su próximo capítulo, no con el de al lado', async () => {
   const { dias } = PLANES.calma
@@ -56,4 +57,17 @@ test('leer desde un versículo unido abre la tarjeta que lo contiene', async () 
   const { unidades, en } = await crearFuente({ tipo: 'leer', libro: 'GEN', cap: 1, ver: 12 }, { version: 'nbv' }).inicio()
   assert.equal(unidades[en].ref, 'GEN.1.11-12')
   assert.equal(unidades[en + 1].ref, 'GEN.1.13')
+})
+
+test('tocar «Leer» desde cualquier tarjeta no falla: solo un versículo es un lugar de lectura', async () => {
+  const todas = async (f) => [...(await f.inicio()).unidades, ...await f.despues(), ...await f.despues()]
+  guardar({ vistos: {}, leyo: false, asoma: null, animoVisto: null })
+  const us = await todas(crearFuente({ tipo: 'parati' }, { version: 'vbl', seguidos: [], citas: true, primeraVez: true }))
+  guardar({ vistos: Object.fromEntries(TEMAS.flatMap((t) => t.refs).slice(0, 30).map((r) => [r, '2020-01-01'])) })
+  us.push(...await todas(crearFuente({ tipo: 'parati' }, { version: 'vbl', seguidos: [], citas: true })))
+  us.push(...(await crearFuente({ tipo: 'leer', libro: 'PSA', cap: 23, ver: 1 }, { version: 'vbl' }).inicio()).unidades)
+  us.push({ tipo: 'version', muestras: [] }) // compara versiones que se piden al servidor: acá no llega sola
+  assert.deepEqual([...new Set(us.map((u) => u.tipo))].sort(), ['animo', 'cita', 'fin', 'pausa', 'version', 'verso'])
+  for (const u of us) assert.equal(!!lugarDe(u), u.tipo === 'verso', u.tipo)
+  assert.deepEqual(lugarDe({ tipo: 'verso', ref: 'GEN.1.11-12' }), { libro: 'GEN', cap: 1, ver: 11 })
 })
