@@ -163,7 +163,7 @@ function Eco({ h, p, eligio, verPersona, escribir }) {
   )
 }
 
-// En Mensajes, la primera conversación: las caras de quienes respondieron y qué falta.
+// En Mensajes, arriba de las conversaciones. Lleva un libro y no caras: con caras parece un chat de grupo.
 export function FilaPasaje({ abrirHoja }) {
   const { yo, eco } = useCuenta()
   const { ecoVisto } = useGuardado()
@@ -174,7 +174,7 @@ export function FilaPasaje({ abrirHoja }) {
   return (
     <li className="pasaje-hoy">
       <button data-nuevo={!mio || nuevas > 0 || undefined} onClick={() => abrirHoja({ tipo: 'eco' })}>
-        <span className="retrato caras-eco" aria-hidden="true">{quienes.length ? quienes.slice(0, 2).map((h) => <Retrato key={h.usuario} persona={h} medida={quienes.length > 1 ? 32 : 48} />) : <Libro />}</span>
+        <span className="retrato libro-hoy" aria-hidden="true"><Libro /></span>
         <strong>Pasaje de hoy</strong>
         <span>{mio ? respondieron || 'Por ahora, solo tú' : respondieron ? `${respondieron}. ¿Y\u00a0tú?` : PREGUNTA_HOY}</span>
         {nuevas > 0 && <i aria-label={`${nuevas} ${nuevas > 1 ? 'respuestas nuevas' : 'respuesta nueva'}`}>{nuevas}</i>}

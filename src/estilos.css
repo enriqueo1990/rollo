@@ -714,11 +714,8 @@ a.boton { text-align: center; text-decoration: none; }
 .eco-esperan > span { display: flex; flex: none; }
 .eco-esperan .retrato + .retrato { margin-left: -10px; }
 .eco-esperan .retrato { box-shadow: 0 0 0 2px #fff; }
-.chats .caras-eco { position: relative; width: 48px; height: 48px; place-content: center; border-radius: 0; outline: 0; background: none; overflow: visible; }
-.chats .caras-eco:has(svg) { border-radius: 50%; background: var(--suave); }
-.caras-eco .retrato { grid-area: 1 / 1; }
-.caras-eco .retrato:first-child:not(:last-child) { translate: -8px -8px; }
-.caras-eco .retrato:last-child:not(:first-child) { translate: 8px 8px; box-shadow: 0 0 0 2px #fff; }
+.chats .libro-hoy { width: 48px; height: 48px; border-radius: 14px; background: #ffe07a; color: #1b2430; }
+.chats .libro-hoy svg { width: 28px; height: 28px; }
 .chats .pasaje-hoy span:not(.retrato) { white-space: normal; grid-column: 2; }
 .fila-hoy { margin-bottom: 14px; scrollbar-width: none; }
 .fila-hoy::-webkit-scrollbar { display: none; }
