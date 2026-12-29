@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { crear, paso, pasos } from './lib/juego.js'
 import { crearDibujo, PAISAJES } from './lib/juego-dibujo.js'
 import { cabeza, C, N } from './lib/oveja.js'
@@ -55,6 +55,7 @@ export function HojaJuego({ cerrar, leerSalmo }) {
   // El motor: un solo ciclo de cuadros mientras el juego está abierto.
   useEffect(() => {
     dialogo.current.showModal()
+    dialogo.current.querySelector('h2').focus() // si no, el navegador enfoca la X y el iPhone la resalta
     const d = crearDibujo(lienzo.current, { quieto: quieto() })
     r.dibujo = d
     let reloj, antes = 0, resto = 0
@@ -159,7 +160,6 @@ export function HojaJuego({ cerrar, leerSalmo }) {
 
   const frases = salmo?.versos[ver.verso] ?? []
   const largo = frases.join(' ').length
-  const conTeclas = useMemo(() => matchMedia('(hover: hover) and (pointer: fine)').matches, [])
   const enseña = jugando && !juego.llego && !ver.vuelta && !ver.frase
   const pista = aviso ?? (!enseña ? null
     : ver.verso === 0 ? (conTeclas ? 'Salta con la barra espaciadora' : 'Toca para saltar')
@@ -188,7 +188,7 @@ export function HojaJuego({ cerrar, leerSalmo }) {
         )}
 
         {ver.fase === 'inicio' && (
-          <Cartel titulo="Camino a casa">
+          <Cartel titulo="Camino a casa" listo={!!salmo}>
             <p>Rulo cruza el Salmo 23. Cada rollo que recoge trae la frase que sigue.</p>
             {falla ? <p>No se pudo cargar el salmo. Revisa tu conexión y vuelve a entrar.</p> : <button className="boton" disabled={!salmo} onClick={() => empezar()}>Empezar</button>}
             {juego.mejor > 0 && <p className="juego-marca">Tu mejor camino: {cuentaPasos(juego.mejor)}</p>}
@@ -229,10 +229,11 @@ export function HojaJuego({ cerrar, leerSalmo }) {
   )
 }
 
-// El foco va al botón principal: con el teclado, Intro alcanza para seguir.
-function Cartel({ titulo, children }) {
+// Con teclado, el foco va al botón principal: Intro alcanza para seguir. Con el dedo va al título, que no se resalta.
+const conTeclas = matchMedia('(hover: hover) and (pointer: fine)').matches
+function Cartel({ titulo, listo = true, children }) {
   const el = useRef(null)
-  useEffect(() => { (el.current.querySelector('.boton:not(:disabled)') ?? el.current.querySelector('h2')).focus({ focusVisible: false }) }, [])
+  useEffect(() => { ((conTeclas && el.current.querySelector('.boton:not(:disabled)')) || el.current.querySelector('h2')).focus({ focusVisible: false }) }, [listo])
   return <div ref={el} className="juego-cartel"><h2 tabIndex="-1">{titulo}</h2>{children}</div>
 }
 
