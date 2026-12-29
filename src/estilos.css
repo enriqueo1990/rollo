@@ -63,6 +63,10 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .pausa p { font-size: 20px; max-width: 34ch; }
 .pausa ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .pausa .boton { background: var(--tinta); color: var(--campo); }
+.pausa .enlace { color: inherit; }
+.repaso .texto { font-size: clamp(21px, 5.8vw, 28px); font-weight: 700; line-height: 1.35; max-width: none; }
+.repaso .texto i { color: transparent; border-bottom: 3px solid; border-color: var(--tinta); user-select: none; }
+.solo-voz { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .elegido .texto { font-size: clamp(22px, 6.2vw, 30px); font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; }
 .ficha { min-height: 40px; padding: 6px 14px; border-radius: 20px; background: var(--hondo); color: #fff; font-weight: 700; font-size: 17px; }
 .ficha[aria-pressed=true] { background: var(--tinta); color: var(--campo); }

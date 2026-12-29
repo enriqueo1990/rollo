@@ -1,6 +1,9 @@
 import { leerRef } from './ref.js'
 import { TEMAS, PRIMERO } from '../datos/temas.js'
 import { CONOCIDOS } from '../datos/conocidos.js'
+import { HISTORIAS } from '../datos/historias.js'
+import { ORACIONES } from '../datos/oraciones.js'
+import { TEMPORADAS } from '../datos/fechas.js'
 
 // La primera es la inicial. Para sumar otra: su texto en public/biblia/<id>/ y una línea aquí; aparece sola en la
 // elección del comienzo y en Ajustes. La Versión Biblia Libre (vbl) sigue en public/, sin ofrecerse.
@@ -92,6 +95,8 @@ export const cortar = (libro, partes) => cortarVersos(libro[partes.cap - 1], par
 // Los pasajes de los temas y los más conocidos van juntos en un archivo chico que arma vite.config.js:
 // así una tarjeta no espera libros enteros.
 export const EN_TEMAS = new Set([PRIMERO, ...TEMAS.flatMap((t) => t.refs), ...CONOCIDOS])
+// Lo demás que trae Para ti va en el mismo archivo.
+export const A_MANO = new Set([...EN_TEMAS, ...HISTORIAS.flatMap((h) => h.partes), ...ORACIONES.map(([r]) => r), ...Object.values(TEMPORADAS).flatMap((t) => t.refs)])
 
 export async function textoDe(version, ref) {
   if (esRemota(version)) {
@@ -100,7 +105,7 @@ export async function textoDe(version, ref) {
     if (!texto) throw new Error(`Sin texto: ${version} ${ref}`)
     return texto
   }
-  const juntos = EN_TEMAS.has(ref) && await pedir(`${version}/temas`).catch(() => null)
+  const juntos = A_MANO.has(ref) && await pedir(`${version}/temas`).catch(() => null)
   if (juntos?.[ref]) return juntos[ref]
   const partes = leerRef(ref)
   return cortar(await cargarLibro(version, partes.libro), partes)

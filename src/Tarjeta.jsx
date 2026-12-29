@@ -96,6 +96,9 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
           {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
           {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}{unidad.amigo.frase && `: «${unidad.amigo.frase}»`}</small>}
           {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
+          {unidad.fecha && !unidad.deHoy && <small className="de">{unidad.fecha}</small>}
+          {unidad.historia && <small className="de">{unidad.historia}</small>}
+          {unidad.ora && <small className="de">{unidad.ora}</small>}
           {unidad.recuerdo && <small className="de">{unidad.recuerdo}</small>}
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
           {unidad.invita && <small className="de">{unidad.suelta ? 'Te invita' : 'Te lo comparte'} @{unidad.invita}</small>}
@@ -117,6 +120,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
       {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario, unidad.amigo.t)} />}
       {unidad.responde && !delDia && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
       {delDia && tope === frases.length - 1 && <BotonEco abrir={acciones.eco} />}
+      {unidad.ora && tope === frases.length - 1 && <button className="conectar" onClick={() => acciones.nota(ref)}>{notas[ref] ? 'Ver mi oración' : 'Orar con mis palabras'}</button>}
       {unidad.invita && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
   )
@@ -184,6 +188,31 @@ function Pausa({ unidad, acciones }) {
         <h2>¿Cómo llegas hoy?</h2>
         <ul>{ANIMOS.map(([t, id]) => <li key={t}><button className="ficha" onClick={() => acciones.tema(id)}>{t}</button></li>)}</ul>
         <p>O sigue deslizando.</p>
+      </div>
+    )
+  }
+  if (unidad.tipo === 'historia') {
+    return (
+      <div className="pausa">
+        <p>Una historia de la Biblia</p>
+        <h2>{unidad.titulo}</h2>
+        <p>{unidad.intro}</p>
+        <div className="botones">
+          <button className="boton" onClick={() => acciones.saltar(1)}>Empezar</button>
+          <button className="enlace" onClick={() => acciones.saltar(unidad.de + 1)}>Ahora no</button>
+        </div>
+      </div>
+    )
+  }
+  if (unidad.tipo === 'memoria') {
+    return (
+      <div className="pausa repaso">
+        <h2>¿Cómo seguía?</h2>
+        <p>Guardaste {nombreRef(unidad.refe)}.</p>
+        <p className="texto" lang="es">
+          {unidad.palabras.map((w, i) => <span key={i}>{w.antes}{w.paso > 1 ? w.medio : <><i aria-hidden="true">{w.medio}</i><span className="solo-voz">palabra escondida</span></>}{w.despues} </span>)}
+        </p>
+        <button className="boton" onClick={() => acciones.memoria(unidad.refe, unidad.textoEntero)}>Aprenderlo de memoria</button>
       </div>
     )
   }

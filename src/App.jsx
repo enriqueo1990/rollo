@@ -4,6 +4,7 @@ import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
 import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
+import { conAparte } from './lib/aparte.js'
 import { racha, conDia, METAS } from './lib/racha.js'
 import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
@@ -185,6 +186,7 @@ export default function App() {
       if (unidad.deHoy && leer().diaVisto !== hoy) guardar({ diaVisto: hoy })
       if (unidad.tipo === 'animo') guardar({ animoVisto: hoy })
       if (unidad.recuerdo) guardar({ recuerdoVisto: hoy })
+      if (unidad.aparte && leer().aparte[unidad.aparte[1]] !== hoy) guardar((e) => ({ aparte: conAparte(e.aparte, unidad.aparte, hoy) }))
       if (unidad.amigo) vioHistoria(unidad.amigo.usuario, unidad.amigo.t)
       if (unidad.sigue) {
         const { libro, cap, desde } = leerRef(unidad.ref)
@@ -269,6 +271,7 @@ export default function App() {
       setOrigen({ tipo: 'parati' })
     },
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
+    saltar: (n) => rollo.current.saltar(n),
     ayuda: () => setHoja({ tipo: 'ayuda' }),
     versiones: (ref) => setHoja({ tipo: 'versiones', ref }),
     memoria: (ref, texto, vista) => setHoja((h) => ({ tipo: 'memoria', ref, texto, vista: vista && { ...vista, foto: undefined }, volver: h })),

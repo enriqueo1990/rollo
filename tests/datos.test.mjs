@@ -68,7 +68,7 @@ test('el texto contrasta con el fondo en cada paleta (AA o mejor)', () => {
 
 test('cada tema tiene citas con fuente, sin repetir y de largo razonable', () => {
   assert.equal(new Set(CITAS.map((c) => c.id)).size, CITAS.length)
-  for (const { id } of TEMAS) assert.equal(CITAS.filter((c) => c.tema === id).length, 4, id)
+  for (const { id } of TEMAS) assert.ok(CITAS.filter((c) => c.tema === id).length >= 8, id)
   for (const c of CITAS) {
     assert.ok(c.autor && c.detalle && c.texto, c.id)
     assert.ok(`${c.pregunta ?? ''} ${c.texto}`.length <= 420, `${c.id} es demasiado larga`)
@@ -78,9 +78,10 @@ test('cada tema tiene citas con fuente, sin repetir y de largo razonable', () =>
 
 test('la cita sigue el tema del pasaje y no se repite', () => {
   const todos = TEMAS.map((t) => t.id)
-  const salen = Array.from({ length: 5 }, () => siguienteCita(['ansiedad'], todos))
-  assert.ok(salen.slice(0, 4).every((c) => c.tema === 'ansiedad'))
-  assert.notEqual(salen[4].tema, 'ansiedad')
+  const n = CITAS.filter((c) => c.tema === 'ansiedad').length
+  const salen = Array.from({ length: n + 1 }, () => siguienteCita(['ansiedad'], todos))
+  assert.ok(salen.slice(0, n).every((c) => c.tema === 'ansiedad'))
+  assert.notEqual(salen[n].tema, 'ansiedad')
   while (siguienteCita([], todos)) salen.push(1)
   assert.equal(salen.length, CITAS.length)
 })

@@ -3,15 +3,15 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { EN_TEMAS, LOCALES, cortar } from './src/lib/biblia.js'
+import { A_MANO, LOCALES, cortar } from './src/lib/biblia.js'
 import { leerRef } from './src/lib/ref.js'
 
-// biblia/<versión>/temas.json: el texto de todos los pasajes de los temas (unos 23 KB comprimido).
+// biblia/<versión>/temas.json: el texto de los pasajes que trae Para ti.
 function pasajesDeTemas() {
   const armar = (version) => {
     const libros = {}
     const libro = (l) => (libros[l] ??= JSON.parse(readFileSync(new URL(`public/biblia/${version}/${l}.json`, import.meta.url))))
-    return JSON.stringify(Object.fromEntries([...EN_TEMAS].map((ref) => [ref, cortar(libro(leerRef(ref).libro), leerRef(ref))])))
+    return JSON.stringify(Object.fromEntries([...A_MANO].map((ref) => [ref, cortar(libro(leerRef(ref).libro), leerRef(ref))])))
   }
   return {
     name: 'pasajes-de-temas',

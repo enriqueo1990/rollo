@@ -13,7 +13,7 @@ let contador = 0
 function preparar(unidades, vecina, antes) {
   const listas = unidades.map((u) => {
     const frases = u.texto ? [...(u.pregunta ? [u.pregunta.split(/\s+/)] : []), ...trozos(u.texto)] : [[]]
-    return { ...u, uid: ++contador, frases, motivo: motivoPara(u.ref, u.texto), semilla: hash(u.ref ?? `${u.tipo}${contador}`) }
+    return { ...u, uid: ++contador, frases, motivo: u.motivo ?? motivoPara(u.ref, u.texto), semilla: hash(u.ref ?? `${u.tipo}${contador}`) }
   })
   if (antes) {
     let base = vecina.base

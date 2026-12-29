@@ -2,12 +2,15 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO, COMIENZO } from '../datos/temas.js'
+import { CONOCIDOS } from '../datos/conocidos.js'
+import { TEMPORADAS, temporadaDe } from '../datos/fechas.js'
 import { cargarVersos, guardarLibros, esRemota, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
 import { barajar } from './azar.js'
 import { leerRef, refValida } from './ref.js'
 import { siguienteCita } from './citas.js'
+import { siguienteAparte } from './aparte.js'
 import { CITA } from '../datos/citas.js'
 
 const CADA = 10 // versículos entre pausas
@@ -64,6 +67,14 @@ function lectura({ libro, cap, ver, dias }, version) {
   }
 }
 
+// Los más compartidos que ningún tema trae, ni enteros ni en parte: van con el resto en Para ti.
+const DE_TEMAS = TEMAS.flatMap((t) => t.refs).map(leerRef)
+export const SUELTOS = CONOCIDOS.filter((r) => {
+  const { libro, cap, desde, hasta } = leerRef(r)
+  return !DE_TEMAS.some((x) => x.libro === libro && x.cap === cap && x.desde <= hasta && x.hasta >= desde)
+}).filter((r, i, l) => !l.some((x, j) => j !== i && x.startsWith(`${r}-`))) // Salmos 23:1 sobra si está 23:1-3
+
+const DE_FECHA = 1 // en qué lugar de la tanda va el pasaje de la temporada
 const AJENAS = [2, 5, 8] // con temas elegidos, estos lugares de cada tanda traen otros
 const DESCANSO = 14 // días antes de repetir un pasaje
 const ANTES_DE_CITAS = 20 // pasajes leídos antes de la primera cita: al principio, solo Biblia
@@ -78,8 +89,11 @@ function leyoAlgo() {
 function mezcla(origen, version, seguidos, citas, primeraVez) {
   const deTema = origen.tipo === 'tema'
   const ids = deTema ? [origen.id] : seguidos.length ? seguidos : TEMAS.map((t) => t.id)
-  const refs = [...new Set(ids.flatMap((id) => TEMA[id].refs))]
-  const otras = deTema ? [] : [...new Set(TEMAS.flatMap((t) => t.refs))].filter((r) => !refs.includes(r))
+  const refs = [...new Set([...ids.flatMap((id) => TEMA[id].refs), ...(deTema || seguidos.length ? [] : SUELTOS)])]
+  const otras = deTema ? [] : [...new Set([...TEMAS.flatMap((t) => t.refs), ...SUELTOS])].filter((r) => !refs.includes(r))
+  const paraTi = origen.tipo === 'parati' && !primeraVez
+  const temporada = paraTi && TEMPORADAS[temporadaDe()]
+  const salieron = new Set()
   const usadas = new Set()
   const colas = new Map()
   const sacar = (lista, siempre) => {
@@ -115,12 +129,16 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   }
   const tanda = async (primera) => {
     const elegidas = primera ? [primera] : []
+    const rotulos = new Map()
+    const aparte = paraTi ? siguienteAparte(version, salieron) : []
     if (primera) usadas.add(primera)
     const faciles = primera && primeraVez && !deTema ? barajar(COMIENZO.filter((r) => r !== primera)) : []
     while (elegidas.length < CADA) {
       const facil = faciles.shift()
       if (facil) usadas.add(facil)
-      const r = facil || (AJENAS.includes(elegidas.length) && sacar(otras)) || sacar(refs) || sacar(otras) || (elegidas.length < 4 && sacar(refs, true))
+      const deFecha = !facil && temporada && elegidas.length === DE_FECHA && sacar(temporada.refs)
+      if (deFecha) rotulos.set(deFecha, temporada.rotulo)
+      const r = facil || deFecha || (AJENAS.includes(elegidas.length) && sacar(otras)) || sacar(refs) || sacar(otras) || (elegidas.length < 4 && sacar(refs, true))
       if (!r) break
       if (elegidas.includes(r)) { if (refs.length <= CADA) break; continue }
       elegidas.push(r)
@@ -135,12 +153,15 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
     if (primera && origen.de) unidades[0].de = origen.de
     if (primera && origen.responde) unidades[0].responde = origen.responde
+    for (const u of unidades) if (rotulos.has(u.ref)) u.fecha = rotulos.get(u.ref)
     const yaCitas = citas && (deTema || Object.keys(leer().vistos).length >= ANTES_DE_CITAS)
     const conCitas = unidades.flatMap((u, i) => {
       if (!yaCitas || !CITA_TRAS.includes(i + 1)) return [u]
       const cita = siguienteCita(ids.filter((id) => TEMA[id].refs.includes(u.ref)), ids)
       return cita ? [u, { tipo: 'cita', ref: cita.id, ...cita }] : [u]
     })
+    // Antes del último: detrás siempre queda algo a donde saltar.
+    conCitas.splice(-1, 0, ...await aparte)
     // Unos versículos seguidos de donde va en Leer: siempre hay algo que no vio.
     if (origen.tipo === 'parati' && !primeraVez && leyoAlgo()) {
       const seguidosDe = await deLeer().catch(() => [])

@@ -41,6 +41,7 @@ const INICIAL = {
   historias: {}, // usuario → t de la última historia que se le vio
   vistos: {}, // ref → último día que salió en Para ti
   citasVistas: {}, // id → último día que salió
+  aparte: {}, // historias, oraciones y repasos de Para ti: clase o «clase:cuál» → último día que salió
   animoVisto: null, // último día de «¿Cómo llegas hoy?»
   recuerdoVisto: null, // último día de «Hace un mes guardaste esto»
   planes: {}, // lecturas a solas: id → capítulos leídos
