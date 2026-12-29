@@ -30,7 +30,8 @@ const conHistorias = (chats, vistas) => {
   const falta = (c) => sinVer(c, vistas).length > 0
   return (chats?.filter((c) => c.historias?.length) ?? []).sort((a, b) => falta(b) - falta(a) || b.hoy.t - a.hoy.t)
 }
-const respuestasNuevas = (h, desde) => h.respuestas.filter((r) => r.id > desde).length
+// También llegan como mensajes: las que ya leyó en el chat no se cuentan otra vez.
+const respuestasNuevas = (h, desde) => h.respuestas.filter((r) => r.id > desde && !r.leido).length
 
 // Un tramo por historia; en color, las que faltan ver.
 function Aro({ total, faltan }) {
@@ -65,7 +66,6 @@ export function FilaHoy({ abrirHoja }) {
         const faltan = sinVer(c, historias).length
         return <li key={c.usuario}><button data-hoy={faltan ? 'nuevo' : 'visto'} aria-label={`${primerNombre(c.nombre)}${faltan ? `, ${faltan} ${faltan > 1 ? 'nuevas' : 'nueva'}` : ''}`} onClick={() => abrirHoja({ tipo: 'hoy', usuario: c.usuario })}><Aro total={c.historias.length} faltan={faltan} /><Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span></button></li>
       })}
-      <li><button onClick={() => abrirHoja({ tipo: 'enlace' })}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Invitar</span></button></li>
     </ul>
   )
 }
@@ -111,7 +111,7 @@ function useDeslizar(el, hay, pasar, arriba) {
       const s = g.current
       s.corre = s.baja = s.sube = false
       s.t = e.timeStamp
-      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas, .opciones')) return
+      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas, .tres-puntos')) return
       Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, avance: 0 })
     },
     onPointerMove: (e) => {
@@ -195,7 +195,7 @@ function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo
       </div>
       <footer>{hoy.frase && <p className="frase">{hoy.frase}</p>}{children}</footer>
       {menu && (
-        <div className="opciones" onClick={(e) => e.target === e.currentTarget && cerrarMenu()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu() } }}>
+        <div className="tres-puntos" onClick={(e) => e.target === e.currentTarget && cerrarMenu()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu() } }}>
           {pregunta ? (
             <div role="alertdialog" aria-label={pregunta.confirmar}>
               <p>{pregunta.confirmar}</p>

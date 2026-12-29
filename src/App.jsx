@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
-import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
+import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { racha, conDia, METAS } from './lib/racha.js'
 import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
@@ -93,9 +93,9 @@ const conInicial = conversacion()
 
 // …/#dia, …/#hoy=usuario y …/#mia=cuál vienen de tocar el aviso del pasaje de hoy, de la historia de un amigo o de una respuesta a la mía.
 function desdeAviso() {
-  const m = location.hash.match(/^#(?:(dia)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
+  const m = location.hash.match(/^#(?:(dia|eco)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
   if (m) history.replaceState(null, '', location.pathname + location.search)
-  return m && (m[1] ? { dia: true } : m[3] ? { mia: Number(m[3]) } : { hoy: m[2] })
+  return m && (m[1] ? { [m[1]]: true } : m[3] ? { mia: Number(m[3]) } : { hoy: m[2] })
 }
 const avisoInicial = desdeAviso()
 
@@ -103,19 +103,19 @@ const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['temas', 'libros', 'lecturas']
 
 export default function App() {
-  const { chats, yo, historias } = useCuenta()
-  const nuevos = sinLeer(chats)
+  const { chats, yo, historias, eco } = useCuenta()
   const miRacha = racha(useGuardado().dias)
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
+  const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
   const [seccion, setSeccion] = useState('temas')
   const [busca, setBusca] = useState('')
   const [cargada, setCargada] = useState(null) // la fuente que ya mostró su primera tarjeta
   const [paleta, setPaleta] = useState(PALETAS[0])
-  const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : avisoInicial?.mia ? { tipo: 'hoy', t: avisoInicial.mia } : null)
+  const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : avisoInicial?.mia ? { tipo: 'hoy', t: avisoInicial.mia } : avisoInicial?.eco ? { tipo: 'eco' } : null)
   // Lo que se quería hacer antes de pedir la cuenta: se retoma al entrar.
   const [borrador, setBorrador] = useState(null)
   const [pistaLado, setPistaLado] = useState(false)
@@ -192,7 +192,7 @@ export default function App() {
         if (leer().sonido) sonar(meta ? 'meta' : subio ? 'racha' : 'capitulo')
         navigator.vibrate?.(meta ? [20, 60, 20, 60, 40] : 18)
         // La primera vez se cuenta qué es y que se puede apagar. Una sola vez.
-        if (!antes.rachaVista) { guardar({ rachaVista: true }); setTimeout(() => setHoja((h) => h ?? { tipo: 'rachaNueva' }), 2600) }
+        if (!antes.rachaVista) { guardar({ rachaVista: true }); setTimeout(() => setHoja((h) => h ?? { tipo: 'rachaNueva' }), 4200) }
       }
       if (cuenta().yo) pronto()
       if (!origen.juntos) guardar({ leyo: true })
@@ -221,7 +221,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -264,6 +264,7 @@ export default function App() {
     historia: (usuario, t) => setHoja({ tipo: 'hoy', usuario, t }),
     leccion: (plan) => setHoja({ tipo: 'leccion', plan }),
     conectar: () => conCuenta({ tipo: 'conectar' }),
+    eco: () => conCuenta({ tipo: 'eco' }),
     lectura: (id) => conCuenta({ tipo: 'lectura', id }),
     tema: (id) => { setOrigen({ tipo: 'tema', id }); setVista('inicio') },
     contexto: (ref) => setHoja({ tipo: 'capitulo', ref }),
@@ -306,8 +307,9 @@ export default function App() {
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
     const oir = (e) => {
-      const { con: quien, hoy, dia, mia } = e.data ?? {}
+      const { con: quien, hoy, dia, mia, eco } = e.data ?? {}
       if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
+      else if (eco) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'eco' }) }
       else if (mia) { setCon(null); setVista('mensajes'); refrescar().then(() => setHoja({ tipo: 'hoy', t: mia })) }
       else if (hoy) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: hoy }) } else if (quien) irAChat(quien)
       refrescar()
@@ -322,7 +324,7 @@ export default function App() {
       if (c) { setCodigo(c); setVista('mensajes'); return }
       const aviso = desdeAviso()
       if (aviso?.dia) { abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true }); return }
-      if (aviso) { setVista('mensajes'); setHoja(aviso.mia ? { tipo: 'hoy', t: aviso.mia } : { tipo: 'hoy', usuario: aviso.hoy }); return }
+      if (aviso) { setVista('mensajes'); setHoja(aviso.eco ? { tipo: 'eco' } : aviso.mia ? { tipo: 'hoy', t: aviso.mia } : { tipo: 'hoy', usuario: aviso.hoy }); return }
       const quien = conversacion()
       if (quien) { irAChat(quien); return }
       const e = enlazado()
@@ -387,7 +389,7 @@ export default function App() {
           <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null); setLuego(null) }}>
             <Icono lleno={vista === id} />{nombre}
             {id === 'mensajes' && (nuevos > 0 ? <i aria-label={`${nuevos} sin leer`}>{nuevos}</i>
-              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas))) && <i className="punto" aria-label="Novedades de tus amigos" />)}
+              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas && !r.leido))) && <i className="punto" aria-label="Novedades de tus amigos" />)}
           </button>
         ))}
       </nav>
@@ -395,7 +397,7 @@ export default function App() {
       <div className="tostada" role="status">{aviso && <span>{aviso}</span>}</div>
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
+      {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja((h) => (h?.tipo === 'capitulo' ? h.volver ?? null : h))} leerDesde={leerDesde} />}
       {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'editor' && (
         <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
@@ -422,6 +424,7 @@ export default function App() {
           abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })}
           verPersona={(persona) => { if (persona) setHoja({ tipo: 'persona', persona }); else { setHoja(null); setVista('perfil') } }} />
       )}
+      {P && hoja?.tipo === 'eco' && yo && <P.HojaEco cerrar={() => setHoja(null)} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} escribir={acciones.frase} invitar={() => setHoja({ tipo: 'enlace' })} verCapitulo={(ref) => setHoja({ tipo: 'capitulo', ref, volver: { tipo: 'eco' } })} />}
       {P && hoja?.tipo === 'planes' && yo && <P.HojaPlanes con={hoja.con} nombre={hoja.nombre} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })} />}
       {P && hoja?.tipo === 'lectura' && yo && (
         <P.HojaLectura key={hoja.id} id={hoja.id} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })}

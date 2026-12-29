@@ -53,6 +53,8 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS avisos (destino TEXT PRIMARY KEY, sesion TEXT NOT NULL REFERENCES sesiones ON DELETE CASCADE, publica TEXT NOT NULL, secreto TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS avisos_sesion ON avisos (sesion);
         CREATE TABLE IF NOT EXISTS historias (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, t INTEGER NOT NULL, ref TEXT NOT NULL, vista TEXT, frase TEXT NOT NULL DEFAULT \'\', PRIMARY KEY (usuario, t));
+        CREATE TABLE IF NOT EXISTS ecos (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, dia TEXT NOT NULL, ref TEXT NOT NULL, marca TEXT NOT NULL, frase TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (usuario, dia)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS gestos (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL, dia TEXT NOT NULL, gesto TEXT NOT NULL, PRIMARY KEY (a, dia, de), FOREIGN KEY (a, dia) REFERENCES ecos (usuario, dia) ON DELETE CASCADE) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS lecturas (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, plan TEXT NOT NULL, t INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS avances (lectura INTEGER NOT NULL REFERENCES lecturas ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, dia INTEGER NOT NULL, frase TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (lectura, usuario, dia)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
@@ -81,6 +83,7 @@ function actualizar(PDO $bd): void {
     if (!in_array('sigue', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN sigue TEXT NOT NULL DEFAULT '{}'"); // sus temas y por dónde va leyendo
     if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
     if (!in_array('portada', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN portada TEXT');
+    if (!in_array('color', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN color INTEGER'); // su lugar en PALETAS; sin elegir, sale del usuario
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
     // Quien ya tenía avisos los activó con la promesa de no mostrar el mensaje: sigue así hasta que lo cambie.
@@ -134,7 +137,8 @@ function campo(array $e, string $k, int $max): string {
     if (mb_strlen($v) > $max) fallar(400, 'El texto es demasiado largo');
     return $v;
 }
-const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1, 'portada' => 1, 'fijados' => 1];
+const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1, 'portada' => 1, 'color' => 1, 'fijados' => 1];
+const COLORES = 10; // los de src/lib/paletas.js
 function ficha(array $u): array { return ['fijados' => json_decode($u['fijados'], true) ?: []] + array_intersect_key($u, publico); }
 function nombreUsuario(array $e, string $k): string { return ltrim(mb_strtolower(campo($e, $k, 40)), '@'); }
 
@@ -378,7 +382,7 @@ function lectura(array $e, int $yo): array {
 // La foto y la bio son para quien ya fue aceptado.
 function visto(array $u, string $estado): array {
     $p = ficha($u);
-    return $estado === 'amigos' ? $p : ['foto' => null, 'portada' => null, 'bio' => '', 'fijados' => []] + $p;
+    return $estado === 'amigos' ? $p : ['foto' => null, 'portada' => null, 'color' => null, 'bio' => '', 'fijados' => []] + $p;
 }
 
 // Los temas que sigue y por dónde va leyendo: de cada cosa vale lo último que hizo, en el dispositivo que sea.
@@ -446,6 +450,28 @@ function avisarDenuncia(array $d): void {
     correr('UPDATE denuncias SET avisada = 1 WHERE id = ?', [$d['id']]);
 }
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
+
+// El pasaje de hoy con amigos. Cuál es lo sabe la app, y «hoy» es el de cada uno: se acepta un día de diferencia.
+function pasajeDe(array $e): array {
+    $dia = $e['dia'] ?? null; $ref = $e['ref'] ?? null;
+    if (!is_string($dia) || !in_array($dia, array_map(fn ($d) => gmdate('Y-m-d', time() + $d * 86400), [-1, 0, 1]), true) || !is_string($ref) || !preg_match(REF, $ref)) fallar(400, 'Ese ya no es el pasaje de hoy');
+    return [$dia, $ref];
+}
+// Lo que marcaron los amigos en ese pasaje, en el orden en que respondieron.
+function ecosDe(int $yo, string $dia, string $ref): array {
+    return correr('SELECT u.id, u.usuario, u.nombre, u.foto, u.color, h.marca, h.frase, h.t, (SELECT gesto FROM gestos WHERE a = h.usuario AND dia = h.dia AND de = :yo) AS mia
+        FROM ecos h JOIN usuarios u ON u.id = h.usuario JOIN aceptados x ON x.de = :yo AND x.a = u.id JOIN aceptados y ON y.de = u.id AND y.a = :yo
+        WHERE h.dia = :dia AND h.ref = :ref AND u.suspendido = 0 AND NOT EXISTS (SELECT 1 FROM bloqueos WHERE (de = :yo AND a = u.id) OR (de = u.id AND a = :yo))
+        ORDER BY h.t, u.id LIMIT 100', ['yo' => $yo, 'dia' => $dia, 'ref' => $ref])->fetchAll();
+}
+// Primero cada uno con el pasaje: antes de responder se sabe quién respondió, no qué.
+function ecos(int $yo, string $dia, string $ref): array {
+    $mio = fila('SELECT marca, frase FROM ecos WHERE usuario = ? AND dia = ? AND ref = ?', [$yo, $dia, $ref]);
+    if ($mio) $mio['gestos'] = correr('SELECT u.usuario, u.nombre, g.gesto FROM gestos g JOIN usuarios u ON u.id = g.de JOIN aceptados x ON x.de = g.a AND x.a = g.de JOIN aceptados y ON y.de = g.de AND y.a = g.a
+        WHERE g.a = ? AND g.dia = ? AND u.suspendido = 0', [$yo, $dia])->fetchAll();
+    $quita = ['id' => 1] + ($mio ? [] : ['marca' => 1, 'frase' => 1, 'mia' => 1]);
+    return ['mio' => $mio, 'ecos' => array_map(fn ($h) => array_diff_key($h, $quita), ecosDe($yo, $dia, $ref))];
+}
 
 function atender(array $e, string $ip): array {
     $accion = $e['accion'] ?? '';
@@ -603,8 +629,10 @@ function atender(array $e, string $ip): array {
             $foto = $cambiaFoto && is_string($e['foto']) ? fotoLimpia($e['foto'], 360, 360, 30000) : null;
             $cambiaPortada = array_key_exists('portada', $e);
             $portada = $cambiaPortada && is_string($e['portada']) ? fotoLimpia($e['portada'], 1080, 468, 90000) : null;
+            $color = $e['color'] ?? $yo['color'];
+            if ($color !== null && (!is_int($color) || $color < 0 || $color >= COLORES)) fallar(400, 'Ese color no está');
             bd()->beginTransaction();
-            correr('UPDATE usuarios SET nombre = ?, bio = ? WHERE id = ?', [$nombre, $bio, $id]);
+            correr('UPDATE usuarios SET nombre = ?, bio = ?, color = ? WHERE id = ?', [$nombre, $bio, $color, $id]);
             if ($cambiaFoto) ponerImagen('fotos', 'foto', $id, $foto);
             if ($cambiaPortada) ponerImagen('portadas', 'portada', $id, $portada);
             bd()->commit();
@@ -634,7 +662,7 @@ function atender(array $e, string $ip): array {
             $ayer = time() - 86400;
             $mias = correr('SELECT ref, vista, t, frase FROM historias WHERE usuario = ? AND t > ? ORDER BY t', [$id, $ayer])->fetchAll();
             foreach ($mias as &$h) {
-                $h['respuestas'] = correr('SELECT m.id, m.texto, u.usuario, u.nombre, u.foto FROM mensajes m JOIN usuarios u ON u.id = m.de
+                $h['respuestas'] = correr('SELECT m.id, m.texto, m.leido, u.usuario, u.nombre, u.foto, u.color FROM mensajes m JOIN usuarios u ON u.id = m.de
                     WHERE m.para = :yo AND m.hoy = 1 AND m.historia = :t AND EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = m.de) ORDER BY m.id DESC LIMIT 50',
                     ['yo' => $id, 't' => $h['t']])->fetchAll();
             }
@@ -653,9 +681,15 @@ function atender(array $e, string $ip): array {
                 FROM lecturas l JOIN usuarios u ON u.id = CASE WHEN l.a = :yo THEN l.b ELSE l.a END
                 WHERE (l.a = :yo OR l.b = :yo) AND l.t > :desde AND EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = u.id) AND EXISTS (SELECT 1 FROM aceptados WHERE de = u.id AND a = :yo)
                 ORDER BY l.id DESC LIMIT 30', ['yo' => $id, 'desde' => time() - 90 * 86400])->fetchAll()), fn ($l) => $l['mias'] < $l['total']));
-            return ['yo' => propio($yo), 'hoy' => end($mias) ?: null, 'historias' => $mias, 'lecturas' => $lecturas, 'chats' => array_values(array_filter(array_map(function ($c) use ($suyas) {
+            // Del pasaje de hoy: si ya respondí y quiénes respondieron. Las versiones anteriores de la app no lo piden.
+            $eco = null;
+            if (isset($e['dia'])) {
+                try { $eco = ecos($id, ...pasajeDe($e)); } catch (Fallo) { /* otra fecha en el teléfono */ }
+                if ($eco) $eco = ['mio' => (bool) $eco['mio'], 'quienes' => array_map(fn ($h) => array_intersect_key($h, ['usuario' => 1, 'nombre' => 1, 'foto' => 1, 'color' => 1]), $eco['ecos'])];
+            }
+            return ['yo' => propio($yo), 'eco' => $eco, 'hoy' => end($mias) ?: null, 'historias' => $mias, 'lecturas' => $lecturas, 'chats' => array_values(array_filter(array_map(function ($c) use ($suyas) {
                 $c['estado'] = estado((bool) $c['mia'], (bool) $c['suya']);
-                if ($c['estado'] !== 'amigos') $c['foto'] = null;
+                if ($c['estado'] !== 'amigos') $c['foto'] = $c['color'] = null;
                 $c['historias'] = $c['estado'] === 'amigos' ? $suyas[$c['usuario']] ?? [] : [];
                 $c['hoy'] = end($c['historias']) ?: null; // la última: la usan las versiones de la app que mostraban una sola
                 foreach (['oculto', 'hablo', 'deHoy', 'pide'] as $k) $c[$k] = (bool) $c[$k];
@@ -664,10 +698,11 @@ function atender(array $e, string $ip): array {
                 unset($c['mia'], $c['suya'], $c['plan']);
                 return $c;
             }, correr('
-                SELECT u.usuario, u.nombre, u.foto, m.texto, m.ref, m.lectura, (SELECT plan FROM lecturas WHERE id = m.lectura) AS plan, m.oracion, m.hoy AS deHoy, m.avance, m.t, m.de = :yo AS mio,
+                SELECT u.usuario, u.nombre, u.foto, u.color, m.texto, m.ref, m.lectura, (SELECT plan FROM lecturas WHERE id = m.lectura) AS plan, m.oracion, m.hoy AS deHoy, m.avance, m.t, m.de = :yo AS mio,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo) AS hablo,
                     EXISTS (SELECT 1 FROM ocultos WHERE de = :yo AND a = u.id AND hasta >= m.id) AS oculto,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1 AND r.t > :mes) AS pide,
+                    (SELECT MAX(r.t) FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1) AS pideT,
                     EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = u.id) AS mia, EXISTS (SELECT 1 FROM aceptados WHERE de = u.id AND a = :yo) AS suya,
                     (SELECT COUNT(*) FROM mensajes n WHERE n.de = u.id AND n.para = :yo AND n.leido = 0) AS nuevos
                 FROM (SELECT MAX(id) id FROM mensajes WHERE de = :yo OR para = :yo GROUP BY CASE WHEN de = :yo THEN para ELSE de END) x
@@ -821,7 +856,7 @@ function atender(array $e, string $ip): array {
             // La copia no depende de las cuentas: sigue aunque la persona denunciada borre la suya.
             $charla = correr('SELECT de = :otro AS suyo, texto, ref, t FROM mensajes WHERE (de = :yo AND para = :otro) OR (de = :otro AND para = :yo) ORDER BY id DESC LIMIT 60', ['yo' => $id, 'otro' => $o['id']])->fetchAll();
             $copia = ['nombre' => $o['nombre'], 'bio' => $o['bio'], 'mensajes' => array_reverse($charla),
-                'historias' => acepta($id, $o['id']) && acepta($o['id'], $id) ? correr('SELECT t, ref, frase FROM historias WHERE usuario = ? AND t > ? ORDER BY t', [$o['id'], time() - 86400])->fetchAll() : []];
+                'historias' => acepta($id, $o['id']) && acepta($o['id'], $id) ? correr("SELECT t, ref, frase FROM historias WHERE usuario = :o AND t > :ayer UNION ALL SELECT t, ref, marca || ' / ' || frase FROM ecos WHERE usuario = :o ORDER BY t", ['o' => $o['id'], 'ayer' => time() - 86400])->fetchAll() : []];
             correr('INSERT INTO denuncias (t, quien, contra, motivo, detalle, copia) VALUES (?, ?, ?, ?, ?, ?)',
                 [time(), $yo['usuario'], $o['usuario'], $motivo, $detalle, json_encode($copia, JSON_UNESCAPED_UNICODE)]);
             $d = ['id' => (int) bd()->lastInsertId(), 'quien' => $yo['usuario'], 'contra' => $o['usuario'], 'motivo' => $motivo];
@@ -917,6 +952,39 @@ function atender(array $e, string $ip): array {
             $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'mia' => $h['t'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a tu historia:", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
                 : (esSticker($texto) ? ['texto' => 'Respondió a tu historia con un sticker'] : ['texto' => 'Respondió a tu historia', 'dice' => $texto])));
             return ['id' => $n];
+        case 'ecos':
+            return ecos($id, ...pasajeDe($e));
+        case 'eco':
+            [$dia, $ref] = pasajeDe($e);
+            $marca = campo($e, 'marca', 300);
+            $frase = preg_replace('/\s+/u', ' ', campo($e, 'frase', 200));
+            limpio($marca, $frase);
+            if ($marca === '') fallar(400, 'Toca una parte del pasaje');
+            limitar("eco|$id", 30, 3600);
+            $primera = !fila('SELECT 1 FROM ecos WHERE usuario = ? AND dia = ?', [$id, $dia]);
+            correr('INSERT INTO ecos VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (usuario, dia) DO UPDATE SET ref = excluded.ref, marca = excluded.marca, frase = excluded.frase', [$id, $dia, $ref, $marca, $frase, time()]);
+            // Un aviso por día como mucho: solo a quien había respondido y seguía solo.
+            if ($primera) $GLOBALS['despues'] = function () use ($id, $yo, $dia, $ref) {
+                foreach (ecosDe($id, $dia, $ref) as $a) {
+                    if (count(ecosDe($a['id'], $dia, $ref)) === 1) notificar($a['id'], ['eco' => true, 'titulo' => $yo['nombre'], 'texto' => 'También respondió al pasaje de hoy']);
+                }
+            };
+            return ecos($id, $dia, $ref);
+        case 'quitarEco':
+            [$dia, $ref] = pasajeDe($e);
+            correr('DELETE FROM ecos WHERE usuario = ? AND dia = ?', [$id, $dia]);
+            return ecos($id, $dia, $ref);
+        case 'gesto':
+            [$dia, $ref] = pasajeDe($e);
+            $o = otro($e, $yo);
+            $gesto = campo($e, 'texto', 8);
+            if (!preg_match('/^[^\p{L}\p{N}\s]{1,8}$/u', $gesto)) fallar(400, 'Elige una reacción');
+            if (!fila('SELECT 1 FROM ecos WHERE usuario = ? AND dia = ? AND ref = ?', [$id, $dia, $ref]) || !array_filter(ecosDe($id, $dia, $ref), fn ($h) => $h['id'] === $o['id'])) fallar(404, 'Esa respuesta ya no se ve');
+            limitar("gesto|$id", 60, 300);
+            $primera = !fila('SELECT 1 FROM gestos WHERE a = ? AND dia = ? AND de = ?', [$o['id'], $dia, $id]);
+            correr('INSERT OR REPLACE INTO gestos (de, a, dia, gesto) VALUES (?, ?, ?, ?)', [$id, $o['id'], $dia, $gesto]);
+            if ($primera) $GLOBALS['despues'] = fn () => notificar($o['id'], ['eco' => true, 'titulo' => $yo['nombre'], 'texto' => "Reaccionó $gesto a tu respuesta del pasaje de hoy"]);
+            return [];
         case 'leerJuntos':
             $o = otro($e, $yo);
             $plan = campo($e, 'plan', 20);

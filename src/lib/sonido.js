@@ -1,10 +1,15 @@
 // Los sonidos del festejo, hechos aquí mismo, sin archivos: campanitas como de marimba, con un
 // poco de eco, que suben y terminan en un acorde. El navegador solo deja sonar después de un
 // toque, así que se prepara con el primero.
-let ctx, salida
+let ctx, salida, reloj, listo = false
+const GESTOS = ['pointerdown', 'touchend', 'keydown']
+// Dormido no ocupa el audio del teléfono: no corta la música ni deja el parlante «en uso».
+const dormir = (ms) => { clearTimeout(reloj); reloj = setTimeout(() => ctx?.suspend?.().catch(() => {}), ms) }
 const preparar = () => {
   try {
     if (!ctx) {
+      // «ambient»: se mezcla con la música que ya suena y respeta el modo silencio.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'ambient' } catch { /* no lo admite */ }
       ctx = new (window.AudioContext ?? window.webkitAudioContext)()
       const tope = ctx.createDynamicsCompressor() // que el acorde no sature
       tope.threshold.value = -14; tope.ratio.value = 4
@@ -14,10 +19,17 @@ const preparar = () => {
       salida.connect(tope); salida.connect(eco); eco.connect(vuelta).connect(eco); eco.connect(mojado).connect(tope)
       tope.connect(ctx.destination)
     }
-    if (ctx.state === 'suspended') ctx.resume()
+    if (listo) return
+    // Basta despertarlo una vez dentro de un toque; después se puede despertar solo.
+    Promise.resolve(ctx.resume()).then(() => {
+      if (ctx.state !== 'running' || listo) return
+      listo = true
+      for (const e of GESTOS) window.removeEventListener(e, preparar)
+      dormir(300)
+    }, () => {})
   } catch { /* sin sonido */ }
 }
-if (typeof window !== 'undefined') for (const e of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(e, preparar, { passive: true })
+if (typeof window !== 'undefined') for (const e of GESTOS) window.addEventListener(e, preparar, { passive: true })
 
 // Una campanita: la nota y tres armónicos que se apagan cada vez más rápido.
 const PARCIALES = [[1, 1, 1], [2, 0.42, 0.55], [3, 0.16, 0.3], [4.2, 0.07, 0.16]]
@@ -58,9 +70,15 @@ const MELODIAS = {
 export const SUBE_A = 0.78 // segundos: cuándo cambia el número, para que el «pop» caiga justo
 
 export function sonar(tipo) {
-  if (!ctx || ctx.state !== 'running') return false
-  const t0 = ctx.currentTime + 0.03
-  for (const [f, t, vol, largo] of MELODIAS[tipo]) campana(f, t0 + t, vol, largo)
-  if (tipo !== 'capitulo') pop(t0 + SUBE_A)
+  if (!ctx) return false
+  const tocar = () => {
+    if (ctx.state !== 'running') return
+    const t0 = ctx.currentTime + 0.03
+    for (const [f, t, vol, largo] of MELODIAS[tipo]) campana(f, t0 + t, vol, largo)
+    if (tipo !== 'capitulo') pop(t0 + SUBE_A)
+  }
+  if (ctx.state === 'running') tocar()
+  else Promise.resolve(ctx.resume()).then(tocar, () => {})
+  dormir(4000)
   return true
 }

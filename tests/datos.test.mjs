@@ -8,7 +8,7 @@ import { leerRef, refValida } from '../src/lib/ref.js'
 import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
 import { PASOS, repartir } from '../src/lib/memoria.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
-import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
+import { DEL_DIA, ecosNuevos, urge, fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
 import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
@@ -16,7 +16,8 @@ import { conLugar, conLeido } from '../src/lib/guardado.js'
 import { loMio, mezclarSigue, porSubir, mezclarLeidos } from '../src/lib/sigue.js'
 import { racha, mejor, conDia, semana, diasPorSubir, mezclarDias } from '../src/lib/racha.js'
 import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
-import { trozos } from '../src/lib/trozos.js'
+import { ENSEÑAN, preguntaDe } from '../src/datos/pregunta.js'
+import { ideas, trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
 import { siguienteCita } from '../src/lib/citas.js'
@@ -382,4 +383,60 @@ test('los stickers de Rulo se reconocen por su código y tienen su gesto dibujad
   const { GESTOS } = await import('../src/lib/rulo-vivo.js')
   for (const [g, n] of STICKERS) { assert.ok(GESTOS.includes(g), g); assert.equal(stickerDe(codigoDe(g)), g); assert.equal(nombreDe(g), n) }
   assert.equal(stickerDe('hola :rulo-ora:'), null); assert.equal(stickerDe(':rulo-nada:'), null); assert.equal(stickerDe(''), null); assert.equal(stickerDe(undefined), null)
+})
+
+test('las partes para elegir son ideas completas', () => {
+  assert.deepEqual(ideas('Reconozcan que el Señor es Dios; él nos hizo, y somos suyos. Somos su pueblo y ovejas de su prado.'), ['Reconozcan que el Señor es Dios;', 'él nos hizo, y somos suyos.', 'Somos su pueblo y ovejas de su prado.'])
+  assert.deepEqual(ideas('Hermanos: ámense unos a otros. No teman.'), ['Hermanos: ámense unos a otros. No teman.'])
+  for (const ref of DEL_DIA) {
+    const { libro, cap, desde, hasta } = leerRef(ref)
+    const texto = JSON.parse(readFileSync(new URL(`../public/biblia/nbv/${libro}.json`, import.meta.url)))[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')
+    if (!texto) continue // unido al versículo anterior
+    const p = ideas(texto)
+    assert.equal(p.join(' '), texto.split(/\s+/).filter(Boolean).join(' '), `${ref} no pierde palabras`)
+    for (const x of p.slice(0, -1)) assert.match(x, /[.,;:!?…][”’»)]*$/, `${ref}: «${x}»`)
+    assert.ok(p.every((x) => x.length <= 300), `${ref} entra en el servidor`)
+  }
+})
+
+test('el pasaje de hoy solo suma en Mensajes a quien ya respondió', () => {
+  const ana = { usuario: 'ana' }
+  const eco = { dia: fechaDe(), mio: true, quienes: [{}, {}] }
+  assert.equal(ecosNuevos(eco, ana, null), 2)
+  assert.equal(ecosNuevos(eco, ana, { clave: `ana|${eco.dia}`, n: 1 }), 1)
+  assert.equal(ecosNuevos(eco, ana, { clave: `beto|${eco.dia}`, n: 2 }), 2, 'lo que vio otra cuenta no cuenta')
+  assert.equal(ecosNuevos({ ...eco, mio: false }, ana, null), 0)
+  assert.equal(ecosNuevos({ ...eco, dia: '2020-01-01' }, ana, null), 0)
+  assert.equal(ecosNuevos(null, ana, null), 0)
+})
+
+test('un pedido de oración va primero solo tres días', () => {
+  assert.equal(urge({ pide: true, pideT: 1000 }, 1000 + 2 * 86400), true)
+  assert.equal(urge({ pide: true, pideT: 1000 }, 1000 + 4 * 86400), false)
+  assert.equal(urge({ pide: false, pideT: 1000 }, 1001), false)
+})
+
+test('cada pasaje de hoy tiene su pregunta, y la lista no nombra pasajes que no salen', () => {
+  for (const ref of ENSEÑAN) assert.ok(DEL_DIA.includes(ref), `${ref} no está entre los del día`)
+  assert.equal(preguntaDe('PRO.12.15'), '¿Qué te enseña hoy?')
+  assert.equal(preguntaDe('PSA.100.3'), '¿Qué te muestra de Dios?')
+})
+
+test('la letra blanca se lee sobre las burbujas de cualquier cuenta', async () => {
+  const { burbujaDe } = await import('../src/lib/aspecto.js')
+  const luz = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((s, v, n) => s + v * [.2126, .7152, .0722][n], 0)
+  const colores = new Set(Array.from({ length: 200 }, (_, i) => burbujaDe(`persona${i}`)))
+  assert.equal(colores.size, 10)
+  for (const c of colores) assert.ok(1.05 / (luz(c) + .05) >= 7, c)
+})
+
+test('el color elegido manda sobre el del usuario, y sin elegir vuelve el de siempre', async () => {
+  const { colorDe } = await import('../src/lib/aspecto.js')
+  const { anotarColores, NOMBRES_COLOR, PALETAS } = await import('../src/lib/paletas.js')
+  const suyo = colorDe('ana'), otro = (suyo + 1) % 10
+  assert.equal(NOMBRES_COLOR.length, PALETAS.length)
+  assert.match(readFileSync(new URL('../servidor/publico/index.php', import.meta.url), 'utf8'), new RegExp(`const COLORES = ${PALETAS.length};`))
+  anotarColores({ chats: [{ usuario: 'ana', color: otro }] }); assert.equal(colorDe('ana'), otro)
+  anotarColores({ usuario: 'ana', nombre: 'Ana' }); assert.equal(colorDe('ana'), otro, 'sin el dato no se borra')
+  anotarColores({ yo: { usuario: 'ana', color: null } }); assert.equal(colorDe('ana'), suyo)
 })

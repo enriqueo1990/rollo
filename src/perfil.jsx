@@ -12,10 +12,10 @@ import { racha } from './lib/racha.js'
 import { textoDe } from './lib/biblia.js'
 import { tituloDe } from './lib/ref.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
-import { deReceta, paletaDe } from './lib/aspecto.js'
+import { burbujaDe, colorDe, deReceta, paletaDe } from './lib/aspecto.js'
 import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
-import { PALETAS } from './lib/paletas.js'
+import { NOMBRES_COLOR, PALETAS } from './lib/paletas.js'
 import { CITA, esCita } from './datos/citas.js'
 import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca, Mas, Panel } from './iconos.jsx'
 
@@ -24,7 +24,7 @@ const MAX_FIJADOS = 3
 
 // La foto, o la inicial sobre un color que siempre es el mismo para esa persona.
 export function Retrato({ persona, medida = 48 }) {
-  const p = paletaDe(persona?.usuario)
+  const p = paletaDe(persona?.usuario, persona?.color)
   return (
     <span className="retrato" aria-hidden="true" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }}>
       {persona?.foto ? <img src={urlFoto(persona.foto)} alt="" crossOrigin="anonymous" /> : persona?.nombre ? [...persona.nombre][0].toUpperCase() : <Perfil lleno />}
@@ -35,7 +35,7 @@ export function Retrato({ persona, medida = 48 }) {
 // La portada: la foto que eligió, o su color y un paisaje que siempre es el mismo.
 function Papel({ persona }) {
   const usuario = persona?.usuario
-  const p = paletaDe(usuario)
+  const p = paletaDe(usuario, persona?.color)
   if (persona?.portada) return <img className="papel" src={persona.portada.startsWith('data:') ? persona.portada : urlFoto(persona.portada)} alt="" crossOrigin="anonymous" style={{ background: p.campo }} />
   const n = hash(usuario ?? '')
   return <svg className="papel" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ background: p.campo }} dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
@@ -99,9 +99,9 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         </section>
       )}
       <h2>Guardados</h2>
-      {yo && <p className="menor quien-ve">{yo.abierto ? 'Los ven tus amigos en tu perfil. Tus notas no.' : 'Solo los ves tú.'} <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
+      {yo && <p className="menor quien-ve con-boton"><span>{yo.abierto ? 'Los ven tus amigos en tu perfil. Tus notas no.' : 'Solo los ves tú.'}</span><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
       <Guardados key={dueño} abrirHoja={abrirHoja} />
-      {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'} {yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
+      {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'}<br />{yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
       {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo Biblia en mi pantalla de inicio</button></p>}
     </main>
   )
@@ -292,6 +292,7 @@ export function HojaPerfil({ cerrar, avisar }) {
   const [bio, setBio] = useState(yo.bio ?? '')
   const [foto, setFoto] = useState(undefined) // undefined: sin cambios; null: quitar; texto: nueva
   const [portada, setPortada] = useState(undefined)
+  const [color, setColor] = useState(() => colorDe(yo.usuario))
   const [recorte, setRecorte] = useState(null) // { cual, archivo }
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -313,7 +314,7 @@ export function HojaPerfil({ cerrar, avisar }) {
     setOcupado(true)
     setError(null)
     try {
-      await editarPerfil({ nombre, bio, ...(foto !== undefined && { foto: foto?.split(',')[1] ?? null }), ...(portada !== undefined && { portada: portada?.split(',')[1] ?? null }) })
+      await editarPerfil({ nombre, bio, ...(color !== colorDe(yo.usuario) && { color }), ...(foto !== undefined && { foto: foto?.split(',')[1] ?? null }), ...(portada !== undefined && { portada: portada?.split(',')[1] ?? null }) })
       avisar('Perfil guardado')
       cerrar()
     } catch (x) { setError(x.message); setOcupado(false) }
@@ -324,18 +325,23 @@ export function HojaPerfil({ cerrar, avisar }) {
         listo={(d) => { (recorte.cual === 'foto' ? setFoto : setPortada)(d); setRecorte(null) }} />}
       <form className="formulario" onSubmit={guardar} hidden={!!recorte}>
         <div className="cambiar-portada">
-          <Papel persona={{ ...yo, portada: portada === undefined ? yo.portada : portada }} />
+          <Papel persona={{ ...yo, color, portada: portada === undefined ? yo.portada : portada }} />
           <button type="button" className="boton claro" onClick={() => buscar('portada')}>{hayPortada ? 'Cambiar portada' : 'Agregar portada'}</button>
         </div>
         {hayPortada && <button type="button" className="enlace" onClick={() => setPortada(null)}>Volver al paisaje</button>}
         <div className="cambiar-foto">
-          {foto ? <span className="retrato" style={{ '--medida': '92px' }}><img src={foto} alt="Tu foto nueva" /></span> : <Retrato persona={{ ...yo, foto: foto === null ? null : yo.foto }} medida={92} />}
+          {foto ? <span className="retrato" style={{ '--medida': '92px' }}><img src={foto} alt="Tu foto nueva" /></span> : <Retrato persona={{ ...yo, color, foto: foto === null ? null : yo.foto }} medida={92} />}
           <div>
             <button type="button" className="boton claro" onClick={() => buscar('foto')}>{hay ? 'Cambiar foto' : 'Agregar foto'}</button>
             {hay && <button type="button" className="enlace" onClick={() => setFoto(null)}>Quitar foto</button>}
           </div>
           <input ref={archivo} type="file" accept="image/*" hidden onChange={elegir} aria-label="Elegir foto" />
         </div>
+        <fieldset className="colores">
+          <legend>Tu color</legend>
+          <div>{PALETAS.map((p, i) => <label key={i} style={{ background: p.campo, color: p.tinta }}><input type="radio" name="color" aria-label={NOMBRES_COLOR[i]} checked={color === i} onChange={() => setColor(i)} /></label>)}</div>
+          <p className="globo" style={{ background: burbujaDe(yo.usuario, color) }}>Así se ven tus mensajes</p>
+        </fieldset>
         <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength="40" autoComplete="name" /></label>
         <label>Bio<textarea rows="3" maxLength={BIO} value={bio} onChange={(e) => setBio(e.target.value)} aria-describedby="cuenta-bio" /></label>
         <p id="cuenta-bio" className="menor">{bio.length} de {BIO}. Tu foto, tu portada y tu bio las ven solo las personas que aceptaste. No pongas tu teléfono ni tu dirección.</p>

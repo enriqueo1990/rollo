@@ -171,4 +171,4 @@
 @keyframes rv-alaba-d { from { transform: rotate(-150deg); } to { transform: rotate(-164deg); } }
 @keyframes rv-mira-arriba { from { transform: translateY(-8px) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
 @keyframes rv-gotita { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rulo-vivo, .rulo-vivo * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .rulo-vivo:not(.celebra), .rulo-vivo:not(.celebra) * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }
