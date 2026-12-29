@@ -36,7 +36,7 @@ const qr = (x, y, l) => `<rect x="${x}" y="${y}" width="${l}" height="${l}" rx="
 
 const a = await guardar('invitacion.jpg', 1080, 1920, `${paisaje(1080, 1920, 520, 130)}${sello(84, 262, 150)}
   ${texto('Lee la Biblia', 80, 560, 150, 800, p.tinta)}${texto('deslizando', 80, 700, 150, 800, p.tinta)}
-  ${texto('Rollo es gratis y sin anuncios.', 84, 800, 54, 500, p.tinta)}${texto('Entra y empieza, sin crear una cuenta.', 84, 868, 54, 500, p.tinta)}
+  ${texto('Rollo Biblia es gratis y sin anuncios.', 84, 800, 54, 500, p.tinta)}${texto('Entra y empieza, sin crear una cuenta.', 84, 868, 54, 500, p.tinta)}
   ${qr(84, 950, 420)}${texto('rollobiblia.com', 540, 1856, 60, 800, '#ffffff', true)}`)
 const b = await guardar('vista.jpg', 1200, 630, `${paisaje(1200, 630, 210, 62)}${sello(64, 62, 104)}
   ${texto('Lee la Biblia deslizando', 62, 268, 94, 800, p.tinta)}${texto('Gratis, sin anuncios y sin crear una cuenta.', 64, 330, 42, 500, p.tinta)}

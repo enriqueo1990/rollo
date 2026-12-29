@@ -52,8 +52,8 @@ export default defineConfig({
       includeManifestIcons: false,
       includeAssets: ['icono.svg', 'icono-180.png'],
       manifest: {
-        name: 'Rollo: desliza la Palabra',
-        short_name: 'Rollo',
+        name: 'Rollo Biblia: desliza la Palabra',
+        short_name: 'Rollo Biblia',
         description: 'La Biblia con el gesto de una red social.',
         lang: 'es',
         display: 'standalone',

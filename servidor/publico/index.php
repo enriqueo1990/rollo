@@ -92,6 +92,8 @@ function actualizar(PDO $bd): void {
     // Pedido de oración: 1 pedido, 2 ya oraron.
     if (!in_array('oracion', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN oracion INTEGER NOT NULL DEFAULT 0');
     if (!in_array('suspendido', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN suspendido INTEGER NOT NULL DEFAULT 0');
+    // Se da a mano en el servidor: ningún pedido puede cambiarlo.
+    if (!in_array('admin', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
     if (!in_array('fijados', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN fijados TEXT NOT NULL DEFAULT '[]'");
     if (!in_array('lectura', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN lectura INTEGER REFERENCES lecturas ON DELETE CASCADE');
     if (!in_array('vista', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN vista TEXT');
@@ -125,7 +127,7 @@ function juntarNotas(string $a, string $b): string {
     return $a === '' || str_contains($b, $a) ? $b : "$a\n\n$b";
 }
 
-function propio(array $u): array { return ficha($u) + ['correo' => $u['correo']]; }
+function propio(array $u): array { return ficha($u) + ['correo' => $u['correo']] + ($u['admin'] ? ['admin' => true] : []); }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 function fotoLimpia(string $b64): string {
@@ -160,7 +162,7 @@ function fea(string $texto): bool {
     return preg_match(FEAS, $t) || preg_match(FEAS, preg_replace('/(\p{L})\1+/u', '$1', $t));
 }
 function limpio(string ...$textos): void {
-    foreach ($textos as $t) if (fea($t)) fallar(400, 'En Rollo no se usan insultos ni palabras sexuales. Cámbialo y prueba de nuevo');
+    foreach ($textos as $t) if (fea($t)) fallar(400, 'En Rollo Biblia no se usan insultos ni palabras sexuales. Cámbialo y prueba de nuevo');
 }
 
 function correo(array $e): ?string {
@@ -176,7 +178,7 @@ function mandarCorreo(string $para, string $asunto, string $texto): void {
     $r = @file_get_contents(getenv('ROLLO_BREVO_URL') ?: 'https://api.brevo.com/v3/smtp/email', false, stream_context_create(['http' => [
         'method' => 'POST', 'timeout' => 12, 'ignore_errors' => true,
         'header' => ['Content-Type: application/json', 'Accept: application/json', "api-key: $llave"],
-        'content' => json_encode(['sender' => ['name' => 'Rollo', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto]),
+        'content' => json_encode(['sender' => ['name' => 'Rollo Biblia', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto]),
     ]]));
     if (!preg_match('/^HTTP\S* 2\d\d/', http_get_last_response_headers()[0] ?? '')) {
         error_log('Brevo: ' . substr((string) $r, 0, 300));
@@ -361,7 +363,7 @@ function bloquear(int $de, int $a): void {
 // El correo dice que hay una denuncia y de quién, sin los mensajes: eso se lee en el servidor.
 function avisarDenuncia(array $d): void {
     $motivo = ['acoso' => 'acoso o amenazas', 'sexual' => 'algo sexual', 'suplantacion' => 'se hace pasar por otra persona', 'otro' => 'otra cosa'][$d['motivo']];
-    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nsudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nsudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}\n");
+    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo Biblia: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nsudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nsudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}\n");
     correr('UPDATE denuncias SET avisada = 1 WHERE id = ?', [$d['id']]);
 }
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
@@ -416,7 +418,7 @@ function atender(array $e, string $ip): array {
             $codigo = bin2hex(random_bytes(32));
             correr('DELETE FROM recuperos WHERE usuario_id = ? OR vence < ?', [$u['id'], time()]);
             correr('INSERT INTO recuperos VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3600]);
-            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo', "Hola:\n\nPediste una contraseña nueva para @{$u['usuario']}. Elígela aquí:\n\nhttps://rollobiblia.com/#clave=$codigo\n\nEl enlace sirve durante una hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.\n\nRollo");
+            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo Biblia', "Hola:\n\nPediste una contraseña nueva para @{$u['usuario']}. Elígela aquí:\n\nhttps://rollobiblia.com/#clave=$codigo\n\nEl enlace sirve durante una hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.\n\nRollo");
         }
         return [];
     }
@@ -685,6 +687,32 @@ function atender(array $e, string $ip): array {
                 if (fila('SELECT 1 FROM mensajes WHERE de = ? AND para = ?', [$id, $o['id']])) aceptar($id, $o['id']);
             }
             return ['bloqueado' => !empty($e['valor'])];
+        case 'panel':
+            // Números, y de las cuentas nuevas solo nombre, usuario y fecha. Nada de correos ni mensajes.
+            if (!$yo['admin']) fallar(403, 'Esto es solo para quien administra');
+            try { $zona = new DateTimeZone(campo($e, 'zona', 60) ?: 'UTC'); } catch (Exception) { $zona = new DateTimeZone('UTC'); }
+            $n = fn (string $sql, array $d = []) => (int) correr($sql, $d)->fetchColumn();
+            $hace7 = time() - 7 * 86400;
+            $dias = [];
+            for ($i = 29; $i >= 0; $i--) $dias[(new DateTimeImmutable('today', $zona))->modify("-$i days")->format('Y-m-d')] = 0;
+            foreach (correr('SELECT creado FROM usuarios WHERE creado > ?', [time() - 32 * 86400])->fetchAll() as $u) {
+                $dia = (new DateTimeImmutable("@{$u['creado']}"))->setTimezone($zona)->format('Y-m-d');
+                if (isset($dias[$dia])) $dias[$dia]++;
+            }
+            $cuenta = array_values($dias);
+            return [
+                'total' => $n('SELECT COUNT(*) FROM usuarios'), 'hoy' => end($cuenta),
+                'semana' => array_sum(array_slice($cuenta, -7)), 'anterior' => array_sum(array_slice($cuenta, -14, 7)),
+                'dias' => array_map(fn ($d, $c) => ['dia' => $d, 'n' => $c], array_keys($dias), $cuenta),
+                'activos' => $n('SELECT COUNT(DISTINCT usuario_id) FROM sesiones WHERE vista > ?', [$hace7]),
+                'conAmigos' => $n('SELECT COUNT(DISTINCT x.de) FROM aceptados x JOIN aceptados y ON y.de = x.a AND y.a = x.de'),
+                'escriben' => $n('SELECT COUNT(DISTINCT de) FROM mensajes WHERE t > ?', [$hace7]),
+                'guardan' => $n('SELECT COUNT(DISTINCT usuario) FROM guardados WHERE si = 1'),
+                'leen' => $n('SELECT COUNT(DISTINCT usuario) FROM leidos'),
+                'avisos' => $n('SELECT COUNT(DISTINCT s.usuario_id) FROM avisos a JOIN sesiones s ON s.hash = a.sesion'),
+                'denuncias' => $n('SELECT COUNT(*) FROM denuncias WHERE resuelta = 0'),
+                'ultimos' => correr('SELECT nombre, usuario, creado AS t FROM usuarios ORDER BY id DESC LIMIT 20')->fetchAll(),
+            ];
         case 'denunciar':
             $o = otro($e, $yo);
             $motivo = $e['motivo'] ?? '';

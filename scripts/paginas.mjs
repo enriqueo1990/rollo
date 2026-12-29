@@ -93,11 +93,11 @@ function pagina(ref, texto, version, ruta) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${titulo} | Rollo</title>
+<title>${titulo} | Rollo Biblia</title>
 <meta name="description" content="${cuerpo}">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
-<meta property="og:site_name" content="Rollo">
+<meta property="og:site_name" content="Rollo Biblia">
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${titulo}">
 <meta property="og:description" content="${cuerpo}">
@@ -115,7 +115,7 @@ location.replace('/' + (v ? ${destino}.replace(/v=.*/, 'v=' + v[1]) : ${destino}
 <h1>${titulo}</h1>
 <p>${cuerpo}</p>
 <p>${limpio(cita ? `${cita.autor}. ${cita.detalle}` : VERSIONES[version].credito ?? VERSIONES[version].nombre)}</p>
-<p><a href="/">Leer en Rollo</a></p>
+<p><a href="/">Leer en Rollo Biblia</a></p>
 </body>
 </html>
 `

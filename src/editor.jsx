@@ -193,7 +193,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
             <div className="con-foto">
               <button className="boton claro" onClick={() => archivo.current.click()}>{foto ? 'Cambiar foto' : 'Elegir una foto'}</button>
               {foto && <button className="enlace" onClick={() => cambiar({ foto: undefined })}>Quitarla</button>}
-              <p>Se queda en tu teléfono. Con foto se comparte fuera de Rollo; para tu historia, usa un paisaje.</p>
+              <p>Se queda en tu teléfono. Con foto se comparte fuera de Rollo Biblia; para tu historia, usa un paisaje.</p>
             </div>
           )}
         </div>

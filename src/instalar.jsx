@@ -10,7 +10,7 @@ export function HojaInstalar({ cerrar }) {
   const [como] = useState(sePuedeInstalar)
   const instalar = () => { cerrar(); abrirInstalador() }
   return (
-    <Hoja titulo="Ten Rollo a mano" cerrar={cerrar}>
+    <Hoja titulo="Ten Rollo Biblia a mano" cerrar={cerrar}>
       <p>Ponla en tu pantalla de inicio, donde estaban las otras. Se abre como una app y funciona sin conexión{como === 'iphone' && ', y es la única forma de que tu iPhone te avise cuando te escriben'}.</p>
       {como === 'boton' && <button className="boton" onClick={instalar}>Instalar</button>}
       {como === 'iphone' && (

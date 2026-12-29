@@ -13,7 +13,7 @@ import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { PALETAS } from './lib/paletas.js'
 import { CITA, esCita } from './datos/citas.js'
-import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca, Mas } from './iconos.jsx'
+import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca, Mas, Panel } from './iconos.jsx'
 
 const BIO = 140
 const MAX_FIJADOS = 3
@@ -53,7 +53,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   return (
     <main className="pantalla con-papel">
       <Papel usuario={yo?.usuario} />
-      {yo && <div className="esquina"><button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
+      {yo && <div className="esquina">{yo.admin && <button className="icono" aria-label="Panel de administración" onClick={() => abrirHoja({ tipo: 'panel' })}><Panel /></button>}<button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
       <header className="perfil">
         {yo ? <button className="mi-foto" aria-label="Cambiar mi foto y mi perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Retrato persona={yo} medida={96} /></button> : <Retrato persona={yo} medida={96} />}
         <h1>{yo?.nombre ?? 'Mi perfil'}</h1>
@@ -73,7 +73,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
       <h2>Guardados</h2>
       <Guardados key={dueño} abrirHoja={abrirHoja} />
       {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'} {yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
-      {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo en mi pantalla de inicio</button></p>}
+      {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo Biblia en mi pantalla de inicio</button></p>}
     </main>
   )
 }

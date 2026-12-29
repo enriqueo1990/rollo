@@ -108,7 +108,7 @@ function Entrada({ luego, mirar }) {
     <>
       <h1>{invitado ? `@${invita.de} te invita a leer la Biblia` : 'Mensajes'}</h1>
       <p className="entrada">{luego?.tipo === 'compartir' ? `Crea tu cuenta y sigues enviando ${tituloDe(luego.ref)}.`
-        : invitado ? 'En Rollo se envían pasajes, leen juntos y conversan. Crea tu cuenta para conectar.'
+        : invitado ? 'En Rollo Biblia se envían pasajes, leen juntos y conversan. Crea tu cuenta para conectar.'
           : 'Envía pasajes a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
       <form className="formulario" onSubmit={enviar}>
         {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" onChange={(e) => proponer(e.target.value)} /></label>}
@@ -213,8 +213,8 @@ function Avisos({ soloOfrecer }) {
   return (
     <section className="cuenta avisos">
       <h3>Avisos</h3>
-      {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
-      {a.estado === 'bloqueados' && <p>Los avisos de Rollo están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
+      {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo Biblia a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
+      {a.estado === 'bloqueados' && <p>Los avisos de Rollo Biblia están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
       {a.estado === 'apagados' && <><p>Entérate cuando un amigo te acepta, te escribe o sube una historia.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
       {soloOfrecer && <button className="enlace" onClick={() => guardar({ avisosNo: true })}>Ahora no</button>}
       {a.estado === 'activos' && (
@@ -825,7 +825,7 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
             {MOTIVOS.map(([id, t]) => <label key={id} className="opcion"><input type="radio" name="motivo" value={id} required /><span>{t}</span></label>)}
           </fieldset>
           <label>Si quieres, cuéntanos más<textarea name="detalle" rows="2" maxLength="500" /></label>
-          <p className="menor">También se bloquea, y no le avisamos. Quien administra Rollo recibe tu denuncia con una copia de los últimos mensajes entre ustedes. Se borra a los 90 días.</p>
+          <p className="menor">También se bloquea, y no le avisamos. Quien administra Rollo Biblia recibe tu denuncia con una copia de los últimos mensajes entre ustedes. Se borra a los 90 días.</p>
           {denuncia.error}
           <div className="botones"><button className="boton peligro" disabled={denuncia.ocupado}>Denunciar</button><button type="button" className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
         </form>
@@ -867,7 +867,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, avisar, cerrar }) {
     avisar(alguien && !yaAmigo ? 'Enviado. Podrán escribirse cuando te acepte' : elegidos.length > 1 ? `Enviado a ${elegidos.length} amigos` : 'Enviado')
     cerrar()
   })
-  if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo</button>
+  if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo Biblia</button>
   const ponerHoy = async () => {
     try {
       await pedir('ponerHoy', { ref: refe, vista: aReceta(refe, vista, leer().version) })

@@ -20,6 +20,7 @@ export const Completo = () => <Svg><path d="M4 6h16M4 12h16M4 18h11" /></Svg>
 export const Flecha = ({ arriba }) => <Svg><path d={arriba ? 'm5 15 7-7 7 7' : 'm5 9 7 7 7-7'} /></Svg>
 export const Abre = () => <Svg><path d="m7 10 5 5 5-5" /></Svg>
 export const Invitar = () => <Svg><circle cx="10" cy="8" r="4" /><path d="M3 20c.6-4 3.3-6 7-6 1.7 0 3.2.4 4.4 1.3M18.5 14.5v6M15.5 17.5h6" /></Svg>
+export const Panel = () => <Svg><path d="M5 20v-7M12 20V4M19 20v-11" /></Svg>
 export const Imagen = () => <Svg><rect x="3.5" y="4" width="17" height="16" rx="2.5" /><circle cx="9" cy="9.5" r="1.8" /><path d="m4 17.5 5-4 3.5 2.5 4-4 4 4" /></Svg>
 export const Texto = () => <Svg><path d="M4 6.5V5h16v1.5M12 5v14M9 19h6" /></Svg>
 export const Copiar = () => <Svg><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" /><path d="M15.5 5.5v-.5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5" /></Svg>
