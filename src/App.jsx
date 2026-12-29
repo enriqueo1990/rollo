@@ -432,7 +432,7 @@ export default function App() {
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
         <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
-      {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} leerSalmo={() => leerDesde('PSA.23.1')} invitar={yo && chats?.some((c) => c.estado === 'amigos') ? () => setHoja({ tipo: 'invitarJuego' }) : undefined} />}
+      {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} abrirPasaje={(ref) => leerDesde(ref)} invitar={yo && chats?.some((c) => c.estado === 'amigos') ? () => setHoja({ tipo: 'invitarJuego' }) : undefined} />}
       {P && hoja?.tipo === 'invitarJuego' && yo && <P.HojaInvitarJuego avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (

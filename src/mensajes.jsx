@@ -484,7 +484,7 @@ function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
       {!pide ? (
         <ul className="opciones">
           <li><button onClick={leerJuntos}>📖 Leer juntos<small>Un libro corto, cada uno a su ritmo</small></button></li>
-          <li><button disabled={juego.ocupado} form="invitar-juego">🐑 Invitar a jugar Camino a casa<small>Un juego con el Salmo 23. Le llega con un botón para jugar</small></button></li>
+          <li><button disabled={juego.ocupado} form="invitar-juego">🐑 Invitar a jugar Camino a casa<small>Un juego con diez pasajes. Le llega con un botón para jugar</small></button></li>
           <li><button onClick={() => setPide(true)}>🙏 Pedirle que ore por mí<small>Le llega como pedido de oración. Lo ve solo {primerNombre(nombre)}</small></button></li>
         </ul>
       ) : (

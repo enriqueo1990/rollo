@@ -1,12 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { crear, paso, pasos, COSAS, TRAMOS } from '../src/lib/juego.js'
+import { crear, paso, pasos, COSAS } from '../src/lib/juego.js'
+import { NIVELES } from '../src/datos/niveles.js'
+import { PAISAJES, METAS } from '../src/lib/juego-dibujo.js'
+import { leerRef } from '../src/lib/ref.js'
 import { LOCALES } from '../src/lib/biblia.js'
 import { trozos } from '../src/lib/trozos.js'
 
 const DT = 1 / 60
-const FRASES = [2, 2, 3, 6, 5, 3]
+const texto = (v, ref) => { const { libro, cap, desde } = leerRef(ref); return JSON.parse(readFileSync(new URL(`../public/biblia/${v}/${libro}.json`, import.meta.url)))[cap - 1][desde - 1] }
+const frasesDe = (nivel, v = 'nbv') => nivel.tramos.map((t) => { const x = texto(v, t.ref); return x ? trozos(x).length : 0 })
+const PASTOR = { tramos: NIVELES[0].tramos, frases: [2, 2, 3, 6, 5, 3] }
 const copia = (e) => ({ ...e, cosas: e.cosas.map((c) => ({ ...c })), eventos: [] })
 
 // Juega mirando segundo y medio adelante: prueba saltar corto, largo o doble, y rodar, ahora o dentro de un rato.
@@ -16,6 +21,7 @@ const HACER = [
   (i) => ({ salto: i === 0, sostiene: i < 3 }),
   (i) => ({ salto: i === 0, sostiene: i < 12 }),
   (i) => ({ salto: i === 0 || i === 16, sostiene: true }),
+  (i) => ({ salto: i === 0 || i === 30, sostiene: true }),
   (i) => ({ abajo: i < 26 }),
 ]
 const MIRA = 90
@@ -35,7 +41,7 @@ function piloto(e) {
   return mejor.plan
 }
 function jugar(opciones) {
-  const e = crear({ frases: FRASES, ...opciones }), eventos = []
+  const e = crear({ ...PASTOR, ...opciones }), eventos = []
   let plan = NADA, i = 0
   for (let t = 0; t < 400 && !['cae', 'llego'].includes(e.fase); t += DT) {
     if (i >= 30 || (plan === NADA && i >= 6) || (i > 4 && !e.saltos && !e.rueda)) { plan = piloto(e); i = 0 }
@@ -46,20 +52,21 @@ function jugar(opciones) {
   return { e, eventos }
 }
 
-test('el salmo entero se puede cruzar sin caer, también en la tercera vuelta', () => {
-  for (const vuelta of [0, 2]) for (let semilla = 1; semilla <= 5; semilla++) {
-    const { e, eventos } = jugar({ semilla, vuelta })
-    assert.equal(e.fase, 'llego', `vuelta ${vuelta}, semilla ${semilla}: cayó con ${e.causa} en el versículo ${e.verso + 1}`)
-    assert.equal(eventos.filter((x) => x === 'frase').length, 21)
-    assert.equal(eventos.filter((x) => x === 'verso').length, 6)
-    assert.ok(e.siguen, 'al final lo siguen los dos corderos')
-    assert.ok(pasos(e) > 300)
+for (const [n, nivel] of NIVELES.entries()) test(`camino ${n + 1}, ${nivel.nombre}: se puede cruzar sin caer, también en la tercera vuelta`, () => {
+  for (const vuelta of [0, 2]) for (let semilla = 1; semilla <= 3; semilla++) {
+    const frases = frasesDe(nivel, semilla % 2 ? 'nbv' : 'rv1909')
+    const { e, eventos } = jugar({ ...nivel, frases, semilla, vuelta })
+    assert.equal(e.fase, 'llego', `vuelta ${vuelta}, semilla ${semilla}: cayó con ${e.causa} en ${nivel.tramos[e.verso].ref}`)
+    assert.equal(eventos.filter((x) => x === 'frase').length, frases.reduce((a, b) => a + b, 0))
+    assert.equal(eventos.filter((x) => x === 'verso').length, nivel.tramos.length)
+    assert.equal(e.siguen, Math.max(0, ...nivel.tramos.map((t) => t.corderos ?? 0)))
+    assert.ok(pasos(e) > 100)
   }
 })
 
 test('quien no salta se cae, y con el cayado se levanta una vez', () => {
   const quieta = (cayado) => {
-    const e = Object.assign(crear({ frases: FRASES, semilla: 3 }), { cayado }), eventos = []
+    const e = Object.assign(crear({ ...PASTOR, semilla: 3 }), { cayado }), eventos = []
     for (let t = 0; t < 30 && e.fase === 'corre'; t += DT) { paso(e, DT); eventos.push(...e.eventos.splice(0)) }
     return { e, eventos }
   }
@@ -71,7 +78,7 @@ test('quien no salta se cae, y con el cayado se levanta una vez', () => {
 })
 
 test('el rollo que se pasa vuelve a salir', () => {
-  const e = crear({ frases: FRASES, semilla: 5 })
+  const e = crear({ ...PASTOR, semilla: 5 })
   let salieron = 0, antes = null
   for (let t = 0; t < 40; t += DT) {
     e.inmune = 1
@@ -83,17 +90,22 @@ test('el rollo que se pasa vuelve a salir', () => {
 })
 
 test('un versículo unido al anterior se saltea', () => {
-  const e = crear({ frases: [1, 0, 1, 1, 1, 1], semilla: 1 })
+  const e = crear({ ...PASTOR, frases: [1, 0, 1, 1, 1, 1], semilla: 1 })
   e.cosas = [{ tipo: 'rollo', x: 40, y: 20 }]
   for (let t = 0; t < 4 && e.verso === 0; t += DT) { e.inmune = 1; paso(e, DT) }
   assert.equal(e.verso, 2)
 })
 
-test('hay un paisaje por versículo, con cosas que existen, en las versiones de la app', () => {
-  for (const t of TRAMOS) for (const c of t.cosas) assert.ok(COSAS[c], c)
-  for (const v of LOCALES) {
-    const salmo = JSON.parse(readFileSync(new URL(`../public/biblia/${v}/PSA.json`, import.meta.url)))[22]
-    assert.equal(salmo.length, TRAMOS.length)
-    assert.ok(salmo.every((x) => x === 0 || trozos(x).length > 0))
+test('los diez caminos tienen paisajes, metas y cosas que existen, y texto en las versiones de la app', () => {
+  assert.equal(NIVELES.length, 10)
+  assert.equal(new Set(NIVELES.map((n) => n.id)).size, 10)
+  for (const n of NIVELES) {
+    assert.ok(METAS[n.meta], n.meta)
+    for (const t of n.tramos) {
+      assert.ok(PAISAJES[t.paisaje], t.paisaje)
+      for (const c of t.cosas) assert.ok(COSAS[c], c)
+      assert.ok(n.planea || !t.cosas.includes('abismo'), 'el abismo pide alas')
+      for (const v of LOCALES) assert.ok(texto(v, t.ref), `${v} ${t.ref}`)
+    }
   }
 })

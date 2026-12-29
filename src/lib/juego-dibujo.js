@@ -1,28 +1,51 @@
-// El dibujo de Camino a casa: recortes de papel sobre un lienzo, con los colores de PALETAS. Un paisaje por versículo;
+// El dibujo de Camino a casa: recortes de papel sobre un lienzo, con los colores de PALETAS. Cada versículo tiene su paisaje;
 // al pasar de uno a otro, los colores y las lomas se van transformando sin corte.
 import { cabeza, N, C, RULO } from './oveja.js'
 import { COSAS } from './juego.js'
 
 // rasgos: noche (estrellas y luna), sombra (la oscuridad con luz alrededor de Rulo), pico (lomas o peñascos), agua
 // (el lago detrás del camino), lejosA y medioA (altura de las lomas), solY (altura del sol) y solR (su tamaño).
-export const PAISAJES = [
-  { cielo: '#cbdc9f', tinta: '#1b290d', sol: '#f9b233', nube: '#f3f8df', lejos: '#a9c574', medio: '#7fa348', suelo: '#29421a', borde: '#c4dc86', cosa: '#1f3413', luz: '#e8623c', aire: '#ffffff',
+export const PAISAJES = {
+  pasto: { cielo: '#cbdc9f', tinta: '#1b290d', sol: '#f9b233', nube: '#f3f8df', lejos: '#a9c574', medio: '#7fa348', suelo: '#29421a', borde: '#c4dc86', cosa: '#1f3413', luz: '#e8623c', aire: '#ffffff',
     noche: 0, sombra: 0, pico: 0, agua: 0, lejosA: 96, medioA: 46, solY: 150, solR: 44 },
-  { cielo: '#a8dbf7', tinta: '#08263f', sol: '#f7b52c', nube: '#ffffff', lejos: '#d9f0fc', medio: '#7cc1ea', suelo: '#0c3a63', borde: '#8fdde0', cosa: '#0a2c4d', luz: '#ffffff', aire: '#ffffff',
+  aguas: { cielo: '#a8dbf7', tinta: '#08263f', sol: '#f7b52c', nube: '#ffffff', lejos: '#d9f0fc', medio: '#7cc1ea', suelo: '#0c3a63', borde: '#8fdde0', cosa: '#0a2c4d', luz: '#ffffff', aire: '#ffffff',
     noche: 0, sombra: 0, pico: 0, agua: 1, lejosA: 116, medioA: 72, solY: 205, solR: 34 },
-  { cielo: '#ffb59f', tinta: '#3f0f20', sol: '#fff0cf', nube: '#ffd9c4', lejos: '#f58c8c', medio: '#dd5672', suelo: '#431238', borde: '#ffd59a', cosa: '#381030', luz: '#ffd59a', aire: '#7a2a63',
+  sendas: { cielo: '#ffb59f', tinta: '#3f0f20', sol: '#fff0cf', nube: '#ffd9c4', lejos: '#f58c8c', medio: '#dd5672', suelo: '#431238', borde: '#ffd59a', cosa: '#381030', luz: '#ffd59a', aire: '#7a2a63',
     noche: 0, sombra: 0, pico: 0.12, agua: 0, lejosA: 130, medioA: 58, solY: 118, solR: 62 },
-  { cielo: '#211f5c', tinta: '#eeedff', sol: '#fadb6a', nube: '#2c2a70', lejos: '#35328a', medio: '#4a46a8', suelo: '#100e33', borde: '#6f6be0', cosa: '#0b0926', luz: '#fadb6a', aire: '#a6a3f5',
+  valle: { cielo: '#211f5c', tinta: '#eeedff', sol: '#fadb6a', nube: '#2c2a70', lejos: '#35328a', medio: '#4a46a8', suelo: '#100e33', borde: '#6f6be0', cosa: '#0b0926', luz: '#fadb6a', aire: '#a6a3f5',
     noche: 1, sombra: 1, pico: 1, agua: 0, lejosA: 250, medioA: 112, solY: 330, solR: 26 },
-  { cielo: '#5d2b89', tinta: '#f9efff', sol: '#ffe9b0', nube: '#6d3a9b', lejos: '#7a41ad', medio: '#9a5fcd', suelo: '#2d104a', borde: '#f4b942', cosa: '#260b40', luz: '#f4b942', aire: '#f4b942',
+  mesa: { cielo: '#5d2b89', tinta: '#f9efff', sol: '#ffe9b0', nube: '#6d3a9b', lejos: '#7a41ad', medio: '#9a5fcd', suelo: '#2d104a', borde: '#f4b942', cosa: '#260b40', luz: '#f4b942', aire: '#f4b942',
     noche: 0.85, sombra: 0, pico: 0.25, agua: 0, lejosA: 120, medioA: 60, solY: 300, solR: 30 },
-  { cielo: '#f7c948', tinta: '#2e1c00', sol: '#fff6d6', nube: '#fde08a', lejos: '#f0ac2b', medio: '#e0851a', suelo: '#5c2c05', borde: '#fff1b0', cosa: '#4a2203', luz: '#c8421e', aire: '#ffffff',
+  casa: { cielo: '#f7c948', tinta: '#2e1c00', sol: '#fff6d6', nube: '#fde08a', lejos: '#f0ac2b', medio: '#e0851a', suelo: '#5c2c05', borde: '#fff1b0', cosa: '#4a2203', luz: '#c8421e', aire: '#ffffff',
     noche: 0, sombra: 0, pico: 0, agua: 0, lejosA: 110, medioA: 50, solY: 170, solR: 78 },
-]
+  desierto: { cielo: '#fbdca6', tinta: '#3b1d04', sol: '#ffffff', nube: '#fff0d2', lejos: '#efbb74', medio: '#dc9650', suelo: '#6b3310', borde: '#ffe3ad', cosa: '#45200a', luz: '#c8421e', aire: '#fff6e0',
+    noche: 0, sombra: 0, pico: 0.18, agua: 0, lejosA: 120, medioA: 54, solY: 230, solR: 40 },
+  montes: { cielo: '#a5e3e0', tinta: '#062c3d', sol: '#ffc64a', nube: '#ffffff', lejos: '#e6f8f6', medio: '#4fb3bf', suelo: '#0b4358', borde: '#d3f5f1', cosa: '#07303f', luz: '#ffc64a', aire: '#ffffff',
+    noche: 0, sombra: 0, pico: 0.92, agua: 0, lejosA: 285, medioA: 96, solY: 300, solR: 36 },
+  cumbre: { cielo: '#0b5673', tinta: '#f0fafa', sol: '#ffe9b0', nube: '#126684', lejos: '#1b7d98', medio: '#2f9ab3', suelo: '#062c3d', borde: '#8fdde0', cosa: '#041f2c', luz: '#ffc64a', aire: '#8fdde0',
+    noche: 0.9, sombra: 0, pico: 0.92, agua: 0, lejosA: 265, medioA: 100, solY: 330, solR: 28 },
+  mar: { cielo: '#0d3c66', tinta: '#eaf6ff', sol: '#ffe9b0', nube: '#164c7c', lejos: '#17558a', medio: '#d0a566', suelo: '#5a3a1c', borde: '#f3d49b', cosa: '#3a2410', luz: '#ff8a5c', aire: '#bfe6ff',
+    noche: 0.7, sombra: 0, pico: 0, agua: 0, lejosA: 60, medioA: 34, solY: 400, solR: 24, muros: 1 },
+  cielo: { cielo: '#e3d5fb', tinta: '#281453', sol: '#ffc64a', nube: '#ffffff', lejos: '#c5adf1', medio: '#9a78e6', suelo: '#371c70', borde: '#f6efff', cosa: '#2a1358', luz: '#ef6fae', aire: '#ffffff',
+    noche: 0, sombra: 0, pico: 0.6, agua: 0, lejosA: 190, medioA: 70, solY: 250, solR: 40, nubes: 1 },
+  noche: { cielo: '#21163a', tinta: '#fff0d0', sol: '#fadb6a', nube: '#2e2049', lejos: '#3f2c5c', medio: '#5f4482', suelo: '#140b24', borde: '#d99a45', cosa: '#0d0718', luz: '#ffc64a', aire: '#ffc64a',
+    noche: 0.8, sombra: 1.25, pico: 0, agua: 0, lejosA: 130, medioA: 62, solY: 340, solR: 22 },
+  tormenta: { cielo: '#40586b', tinta: '#f2f8fc', sol: '#7d95a6', nube: '#2c4152', lejos: '#4b6679', medio: '#688ba3', suelo: '#14242f', borde: '#a9cbdf', cosa: '#0e1b24', luz: '#cfe6f2', aire: '#dcecf5',
+    noche: 0, sombra: 0, pico: 0.3, agua: 1, lejosA: 120, medioA: 70, solY: 260, solR: 30, lluvia: 1, nubes: 1 },
+  granate: { cielo: '#8f1c3e', tinta: '#ffeef0', sol: '#f9b233', nube: '#a52a4e', lejos: '#b93257', medio: '#dc3f66', suelo: '#480a1d', borde: '#f7a8b8', cosa: '#2f0511', luz: '#f9b233', aire: '#f7a8b8',
+    noche: 0, sombra: 0, pico: 0.45, agua: 0, lejosA: 170, medioA: 64, solY: 190, solR: 46 },
+  redil: { cielo: '#0f5240', tinta: '#e6fbf1', sol: '#f5d556', nube: '#176049', lejos: '#1c7a5c', medio: '#2eaa80', suelo: '#062a20', borde: '#98e0bf', cosa: '#041d16', luz: '#f5d556', aire: '#f5d556',
+    noche: 0.55, sombra: 0, pico: 0, agua: 0, lejosA: 100, medioA: 54, solY: 270, solR: 32 },
+  ciudad: { cielo: '#ffe9b8', tinta: '#3b2300', sol: '#ffffff', nube: '#fff8e4', lejos: '#f8d284', medio: '#f0b54a', suelo: '#7a4a08', borde: '#fff8dc', cosa: '#5a3403', luz: '#c8421e', aire: '#ffffff',
+    noche: 0, sombra: 0, pico: 0, agua: 0, lejosA: 100, medioA: 48, solY: 175, solR: 84 },
+}
+// Lo que hay al final de cada camino, y cómo se anuncia.
+export const METAS = { casa: '¡En casa!', ciudad: '¡Llegó a la ciudad!', tiendas: '¡Del otro lado!', puerto: '¡En el puerto!', roca: '¡Firme en la roca!', redil: '¡En el redil!' }
 const COLORES = ['cielo', 'tinta', 'sol', 'nube', 'lejos', 'medio', 'suelo', 'borde', 'cosa', 'luz', 'aire']
-const RASGOS = ['noche', 'sombra', 'pico', 'agua', 'lejosA', 'medioA', 'solY', 'solR']
+const RASGOS = ['noche', 'sombra', 'pico', 'agua', 'lejosA', 'medioA', 'solY', 'solR', 'muros', 'lluvia', 'nubes']
 const canales = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-const VALORES = PAISAJES.map((p) => ({ ...p, ...Object.fromEntries(COLORES.map((c) => [c, canales(p[c])])) }))
+const VALORES = Object.fromEntries(Object.entries(PAISAJES).map(([id, p]) => [id, { muros: 0, lluvia: 0, nubes: 0, ...p, ...Object.fromEntries(COLORES.map((c) => [c, canales(p[c])])) }]))
+export const paisajeDe = (e) => e.tramos[Math.min(e.verso, e.tramos.length - 1)].paisaje
 
 const TAU = Math.PI * 2
 const PAPELITOS = ['#ff8a5c', '#2aa9c9', '#fff6e3', '#e2a52e', '#ef6fae']
@@ -46,7 +69,7 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
   cara('feliz', null)
   let w = 390, h = 844, k = 1, S = 680, RX = 90, t = 0
   let p = null // el paisaje de este momento, a medio camino entre dos
-  let papeles = [], giro = 0, tiembla = 0, junto = 0, estela = []
+  let papeles = [], giro = 0, tiembla = 0, junto = 0, luzR = 0, estela = []
   const col = {}
 
   function medir() {
@@ -96,7 +119,8 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
   const seco = (s, c) => en(0, 0, () => { raya([[0, 0], [2, -30], [-3, -58]], c, 6); raya([[2, -28], [18, -48], [20, -62]], c, 3.6); raya([[0, -40], [-16, -54]], c, 3.2) }, s)
   const ojos = (n) => { if (Math.sin(t * 1.3 + n) > -0.86) { oval(-5, 0, 3, 2.3, '#fadb6a', 0.35); oval(5, 0, 3, 2.3, '#fadb6a', -0.35) } }
   const casita = (s, n) => en(0, 0, () => { caja(-17, -24, 34, 24, 2, col.nube); caja(-20, -28, 40, 5, 2, col.fondo); caja(-6, -15, 12, 15, [6, 6, 0, 0], n % 2 ? col.luz : col.fondo) }, s)
-  const lampara = (x, y) => { disco(x, y, 13 + Math.sin(t * 5 + x) * 1.2, `${PAISAJES[4].borde}44`); hoja(x, y + 5, 15 + Math.sin(t * 9 + x) * 2, 5, -Math.PI / 2, '#ffd97a'); oval(x, y + 7, 7, 3.6, col.luz) }
+  const lampara = (x, y) => { disco(x, y, 13 + Math.sin(t * 5 + x) * 1.2, `${PAISAJES.mesa.borde}44`); hoja(x, y + 5, 15 + Math.sin(t * 9 + x) * 2, 5, -Math.PI / 2, '#ffd97a'); oval(x, y + 7, 7, 3.6, col.luz) }
+  const barco = (s) => en(0, 0, () => { poli([[-26, -12], [26, -12], [17, 0], [-17, 0]], col.cosa); poli([[-2, -15], [-2, -56], [-24, -15]], '#ffffff'); poli([[3, -15], [3, -48], [20, -15]], '#ffc64a') }, s)
   const mesa = () => {
     raya([[-46, 0], [-46, -34]], col.fondo, 7); raya([[46, 0], [46, -34]], col.fondo, 7)
     caja(-64, -44, 128, 11, 4, col.fondo)
@@ -108,16 +132,31 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     lampara(46, -58); lampara(-52, -58)
   }
 
-  // Lo que hay sobre las lomas de cada versículo.
-  function adorno(i, tramo) {
-    const n = suerte(i * 3.7), s = 0.75 + suerte(i * 1.3) * 0.5
-    if (tramo === 0) return n < 0.42 ? ovejita(s) : n < 0.75 ? olivo(s, col.fondo, col.fondo) : null
-    if (tramo === 1) return n < 0.5 ? junco(s * 1.1, col.fondo) : n < 0.68 ? palma(s, col.fondo) : null
-    if (tramo === 2) return n < 0.62 ? cipres(s * 1.1) : n < 0.8 ? olivo(s, col.fondo, col.fondo) : null
-    if (tramo === 3) return n < 0.4 ? seco(s, col.fondo) : null
-    if (tramo === 4) return vuelta(i, 3) === 0 ? mesa() : n < 0.6 ? cipres(s, col.fondo) : null
-    return n < 0.45 ? casita(s * 1.1, i) : n < 0.75 ? cipres(s) : ovejita(s)
+  const tienda = (s, n) => en(0, 0, () => { poli([[-26, 0], [0, -34], [26, 0]], n % 2 ? '#fff6e3' : col.luz); poli([[-7, 0], [0, -20], [7, 0]], col.fondo); raya([[-3, -38], [0, -33], [3, -38]], col.fondo, 2.4) }, s)
+  const peñon = (s) => en(0, 0, () => { poli([[-22, 0], [-14, -20], [0, -31], [15, -18], [23, 0]], col.fondo) }, s)
+
+  // Lo que hay sobre las lomas de cada paisaje.
+  const ADORNO = {
+    pasto: (n, s) => (n < 0.42 ? ovejita(s) : n < 0.75 ? olivo(s, col.fondo, col.fondo) : null),
+    aguas: (n, s) => (n < 0.5 ? junco(s * 1.1, col.fondo) : n < 0.68 ? palma(s, col.fondo) : null),
+    sendas: (n, s) => (n < 0.62 ? cipres(s * 1.1) : n < 0.8 ? olivo(s, col.fondo, col.fondo) : null),
+    valle: (n, s) => (n < 0.4 ? seco(s, col.fondo) : null),
+    mesa: (n, s, i) => (vuelta(i, 3) === 0 ? mesa() : n < 0.6 ? cipres(s, col.fondo) : null),
+    casa: (n, s, i) => (n < 0.45 ? casita(s * 1.1, i) : n < 0.75 ? cipres(s) : ovejita(s)),
+    desierto: (n, s) => (n < 0.3 ? peñon(s) : n < 0.45 ? seco(s * 0.8, col.fondo) : n < 0.6 ? palma(s, col.fondo) : null),
+    montes: (n, s) => (n < 0.4 ? cipres(s * 0.9) : n < 0.6 ? ovejita(s) : n < 0.75 ? peñon(s) : null),
+    cumbre: (n, s) => (n < 0.4 ? cipres(s * 0.9) : n < 0.6 ? peñon(s) : null),
+    mar: (n, s) => (n < 0.3 ? estrellaDeMar(s) : n < 0.7 ? alga(s) : null),
+    cielo: (n, s) => (n < 0.35 ? cipres(s * 0.8) : n < 0.6 ? peñon(s) : null),
+    noche: (n, s) => (n < 0.35 ? olivo(s, col.fondo, col.fondo) : n < 0.6 ? cipres(s) : null),
+    tormenta: (n, s) => (n < 0.55 ? junco(s * 1.1, col.fondo) : null),
+    granate: (n, s, i) => (n < 0.5 ? cipres(s * 1.1) : n < 0.65 ? casita(s, i) : null),
+    redil: (n, s) => (n < 0.7 ? ovejita(s) : olivo(s, col.fondo, col.fondo)),
+    ciudad: (n, s, i) => (n < 0.6 ? casita(s * 1.3, i) : n < 0.85 ? palma(s * 1.1, col.fondo) : ovejita(s)),
   }
+  const estrellaDeMar = (s) => astro(0, -7, 9 * s, 5, col.luz, -0.3, 0.45)
+  const alga = (s) => { for (const [x, a] of [[-6, 30], [0, 44], [7, 26]]) { const m = Math.sin(t * 1.8 + x) * 5; g.strokeStyle = '#2eaa80'; g.lineWidth = 4 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + m, (-a * s) / 2, x - m, -a * s); g.stroke() } }
+  const adorno = (i, nombre) => ADORNO[nombre](suerte(i * 3.7), 0.75 + suerte(i * 1.3) * 0.5, i)
 
   // ── Lo que estorba
   const COSA = {
@@ -142,12 +181,27 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
       poli([[44, -26], [60, -32 + Math.sin(f) * 3], [62, -24 + Math.sin(f) * 3], [46, -17]], col.cosa)
       poli([[20, -30], [14, -34], [13, -43], [7, -36], [4, -40], [2, -31], [-9, -22], [-6, -18], [6, -18], [18, -16]], col.cosa)
     },
-    rama: (c, tramo) => {
+    rama: (c) => {
       raya([[36, 0], [32, -44], [38, -80]], col.medio, 13)
-      raya([[36, 0], [32, -44], [38, -80]], `${PAISAJES[tramo].cosa}40`, 13)
+      g.globalAlpha = 0.25; raya([[36, 0], [32, -44], [38, -80]], col.cosa, 13); g.globalAlpha = 1
       const m = Math.sin(t * 1.6 + c.n) * 1.5
       discos([[10, -62 + m, 20], [31, -60 - m, 22], [51, -63 + m, 20], [18, -88, 24], [44, -90, 25], [31, -102, 20]], col.cosa)
       for (const [x, y] of [[8, -58], [30, -53], [50, -60], [22, -84], [46, -86]]) disco(x, y + m, 3.6, col.luz)
+    },
+    rodada: (c) => en(18, -17.5, () => { poli([[-18, -4], [-12, -14], [0, -18], [13, -13], [18, 1], [12, 14], [-2, 18], [-14, 11]], col.cosa); poli([[-10, -8], [1, -13], [9, -7], [-1, -2]], col.medio); raya([[-6, 7], [3, 9]], col.medio, 2.6) }, 1, c.x / 18),
+    ola: (c) => {
+      const m = Math.sin(t * 5 + c.n) * 2
+      g.fillStyle = '#1f74b5'; g.beginPath(); g.moveTo(-14, 2); g.quadraticCurveTo(2, -4, 6, -20 + m); g.quadraticCurveTo(12, -42 + m, 36, -36 + m); g.quadraticCurveTo(24, -28, 32, -18); g.quadraticCurveTo(44, -3, 80, 2); g.fill()
+      g.strokeStyle = '#eaf6ff'; g.lineWidth = 4.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, -20 + m); g.quadraticCurveTo(12, -40 + m, 35, -35 + m); g.stroke()
+      disco(3, -30 + m, 2.6, '#eaf6ff'); disco(-5, -22 - m, 2, '#eaf6ff'); raya([[18, -11], [34, -7]], '#8fd0f5', 2.6)
+    },
+    coral: () => { for (const [x, a, d] of [[21, 40, 0], [10, 28, -6], [32, 30, 6]]) { raya([[21, 0], [x, -a * 0.5], [x + d, -a + 4]], '#c8324f', 8.5) } raya([[10, -14], [3, -22]], '#c8324f', 6.5); raya([[32, -16], [40, -22]], '#c8324f', 6.5); for (const [x, y] of [[21, -33], [5, -20], [37, -24], [21, -12]]) disco(x, y, 2, '#ffb59f') },
+    arco: () => {
+      // Dos pilares al fondo; lo que estorba es la piedra de arriba, que sigue hacia el cielo.
+      g.globalAlpha = 0.45; caja(-8, -44, 12, 44, 0, col.cosa); caja(44, -44, 12, 44, 0, col.cosa); g.globalAlpha = 1
+      poli([[-10, -250], [58, -250], [58, -38], [44, -38], [36, -47], [24, -50], [12, -47], [4, -38], [-10, -38]], col.cosa)
+      for (let i = 0; i < 6; i++) { const y = -78 - i * 30; raya([[-5, y], [53, y]], col.medio, 1.8); raya([[i % 2 ? 14 : 32, y], [i % 2 ? 14 : 32, y + 26]], col.medio, 1.8) }
+      caja(-15, -262, 78, 14, 3, col.cosa); disco(24, -62, 4.5, col.luz)
     },
     ave: (c) => {
       const a = Math.sin(t * 12 + c.n)
@@ -214,6 +268,8 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
       if (im.complete) en(19, -47, () => g.drawImage(im, -24, -23.5, 48, 47), 1, q)
     })
   }
+  // Donde hay alas, se abren al planear.
+  const alas = (abre) => { const m = Math.sin(t * 9) * 0.12 * abre; for (const [x, c, d] of [[-9, '#e8d6ae', 0.16], [-3, '#ffffff', 0]]) for (let i = 0; i < 4; i++) hoja(x, -40, (26 + i * 9) * (0.35 + 0.65 * abre), 6.5, Math.PI + 0.12 + (i * 0.26 + 0.1) * abre + m + d, c) }
   const cordero = (f, y) => en(0, -y, () => {
     for (const [x, d] of [[-8, 0], [-3, 2], [5, 3.3], [9, 5]]) raya([[x, -10], [x + (y > 1 ? (x < 0 ? -5 : 5) : Math.sin(f + d) * 6), y > 1 ? -4 : -Math.max(0, Math.cos(f + d)) * 5 - 1.6]], N, 3.8)
     discos([[-11, -18, 7], [-3, -21, 8], [6, -19, 8], [0, -14, 8], [-16, -21, 4]], C)
@@ -236,6 +292,44 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     caja(-34, -134, 68, 28, 3, '#fff6e3'); caja(-40, -142, 80, 11, 4, '#c8421e')
     caja(-31, -76, 62, 76, [31, 31, 0, 0], '#c8421e'); caja(-25, -69, 50, 69, [25, 25, 0, 0], '#ffd35c')
     for (const x of [-55, 55]) caja(x - 9, -72, 18, 24, [9, 9, 2, 2], '#ffc64a')
+  }
+
+  const resplandor = (y = -46) => {
+    const pulso = 1 + Math.sin(t * 2) * 0.02
+    g.save(); g.beginPath(); g.rect(-400, -h, 800, h - 3); g.clip()
+    g.globalAlpha = 0.5; astro(0, y, 190 * pulso, 14, '#fff6d6', t * 0.12, 0.5); g.globalAlpha = 1
+    disco(0, y, 96 * pulso, '#fff1b0'); g.restore()
+  }
+  const META = {
+    casa,
+    ciudad: () => {
+      resplandor(-60)
+      for (const [x, a, l] of [[-150, 96, 44], [-104, 134, 40], [104, 128, 42], [150, 92, 44]]) { caja(x - l / 2, -a, l, a, 2, '#fff6e3'); poli([[x - l / 2 - 5, -a], [x, -a - 26], [x + l / 2 + 5, -a]], '#e2a52e'); caja(x - 6, -a + 18, 12, 18, [6, 6, 0, 0], '#ffc64a') }
+      caja(-84, -112, 168, 112, 0, '#fffdf4'); for (let x = -84; x < 80; x += 28) caja(x + 3, -126, 19, 17, 2, '#fffdf4')
+      caja(-38, -88, 76, 88, [38, 38, 0, 0], '#e2a52e'); caja(-31, -80, 62, 80, [31, 31, 0, 0], '#fff1b0')
+      for (const x of [-60, 60]) { disco(x, -66, 9, '#2aa9c9'); disco(x, -36, 9, '#ef6fae') }
+    },
+    tiendas: () => { resplandor(); en(-118, 0, () => tienda(2.1, 0)); en(112, 0, () => tienda(2.3, 1)); en(-66, 0, () => palma(1.5, col.cosa)); en(0, 0, () => tienda(3, 1)); poli([[-26, 0], [0, -72], [26, 0]], '#ffd35c'); en(172, 0, () => palma(1.5, col.cosa)) },
+    puerto: () => {
+      resplandor()
+      // El faro y el barco, ya quieto.
+      poli([[64, 0], [72, -132], [100, -132], [108, 0]], '#fff6e3'); poli([[68, -50], [70, -82], [102, -82], [104, -50]], '#c8421e'); caja(68, -152, 36, 21, 3, '#ffc64a'); poli([[62, -151], [86, -174], [110, -151]], '#c8421e')
+      caja(-60, -84, 104, 84, 3, '#fff6e3'); poli([[-70, -82], [-8, -118], [54, -82]], '#c8421e'); caja(-26, -64, 52, 64, [26, 26, 0, 0], '#ffd35c')
+      en(-126, Math.sin(t * 1.6) * 2, () => barco(1.5))
+    },
+    roca: () => {
+      resplandor(-90)
+      poli([[-150, 0], [-128, -34], [-88, -50], [92, -50], [132, -30], [152, 0]], col.cosa); poli([[-118, -32], [-84, -44], [-30, -44], [-52, -26]], col.medio)
+      en(0, -48, () => en(0, 0, casa, 0.72))
+      // Los escalones, desde el camino.
+      for (let i = 0; i < 4; i++) caja(-30 + i * 3, -13 * (i + 1), 60 - i * 6, 14, 2, i % 2 ? '#e8d6ae' : '#fff6e3')
+    },
+    redil: () => {
+      resplandor()
+      for (const [x, y, s] of [[-92, -12, 1.5], [-58, -16, 1.3], [70, -14, 1.5], [104, -10, 1.3]]) en(x, y, () => ovejita(s))
+      for (const x of [-1, 1]) { for (let i = 0; i < 9; i++) { const a = 30 + suerte(i) * 8; caja(x * (42 + i * 13) - 7, -a, 15, a, 5, i % 2 ? '#d9b98a' : '#efd9ae') } raya([[x * 34, 0], [x * 34, -86]], '#7a4a10', 9) }
+      raya([[-42, -86], [42, -86]], '#7a4a10', 9); en(0, -92, () => { g.rotate(Math.PI); cayado(44, 7) }, 0.8)
+    },
   }
 
   // ── Papelitos: polvo, festejos y salpicones.
@@ -265,7 +359,7 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
   // ── Un cuadro. verso: el paisaje que toca; dt 0 vuelve a dibujar sin avanzar.
   function cuadro(e, dt) {
     t += dt
-    const va = VALORES[Math.min(e.verso, VALORES.length - 1)]
+    const lugar = paisajeDe(e), va = VALORES[lugar]
     if (!p) p = Object.fromEntries([...COLORES.map((c) => [c, [...va[c]]]), ...RASGOS.map((r) => [r, va[r]])])
     const q = 1 - Math.exp(-dt * 1.9)
     for (const c of COLORES) { for (let i = 0; i < 3; i++) p[c][i] += (va[c][i] - p[c][i]) * q; col[c] = `rgb(${p[c].map(Math.round)})` }
@@ -290,22 +384,37 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     if (p.noche < 0.98) { g.globalAlpha = 0.28 * (1 - p.noche); disco(sx, sy, p.solR * 1.75 + Math.sin(t) * 2, col.sol); disco(sx, sy, p.solR * 1.35, col.sol); g.globalAlpha = 1 }
     disco(sx, sy, p.solR, col.sol)
     if (p.noche > 0.02) disco(sx + p.solR * 0.45, sy - p.solR * 0.28, p.solR * 0.86 * Math.min(1, p.noche * 1.1), col.cielo)
-    for (let i = 0; i < 3; i++) en(vuelta(i * (w * 0.5 + 90) + 60 - X * 0.05 - t * 4, w * 1.5 + 270) - 90, S - 235 - ((i * 67) % 120), () => discos([[-26, 0, 13], [-6, -9, 19], [17, -4, 15], [32, 2, 10], [4, 3, 13]], col.nube), 0.9 + i * 0.15)
+    // «Emprenderán vuelo como águilas»
+    if (e.planea) for (let i = 0; i < 3; i++) en(vuelta(i * 170 + 80 - X * 0.08 + t * 12, w + 160) - 80, S - 300 + i * 46 + Math.sin(t + i * 2) * 9, () => { const a = Math.sin(t * 2.2 + i) * 5; g.fillStyle = col.fondo; g.beginPath(); g.moveTo(-34, -7 - a); g.quadraticCurveTo(-14, -13, 0, 0); g.quadraticCurveTo(14, -13, 34, -7 - a); g.quadraticCurveTo(14, -3, 5, 6); g.lineTo(0, 13); g.lineTo(-5, 6); g.quadraticCurveTo(-14, -3, -34, -7 - a); g.fill() }, 1 - i * 0.2)
+    for (let i = 0; i < 3 + Math.round(p.nubes * 3); i++) en(vuelta(i * (w * 0.5 + 90) + 60 - X * 0.05 - t * 4, w * 1.5 + 270) - 90, S - 235 - ((i * 67) % 120), () => discos([[-26, 0, 13], [-6, -9, 19], [17, -4, 15], [32, 2, 10], [4, 3, 13]], col.nube), 0.9 + i * 0.15)
 
     lomas(X * 0.13, 1.7, p.lejosA, col.lejos)
+    // «Las aguas como muro»: dos paños de mar, con sus peces, que se levantan al entrar.
+    if (p.muros > 0.02) for (const [n, talla, c, v] of [[0, 330, '#17609c', 0.18], [1, 235, '#2482c6', 0.3]]) {
+      const alto = talla * Math.min(1, S / 620) ** 1.6 // en una pantalla baja no llegan al texto
+      const y0 = S - alto * p.muros, X0 = X * v
+      g.fillStyle = c; g.beginPath(); g.moveTo(-10, S + 5)
+      for (let x = -10; x <= w + 14; x += 7) g.lineTo(x, y0 + Math.sin((x + X0) / 26 + t * 1.4 + n) * 7 + Math.sin((x + X0) / 11 - t) * 3)
+      g.lineTo(w + 14, S + 5); g.fill()
+      g.strokeStyle = n ? '#dff4ff' : '#5fb2e6'; g.lineWidth = 5; g.beginPath()
+      for (let x = -10; x <= w + 14; x += 7) g.lineTo(x, y0 + Math.sin((x + X0) / 26 + t * 1.4 + n) * 7 + Math.sin((x + X0) / 11 - t) * 3)
+      g.stroke()
+      for (let i = 0; i < 6; i++) { const f = suerte(i + n * 9 + 2), d = i % 2 ? 1 : -1; en(vuelta(f * (w + 80) - X0 + t * 14 * d * (0.6 + f), w + 80) - 40, S - 50 - suerte(i + n * 5) * (alto - 95) * p.muros + Math.sin(t * 2 + i) * 4, () => { g.scale(d, 1); const k = n ? ['#ffc64a', '#ff8a5c'][i % 2] : '#4a9bd4'; hoja(-13, 0, 26, 9, 0, k); poli([[-10, 0], [-20, -6 + Math.sin(t * 9 + i) * 2], [-20, 6 + Math.sin(t * 9 + i) * 2]], k); if (n) disco(7, -1.4, 1.5, N) }) }
+    }
     // «Junto a aguas de reposo»
     if (p.agua > 0.02) {
       const y = S - 50 * p.agua
-      g.fillStyle = '#3b8fd4'; g.beginPath(); g.moveTo(-5, S + 5)
-      for (let x = -5; x <= w + 10; x += 6) g.lineTo(x, y + Math.sin((x + X * 0.25) / 13 + t) * 1.6)
+      g.fillStyle = p.lluvia > 0.5 ? '#2b5f85' : '#3b8fd4'; g.beginPath(); g.moveTo(-5, S + 5)
+      for (let x = -5; x <= w + 10; x += 6) g.lineTo(x, y + Math.sin((x + X * 0.25) / (13 + p.lluvia * 12) + t * (1 + p.lluvia * 2)) * (1.6 + p.lluvia * 7))
       g.lineTo(w + 10, S + 5); g.fill()
+      if (e.meta === 'puerto' && e.casa === null) en(w * 0.72, y + 4 + Math.sin(t * (1 + p.lluvia * 2)) * (2 + p.lluvia * 7), () => { g.rotate(Math.sin(t * (1 + p.lluvia * 1.6)) * (0.03 + p.lluvia * 0.2)); barco(1.15) })
       for (let i = 0; i < 9; i++) { const x = vuelta(suerte(i + 9) * (w + 120) - X * 0.25, w + 120) - 60, l = 12 + suerte(i) * 26 + Math.sin(t * 1.5 + i) * 5; raya([[x, y + 9 + (i % 4) * 10], [x + l, y + 9 + (i % 4) * 10]], i % 3 ? '#8fd0f5' : '#ffffff', 2.8) }
     }
     const medioA = p.medioA * (1 - p.agua * 0.86), X2 = X * 0.42
     lomas(X2, 4.1, medioA, col.medio)
     for (let i = Math.floor((X2 - 80) / 104); i * 104 < X2 + w + 80; i++) {
       const x = i * 104 + suerte(i) * 40
-      en(x - X2, S - altura(x, 4.1, medioA) + 4, () => adorno(i, Math.min(e.verso, 5)))
+      en(x - X2, S - altura(x, 4.1, medioA) + 4, () => adorno(i, lugar))
     }
 
     // El suelo, con su borde de color
@@ -319,14 +428,14 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
       if (n > 0.62) { hoja(x, S + 1, 11 + n * 5, 3.4, -1.9, col.borde); hoja(x, S + 1, 14, 3.4, -1.3, col.borde) }
     }
 
-    if (e.casa !== null) en(e.casa - X + RX, S + 1, casa)
+    if (e.casa !== null) en(e.casa - X + RX, S + 1, META[e.meta])
     const pone = (c, hacer) => { const x = c.x - X + RX; if (x > -140 && x < w + 120) en(x, S, hacer) }
-    for (const c of e.cosas) if (COSAS[c.tipo]) pone(c, () => (COSAS[c.tipo].foso ? foso(c) : COSA[c.tipo](c, Math.min(e.verso, 5))))
+    for (const c of e.cosas) if (COSAS[c.tipo]) pone(c, () => (COSAS[c.tipo].foso ? foso(c) : COSA[c.tipo](c)))
 
-    // El bien y la misericordia
-    if (dt) { estela.push([X, e.y]); if (estela.length > 90) estela.shift() }
-    junto += ((e.siguen ? 1 : 0) - junto) * (1 - Math.exp(-dt * 1.6))
-    if (junto > 0.02) for (const d of [48, 84]) { const pas = estela.findLast((s) => s[0] <= X - d) ?? [0, 0]; en(RX - d - (1 - junto) * 170, S, () => cordero(X / 9 + d, e.fase === 'llego' ? Math.max(0, Math.sin(t * 7 + d)) * 9 : pas[1])) }
+    // Los que lo siguen
+    if (dt) { estela.push([X, e.y]); if (estela.length > 110) estela.shift() }
+    junto += (e.siguen - junto) * (1 - Math.exp(-dt * 1.6))
+    if (junto > 0.02) for (let i = 0; i < Math.ceil(junto - 0.02); i++) { const d = 48 + i * 32, falta = Math.max(0, 1 - Math.max(0, junto - i)); const pas = estela.findLast((s) => s[0] <= X - d) ?? [0, 0]; en(RX - d - falta * 170, S, () => cordero(X / 9 + d, e.fase === 'llego' ? Math.max(0, Math.sin(t * 7 + d)) * 9 : pas[1])) }
 
     // Rulo, su sombra y, si hace falta, el cayado
     g.globalAlpha = 0.24; if (e.y >= 0) oval(RX, S + 3, 25 - Math.min(14, e.y / 14), 4, '#000'); g.globalAlpha = 1
@@ -343,12 +452,13 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     if (e.fase === 'llego') y -= Math.max(0, Math.sin(t * 6)) * 13
     en(RX, y, () => {
       if (e.rueda) en(0, -21, bola, 1, X / 20)
-      else if (giro) en(0, -30, bola, 1.05, (1 - giro) * TAU * 1.0 + X / 60)
+      else if (giro && !e.planeando) en(0, -30, bola, 1.05, (1 - giro) * TAU * 1.0 + X / 60)
       else if (e.fase === 'cae' && !cuelga) en(0, -16, () => en(0, 24, () => cuerpo(e, { ojos: 'dormida', parado: true })), 1, r)
       else {
         const a = e.pisa ? 1 - Math.sin((e.pisa / 0.16) * Math.PI) * 0.13 : e.y > 1 && !cuelga ? 1 + Math.min(0.1, Math.abs(e.vy) / 7000) : 1
         g.rotate(cuelga ? r : 0)
         g.scale(2 - a, a)
+        if (e.planeando) alas(1)
         cuerpo(e, { ojos: cuelga || e.fase === 'llego' || e.espera > 1 ? 'feliz' : 'abiertos', colgado: cuelga, parado: e.fase === 'llego' })
       }
       if (gancho !== null) en(0, gancho, () => cayado(h + 100))
@@ -356,12 +466,14 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     g.globalAlpha = 1
 
     // «Aunque ande en valle de sombra»: la luz va con él.
+    const claro = e.luz ? (e.frases.slice(0, e.verso).reduce((a, b) => a + b, 0) + e.frase) * 14 + 14 : 0
+    luzR += (claro - luzR) * q
     if (p.sombra > 0.02) for (const [i, R] of [112, 158, 212].entries()) {
       g.fillStyle = `rgba(6,5,28,${0.25 * p.sombra})`
-      g.beginPath(); g.rect(-20, -20, w + 40, h + 40); g.arc(RX + 34, S - 36 - e.y * 0.5, R + Math.sin(t * 2.4 + i) * 4 + (1 - p.sombra) * 300, 0, TAU, true); g.closePath(); g.moveTo(sx + p.solR * (1.5 + i * 0.5), sy); g.arc(sx, sy, p.solR * (1.5 + i * 0.5), 0, TAU, true); g.fill('evenodd')
+      g.beginPath(); g.rect(-20, -20, w + 40, h + 40); g.arc(RX + 34, S - 36 - e.y * 0.5, R + Math.sin(t * 2.4 + i) * 4 + Math.max(0, 1 - p.sombra) * 300 + luzR, 0, TAU, true); g.closePath(); g.moveTo(sx + p.solR * (1.5 + i * 0.5), sy); g.arc(sx, sy, p.solR * (1.5 + i * 0.5), 0, TAU, true); g.fill('evenodd')
     }
     // Lo que se ve en lo oscuro: los ojos de lejos, los de cerca y lo que hay que recoger.
-    if (e.verso === 3 || e.verso === 4) for (let i = Math.floor((X2 - 40) / 130); i * 130 < X2 + w + 40; i++) if (suerte(i + 77) < 0.5) { const x = i * 130 + 60; g.globalAlpha = 0.85; en(x - X2, S - altura(x, 4.1, medioA) + 20, () => ojos(i * 2)); g.globalAlpha = 1 }
+    if (['valle', 'mesa', 'noche', 'redil'].includes(lugar)) for (let i = Math.floor((X2 - 40) / 130); i * 130 < X2 + w + 40; i++) if (suerte(i + 77) < 0.5) { const x = i * 130 + 60; g.globalAlpha = 0.85; en(x - X2, S - altura(x, 4.1, medioA) + 20, () => ojos(i * 2)); g.globalAlpha = 1 }
     for (const c of e.cosas) {
       if (c.tipo === 'lobo') pone(c, () => { oval(3, -29, 3.4, 2.4, '#fadb6a', 0.3) })
       if (c.tipo === 'ave') pone(c, () => { disco(19, -58, 1.9, '#fadb6a'); disco(25, -58, 1.9, '#fadb6a') })
@@ -372,16 +484,17 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     // El aire: semillas, hojas, chispas
     g.globalAlpha = 0.75
     if (!quieto) for (let i = 0; i < 13; i++) {
-      const v = 0.5 + suerte(i + 20), x = vuelta(suerte(i) * w - X * 0.55 * v - t * 16 * v, w + 40) - 20, z = vuelta(suerte(i + 40) * 260 + t * 13 * v * (e.verso === 4 ? -1 : 1), 260)
-      e.verso === 4 || e.verso === 3 ? disco(x, S - 250 + z, 1.4 + v, col.aire) : hoja(x, S - 250 + z, 8 + v * 3, 2.6, t * v + i, col.aire)
+      const v = 0.5 + suerte(i + 20), x = vuelta(suerte(i) * w - X * 0.55 * v - t * 16 * v, w + 40) - 20, z = vuelta(suerte(i + 40) * 260 + t * 13 * v * (lugar === 'mesa' || lugar === 'noche' ? -1 : 1), 260)
+      p.noche > 0.5 ? disco(x, S - 250 + z, 1.4 + v, col.aire) : hoja(x, S - 250 + z, 8 + v * 3, 2.6, t * v + i, col.aire)
     }
     g.globalAlpha = 1
+    if (p.lluvia > 0.02) { g.globalAlpha = 0.5 * p.lluvia; for (let i = 0; i < (quieto ? 14 : 46); i++) { const v = 0.7 + suerte(i + 5) * 0.6, x = vuelta(suerte(i) * (w + 60) - t * 210 * v - X * 0.6, w + 60) - 20, z = vuelta(suerte(i + 60) * S + (quieto ? 0 : t * 760 * v), S); raya([[x, z], [x - 5, z + 17 * v]], col.aire, 1.8) } g.globalAlpha = 1 }
     papelitos(dt, corre)
     // Al frente, muy cerca, pasan unas hojas grandes.
     if (!quieto) for (let i = Math.floor((X * 1.5) / 560); i * 560 < X * 1.5 + w + 200; i++) { const x = i * 560 + suerte(i) * 200 - X * 1.5; for (const [d, l, a] of [[0, 92, -1.9], [8, 116, -1.5], [18, 84, -1.1]]) hoja(x + d, h + 12, l * Math.min(1, (h - S) / 150), 13, a, col.cosa) }
     g.restore()
   }
 
-  // Al empezar otra partida, el paisaje cambia de golpe solo si nadie lo está viendo.
-  return { medir, cuadro, evento, limpiar: () => { papeles = []; estela = []; giro = 0 } }
+  // nuevo: otro camino, así que el paisaje cambia de una vez.
+  return { medir, cuadro, evento, limpiar: (nuevo) => { papeles = []; estela = []; giro = 0; junto = 0; if (nuevo) p = null } }
 }
