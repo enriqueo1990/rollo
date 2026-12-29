@@ -100,7 +100,7 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
                   : `Ningún versículo dice «${hallado.consulta}». ${version === 'rv1909' ? 'La Reina Valera 1909 usa palabras antiguas: prueba' : 'Prueba'} con otra parecida.`}
             {hallado?.faltan > 0 && hallado.faltan < LIBROS.length && ` Faltó buscar en ${hallado.faltan} libros que no se pudieron bajar.`}
             {hallado?.faltan > 0 && <> {otraVez}</>}
-            {donde !== version && n > 0 && ` Las palabras se buscan en la ${VERSIONES[donde].nombre}; al abrir uno, lo lees en tu versión.`}
+            {donde !== version && n > 0 && `. Las palabras se buscan en la ${VERSIONES[donde].nombre}; al abrir uno, lo lees en tu versión.`}
           </p>
           {n > 0 && (
             <ul className="hallados">

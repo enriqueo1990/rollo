@@ -50,18 +50,18 @@ test('un capítulo sale limpio: versículos unidos, notas y títulos aparte', as
   assert.equal(pedidos[0].clave, 'secreta')
   assert.match(pedidos[0].url, /\/chapters\/PSA\.3\?content-type=json&/)
 })
-test('no se pide dos veces, se renueva a los 21 días y nunca se muestra pasado el mes', async () => {
+test('no se pide dos veces, se renueva a los 20 días y vence antes del mes', async () => {
   const antes = pedidos.length
   await pedir('ntv', 'PSA.3')
   assert.equal(pedidos.length, antes)
   const hace = (d) => sql('UPDATE capitulos SET t = ?', Math.floor(Date.now() / 1000) - d * 86400)
-  hace(22)
-  await pedir('ntv', 'PSA.3')
+  hace(21)
+  await (await pedir('ntv', 'PSA.3')).text()
   assert.equal(pedidos.length, antes + 1)
   estado = 500
-  hace(22)
+  hace(21)
   assert.equal((await pedir('ntv', 'PSA.3')).status, 200, 'si API.Bible se cae, sirve lo guardado')
-  hace(30)
+  hace(23)
   assert.equal((await pedir('ntv', 'PSA.3')).status, 503)
   estado = 200
 })

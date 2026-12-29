@@ -2,7 +2,7 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO, COMIENZO } from '../datos/temas.js'
-import { cargarVersos, guardarLibros, LOCALES, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
+import { cargarVersos, guardarLibros, LOCALES, esRemota, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
 import { barajar } from './azar.js'
@@ -123,7 +123,10 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       if (elegidas.includes(r)) { if (refs.length <= CADA) break; continue }
       elegidas.push(r)
     }
-    const llegan = await Promise.allSettled(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await textoDe(version, ref) })))
+    // Cada pasaje de una versión con derechos es un pedido: uno lento no frena a los demás.
+    const tarda = esRemota(version) && new Promise((_, no) => setTimeout(no, primera ? 1500 : 4000, new Error('tarda')))
+    if (tarda) tarda.catch(() => {})
+    const llegan = await Promise.allSettled(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await (tarda && ref !== elegidas[0] ? Promise.race([textoDe(version, ref), tarda]) : textoDe(version, ref)) })))
     // Sin conexión, sigue con los libros que ya están en el dispositivo. El pasaje pedido sí es imprescindible.
     const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason

@@ -3,15 +3,15 @@
 // Se guardan en su propia base, fuera de los respaldos y del repositorio, y se renuevan antes de los 30 días que piden sus términos.
 declare(strict_types=1);
 
-const BIBLIAS = ['nvi' => '', 'ntv' => '', 'nbla' => '']; // id en API.Bible
+const BIBLIAS = ['nvi' => '01c25b8715dbb632-01', 'ntv' => '826f63861180e056-01', 'nbla' => 'ce11b813f9a27e20-01']; // id en API.Bible
 const CAPITULOS = ['GEN' => 50, 'EXO' => 40, 'LEV' => 27, 'NUM' => 36, 'DEU' => 34, 'JOS' => 24, 'JDG' => 21, 'RUT' => 4, '1SA' => 31, '2SA' => 24, '1KI' => 22, '2KI' => 25, '1CH' => 29, '2CH' => 36,
     'EZR' => 10, 'NEH' => 13, 'EST' => 10, 'JOB' => 42, 'PSA' => 150, 'PRO' => 31, 'ECC' => 12, 'SNG' => 8, 'ISA' => 66, 'JER' => 52, 'LAM' => 5, 'EZK' => 48, 'DAN' => 12, 'HOS' => 14, 'JOL' => 3, 'AMO' => 9,
     'OBA' => 1, 'JON' => 4, 'MIC' => 7, 'NAM' => 3, 'HAB' => 3, 'ZEP' => 3, 'HAG' => 2, 'ZEC' => 14, 'MAL' => 4, 'MAT' => 28, 'MRK' => 16, 'LUK' => 24, 'JHN' => 21, 'ACT' => 28, 'ROM' => 16, '1CO' => 16,
     '2CO' => 13, 'GAL' => 6, 'EPH' => 6, 'PHP' => 4, 'COL' => 4, '1TH' => 5, '2TH' => 3, '1TI' => 6, '2TI' => 4, 'TIT' => 3, 'PHM' => 1, 'HEB' => 13, 'JAS' => 5, '1PE' => 5, '2PE' => 3, '1JN' => 5,
     '2JN' => 1, '3JN' => 1, 'JUD' => 1, 'REV' => 22];
 const DIA = 86400;
-const RENOVAR = 21 * DIA; // más los 7 que puede quedar en el teléfono: siempre menos de 30
-const VENCE = 29 * DIA;
+const RENOVAR = 20 * DIA;
+const VENCE = 22 * DIA; // más los 7 que puede quedar en el teléfono: siempre menos de 30
 const TOPE = 4800; // pedidos cada 31 días; el plan gratis permite 5.000 por mes
 const POR_HORA = 600; // capítulos por persona
 
@@ -80,7 +80,7 @@ function pedirCapitulo(string $version, string $cap): array {
     hacer('INSERT INTO pedidos VALUES (?)', [time()]);
     $q = http_build_query(['content-type' => 'json', 'include-notes' => 'true', 'include-titles' => 'true', 'include-chapter-numbers' => 'false', 'include-verse-numbers' => 'true', 'include-verse-spans' => 'false']);
     $r = @file_get_contents((getenv('ROLLO_APIBIBLE_URL') ?: 'https://rest.api.bible/v1') . '/bibles/' . BIBLIAS[$version] . "/chapters/$cap?$q", false,
-        stream_context_create(['http' => ['header' => "api-key: $llave\r\nAccept: application/json", 'timeout' => 8, 'ignore_errors' => true, 'follow_location' => 0]]));
+        stream_context_create(['http' => ['header' => "api-key: $llave\r\nAccept: application/json", 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0]]));
     $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
     $d = json_decode((string) $r, true);
     if ($estado !== 200 || !is_array($d['data']['content'] ?? null)) throw new Falta("API.Bible respondió $estado");
@@ -90,18 +90,26 @@ function pedirCapitulo(string $version, string $cap): array {
 function capitulo(string $version, string $cap): string {
     $id = "$version/$cap";
     $hay = hacer('SELECT datos, t FROM capitulos WHERE id = ? AND t > ?', [$id, time() - VENCE])->fetch();
-    if ($hay && $hay['t'] > time() - RENOVAR) return $hay['datos'];
+    if ($hay) {
+        // Lo que ya toca renovar se muestra igual y se renueva después de responder.
+        if ($hay['t'] <= time() - RENOVAR) $GLOBALS['despues'] = fn () => traer($version, $cap);
+        return $hay['datos'];
+    }
+    return traer($version, $cap);
+}
+function traer(string $version, string $cap): string {
+    $id = "$version/$cap";
     try {
         $datos = json_encode(pedirCapitulo($version, $cap), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     } catch (Falta $x) {
         error_log("Biblia $id: {$x->getMessage()}");
-        if ($hay) return $hay['datos'];
         throw $x;
     }
     hacer('DELETE FROM capitulos WHERE t < ?', [time() - VENCE]);
     hacer('INSERT OR REPLACE INTO capitulos VALUES (?, ?, ?)', [$id, $datos, time()]);
     return $datos;
 }
+$despues = null;
 
 if (defined('SOLO_FUNCIONES')) return;
 
@@ -127,6 +135,10 @@ try {
     $datos = capitulo($v, $c);
     header('Cache-Control: private, max-age=' . 7 * DIA);
     echo $datos;
+    if ($despues) {
+        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+        try { $despues(); } catch (Falta) {} // queda anotado; mientras no venza, sirve la copia
+    }
 } catch (Falta) {
     http_response_code(503);
     echo '{"error":"Esta versión no está disponible ahora"}';

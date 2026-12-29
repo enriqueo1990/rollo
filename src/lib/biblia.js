@@ -8,9 +8,9 @@ export const VERSIONES = {
   nbv: { nombre: 'Nueva Biblia Viva', nota: 'En palabras de hoy, fácil de entender.',
     credito: 'Biblica® Open Nueva Biblia Viva™. Copyright © 2006, 2008 by Biblica, Inc.', licencia: 'https://creativecommons.org/licenses/by-sa/4.0/deed.es' },
   // Con derechos: el texto no está en el repositorio. Lo pide el servidor a API.Bible, un capítulo por vez (servidor/publico/biblia.php).
-  nvi: { nombre: 'Nueva Versión Internacional', nota: 'Clara y muy usada en las iglesias. Necesita conexión.', remota: true, rotulo: 'NVI © Biblica, Inc.', credito: '', enlace: 'https://www.biblica.com' },
-  ntv: { nombre: 'Nueva Traducción Viviente', nota: 'Natural y fácil de seguir. Necesita conexión.', remota: true, rotulo: 'NTV © Tyndale House Foundation', credito: '', enlace: 'https://www.tyndale.com' },
-  nbla: { nombre: 'Nueva Biblia de las Américas', nota: 'Más cercana al original, palabra por palabra. Necesita conexión.', remota: true, rotulo: 'NBLA © The Lockman Foundation', credito: '', enlace: 'https://www.lockman.org' },
+  nvi: { nombre: 'Nueva Versión Internacional', nota: 'Clara y muy usada en las iglesias. Necesita conexión.', remota: true, rotulo: 'NVI © Biblica, Inc.', credito: 'Santa Biblia, Nueva Versión Internacional® NVI® © 1999, 2015, 2022 por Biblica, Inc. Usado con permiso. Reservados todos los derechos en todo el mundo.', enlace: 'https://www.biblica.com' },
+  ntv: { nombre: 'Nueva Traducción Viviente', nota: 'Natural y fácil de seguir. Necesita conexión.', remota: true, rotulo: 'NTV © Tyndale House Foundation', credito: 'Santa Biblia, Nueva Traducción Viviente, © 2010 Tyndale House Foundation. Usado con permiso de Tyndale House Publishers, Carol Stream, Illinois 60188. Todos los derechos reservados.', enlace: 'https://www.tyndale.com' },
+  nbla: { nombre: 'Nueva Biblia de las Américas', nota: 'Más cercana al original, palabra por palabra. Necesita conexión.', remota: true, rotulo: 'NBLA © The Lockman Foundation', credito: 'Nueva Biblia de las Américas © 2005 The Lockman Foundation, La Habra, California 90631. Texto de 2019. Derechos reservados.', enlace: 'https://www.lockman.org' },
   rv1909: { nombre: 'Reina Valera 1909', nota: 'La clásica, de dominio público.' },
 }
 export const esRemota = (version) => !!VERSIONES[version]?.remota

@@ -36,6 +36,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .autor { grid-row: 2; display: flex; align-items: center; gap: 11px; line-height: 1.15; margin-bottom: 16px; }
 .autor strong { display: block; font-weight: 800; font-size: 20px; }
 .autor small { font-size: 15px; }
+.autor a { color: inherit; font-weight: inherit; text-underline-offset: 3px; }
 .sello { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hondo); color: #fff; font-weight: 800; font-size: 16px; flex: none; }
 .verso {
   grid-row: 3; height: calc(100% - 38dvh + 40px); padding-bottom: 4px;
