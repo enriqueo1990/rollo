@@ -60,7 +60,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         {yo && (
           <ul className="cifras">
             <li><strong>{Object.keys(corazones).filter((r) => !esCita(r) || CITA[r]).length}</strong>guardados</li>
-            <li><button onClick={() => abrirHoja({ tipo: amigos.length ? 'amigos' : 'enlace' })} aria-label={`${amigos.length} amigos. Ver la lista`}><strong>{amigos.length}</strong>{amigos.length === 1 ? 'amigo' : 'amigos'}</button></li>
+            <li><strong>{amigos.length}</strong>{amigos.length === 1 ? 'amigo' : 'amigos'}</li>
             <li><strong>{Object.keys(capitulos).length}</strong>capítulos</li>
           </ul>
         )}
@@ -225,28 +225,6 @@ export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
         {!cita && <button className="boton claro" disabled={!texto} onClick={() => acciones.memoria(refe, texto, vista)}>Aprender de memoria</button>}
         {yo && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
       </div>
-    </Hoja>
-  )
-}
-
-// Los amigos, con lo nuevo primero: quien subió una historia hoy va arriba.
-export function HojaAmigos({ cerrar, abrirHoja }) {
-  const { chats } = useCuenta()
-  const lista = (chats?.filter((c) => c.estado === 'amigos') ?? []).sort((a, b) => (b.hoy?.t ?? 0) - (a.hoy?.t ?? 0) || a.nombre.localeCompare(b.nombre, 'es'))
-  return (
-    <Hoja titulo="Mis amigos" cerrar={cerrar}>
-      <ul className="chats">
-        {lista.map((c) => (
-          <li key={c.usuario}>
-            <button onClick={() => abrirHoja({ tipo: 'persona', persona: c })}>
-              <Retrato persona={c} medida={48} />
-              <strong>{c.nombre}</strong>
-              <span>@{c.usuario}{c.hoy && ' · subió una historia hoy'}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button className="boton claro" onClick={() => abrirHoja({ tipo: 'enlace' })}>Invitar a un amigo</button>
     </Hoja>
   )
 }

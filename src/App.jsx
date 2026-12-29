@@ -203,7 +203,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'planes', 'lectura', 'amigos'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -417,7 +417,6 @@ export default function App() {
       )}
       {P && !hoja && faltanTerminos && <P.HojaTerminos cerrar={() => setLuegoTerminos(true)} />}
       {P && hoja?.tipo === 'ayuda' && <P.HojaAyuda cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'amigos' && yo && <P.HojaAmigos cerrar={() => setHoja(null)} abrirHoja={setHoja} />}
       {P && hoja?.tipo === 'persona' && <P.HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} abrirHoja={setHoja} irAChat={irAChat} abrirPasaje={(ref, vista) => setHoja({ tipo: 'ver', ref, vista, persona: hoja.persona, subtitulo: 'En su perfil', volver: hoja })} />}
       {P && hoja?.tipo === 'ver' && <P.HojaVer persona={hoja.persona} subtitulo={hoja.subtitulo} refe={hoja.ref} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja((h) => (h?.tipo === 'ver' ? h.volver ?? null : h))}
         leer={() => { setHoja(null); if (hoja.leer) hoja.leer(); else abrir({ tipo: 'parati', ref: hoja.ref }) }} verPersona={() => { if (hoja.persona.usuario === yo?.usuario) { setHoja(null); setVista('perfil') } else setHoja({ tipo: 'persona', persona: hoja.persona }) }}
