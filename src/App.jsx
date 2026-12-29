@@ -191,7 +191,7 @@ export default function App() {
         if (leer().sonido) sonar(meta ? 'meta' : subio ? 'racha' : 'capitulo')
         navigator.vibrate?.(meta ? [20, 60, 20, 60, 40] : 18)
         // La primera vez se cuenta qué es y que se puede apagar. Una sola vez.
-        if (!antes.rachaVista) { guardar({ rachaVista: true }); setTimeout(() => setHoja((h) => h ?? { tipo: 'rachaNueva' }), 2600) }
+        if (!antes.rachaVista) { guardar({ rachaVista: true }); setTimeout(() => setHoja((h) => h ?? { tipo: 'rachaNueva' }), 4200) }
       }
       if (cuenta().yo) pronto()
       if (!origen.juntos) guardar({ leyo: true })

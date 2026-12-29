@@ -793,3 +793,11 @@ a.boton { text-align: center; text-decoration: none; }
 .tarjeta:not([inert]) .festejo .logros b[data-subio] { animation: contar .55s cubic-bezier(.2, .9, .3, 1.5); }
 .con-rulo-hoja { display: flex; align-items: center; gap: 14px; }
 .con-rulo-hoja p { margin: 0; }
+
+/* En el teléfono: que el festejo quepa entre la cabecera y el menú sin montarse en las pestañas. */
+.festejo { align-content: safe center; padding-bottom: 0; gap: clamp(8px, 1.5vh, 14px); }
+.festeja { margin-bottom: 0; }
+.festeja .rulo { width: clamp(92px, 15vh, 150px); }
+.logros > div { padding: clamp(10px, 1.6vh, 16px) 8px clamp(8px, 1.4vh, 14px); }
+.logros dd { min-height: 0; }
+.logros dd b { font-size: clamp(44px, 7vh, 68px); }
