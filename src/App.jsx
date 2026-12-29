@@ -381,7 +381,8 @@ export default function App() {
       const { tipo, ref, libro, cap } = actual.current?.unidad ?? {}
       const r = tipo === 'verso' && leerRef(ref)
       const o = origen.tipo === 'parati' ? { tipo: 'parati', ref: ['verso', 'cita'].includes(tipo) ? ref : undefined }
-        : origen.tipo !== 'leer' ? origen
+        : origen.tipo === 'historia' ? { ...origen, ref: ref ?? tipo }
+        : origen.tipo !== 'leer' ? { ...origen, ref: ['verso', 'cita'].includes(tipo) ? ref : undefined }
           : { ...origen, ...(!origen.juntos ? leer().lugar : r ? { libro: r.libro, cap: r.cap, ver: r.desde } : libro && { libro, cap, ver: 1 }) }
       return { vista, con, seccion, origen: o }
     },

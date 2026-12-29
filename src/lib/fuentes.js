@@ -24,14 +24,14 @@ export function crearFuente(origen, { version, seguidos, citas, primeraVez }) {
   return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, citas, primeraVez)
 }
 
-// Una historia sola, abierta desde Explorar.
+// Una historia sola, abierta desde Explorar. `ref`: el pasaje donde seguir, o 'finHistoria'.
 function historia({ id, ref }, version) {
   return {
     async inicio() {
       const [portada, ...partes] = await armarHistoria(HISTORIA[id], version)
       guardarLibros(version, partes.map((u) => u.ref))
       const unidades = [{ ...portada, sola: true }, ...partes, { tipo: 'finHistoria', id, motivo: portada.motivo }]
-      return { unidades, en: Math.max(0, unidades.findIndex((u) => ref && u.ref === ref)) }
+      return { unidades, en: Math.max(0, unidades.findIndex((u) => ref && (u.ref ?? u.tipo) === ref)) }
     },
     despues: async () => [],
     antes: async () => [],
