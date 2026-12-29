@@ -166,8 +166,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
       </div>
       <footer>
         <div className="mando" role="status">
-          {saliendo ? <><span>¿Salir sin guardar?</span><button onClick={cerrar}>Salir</button><button onClick={() => setSaliendo(false)}>Seguir</button></>
-            : aviso ? <span>{aviso}</span>
+          {aviso ? <span>{aviso}</span>
               : uno ? (
                 <>
                   <button aria-label="Más chico" onClick={() => ajustar((a) => ({ t: entre(a.t - 3, 0, 35) }))}>−</button>
@@ -199,6 +198,15 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         </div>
         <input ref={archivo} type="file" accept="image/*" hidden onChange={elegirFoto} aria-label="Elegir foto de fondo" />
       </footer>
+    {saliendo && (
+        <div className="opciones" onClick={(ev) => ev.target === ev.currentTarget && setSaliendo(false)}>
+          <div role="alertdialog" aria-label="¿Salir sin guardar?">
+            <p>¿Salir sin guardar? Se pierde lo que cambiaste en la tarjeta.</p>
+            <button className="peligro" autoFocus onClick={cerrar}>Salir sin guardar</button>
+            <button onClick={() => setSaliendo(false)}>Seguir editando</button>
+          </div>
+        </div>
+      )}
     </dialog>
   )
 }
