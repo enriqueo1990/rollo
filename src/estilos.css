@@ -789,7 +789,15 @@ a.boton { text-align: center; text-decoration: none; }
 .stickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
 .stickers button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0 0 6px; font-weight: 700; font-size: 15px; line-height: 1.2; }
 .stickers .sticker { width: 100%; height: auto; background: #ffc64a; border-radius: 20px; }
-.chat > form .con-rulo-boton { display: grid; place-items: center; }
+.chat > form .con-rulo-boton, .reacciones .con-rulo-boton { display: grid; place-items: center; }
+.reacciones .con-rulo-boton { background: #ffc64a; }
+.tira-stickers { display: flex; align-items: center; gap: 8px; width: 100%; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
+.tira-stickers button { flex: none; border-radius: 18px; }
+.tira-stickers .sticker { background: #ffc64a; border-radius: 18px; }
+.tira-stickers .volver-caritas { width: 44px; height: 44px; display: grid; place-items: center; }
+.respuestas .sticker { background: #ffc64a; border-radius: 14px; justify-self: start; }
+.historia .nadie, .sin-red { display: flex; align-items: center; gap: 8px; }
+.sin-red { padding-left: 10px; }
 .vacia .rulo-vivo, .con-rulo-vivo .rulo-vivo { box-sizing: content-box; background: #ffc64a; }
 .vacia .rulo-vivo { margin: 6px 0 4px; padding: 14px 34px 6px; border-radius: 32px; }
 .con-rulo-vivo .rulo-vivo { padding: 8px 10px 2px; border-radius: 20px; }

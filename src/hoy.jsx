@@ -6,6 +6,9 @@ import { Captura, adelantar } from './captura.jsx'
 import { Brillo, Cerrar, Compartir, Libro, Marcador, Puntos } from './iconos.jsx'
 import { useCuenta, pedir, refrescar, sinVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
+import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
+import { Sticker } from './rulo-vivo.jsx'
+import { Rulo } from './rulo.jsx'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
@@ -332,6 +335,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
   const [ocupado, setOcupado] = useState(false)
   const [vuela, setVuela] = useState(null)
   const [responde, setResponde] = useState(false)
+  const [conStickers, setConStickers] = useState(false)
   const [abierta, setAbierta] = useState(false) // la lista de respuestas a mi historia
   const campo = useRef(null)
 
@@ -368,10 +372,10 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
     return (
       <Historia persona={yo} subtitulo={`${hace(h.t)}. Dura un día`} {...comun} auto pausa={ocupado || abierta} arriba={h.respuestas.length ? () => setAbierta(true) : undefined} verPersona={() => verPersona(null)}
         opciones={[{ texto: 'Agregar otra historia', accion: () => setOtra(true) }, { texto: 'Quitar esta historia', confirmar: '¿Quitar esta historia? Tus amigos dejan de verla.', si: 'Quitar', accion: quitar }]}>
-        {!h.respuestas.length ? <p className="nadie">Todavía nadie respondió. Las respuestas las ves solo tú.</p>
+        {!h.respuestas.length ? <p className="nadie"><Rulo ojos="dormida" medida={38} />Todavía nadie respondió. Las respuestas las ves solo tú.</p>
           : abierta ? (
             <ul className="respuestas" aria-label="Respuestas">
-              {h.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
+              {h.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong>{stickerDe(r.texto) ? <Sticker gesto={stickerDe(r.texto)} nombre={nombreDe(stickerDe(r.texto))} medida={56} /> : <span>{r.texto}</span>}</li>)}
             </ul>
           ) : (
             <button className="actividad" onClick={() => setAbierta(true)}>
@@ -393,6 +397,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       await pedir('responderHoy', { con: quien, t: h.t, texto: que })
       setTexto('')
       setResponde(false)
+      setConStickers(false)
       campo.current?.blur()
       setEnviado(que.trim())
       if (esReaccion(que.trim())) { setVuela({ r: que.trim(), id: Date.now() }); navigator.vibrate?.(12) }
@@ -406,9 +411,17 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       {vuela && <Lluvia key={vuela.id} r={vuela.r} />}
       {nota && <p key={nota.id} className="nota-historia" role="status">{nota.t}</p>}
       {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : responde && (
-        <div className="reacciones" role="group" aria-label="Reaccionar">
-          {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
-        </div>
+        conStickers ? (
+          <div className="tira-stickers" role="group" aria-label="Responder con un sticker de Rulo">
+            <button className="volver-caritas" aria-label="Volver a las reacciones" onClick={() => setConStickers(false)}><Cerrar /></button>
+            {STICKERS.map(([g, n]) => <button key={g} disabled={ocupado} onClick={() => mandar(codigoDe(g))}><Sticker gesto={g} nombre={n} medida={74} /></button>)}
+          </div>
+        ) : (
+          <div className="reacciones" role="group" aria-label="Reaccionar">
+            {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
+            <button className="con-rulo-boton" aria-label="Stickers de Rulo" onClick={() => setConStickers(true)}><Rulo medida={40} /></button>
+          </div>
+        )
       )}
       <form onSubmit={(e) => { e.preventDefault(); mandar(texto) }}>
         <input ref={campo} value={texto} maxLength="1000" enterKeyHint="send" onFocus={() => setResponde(true)} onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
