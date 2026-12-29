@@ -265,7 +265,7 @@ function Visibles() {
   return (
     <section className="cuenta">
       <h3>Guardados</h3>
-      <label className="opcion"><input type="checkbox" checked={!!yo.abierto} disabled={ocupado} onChange={cambiar} /><span>Mis amigos ven mis guardados<small>Los ven en tu perfil las personas con las que se aceptaron. Tus notas no las ve nadie. Si lo apagas, solo los ves tú.</small></span></label>
+      <label className="opcion"><input type="checkbox" checked={!!yo.abierto} disabled={ocupado} onChange={cambiar} /><span>Mis amigos ven mis guardados<small>Las personas con las que se aceptaron los ven en tu perfil y, los de este mes, en la pestaña Amigos. Tus notas no las ve nadie. Si lo apagas, solo los ves tú.</small></span></label>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )
@@ -540,6 +540,8 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   })
   const citado = frase && mensajes.find((m) => m.id === frase.id)
   useEffect(() => { if (citado) { setAQuien(citado); seguir(); usarBorrador() } }, [!!citado])
+  // Viene de Amigos: no cita un mensaje, solo deja algo empezado. Se usa una vez.
+  useEffect(() => { if (frase && !frase.id) { seguir(); usarBorrador() } }, [])
 
   const primero = useRef(mensajes[0]?.id)
   const [hayMas, setHayMas] = useState(previa?.hayMas ?? false)

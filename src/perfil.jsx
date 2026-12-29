@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hoja } from './hojas.jsx'
+import { Retrato } from './retrato.jsx'
 import { useCuenta, editarPerfil, urlFoto, fijar, perfilDe } from './lib/api.js'
 import { Captura } from './captura.jsx'
 import { sePuedeInstalar } from './lib/instalacion.js'
@@ -19,15 +20,7 @@ import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca, Mas, Panel } fr
 const BIO = 140
 const MAX_FIJADOS = 3
 
-// La foto, o la inicial sobre un color que siempre es el mismo para esa persona.
-export function Retrato({ persona, medida = 48 }) {
-  const p = paletaDe(persona?.usuario)
-  return (
-    <span className="retrato" aria-hidden="true" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }}>
-      {persona?.foto ? <img src={urlFoto(persona.foto)} alt="" crossOrigin="anonymous" /> : persona?.nombre ? [...persona.nombre][0].toUpperCase() : <Perfil lleno />}
-    </span>
-  )
-}
+export { Retrato }
 
 // La portada: la foto que eligió, o su color y un paisaje que siempre es el mismo.
 function Papel({ persona }) {
@@ -51,8 +44,9 @@ async function guardarNotas(notas) {
 }
 
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
-  const { yo } = useCuenta()
-  const { dueño, notas, notasCuenta, sobreNo } = useGuardado()
+  const { yo, chats } = useCuenta()
+  const { dueño, notas, notasCuenta, sobreNo, corazones, capitulos } = useGuardado()
+  const amigos = chats?.filter((c) => c.estado === 'amigos').length ?? 0
   return (
     <main className="pantalla con-papel">
       <Papel persona={yo} />
@@ -63,6 +57,13 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         {yo && <p className="usuario">@{yo.usuario}</p>}
         {yo ? yo.bio && <p className="bio">{yo.bio}</p>
           : <p className="bio">Con una cuenta tienes tu perfil, lees con tus amigos y ves lo que guardas en todos tus dispositivos.</p>}
+        {yo && (
+          <ul className="cifras">
+            <li><strong>{Object.keys(corazones).filter((r) => !esCita(r) || CITA[r]).length}</strong>guardados</li>
+            <li><button onClick={() => abrirHoja({ tipo: amigos ? 'amigos' : 'enlace' })} aria-label={`${amigos} amigos. Ver la lista`}><strong>{amigos}</strong>{amigos === 1 ? 'amigo' : 'amigos'}</button></li>
+            <li><strong>{Object.keys(capitulos).length}</strong>capítulos</li>
+          </ul>
+        )}
         {!yo && <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
         <button className={yo ? 'boton' : 'boton claro'} onClick={() => abrirHoja({ tipo: 'enlace' })}>Invitar a un amigo</button>
       </header>
@@ -80,7 +81,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         </section>
       )}
       <h2>Guardados</h2>
-      {yo && <p className="menor quien-ve">{yo.abierto ? 'Los ven tus amigos en tu perfil. Tus notas no.' : 'Solo los ves tú.'} <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
+      {yo && <p className="menor quien-ve">{yo.abierto ? 'Los ven tus amigos, aquí y en la pestaña Amigos. Tus notas no.' : 'Solo los ves tú.'} <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
       <Guardados key={dueño} abrirHoja={abrirHoja} />
       {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'} {yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
       {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo Biblia en mi pantalla de inicio</button></p>}
@@ -216,6 +217,28 @@ export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
         {!cita && <button className="boton claro" disabled={!texto} onClick={() => acciones.memoria(refe, texto, vista)}>Aprender de memoria</button>}
         {yo && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
       </div>
+    </Hoja>
+  )
+}
+
+// Los amigos, con lo nuevo primero: quien subió una historia hoy va arriba.
+export function HojaAmigos({ cerrar, abrirHoja }) {
+  const { chats } = useCuenta()
+  const lista = (chats?.filter((c) => c.estado === 'amigos') ?? []).sort((a, b) => (b.hoy?.t ?? 0) - (a.hoy?.t ?? 0) || a.nombre.localeCompare(b.nombre, 'es'))
+  return (
+    <Hoja titulo="Mis amigos" cerrar={cerrar}>
+      <ul className="chats">
+        {lista.map((c) => (
+          <li key={c.usuario}>
+            <button onClick={() => abrirHoja({ tipo: 'persona', persona: c })}>
+              <Retrato persona={c} medida={48} />
+              <strong>{c.nombre}</strong>
+              <span>@{c.usuario}{c.hoy && ' · subió una historia hoy'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button className="boton claro" onClick={() => abrirHoja({ tipo: 'enlace' })}>Invitar a un amigo</button>
     </Hoja>
   )
 }

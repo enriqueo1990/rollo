@@ -1,5 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { Rulo } from './rulo.jsx'
+import { Retrato } from './retrato.jsx'
+import { haceCuanto } from './lib/dia.js'
 import { arte } from './lib/arte.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
@@ -72,6 +74,9 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
   const cita = unidad.tipo === 'cita'
   const tope = modo === 'revelar' ? s : frases.length - 1
   const amado = !!corazones[ref]
+  // De un amigo: quién fue y cuándo, con su cara, como en cualquier red.
+  const quien = unidad.amigo ?? unidad.guardo
+  const cerca = quien && primerNombre(quien.nombre)
   return (
     <>
       {modo === 'revelar' && frases.length > 1 && (
@@ -85,7 +90,8 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
           <small>{cita ? unidad.detalle : <Version {...{ version }} abrir={() => acciones.versiones(ref)} />}</small>
           {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
-          {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}{unidad.amigo.frase && `: «${unidad.amigo.frase}»`}</small>}
+          {quien && <button className="de quien" onClick={() => acciones.persona(quien)} aria-label={`Ver el perfil de ${quien.nombre}`}><Retrato persona={quien} medida={26} /><span>{cerca} {unidad.amigo ? 'lo subió a su historia' : 'lo guardó'}, {haceCuanto(quien.t)}</span></button>}
+          {unidad.amigo?.frase && <small className="de">«{unidad.amigo.frase}»</small>}
           {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
           {unidad.recuerdo && <small className="de">{unidad.recuerdo}</small>}
           {unidad.de && <small className="de">Te lo envía {unidad.de}</small>}
@@ -106,6 +112,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
       {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario, unidad.amigo.t)} />}
+      {unidad.guardo && <button className="conectar" onClick={() => acciones.frase({ con: quien.usuario, nombre: quien.nombre }, modo === 'revelar' && frases.length > 1 ? frases[s].join(' ') : cita ? unidad.autor : nombreRef(ref))}>Decirle algo a {cerca}</button>}
       {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
       {unidad.invita && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
@@ -140,6 +147,7 @@ function Pausa({ unidad, acciones }) {
       </div>
     )
   }
+  if (unidad.tipo === 'amigos') return <Amigos {...{ unidad, acciones }} />
   if (unidad.tipo === 'fin') {
     const deDos = juntos && (unidad.dia !== undefined || (juntos.libro === unidad.libro && juntos.cap === unidad.cap)) && juntos
     return (
@@ -153,6 +161,40 @@ function Pausa({ unidad, acciones }) {
     )
   }
   return <Elegir {...{ unidad, acciones }} />
+}
+
+// La última tarjeta de Amigos: no hay más por ahora, o todavía no hay nada y qué hacer.
+function Amigos({ unidad, acciones }) {
+  const { yo, chats } = useCuenta()
+  if (!yo) {
+    return (
+      <div className="pausa">
+        <Rulo medida={96} />
+        <h2>Lo que leen tus amigos</h2>
+        <p>Con una cuenta ves aquí lo que suben a su historia y lo que guardan.</p>
+        <button className="boton" onClick={acciones.entrar}>Crear cuenta o entrar</button>
+      </div>
+    )
+  }
+  if (unidad.fin) {
+    return (
+      <div className="pausa">
+        <Rulo medida={96} />
+        <h2>Estás al día</h2>
+        <p>Viste todo lo de tus amigos.</p>
+        <div className="botones"><button className="boton" onClick={acciones.parati}>Seguir en Para ti</button><button className="boton" onClick={acciones.publicar}>Subir una historia</button></div>
+      </div>
+    )
+  }
+  const hay = chats?.some((c) => c.estado === 'amigos')
+  return (
+    <div className="pausa">
+      <Rulo medida={96} />
+      <h2>{hay ? 'Todavía no hay nada nuevo' : 'Aquí van a estar tus amigos'}</h2>
+      <p>{hay ? 'Cuando un amigo suba una historia o guarde un versículo, aparece aquí.' : 'Invita a alguien y verás lo que sube a su historia y lo que guarda.'}</p>
+      <div className="botones">{hay && <button className="boton" onClick={acciones.publicar}>Subir una historia</button>}<button className="boton" onClick={acciones.invitar}>Invitar a un amigo</button></div>
+    </div>
+  )
 }
 
 // Elegir uno: queda guardado, se lee entero y se puede compartir. De a uno; «Elegir otro» deshace.

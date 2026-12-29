@@ -15,8 +15,29 @@ const CITA_TRAS = [3, 8] // en cada tanda: una cita cada cinco pasajes, lejos de
 
 const MUESTRA = 'MAT.11.28' // corto: entra en tres versiones aun en un teléfono chico
 
-export function crearFuente(origen, { version, seguidos, citas, primeraVez }) {
-  return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, citas, primeraVez)
+export function crearFuente(origen, { version, seguidos, citas, primeraVez, muro }) {
+  return origen.tipo === 'leer' ? lectura(origen, version) : origen.tipo === 'amigos' ? amigos(version, muro) : mezcla(origen, version, seguidos, citas, primeraVez)
+}
+
+// Lo que subieron y guardaron los amigos, lo más nuevo primero. `muro` lo pide al servidor; sin cuenta no hay.
+// La última tarjeta dice que no hay más, o por qué no hay nada.
+function amigos(version, muro) {
+  const nada = async () => []
+  return {
+    async inicio() {
+      const lista = muro ? (await muro()).muro.filter((m) => refValida(m.ref)) : []
+      const llegan = await Promise.allSettled(lista.map(async ({ tipo, ref, usuario, nombre, foto, t, frase }) => {
+        const quien = { usuario, nombre, foto, t }
+        return { ...(CITA[ref] ? { tipo: 'cita', ...CITA[ref] } : { tipo: 'verso', texto: await textoDe(version, ref) }), ref, ...(tipo === 'historia' ? { amigo: { ...quien, frase } } : { guardo: quien }) }
+      }))
+      const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
+      if (lista.length && !unidades.length) throw llegan[0].reason
+      guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
+      return { unidades: [...unidades, { tipo: 'amigos', fin: unidades.length > 0 }], en: 0 }
+    },
+    despues: nada,
+    antes: nada,
+  }
 }
 
 function lectura({ libro, cap, ver, dias }, version) {

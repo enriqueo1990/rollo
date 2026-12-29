@@ -73,8 +73,9 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 }
 .cabecera button { pointer-events: auto; }
 .icono { width: 44px; height: 44px; display: grid; place-items: center; }
-.pestañas { display: flex; justify-content: center; gap: 22px; font-size: 19px; font-weight: 700; }
-.pestañas button { padding: 9px 4px; border-bottom: 3px solid transparent; }
+.pestañas { display: flex; justify-content: center; gap: clamp(10px, 4.2vw, 22px); font-size: clamp(17px, 4.9vw, 19px); font-weight: 700; white-space: nowrap; }
+.pestañas button { position: relative; padding: 9px 3px; border-bottom: 3px solid transparent; }
+.pestañas .punto { position: absolute; top: 7px; right: -8px; width: 9px; height: 9px; border-radius: 50%; background: #d3203f; box-shadow: 0 0 0 2px var(--campo); }
 .pestañas [aria-current] { font-weight: 800; border-color: currentColor; }
 .chapa { justify-self: center; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 18px; border-radius: 20px; background: var(--hondo); color: #fff; font-weight: 700; }
 .chapa svg { width: 18px; }
@@ -177,6 +178,9 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
 
 /* ── Mensajes ── */
 .autor .de { display: block; font-weight: 700; }
+.autor .quien { display: flex; align-items: center; gap: 7px; margin: 5px 0 1px; padding: 3px 12px 3px 3px; border-radius: 16px; background: var(--hondo); color: #fff; font-size: 15px; line-height: 1.15; text-align: left; }
+.autor .quien .retrato { box-shadow: 0 0 0 1.5px #fff; }
+.autor .quien:active { scale: .96; }
 .nav i, .chats i { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d3203f; color: #fff; font: 800 13px/20px 'Alegreya Sans', sans-serif; text-align: center; }
 .nav i { position: absolute; top: 4px; left: calc(50% + 6px); }
 input:not([type=radio], [type=checkbox]) { font: inherit; font-size: 19px; color: inherit; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid #6f7d8c; border-radius: 12px; background: #fff; }
@@ -271,6 +275,11 @@ a { color: var(--boton); font-weight: 700; }
 .esquina { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 10px); right: 12px; display: flex; gap: 8px; }
 .esquina .icono { border-radius: 50%; background: #fff; color: var(--texto); }
 .usuario { color: var(--tenue); font-size: 19px; }
+.cifras { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, 340px); margin: 6px 0 2px; font-size: 16px; line-height: 1.15; color: var(--tenue); }
+.cifras li, .cifras button { display: grid; justify-items: center; width: 100%; color: inherit; }
+.cifras strong { font-size: 24px; font-weight: 800; color: var(--texto); }
+.cifras button { min-height: 48px; border-radius: 12px; }
+.cifras button:active { background: var(--suave); }
 .bio { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.35; max-width: 40ch; }
 .botones { display: flex; gap: 8px; }
 .botones .boton { flex: 1; padding: 10px 12px; }
@@ -692,3 +701,5 @@ a.boton { text-align: center; text-decoration: none; }
 .invita-sobre > div { display: flex; align-items: center; gap: 16px; }
 .invita-sobre .boton { background: #fff; }
 .invita-sobre .enlace { margin: 0; }
+/* En pantallas angostas las tres pestañas ocupan el ancho: el punto de Amigos ya avisa de las historias. */
+@media (max-width: 359px) { .cabecera .caritas { display: none; } }

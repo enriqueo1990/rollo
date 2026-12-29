@@ -57,3 +57,25 @@ test('leer desde un versículo unido abre la tarjeta que lo contiene', async () 
   assert.equal(unidades[en].ref, 'GEN.1.11-12')
   assert.equal(unidades[en + 1].ref, 'GEN.1.13')
 })
+
+test('Amigos: lo que llega del muro, con quién fue, y una tarjeta final', async () => {
+  const persona = { usuario: 'beto', nombre: 'Beto', foto: null }
+  const muro = async () => ({ muro: [
+    { tipo: 'historia', ...persona, ref: 'PSA.23.1', vista: null, t: 300, frase: 'Hoy', mia: null },
+    { tipo: 'guardado', ...persona, ref: 'cita:H1', t: 200 },
+    { tipo: 'guardado', ...persona, ref: 'XXX.1.1', t: 100 },
+  ] })
+  const { unidades, en } = await crearFuente({ tipo: 'amigos' }, { version: 'nbv', muro }).inicio()
+  assert.equal(en, 0)
+  assert.deepEqual(unidades.map((u) => u.tipo), ['verso', 'cita', 'amigos'], 'lo que no existe se saltea')
+  assert.ok(unidades[0].texto)
+  assert.deepEqual(unidades[0].amigo, { ...persona, t: 300, frase: 'Hoy' })
+  assert.deepEqual(unidades[1].guardo, { ...persona, t: 200 })
+  assert.equal(unidades[1].ref, 'cita:H1')
+  assert.equal(unidades[2].fin, true)
+  const vacia = crearFuente({ tipo: 'amigos' }, { version: 'nbv', muro: async () => ({ muro: [] }) })
+  assert.deepEqual((await vacia.inicio()).unidades, [{ tipo: 'amigos', fin: false }])
+  assert.deepEqual(await vacia.despues(), [])
+  assert.deepEqual((await crearFuente({ tipo: 'amigos' }, { version: 'nbv', muro: null }).inicio()).unidades, [{ tipo: 'amigos', fin: false }], 'sin cuenta no se pide nada')
+  await assert.rejects(crearFuente({ tipo: 'amigos' }, { version: 'nbv', muro: async () => { throw new Error('No hay conexión') } }).inicio())
+})

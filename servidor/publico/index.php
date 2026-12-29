@@ -804,6 +804,24 @@ function atender(array $e, string $ip): array {
             if (!acepta($id, $o['id']) || !acepta($o['id'], $id) || bloqueado($id, $o['id']) || bloqueado($o['id'], $id)) fallar(403, 'Solo puedes ver el perfil de tus amigos');
             return ['persona' => visto($o, 'amigos'), 'guardados' => $o['abierto']
                 ? correr('SELECT ref FROM guardados WHERE usuario = ? AND si = 1 ORDER BY t DESC LIMIT 300', [$o['id']])->fetchAll(PDO::FETCH_COLUMN) : null];
+        case 'muro':
+            // Lo último de los amigos, lo más nuevo primero: sus historias de hoy y lo que guardaron este mes, si lo muestran.
+            limitar("muro|$id", 120, 600);
+            $amigos = 'JOIN aceptados x ON x.de = :yo AND x.a = u.id JOIN aceptados y ON y.de = u.id AND y.a = :yo
+                WHERE u.suspendido = 0 AND NOT EXISTS (SELECT 1 FROM bloqueos WHERE (de = :yo AND a = u.id) OR (de = u.id AND a = :yo))';
+            $historias = correr("SELECT u.usuario, u.nombre, u.foto, h.ref, h.vista, h.t, h.frase,
+                    (SELECT texto FROM mensajes r WHERE r.de = :yo AND r.para = h.usuario AND r.hoy = 1 AND r.historia = h.t AND LENGTH(r.texto) <= 8 AND r.texto NOT GLOB '*[a-zA-Z0-9]*' ORDER BY r.id DESC LIMIT 1) AS mia
+                FROM historias h JOIN usuarios u ON u.id = h.usuario $amigos AND h.t > :ayer ORDER BY h.t DESC LIMIT 60", ['yo' => $id, 'ayer' => time() - 86400])->fetchAll();
+            // De cada amigo, hasta cinco guardados: quien guarda mucho no tapa a los demás.
+            $guardados = correr("SELECT usuario, nombre, foto, ref, t / 1000 AS t FROM (
+                    SELECT u.usuario, u.nombre, u.foto, g.ref, g.t, ROW_NUMBER() OVER (PARTITION BY g.usuario ORDER BY g.t DESC) AS n
+                    FROM guardados g JOIN usuarios u ON u.id = g.usuario $amigos AND u.abierto = 1 AND g.si = 1 AND g.t > :mes
+                ) WHERE n <= 5 ORDER BY t DESC LIMIT 40", ['yo' => $id, 'mes' => (time() - 30 * 86400) * 1000])->fetchAll();
+            $enHistoria = array_flip(array_map(fn ($h) => "{$h['usuario']}|{$h['ref']}", $historias));
+            $muro = [...array_map(fn ($h) => ['tipo' => 'historia'] + $h, $historias),
+                ...array_map(fn ($g) => ['tipo' => 'guardado'] + $g, array_filter($guardados, fn ($g) => !isset($enHistoria["{$g['usuario']}|{$g['ref']}"])))];
+            usort($muro, fn ($a, $b) => $b['t'] <=> $a['t']);
+            return ['muro' => array_slice($muro, 0, 60)];
         case 'mostrarGuardados':
             limitar("perfil|$id", 40, 3600);
             correr('UPDATE usuarios SET abierto = ? WHERE id = ?', [(int) !empty($e['si']), $id]);

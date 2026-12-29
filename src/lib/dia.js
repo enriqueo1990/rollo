@@ -24,6 +24,15 @@ export function ordenar(refs, vistos, r = Math.random) {
 // ¿Pasaron al menos `dias` desde esa fecha?
 export const hace = (fecha, dias, hoy = new Date()) => !fecha || fecha <= fechaDe(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - dias))
 
+// «hace 5 min», «hace 3 h», «ayer», «hace 4 días». `t` en segundos.
+export function haceCuanto(t, ahora = Date.now()) {
+  const min = Math.max(1, Math.round((ahora / 1000 - t) / 60))
+  if (min < 60) return `hace ${min} min`
+  if (min < 24 * 60) return `hace ${Math.round(min / 60)} h`
+  const dias = Math.round(min / 1440)
+  return dias < 2 ? 'ayer' : `hace ${dias} días`
+}
+
 const TOPE = 800
 export function conVisto(vistos, ref, fecha = fechaDe()) {
   const { [ref]: _, ...resto } = vistos

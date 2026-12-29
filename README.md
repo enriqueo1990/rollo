@@ -27,7 +27,7 @@ npm test
 | `src/lib/arte.js` | Paisajes generados; si el pasaje no está en el mapa, eligen motivo según sus palabras |
 | `src/lib/capas.js` | Los doce paisajes por capas: cielo, encuadre y algo al frente. Para no cambiar tarjetas ya guardadas, un dibujo nuevo lleva otra marca en la semilla |
 | `src/datos/escenas.js` | Mapa: qué paisaje lleva cada pasaje de los temas y los más conocidos |
-| `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
+| `src/lib/fuentes.js` | Qué tarjeta viene después: Para ti, Amigos (lo que suben y guardan los amigos; el servidor lo arma en `muro`) y Leer. Aquí se suman otros contenidos |
 | `src/pantallas-extra.js` | Todo lo que no es el rollo; se baja aparte, después de la primera tarjeta |
 | `vite.config.js` | Arma `biblia/<versión>/temas.json`, con el texto de los pasajes de los temas en un solo archivo |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |

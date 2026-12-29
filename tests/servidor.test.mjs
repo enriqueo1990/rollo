@@ -486,6 +486,31 @@ test('el perfil de un amigo: sus guardados, solo para amigos y si no lo apagó',
   assert.notEqual((await api('perfilDe', { token: tom, con: 'ema9' })).estado, undefined, 'bloqueado: no se ve')
 })
 
+test('el muro: historias y guardados recientes de los amigos, y de nadie más', async () => {
+  const ada = await alta('ada7'); const blas = await alta('blas'); const cora = await alta('cora'); const dino = await alta('dino')
+  const ya = Date.now()
+  await api('sincronizar', { token: blas, cambios: [{ ref: 'PSA.23.1', t: ya - 5000, si: true }, { ref: 'JHN.3.16', t: ya - 3 * 864e5, si: true }, { ref: 'GEN.1.1', t: ya - 4000, si: false }, { ref: 'ROM.8.28', t: ya - 40 * 864e5, si: true }] })
+  await api('sincronizar', { token: cora, cambios: Array.from({ length: 7 }, (_, i) => ({ ref: `PSA.1.${i + 1}`, t: ya - 864e5 - i * 1000, si: true })) })
+  await api('sincronizar', { token: dino, cambios: [{ ref: 'JHN.1.1', t: ya - 1000, si: true }] })
+  await api('ponerHoy', { token: dino, ref: 'JHN.1.1' })
+  assert.deepEqual((await api('muro', { token: ada })).muro, [], 'sin amigos, vacío')
+  await amistar(ada, 'ada7', blas, 'blas'); await amistar(ada, 'ada7', cora, 'cora')
+  await api('ponerHoy', { token: blas, ref: 'PSA.23.1', vista: '3.mar.1.vbl', frase: 'Hoy me sostuvo' })
+  await api('responderHoy', { token: ada, con: 'blas', texto: '🙏' })
+  let { muro } = await api('muro', { token: ada })
+  assert.deepEqual(muro.map((m) => `${m.tipo} ${m.usuario} ${m.ref}`), ['historia blas PSA.23.1', ...[1, 2, 3, 4, 5].map((n) => `guardado cora PSA.1.${n}`), 'guardado blas JHN.3.16'],
+    'lo más nuevo primero; lo que está en la historia no se repite; ni lo quitado ni lo viejo; hasta cinco por amigo; nada de quien no es amigo')
+  assert.deepEqual({ frase: muro[0].frase, mia: muro[0].mia, vista: muro[0].vista, nombre: muro[0].nombre }, { frase: 'Hoy me sostuvo', mia: '🙏', vista: '3.mar.1.vbl', nombre: 'BLAS' })
+  assert.ok(Number.isInteger(muro[1].t) && Math.abs(muro[1].t - (ya - 864e5) / 1000) < 2, 'la hora, en segundos')
+  assert.equal('correo' in muro[0], false)
+  await api('mostrarGuardados', { token: cora, si: false })
+  muro = (await api('muro', { token: ada })).muro
+  assert.equal(muro.some((m) => m.usuario === 'cora'), false, 'quien apagó sus guardados no aparece')
+  await api('bloquear', { token: blas, con: 'ada7', valor: true })
+  assert.deepEqual((await api('muro', { token: ada })).muro, [], 'bloqueada: no ve nada')
+  assert.equal((await api('muro', {})).estado, 401)
+})
+
 test('versículos fijados: hasta tres, y solo para amigos', async () => {
   const mia = await alta('mia'); const nil = await alta('nil')
   const f = (ref) => ({ ref, vista: '1.mar.5.vbl' })

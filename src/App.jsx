@@ -131,8 +131,8 @@ export default function App() {
   const actual = useRef(null)
 
   const fuente = useMemo(() => crearFuente(origen, {
-    version: g.version, seguidos: leer().temas, citas: g.citas, primeraVez: !leer().aprendio,
-  }), [origen, g.version, g.citas, g.temasAqui])
+    version: g.version, seguidos: leer().temas, citas: g.citas, primeraVez: !leer().aprendio, muro: cuenta().yo ? () => pedir('muro') : null,
+  }), [origen, g.version, g.citas, g.temasAqui, origen.tipo === 'amigos' && yo?.usuario])
 
   useEffect(() => {
     // Safari toma el color de sus barras del fondo del documento.
@@ -203,7 +203,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'planes', 'lectura', 'amigos'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -246,6 +246,11 @@ export default function App() {
     historia: (usuario, t) => setHoja({ tipo: 'hoy', usuario, t }),
     leccion: (plan) => setHoja({ tipo: 'leccion', plan }),
     conectar: () => conCuenta({ tipo: 'conectar' }),
+    persona: ({ usuario, nombre, foto }) => setHoja({ tipo: 'persona', persona: { usuario, nombre, foto } }),
+    entrar: () => setVista('mensajes'),
+    invitar: () => setHoja({ tipo: 'enlace' }),
+    parati: () => setOrigen({ tipo: 'parati' }),
+    publicar: () => setHoja({ tipo: 'hoy', nueva: {} }),
     lectura: (id) => conCuenta({ tipo: 'lectura', id }),
     tema: (id) => { setOrigen({ tipo: 'tema', id }); setVista('inicio') },
     contexto: (ref) => setHoja({ tipo: 'capitulo', ref }),
@@ -343,6 +348,7 @@ export default function App() {
           ) : (
             <div className="pestañas">
               <button aria-current={origen.tipo === 'parati' || undefined} onClick={() => pestaña('parati')}>Para ti</button>
+              <button aria-current={origen.tipo === 'amigos' || undefined} onClick={() => pestaña('amigos')}>Amigos{nuevasDe.length > 0 && origen.tipo !== 'amigos' && <i className="punto" aria-label="Hay historias nuevas" />}</button>
               <button aria-current={origen.tipo === 'leer' || undefined} onClick={() => pestaña('leer')}>Leer</button>
             </div>
           )}
@@ -410,6 +416,7 @@ export default function App() {
       )}
       {P && !hoja && faltanTerminos && <P.HojaTerminos cerrar={() => setLuegoTerminos(true)} />}
       {P && hoja?.tipo === 'ayuda' && <P.HojaAyuda cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'amigos' && yo && <P.HojaAmigos cerrar={() => setHoja(null)} abrirHoja={setHoja} />}
       {P && hoja?.tipo === 'persona' && <P.HojaPersona persona={hoja.persona} cerrar={() => setHoja(null)} abrirHoja={setHoja} irAChat={irAChat} abrirPasaje={(ref, vista) => setHoja({ tipo: 'ver', ref, vista, persona: hoja.persona, subtitulo: 'En su perfil', volver: hoja })} />}
       {P && hoja?.tipo === 'ver' && <P.HojaVer persona={hoja.persona} subtitulo={hoja.subtitulo} refe={hoja.ref} vista={hoja.vista} avisar={setAviso} cerrar={() => setHoja((h) => (h?.tipo === 'ver' ? h.volver ?? null : h))}
         leer={() => { setHoja(null); if (hoja.leer) hoja.leer(); else abrir({ tipo: 'parati', ref: hoja.ref }) }} verPersona={() => { if (hoja.persona.usuario === yo?.usuario) { setHoja(null); setVista('perfil') } else setHoja({ tipo: 'persona', persona: hoja.persona }) }}
