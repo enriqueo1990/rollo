@@ -135,7 +135,7 @@ function Lista({ abrirChat, abrirHoja }) {
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
   return (
     <>
-      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Sumar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Mas /></button></div>
+      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Mas /></button></div>
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
       {solicitudes.length > 0 && (

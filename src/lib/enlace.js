@@ -1,7 +1,7 @@
 // Los enlaces que se comparten.
 //   /p/PSA.23.1/nbv/?de=ana   pasajes de los temas, muy conocidos y citas: tienen página propia con vista previa (scripts/paginas.mjs)
 //   /#p=GEN.5.1&v=nbv&de=ana  cualquier otro versículo
-//   /#de=ana                  invitación
+//   /#de=ana                  invitación; sin cuenta es la portada
 // "de" solo dice quién lo comparte: no da ningún permiso, y cualquiera podría escribirlo a mano.
 import { refValida } from './ref.js'
 import { esRemota } from './biblia.js'
@@ -25,7 +25,7 @@ export function enlaceA(ref, version, de, base = location.origin, paginas = !imp
   return `${base}/#p=${ref}&v=${version}${de ? `&de=${de}` : ''}`
 }
 
-export const invitacionDe = (usuario, base = location.origin) => `${base}/#de=${usuario}`
+export const invitacionDe = (usuario, base = location.origin) => `${base}/${usuario ? `#de=${usuario}` : ''}`
 
 export function leerEnlace(hash) {
   const d = new URLSearchParams(hash.slice(1))

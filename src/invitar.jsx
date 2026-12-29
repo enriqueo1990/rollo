@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Hoja } from './hojas.jsx'
-import { Compartir, Copiar } from './iconos.jsx'
+import { Compartir, Copiar, Imagen } from './iconos.jsx'
+import { conImagen } from './compartir.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { invitacionDe } from './lib/enlace.js'
 import { aReceta, aspectoDe, paletaDe } from './lib/aspecto.js'
@@ -11,18 +12,20 @@ import { leer } from './lib/guardado.js'
 import { tituloDe } from './lib/ref.js'
 import { PRIMERO } from './datos/temas.js'
 
-// Tu enlace y tu QR, para sumar a alguien que tienes enfrente o en otro chat.
-export function HojaEnlace({ cerrar, avisar, irAChat }) {
+// Invitar a Rollo. Con cuenta, el enlace y el código además los conectan; sin cuenta, llevan a la app.
+export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
   const { yo } = useCuenta()
-  const p = paletaDe(yo.usuario)
-  const n = hash(yo.usuario)
+  const semilla = yo?.usuario ?? 'rollo'
+  const p = paletaDe(semilla)
+  const n = hash(semilla)
   const [error, setError] = useState(null)
   const buscar = async (e) => {
     e.preventDefault()
     setError(null)
     try { irAChat((await pedir('buscar', { con: new FormData(e.target).get('con') })).persona.usuario) } catch (x) { setError(x.message) }
   }
-  const url = invitacionDe(yo.usuario)
+  const url = invitacionDe(yo?.usuario)
+  const texto = `Estoy leyendo la Biblia en Rollo: deslizas, como en las redes, y cada tarjeta te muestra un poco más del versículo. Es gratis.${yo ? ` Soy @${yo.usuario}.` : ''}`
   const [qr, setQr] = useState(null)
   useEffect(() => {
     import('qrcode-generator').then(({ default: crear }) => {
@@ -37,28 +40,51 @@ export function HojaEnlace({ cerrar, avisar, irAChat }) {
   }, [url])
   const compartir = async () => {
     try {
-      await navigator.share({ text: `Leamos la Biblia juntos en Rollo. Soy @${yo.usuario}:`, url })
+      await navigator.share({ text: texto, url })
       cerrar()
     } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo. Prueba con Copiar enlace') }
   }
   const copiar = () => navigator.clipboard.writeText(url).then(() => { avisar('Enlace copiado'); cerrar() }, () => avisar('No se pudo copiar'))
+  // Se baja antes del toque: iOS solo deja compartir justo al tocar. Lleva un código sin usuario, porque un estado lo ve cualquiera.
+  const [afiche, setAfiche] = useState(null)
+  useEffect(() => {
+    fetch('./invitacion.jpg').then((r) => { if (!r.ok) throw new Error(); return r.blob() }).then((b) => setAfiche(new File([b], 'rollo.jpg', { type: 'image/jpeg' })), () => {})
+  }, [])
+  const enviarImagen = async () => {
+    try {
+      if (navigator.canShare?.({ files: [afiche] })) await navigator.share(conImagen(afiche, invitacionDe()))
+      else {
+        const a = document.createElement('a')
+        a.href = './invitacion.jpg'
+        a.download = 'rollo.jpg'
+        a.click()
+        avisar('Imagen descargada')
+      }
+      cerrar()
+    } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo. Prueba con Copiar enlace') }
+  }
   return (
-    <Hoja titulo="Suma a un amigo" cerrar={cerrar}>
+    <Hoja titulo="Invita a un amigo" cerrar={cerrar}>
+      <p>{yo ? 'Mándale tu enlace. Puede leer sin cuenta y, si crea una, te llega su solicitud y tú decides si aceptar.' : 'Mándale el enlace. Para leer no necesita cuenta.'}</p>
+      <div className="botones">
+        <a className="boton ancho" href={`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`} target="_blank" rel="noreferrer" onClick={() => setTimeout(cerrar, 300)}>Enviar por WhatsApp</a>
+        {!!navigator.share && <button className="boton claro" onClick={compartir}><Compartir />Otra app</button>}
+        <button className="boton claro" onClick={copiar}><Copiar />Copiar enlace</button>
+        <button className="boton claro ancho" disabled={!afiche} onClick={enviarImagen}><Imagen />Imagen para tu estado o historia</button>
+      </div>
+      <h3>¿Lo tienes al lado?</h3>
+      <p>Que escanee este código con la cámara de su teléfono.</p>
       <div className="qr" style={{ background: p.campo, color: p.tinta }}>
         <svg className="fondo" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
-        <Retrato persona={yo} medida={64} /><strong>{yo.nombre}</strong><p>@{yo.usuario}</p>
-        {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={`Código QR de @${yo.usuario}`} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
+        {yo ? <><Retrato persona={yo} medida={64} /><strong>{yo.nombre}</strong><p>@{yo.usuario}</p></> : <strong>Rollo</strong>}
+        {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={yo ? `Código QR de @${yo.usuario}` : 'Código QR de Rollo'} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
       </div>
-      <p>Que lo escanee con la cámara de su teléfono, o envíale el enlace. Te llega su solicitud y tú decides si aceptar.</p>
-      <div className="botones">
-        {!!navigator.share && <button className="boton" onClick={compartir}><Compartir />Enviar enlace</button>}
-        <button className="boton claro" onClick={copiar}><Copiar />Copiar enlace</button>
-      </div>
-      <h3>¿Ya sabes su usuario?</h3>
+      {!yo && <><h3>¿Quieren escribirse por aquí?</h3><p>Con una cuenta, tu enlace también los conecta.</p><button className="boton claro" onClick={crearCuenta}>Crear mi cuenta</button></>}
+      {yo && <><h3>¿Ya sabes su usuario?</h3>
       <form className="buscar" onSubmit={buscar}>
         <input name="con" required maxLength="21" aria-label="Usuario de tu amigo" placeholder="Usuario de tu amigo" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" />
         <button className="boton">Buscar</button>
-      </form>
+      </form></>}
       {error && <p className="error" role="alert">{error}</p>}
     </Hoja>
   )

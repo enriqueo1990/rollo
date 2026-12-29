@@ -191,7 +191,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'perfil', 'enlace', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'perfil', 'conectar', 'hoy', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -372,7 +372,7 @@ export default function App() {
           }} />
       )}
       {P && hoja?.tipo === 'perfil' && yo && <P.HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'enlace' && yo && <P.HojaEnlace avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
+      {P && hoja?.tipo === 'enlace' && <P.HojaEnlace crearCuenta={() => conCuenta({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
         <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
@@ -404,7 +404,7 @@ export default function App() {
       {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'versiones' && <P.HojaVersiones refe={hoja.ref} elegir={(version) => { setHoja(null); seguirAqui({ version }) }} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'memoria' && <P.HojaMemoria refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} version={g.version} cerrar={() => setHoja(hoja.volver ?? null)} />}
-      {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes invitar={() => setHoja({ tipo: 'enlace' })} seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { pronto } from './lib/sincronia.js'
 import { VERSIONES, cargarCapitulo, esRemota, textoDe, unir } from './lib/biblia.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
-import { Cerrar } from './iconos.jsx'
+import { Cerrar, Invitar } from './iconos.jsx'
 import { useBajar } from './lib/bajar.js'
 
 export function Hoja({ titulo, cerrar, children }) {
@@ -100,7 +100,7 @@ function Opciones({ titulo, nombre, valor, opciones, cambiar }) {
   )
 }
 
-export function HojaAjustes({ cerrar, seguirAqui }) {
+export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
   const g = useGuardado()
   return (
     <Hoja titulo="Ajustes" cerrar={cerrar}>
@@ -121,6 +121,7 @@ export function HojaAjustes({ cerrar, seguirAqui }) {
       ]} />
       <Opciones titulo="Tamaño de letra" nombre="letra" valor={g.letra} cambiar={(letra) => guardar({ letra })}
         opciones={[[0.8, 'Normal'], [1, 'Grande'], [1.2, 'Muy grande']]} />
+      <button className="boton claro" onClick={invitar}><Invitar />Invitar a un amigo</button>
     </Hoja>
   )
 }

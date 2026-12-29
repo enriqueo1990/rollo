@@ -318,3 +318,8 @@ test('aprender de memoria: esconde de a poco, siempre igual, y nunca pierde text
     assert.equal(quedan(PASOS), 0)
   }
 })
+
+test('invitar: con cuenta el enlace dice quién; sin cuenta es la portada', () => {
+  assert.equal(invitacionDe('ana', 'https://x'), 'https://x/#de=ana')
+  assert.equal(invitacionDe(undefined, 'https://x'), 'https://x/')
+})
