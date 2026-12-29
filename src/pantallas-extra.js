@@ -2,6 +2,8 @@
 export { PantallaExplorar } from './pantallas.jsx'
 export { HojaNota, HojaCapitulo, HojaAjustes } from './hojas.jsx'
 export { PantallaPerfil, HojaPerfil, HojaGuardado, HojaElegir, HojaPersona } from './perfil.jsx'
+export { HojaVersiones } from './versiones.jsx'
+export { HojaMemoria } from './memoria.jsx'
 export { HojaAyuda } from './ayuda.jsx'
 export { HojaEnlace, HojaConectar } from './invitar.jsx'
 export { HojaHoy, HojaVer, Caritas } from './hoy.jsx'

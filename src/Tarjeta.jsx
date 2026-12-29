@@ -2,13 +2,13 @@ import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { arte } from './lib/arte.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
-import { VERSIONES, esRemota, rotuloDe } from './lib/biblia.js'
+import { VERSIONES } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
 import { useCuenta } from './lib/api.js'
 import { Reaccionar } from './reaccionar.jsx'
 import { primerNombre } from './datos/reacciones.js'
 import { ANIMOS } from './datos/animos.js'
-import { Corazon, Nota, Libro, Compartir } from './iconos.jsx'
+import { Corazon, Nota, Libro, Compartir, Abre } from './iconos.jsx'
 
 const cuerpos = new Map()
 
@@ -82,7 +82,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         {!cita && <span className="sello" aria-hidden="true">{LIBRO[leerRef(ref).libro].abrev}</span>}
         <span>
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
-          <small>{cita ? unidad.detalle : esRemota(version) ? <a href={VERSIONES[version].enlace} target="_blank" rel="noreferrer">{rotuloDe(version)}</a> : VERSIONES[version].nombre}</small>
+          <small>{cita ? unidad.detalle : <Version {...{ version }} abrir={() => acciones.versiones(ref)} />}</small>
           {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
           {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}</small>}
           {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
@@ -111,14 +111,21 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
   )
 }
 
+// El nombre abre las demás versiones; el dueño de los derechos lleva a su página.
+function Version({ version, abrir }) {
+  const { nombre, rotulo, enlace } = VERSIONES[version]
+  const [sigla, dueño] = rotulo?.split(' © ') ?? [nombre]
+  return <><button className="version" aria-label={`${nombre}. Ver en otras versiones`} onClick={abrir}>{sigla}<Abre /></button>{dueño && <a href={enlace} target="_blank" rel="noreferrer">© {dueño}</a>}</>
+}
+
 function Pausa({ unidad, acciones }) {
   const { juntos } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
-      <div className="pausa">
+      <div className="pausa elegir-version">
         <h2>¿Cómo prefieres leerla?</h2>
+        <p>Después puedes cambiarla tocando su nombre.</p>
         {unidad.muestras.map((m) => <button key={m.id} className="muestra" onClick={() => acciones.version(m.id)}><strong>{m.nombre}</strong><span>{m.texto}</span></button>)}
-        <p>En Ajustes puedes cambiarla, o elegir la NVI, la NTV o la NBLA.</p>
       </div>
     )
   }
@@ -164,7 +171,7 @@ function Elegir({ unidad, acciones }) {
           {chats?.some((c) => c.estado === 'amigos') && <button className="boton" disabled={subida} onClick={async () => { setSubida(true); if (!await acciones.subir(ref)) setSubida(false) }}>{subida ? 'En tu historia' : 'Agregar a mi historia'}</button>}
           <button className="boton" onClick={() => acciones.compartir(ref, unidad.textos[ref])}>Compartir</button>
         </div>
-        <button className="enlace" onClick={elegirOtro}>Elegir otro</button>
+        <div><button className="enlace" onClick={() => acciones.memoria(ref, unidad.textos[ref])}>Aprenderlo de memoria</button> <button className="enlace" onClick={elegirOtro}>Elegir otro</button></div>
       </div>
     )
   }

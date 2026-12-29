@@ -213,7 +213,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
   const toque = useRef({ t: 0 })
   const abajo = (e) => {
     if (e.button || !e.isPrimary) return
-    gesto.current = { y: e.clientY, x: e.clientX, id: e.pointerId, base: off.current, mov: false, rastro: [[e.timeStamp, e.clientY]], boton: !!e.target.closest('button') }
+    gesto.current = { y: e.clientY, x: e.clientX, id: e.pointerId, base: off.current, mov: false, rastro: [[e.timeStamp, e.clientY]], boton: !!e.target.closest('button, a') }
     if (!gesto.current.boton) cancelAnimationFrame(cuadro.current)
   }
   const arrastrar = (e) => {

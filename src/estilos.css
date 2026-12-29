@@ -37,6 +37,8 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .autor strong { display: block; font-weight: 800; font-size: 20px; }
 .autor small { font-size: 15px; }
 .autor a { color: inherit; font-weight: inherit; text-underline-offset: 3px; }
+.version { display: inline-flex; align-items: center; gap: 1px; padding: 9px 6px 9px 0; margin: -9px 0; font-weight: 700; }
+.version svg { width: 18px; height: 18px; }
 .sello { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hondo); color: #fff; font-weight: 800; font-size: 16px; flex: none; }
 .verso {
   grid-row: 3; height: calc(100% - 38dvh + 40px); padding-bottom: 4px;
@@ -555,3 +557,30 @@ details .formatos { margin: 4px 0 12px; }
 .ver .boton { background: #fff; color: #14202e; padding: 11px 13px; white-space: nowrap; }
 .ver .boton + .boton { background: rgb(255 255 255 / .16); color: #fff; }
 .ver :disabled { opacity: .7; cursor: default; }
+
+/* ── Comparar versiones y aprender de memoria ── */
+.versiones { overflow-y: auto; min-height: 120px; display: grid; gap: 16px; }
+.versiones li { display: grid; gap: 4px; justify-items: start; padding-bottom: 12px; border-bottom: 1px solid #dbe2e9; }
+.versiones li:last-child { border: 0; }
+.hoja .versiones h3 { padding: 0; border: 0; font-size: 17px; }
+.versiones p:not(.menor) { font-size: 20px; line-height: 1.35; }
+.memoria { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; background: var(--campo); color: var(--tinta); padding: calc(env(safe-area-inset-top) + 14px) 22px calc(env(safe-area-inset-bottom) + 20px); animation: subir .32s cubic-bezier(.2, .85, .25, 1); }
+.memoria[open] { display: grid; grid-template-columns: minmax(0, 680px); grid-template-rows: auto auto auto minmax(0, 1fr) auto; justify-content: center; gap: 14px; }
+.memoria header { display: flex; align-items: center; justify-content: space-between; margin-right: -8px; line-height: 1.2; }
+.memoria header strong { display: block; font-size: 22px; font-weight: 800; }
+.memoria header small { font-size: 15px; }
+.memoria header .icono { color: inherit; }
+.memoria .tramos { grid-row: auto; margin: 0; }
+.memoria > p { font-size: 18px; }
+.renglones { overflow-y: auto; overscroll-behavior: contain; font-size: clamp(26px, 8vw, 40px); font-weight: 800; line-height: 1.32; letter-spacing: -.01em; }
+.renglones[data-largo] { font-size: clamp(21px, 5.8vw, 30px); }
+.renglones button { font: inherit; letter-spacing: inherit; line-height: 1; border-radius: 7px; background: var(--hondo); }
+.renglones button span { visibility: hidden; }
+.renglones u { text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.memoria .boton { background: var(--hondo); color: #fff; }
+.memoria .boton.claro { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
+.elegir-version { gap: 10px; }
+.elegir-version h2 { font-size: clamp(26px, 8vw, 44px); }
+.elegir-version .muestra { padding: 10px 16px; }
+.elegir-version .muestra span { font-size: 18px; }
+.elegir-version p { font-size: 17px; line-height: 1.2; }
