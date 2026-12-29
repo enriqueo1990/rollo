@@ -11,7 +11,10 @@ const dibujos = new Map()
 const listos = new Map() // los que ya terminaron, para mostrarlos sin pasar por el vacío
 // Se dibuja al tamaño en que se ve, no al de compartir: tarda mucho menos y se ve igual.
 const ANCHO = 260 // la más ancha del chat y del perfil, en puntos
-const escalaDe = (formato) => Math.min(1, (devicePixelRatio * (formato === 'historia' ? innerHeight / FORMATOS.historia.H : ANCHO / FORMATOS[formato].W)))
+// La historia que se cita en el chat: la misma tarjeta, dibujada al tamaño de una miniatura.
+const CHICA = 'historia-chica'
+const formaDe = (formato) => (formato === CHICA ? 'historia' : formato)
+const escalaDe = (formato) => formato === CHICA ? Math.min(1, (Math.max(2, devicePixelRatio) * 96) / FORMATOS.historia.W) : Math.min(1, (devicePixelRatio * (formato === 'historia' ? innerHeight / FORMATOS.historia.H : ANCHO / FORMATOS[formato].W)))
 // Se dibujan de a una y en los ratos libres, para no trabar el desplazamiento. Va primero la última que se pidió.
 const pila = []
 let dibujando = false
@@ -46,7 +49,7 @@ function dibujo(refe, receta, propia, formato) {
     const p = (async () => {
       const texto = CITA[refe]?.texto ?? await textoDe(version, refe)
       if (!texto) throw new Error('Sin texto')
-      const pintar = () => dibujarLamina({ texto, ...rotulos(refe, version), ...deReceta(refe, receta, texto), marca: false }, formato, escalaDe(formato))
+      const pintar = () => dibujarLamina({ texto, ...rotulos(refe, version), ...deReceta(refe, receta, texto), marca: false }, formaDe(formato), escalaDe(formato))
       const d = { texto, url: URL.createObjectURL(await enTurno(clave, pintar)) }
       listos.set(clave, d)
       return d

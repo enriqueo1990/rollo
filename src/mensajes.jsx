@@ -149,7 +149,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
   return (
     <>
-      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div>
+      <div className="titular chico"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div>
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
       {solicitudes.length > 0 && (
@@ -171,15 +171,14 @@ function Lista({ activa, abrirChat, abrirHoja }) {
         </section>
       )}
       {charlas?.length || hayAmigos ? (
-        <ul className="chats">
+        <ul className="chats conversaciones">
           {hayAmigos && <FilaPasaje abrirHoja={abrirHoja} />}
           {charlas.map((c) => (
             <li key={c.usuario}>
               <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || urge(c) || undefined}>
-                <Retrato persona={c} medida={48} />
+                <Retrato persona={c} medida={56} />
                 <strong>{c.nombre}</strong>
-                <time>{dia(c.t)}</time>
-                <span>{c.estado === 'amigos' && c.mio && !c.hablo ? 'Te aceptó. Ya pueden escribirse' : c.estado === 'enviada' ? 'Esperando que te acepte' : c.pide ? '🙏 Te pide que ores por algo' : resumen(c, true)}</span>
+                <span className="ultimo"><span>{loUltimo(c)}</span><time>{hace(c.t)}</time></span>
                 {c.nuevos > 0 && <i aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
             </li>
@@ -364,27 +363,40 @@ function Cuenta({ yo }) {
 }
 
 // Una línea que diga qué pasó: en la lista de chats (`lista`) y en las citas.
-function resumen(m, lista) {
+function resumen(m) {
   const tu = m.mio
   if (m.oracion > 0) return tu ? '🙏 Pediste oración' : '🙏 Pide que ores por algo'
   if (m.lectura) return m.avance ? `${tu ? 'Leíste' : 'Leyó'} un capítulo de ${PLANES[m.lectura.plan]?.nombre ?? 'lo que leen juntos'}` : tu ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'
-  if ((m.hoy === true || m.deHoy) && esReaccion(m.texto)) return tu ? `Reaccionaste ${m.texto}` : `Reaccionó ${m.texto} a tu historia`
-  if (stickerDe(m.texto)) return `${lista && tu ? 'Tú: ' : ''}Sticker: ${nombreDe(stickerDe(m.texto))}`
-  return `${lista && tu ? 'Tú: ' : ''}${m.texto || (refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')}`
+  if ((m.hoy === true || m.deHoy) && esReaccion(m.texto)) return tu ? `Reaccionaste ${m.texto} a su historia` : `Reaccionó ${m.texto} a tu historia`
+  if (stickerDe(m.texto)) return `Sticker: ${nombreDe(stickerDe(m.texto))}`
+  return m.texto || (refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
+}
+
+// En la lista, lo último que pasó en cada conversación, dicho como una frase.
+function loUltimo(c) {
+  if (c.estado === 'enviada') return 'Esperando que te acepte'
+  if (c.pide) return '🙏 Te pide que ores por algo'
+  const pasaje = !c.texto && !c.lectura && refValida(c.ref)
+  // Solo mientras lo último siga siendo el pasaje con el que se empezó: lo que se escriba después es lo que se muestra.
+  if (c.estado === 'amigos' && c.mio && !c.hablo && pasaje) return 'Te aceptó. Ya pueden escribirse'
+  if (pasaje) return `${c.mio ? 'Enviaste' : 'Te envió'} ${tituloDe(c.ref)}`
+  const gesto = stickerDe(c.texto)
+  if (gesto) return `${c.mio ? 'Enviaste' : 'Te envió'} un sticker: ${nombreDe(gesto)}`
+  return `${c.mio && c.texto && !c.lectura && !(c.oracion > 0) && !(c.deHoy && esReaccion(c.texto)) ? 'Tú: ' : ''}${resumen(c)}`
 }
 
 // Con segundo valor, deja el mensaje empezado en lugar de mandarlo.
 const RAPIDAS = [['Uf, este'], ['Justo hoy'], ['Amén'], ['Lo necesitaba'], ['Me quedo con…', 'Me quedo con '], ['No entiendo…', 'Hay algo que no entiendo: '], ['¿Oramos por esto?']]
 
 // En la lista alcanza con saber más o menos cuándo.
-function dia(t) {
-  const d = new Date(t * 1000)
-  const dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5)
-  if (dias < 1) return d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
-  if (dias === 1) return 'Ayer'
-  return d.toLocaleDateString('es', dias < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' })
+function hace(t) {
+  const min = Math.max(0, Math.floor((Date.now() / 1000 - t) / 60))
+  if (min < 1) return 'ahora'
+  if (min < 60) return `${min} min`
+  if (min < 1440) return `${Math.floor(min / 60)} h`
+  if (min < 10080) return `${Math.floor(min / 1440)} d`
+  return `${Math.floor(min / 10080)} sem`
 }
-
 function cuando(t) {
   const d = new Date(t * 1000)
   const hora = d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
@@ -430,7 +442,8 @@ function sinToque() {
   addEventListener('pointerup', fin, true)
   addEventListener('pointercancel', fin, true)
 }
-const Globo = memo(function Globo({ m, llega, quien, amor, orado, frase, orar, verOpciones, responder, amar, abrirPasaje, abrirLectura, irA }) {
+const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado, frase, orar, verOpciones, responder, amar, abrirPasaje, abrirLectura, irA }) {
+  const conTarjeta = refValida(m.ref)
   const el = useRef(null)
   const g = useRef({ toque: 0 })
   useEffect(() => () => { clearTimeout(g.current.espera); clearTimeout(g.current.apretado) }, [])
@@ -495,9 +508,10 @@ const Globo = memo(function Globo({ m, llega, quien, amor, orado, frase, orar, v
   }
 
   return (
-    <li id={`m${m.id}`} data-mio={m.mio || undefined} data-amor={!!amor || undefined} data-llega={llega || undefined}>
+    <li id={`m${m.id}`} data-mio={m.mio || undefined} data-suyo={!m.mio || undefined} data-abre={abre || undefined} data-amor={!!amor || undefined} data-llega={llega || undefined}>
+      {retrato && <Retrato persona={retrato} medida={28} />}
       <span className="flecha-responder" aria-hidden="true"><Responder /></span>
-      <div ref={el} className="globo" data-sticker={(!refValida(m.ref) && !m.oracion && stickerDe(m.texto)) || undefined} data-captura={refValida(m.ref) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
+      <div ref={el} className="globo" data-sticker={(!conTarjeta && !m.oracion && stickerDe(m.texto)) || undefined} data-suelto={(conTarjeta && !m.lectura && !(m.oracion > 0)) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
         onContextMenu={(e) => { if (e.nativeEvent.pointerType !== 'mouse' && matchMedia('(hover: none)').matches) e.preventDefault() }}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
         {m.responde && (
@@ -505,8 +519,8 @@ const Globo = memo(function Globo({ m, llega, quien, amor, orado, frase, orar, v
             <strong>{m.responde.mio ? 'Tú' : quien}</strong><span>{resumen(m.responde)}</span>
           </button>
         )}
-        {m.hoy && <span className="pedido de-hoy">{m.mio ? 'A su historia' : 'A tu historia'}</span>}
-        {refValida(m.ref) && <Captura refe={m.ref} receta={m.vista} abrir={abrir} />}
+        {m.hoy && <span className="de-hoy">{m.mio ? 'Respondiste a su historia' : 'Respondió a tu historia'}</span>}
+        {conTarjeta && <Captura refe={m.ref} receta={m.vista} abrir={abrir} formato={m.hoy ? 'historia-chica' : undefined} />}
         {m.lectura && (
           <button className="invitacion" onClick={() => abrirLectura(m.lectura.id)}>
             <span>{m.avance ? (m.mio ? 'Leíste' : `${primerNombre(quien)} leyó`) : m.mio ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'}</span><strong>{PLANES[m.lectura.plan]?.nombre}{m.avance ? `, capítulo ${m.avance}` : ''}</strong><u>{m.conFrase && !m.mio && !frase ? 'Léelo y verás lo que te dejó' : 'Abrir'}</u>
@@ -514,7 +528,7 @@ const Globo = memo(function Globo({ m, llega, quien, amor, orado, frase, orar, v
         )}
         {frase && <p className="dejo">{frase}</p>}
         {m.oracion > 0 && <strong className="titulo-oracion"><span aria-hidden="true">🙏</span> {m.mio ? 'Pediste oración' : `${primerNombre(quien)} te pide que ores por esto`}</strong>}
-        {stickerDe(m.texto) ? <Sticker gesto={stickerDe(m.texto)} nombre={nombreDe(stickerDe(m.texto))} />
+        {stickerDe(m.texto) ? <Sticker gesto={stickerDe(m.texto)} nombre={nombreDe(stickerDe(m.texto))} medida={112} />
           : m.texto && <p className={m.hoy && esReaccion(m.texto) ? 'reaccion' : undefined}>{m.texto}</p>}
         {m.oracion > 0 && (orado ? <span className="orando"><span aria-hidden="true">🙏</span> {m.mio ? `${primerNombre(quien)} está orando por ti` : 'Estás orando por esto'}</span>
           : m.mio ? <span className="orando">Le llegó como pedido de oración</span>
@@ -529,14 +543,17 @@ const Globo = memo(function Globo({ m, llega, quien, amor, orado, frase, orar, v
   )
 })
 
+// Entre dos mensajes pasó más de una hora (o es el primero): va la hora y empieza otro grupo.
+const pausa = (antes, m) => !antes || m.t - antes.t > 3600
+
 // Lo que acaba de mandar, mientras viaja. Mismo globo que cuando llega, para que no salte al confirmarse.
-function Saliente({ s, quien, reintentar, editar, quitar }) {
+function Saliente({ s, abre, quien, reintentar, editar, quitar }) {
   const gesto = stickerDe(s.texto)
   return (
-    <li data-mio data-llega>
+    <li data-mio data-abre={abre || undefined} data-llega>
       <div className="globo" data-sticker={gesto || undefined} data-saliendo={s.estado}>
         {s.a && <span className="citado"><strong>{s.a.mio ? 'Tú' : quien}</strong><span>{resumen(s.a)}</span></span>}
-        {gesto ? <Sticker gesto={gesto} nombre={nombreDe(gesto)} /> : <p>{s.texto}</p>}
+        {gesto ? <Sticker gesto={gesto} nombre={nombreDe(gesto)} medida={112} /> : <p>{s.texto}</p>}
       </div>
       {s.estado === 'fallo' && (
         <div className="no-salio" role="alert">
@@ -753,9 +770,10 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
 
   return (
     <main className="pantalla chat" style={{ '--mio': burbujaDe(yo?.usuario) }}>
+      <div className="cima">
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
-        <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={40} /></button>
+        <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={36} /></button>
         <h1>{persona?.nombre ?? `@${con}`}<small>@{con}</small></h1>
         <button className="icono" aria-label="Más opciones" aria-haspopup="dialog" onClick={() => setOpciones(true)}><Puntos /></button>
       </header>
@@ -764,24 +782,30 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           <span><strong>{PLANES[lectura.plan]?.nombre}</strong><small>Vas por {lectura.mias} de {lectura.total}. {primerNombre(lectura.nombre)}, por {lectura.suyas}</small></span><u>Seguir</u>
         </button>
       )}
+      </div>
       <ul ref={lista} className="hilo" aria-live="polite" onScroll={({ currentTarget: l }) => { alFinal.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
         {!estado && !error && !mensajes.length && <Espera forma="globos" />}
         {estado === 'amigos' && !mensajes.length && !salientes.length && <li className="vacio">Ya pueden escribirse. Cuéntale qué estás leyendo, o toca + para leer algo juntos.</li>}
         {hayMas && mensajes.length > 0 && <li className="anteriores"><button className="boton claro" disabled={trayendo} onClick={anteriores}>{trayendo ? 'Trayendo…' : 'Ver mensajes anteriores'}</button></li>}
-        {mensajes.map((m, i) => (
+        {mensajes.map((m, i) => {
+          const hora = pausa(mensajes[i - 1], m)
+          const sigue = mensajes[i + 1]
+          return (
           <Fragment key={m.id}>
-          {(!i || m.t - mensajes[i - 1].t > 3600) && <li className="hora">{cuando(m.t)}</li>}
-          <Globo m={m} llega={llegados.current.has(m.id)} quien={persona.nombre} amor={corazones[m.id]} orado={orados.includes(m.id)} frase={frases[m.id]} {...fijas} />
+          {hora && <li className="hora">{cuando(m.t)}</li>}
+          <Globo m={m} abre={hora || !mensajes[i - 1].mio !== !m.mio} retrato={!m.mio && (!sigue || sigue.mio || pausa(m, sigue)) ? persona : undefined} llega={llegados.current.has(m.id)} quien={persona.nombre} amor={corazones[m.id]} orado={orados.includes(m.id)} frase={frases[m.id]} {...fijas} />
           </Fragment>
-        ))}
+          )
+        })}
         {salientes.map((s, i) => (
           <Fragment key={s.clave}>
           {!i && s.t - (mensajes.at(-1)?.t ?? 0) > 3600 && <li className="hora">{cuando(s.t)}</li>}
-          <Saliente s={s} quien={persona?.nombre ?? con} reintentar={() => salida.reintentar(con, traer)} editar={editar} quitar={() => salida.quitar(con, s.clave)} />
+          <Saliente s={s} abre={!i && (!final?.mio || s.t - final.t > 3600)} quien={persona?.nombre ?? con} reintentar={() => salida.reintentar(con, traer)} editar={editar} quitar={() => salida.quitar(con, s.clave)} />
           </Fragment>
         ))}
         {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón, o mantenlo apretado para ver más.</li>}
       </ul>
+      <div className="pie">
       {error && <p className="error" role="alert">{error}</p>}
       {alerta && <p className="alerta con-boton"><span>Si tú o tu amigo están en peligro, no lo lleven solos.</span><button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
       {bloqueado && <div className="umbral"><p>Bloqueaste a esta persona.</p><button className="boton claro" onClick={hacer('bloquear', { valor: false })}>Desbloquear</button></div>}
@@ -818,13 +842,14 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       )}
       {puede && (
         <form onSubmit={enviar}>
-          <button type="button" className="icono suave" aria-label="Leer juntos o pedir oración" onClick={() => setMas(true)}><Mas /></button>
+          <button type="button" className="icono" aria-label="Leer juntos o pedir oración" onClick={() => setMas(true)}><Mas /></button>
           <textarea ref={campo} rows="1" maxLength={LARGO} aria-label="Mensaje" placeholder="Mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit() } }} />
           {texto.trim() ? <button className="icono" aria-label="Enviar mensaje"><Compartir /></button>
-            : <button type="button" className="icono suave con-rulo-boton" aria-label="Stickers de Rulo" onClick={() => setStickers(true)}><Rulo medida={34} /></button>}
+            : <button type="button" className="icono con-rulo-boton" aria-label="Stickers de Rulo" onClick={() => setStickers(true)}><Rulo medida={34} /></button>}
         </form>
       )}
+      </div>
       {stickers && (
         <Hoja titulo="Stickers de Rulo" cerrar={() => setStickers(false)}>
           <ul className="stickers">{STICKERS.map(([g, n]) => <li key={g}><button onClick={() => { mandar(codigoDe(g), aQuien); despedir(() => setStickers(false)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>)}</ul>

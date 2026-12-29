@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rollo: el chat con más espacio</title>
+<meta name="claude:search" content="Prototipo navegable del chat de Rollo Biblia. Compara el chat de hoy con una propuesta que usa la pantalla como Instagram: sin barra de pestañas, encabezado flotante y caja de texto compacta. Se puede escribir, mandar stickers de Rulo y volver a la lista.">
+</head>
+<body>
+<header class="tablero">
+  <h1>El chat con más espacio</h1>
+  <div class="cual" role="group" aria-label="Qué versión ver">
+    <button id="ver-hoy" aria-pressed="false">Hoy</button><button id="ver-nuevo" aria-pressed="true">Propuesta</button>
+  </div>
+</header>
+<div class="telefonos">
+  <figure data-version="hoy"><figcaption><b>Hoy</b> <span></span></figcaption><div class="tel"></div></figure>
+  <figure data-version="nuevo"><figcaption><b>Propuesta</b> <span></span></figcaption><div class="tel"></div></figure>
+</div>
+<script type="module" src="./chat-espacio.js"></script>
+</body>
+</html>

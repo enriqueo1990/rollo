@@ -362,9 +362,11 @@ export default function App() {
   const leerPlan = ({ dias, ...j }) => { guardar({ juntos: j }); abrir({ tipo: 'leer', libro: j.libro, cap: j.cap, ver: 1, juntos: true, dias }) }
   const pestaña = (tipo) => abrir(tipo === 'leer' ? { tipo, ...leer().lugar } : { tipo })
   const enInicio = vista === 'inicio'
+  // Dentro de una conversación la barra de abajo queda tapada: ese lugar es para leer.
+  const enChat = !!P && vista === 'mensajes' && !!con && !!yo && !codigo
 
   return (
-    <div ref={app} className="app" {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
+    <div ref={app} className="app" data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
       <main className="escena" data-vista="inicio" data-oculta={!seVe('inicio') || undefined} inert={!enInicio} aria-hidden={!enInicio}>
         <h1 className="solo-lector">Rollo Biblia: desliza la Palabra</h1>
         <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
@@ -396,7 +398,7 @@ export default function App() {
       {P && seVe('mensajes') && <div key="mensajes" className="capa" data-vista="mensajes" inert={vista !== 'mensajes'}><P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} volver={volver} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} /></div>}
       {P && seVe('perfil') && <div key="perfil" className="capa" data-vista="perfil" inert={vista !== 'perfil'}><P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} /></div>}
 
-      <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
+      <nav className="nav" inert={enChat} data-claro={!enInicio || undefined} aria-label="Principal">
         {NAV.map(([id, nombre, Icono]) => (
           <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null); setLuego(null) }}>
             <Icono lleno={vista === id} />{nombre}

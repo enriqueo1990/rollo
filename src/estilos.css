@@ -110,7 +110,7 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .aviso { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 30px; text-align: center; color: var(--tinta); font-size: 21px; }
 
 /* ── Navegación ── */
-.nav { grid-row: 2; display: flex; justify-content: center; background: var(--hondo); color: #fff; padding: 4px 8px calc(env(safe-area-inset-bottom) + 4px); transition: background-color .3s; z-index: 1; }
+.nav { grid-area: 2 / 1; display: flex; justify-content: center; background: var(--hondo); color: #fff; padding: 4px 8px calc(env(safe-area-inset-bottom) + 4px); transition: background-color .3s; z-index: 1; }
 .nav button { position: relative; flex: 1; max-width: 170px; min-height: 52px; display: grid; place-items: center; align-content: center; gap: 1px; font-size: 14px; line-height: 1.1; }
 .nav button:not([aria-current]) > svg { opacity: .8; }
 .nav [aria-current] { font-weight: 800; }
@@ -231,21 +231,38 @@ button.pastilla:active, .enlace:active { scale: .95; }
 .amigos { display: flex; gap: 8px; width: 100%; overflow-x: auto; padding: 3px; }
 .amigos button { flex: none; min-height: 44px; padding: 6px 18px; border-radius: 22px; background: var(--suave); font-weight: 700; }
 .amigos [aria-pressed=true] { background: var(--boton); color: #fff; }
-.chat { display: flex; flex-direction: column; padding-bottom: 10px; overflow: hidden; }
-.chat > header { display: flex; align-items: center; gap: 6px; margin-left: -10px; padding-bottom: 8px; border-bottom: 1px solid #dbe2e9; }
-.chat h1 { flex: 1; min-width: 0; font-size: 24px; margin: 0; letter-spacing: 0; overflow-wrap: anywhere; }
-.chat h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--tenue); }
-.chat > header .icono:last-child { margin-right: -10px; }
+/* La conversación usa toda la pantalla, también el lugar de la barra de abajo. La barra sigue debajo:
+   al volver deslizando, aparece junto con la lista. */
+.app[data-chat] > [data-vista=mensajes] { grid-row: 1 / 3; z-index: 2; background: none; }
+.app[data-chat] .tras-chat { margin-bottom: calc(env(safe-area-inset-bottom) + 61px); }
+.chat { display: flex; flex-direction: column; padding: 0 max(12px, calc(50% - 420px)); overflow: hidden; }
+.cima, .pie { position: relative; z-index: 1; flex: none; }
+.cima { padding-top: calc(env(safe-area-inset-top) + 4px); }
+/* Lo que pasa por debajo se desvanece, en vez de cortarse contra una raya. */
+.cima::after, .pie::before { content: ''; position: absolute; left: 0; right: 0; height: 14px; pointer-events: none; }
+.cima::after { top: 100%; background: linear-gradient(#fff, #fff0); }
+.pie::before { bottom: 100%; background: linear-gradient(#fff0, #fff); }
+.pie { margin: 0 -2px; padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 6px)); }
+.cima > header { display: flex; align-items: center; gap: 4px; margin: 0 -6px; }
+.chat h1 { flex: 1; min-width: 0; font-size: 19px; line-height: 1.1; margin: 0; padding-left: 5px; letter-spacing: 0; overflow-wrap: anywhere; }
+.chat h1 small { display: block; font-size: 14px; font-weight: 500; color: var(--tenue); }
 .atras svg { rotate: -90deg; }
-.hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
+.hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; padding: 14px 0 8px; }
 .hilo { overflow-x: hidden; }
-.hilo li { position: relative; align-self: flex-start; max-width: 84%; }
-.hilo li[data-amor] { margin-bottom: 14px; }
+.hilo li { position: relative; align-self: flex-start; max-width: 78%; }
+/* Los mensajes seguidos de una persona van juntos; el primero de cada grupo toma distancia. */
+.hilo li[data-abre] { margin-top: 9px; }
+.hilo li[data-amor] { margin-bottom: 15px; }
+.hilo li[data-suyo] { padding-left: 36px; }
+.hilo li > .retrato { position: absolute; left: 0; bottom: 0; }
 /* La misma burbuja en el chat y en el pasaje de hoy: la esquina corta mira a quien habla. */
 .globo, .eco-globo { padding: 10px 16px 12px; border-radius: 6px 20px 20px; background: var(--suave); }
 [data-mio] .globo, [data-mio] .eco-globo { border-radius: 20px 6px 20px 20px; background: var(--mio, var(--boton)); color: #fff; }
+.hilo .globo { padding: 7px 14px 9px; border-radius: 20px; }
+.hilo [data-suyo][data-abre] > .globo { border-top-left-radius: 6px; }
+.hilo [data-mio][data-abre] > .globo { border-top-right-radius: 6px; }
 .globo { position: relative; overflow-wrap: anywhere; touch-action: pan-y; }
-.flecha-responder { position: absolute; left: 6px; top: 50%; translate: 0 -50%; color: var(--tenue); opacity: 0; transition: opacity .12s; }
+.flecha-responder { position: absolute; left: 42px; top: 50%; translate: 0 -50%; color: var(--tenue); opacity: 0; transition: opacity .12s; }
 [data-mio] > .flecha-responder { left: auto; right: 6px; scale: -1 1; }
 .flecha-responder:has(+ .globo[style*=px]) { opacity: .45; }
 .flecha-responder:has(+ .globo[data-listo]) { opacity: 1; color: var(--boton); }
@@ -269,20 +286,24 @@ button.pastilla:active, .enlace:active { scale: .95; }
 .respondiendo p { flex: 1; min-width: 0; }
 .respondiendo strong, .respondiendo span { display: block; }
 .hilo li:first-child { margin-top: auto; }
-.hilo p { white-space: pre-wrap; line-height: 1.3; }
+.hilo p { white-space: pre-wrap; line-height: 1.25; }
 .hilo [data-mio] { align-self: flex-end; }
-.hilo .vacio { align-self: center; background: none; color: var(--tenue); text-align: center; }
-.globo[data-captura] { padding: 5px; }
-.globo[data-captura] > p { padding: 7px 10px 5px; max-width: 232px; }
-.globo[data-captura] > .citado { margin: 0 0 5px; max-width: 232px; }
+.hilo .vacio { align-self: center; padding: 8px 0; background: none; color: var(--tenue); text-align: center; }
+/* Los pasajes van sueltos: la tarjeta ya es una forma. Lo que se escribe con ellos lleva su propio globo. */
+.hilo .globo[data-suelto] { display: grid; justify-items: start; gap: 5px; padding: 3px 0 0; background: none; color: var(--texto); }
+.hilo [data-mio] > .globo[data-suelto] { justify-items: end; }
+.globo[data-suelto] > .captura { width: 208px; border-radius: 18px; }
+.globo[data-suelto] > p:not(.reaccion) { padding: 7px 14px 9px; border-radius: 20px; background: var(--suave); }
+[data-mio] > .globo[data-suelto] > p:not(.reaccion) { background: var(--mio, var(--boton)); color: #fff; }
+.globo[data-suelto] > .citado { margin: 0; width: auto; max-width: 100%; background: var(--suave); }
 .captura { display: grid; place-items: center; width: 232px; max-width: 100%; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; font-weight: 700; -webkit-touch-callout: none; }
-.globo > .captura:first-child { border-top-left-radius: 3px; }
-[data-mio] .globo > .captura:first-child { border-radius: 14px 3px 14px 14px; }
 .captura img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
-.chat > form { display: flex; gap: 6px; align-items: flex-end; }
-.chat > form textarea { resize: none; field-sizing: content; max-height: 130px; }
-.chat > form .icono { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--boton); color: #fff; }
-.chat > form .icono:disabled { opacity: .5; }
+/* Una sola pieza: los botones viven dentro de la caja de texto. */
+.pie > form { display: flex; align-items: flex-end; padding: 4px; border-radius: 26px; background: var(--suave); }
+.pie > form:has(textarea:focus-visible) { box-shadow: inset 0 0 0 2px #6f7d8c; }
+.pie > form textarea { flex: 1; min-width: 0; padding: 9px 8px 10px; border: 0; background: none; line-height: 25px; font-size: 18px; resize: none; field-sizing: content; max-height: 130px; }
+.pie > form textarea::placeholder { color: var(--tenue); opacity: 1; }
+.pie > form .icono { flex: none; border-radius: 50%; background: var(--mio, var(--boton)); color: #fff; }
 
 /* ── Mi perfil ── */
 .retrato { display: grid; place-items: center; flex: none; width: var(--medida); height: var(--medida); border-radius: 50%; overflow: hidden; font-weight: 800; font-size: calc(var(--medida) * .44); line-height: 1; }
@@ -440,8 +461,13 @@ details .formatos { margin: 4px 0 12px; }
 .historia .pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; }
 .historia .pie .boton { margin: 0; background: #fff; color: var(--hondo); }
 .instalada .historia { height: 100vh; }
-.globo[data-hoy] .de-hoy { padding: 5px 9px 7px; }
-.globo[data-hoy] .captura { width: 96px; border-radius: 10px; }
+.de-hoy { font-size: 14px; color: var(--tenue); }
+/* La historia citada, en chico y con su raya al costado. */
+.globo[data-hoy] > .captura { width: 96px; aspect-ratio: 9 / 16; border-radius: 13px; margin-left: 13px; overflow: visible; position: relative; }
+.globo[data-hoy] > .captura img { border-radius: inherit; }
+.globo[data-hoy] > .captura::before { content: ''; position: absolute; inset: 0 auto 0 -13px; width: 4px; border-radius: 2px; background: var(--suave); }
+[data-mio] > .globo[data-hoy] > .captura { margin: 0 13px 0 0; }
+[data-mio] > .globo[data-hoy] > .captura::before { inset: 0 -13px 0 auto; }
 .reaccion { font-size: 38px; line-height: 1.1; }
 .opciones small { display: block; font-size: 16px; font-weight: 500; color: var(--tenue); padding-bottom: 8px; }
 .opciones button:has(small) { padding-top: 8px; }
@@ -452,12 +478,11 @@ details .formatos { margin: 4px 0 12px; }
 .invitacion { display: grid; gap: 2px; text-align: left; padding: 4px 0; line-height: 1.25; }
 .invitacion strong { font-size: 21px; font-weight: 800; }
 .invitacion u { margin-top: 6px; display: inline-flex; align-items: center; justify-self: start; min-height: 34px; padding: 4px 14px; border-radius: 17px; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 40%, transparent); font-weight: 700; text-decoration: none; }
-.chat > form .icono.suave { background: var(--suave); color: var(--texto); }
 
 /* ── Conversar y hacerla propia ── */
-.rapidas { display: flex; gap: 7px; margin: 0 -18px 8px; padding: 2px 18px; overflow-x: auto; flex: none; }
+.rapidas { display: flex; gap: 7px; margin: 0 -10px 8px; padding: 2px 10px; overflow-x: auto; scrollbar-width: none; flex: none; }
 .rapidas button { flex: none; min-height: 40px; padding: 5px 15px; border-radius: 20px; box-shadow: inset 0 0 0 2px var(--boton); color: var(--boton); font-weight: 700; }
-.hilo .hora { align-self: center; max-width: none; color: var(--tenue); font-size: 14px; padding-top: 6px; }
+.hilo .hora { align-self: center; max-width: none; color: var(--tenue); font-size: 14px; padding: 12px 0 3px; }
 .pedido { display: block; font-size: 15px; font-weight: 700; opacity: .85; }
 .ore { min-height: 40px; margin: 7px 0 3px; padding: 5px 16px; border-radius: 20px; background: var(--boton); color: #fff; font-weight: 700; }
 .muestra { display: grid; gap: 3px; width: 100%; padding: 13px 16px; border-radius: 16px; background: var(--hondo); color: #fff; text-align: left; line-height: 1.25; }
@@ -532,7 +557,7 @@ details .formatos { margin: 4px 0 12px; }
 .vacia { display: grid; justify-items: center; gap: 10px; text-align: center; padding-top: 14px; }
 .vacia h2 { font-size: 27px; margin-top: 6px; }
 .vacia p { max-width: 32ch; color: var(--tenue); }
-.lectura-viva { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 9px 16px; border-radius: 14px; background: var(--suave); text-align: left; line-height: 1.25; }
+.lectura-viva { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 9px 16px; border-radius: 14px; background: var(--suave); text-align: left; line-height: 1.25; }
 .lectura-viva small { display: block; color: var(--tenue); font-size: 15px; }
 .lectura-viva u { display: inline-flex; align-items: center; justify-self: start; min-height: 34px; padding: 4px 14px; border-radius: 17px; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 40%, transparent); font-weight: 700; text-decoration: none; }
 
@@ -764,14 +789,22 @@ a.boton { text-align: center; text-decoration: none; }
 .eco-esperan > span { display: flex; flex: none; }
 .eco-esperan .retrato + .retrato { margin-left: -10px; }
 .eco-esperan .retrato { box-shadow: 0 0 0 2px #fff; }
-.chats .libro-hoy { width: 48px; height: 48px; border-radius: 14px; background: #ffe07a; color: #1b2430; }
+.chats .libro-hoy { width: 56px; height: 56px; border-radius: 16px; background: #ffe07a; color: #1b2430; }
 .chats .libro-hoy svg { width: 28px; height: 28px; }
 .chats .pasaje-hoy span:not(.retrato) { white-space: normal; grid-column: 2; }
 .fila-hoy { margin-bottom: 14px; scrollbar-width: none; }
 .fila-hoy::-webkit-scrollbar { display: none; }
-.chats time { grid-area: 1 / 3; align-self: end; color: var(--tenue); font-size: 15px; }
-.chats time ~ i { grid-area: 2 / 3; justify-self: end; }
-.chats [data-nuevo] time { color: var(--texto); font-weight: 700; }
+/* La lista de conversaciones: sin rayas, con la foto más grande y el tiempo pegado a lo último que se dijo. */
+.titular.chico h1 { font-size: 32px; margin: 0; }
+.pantalla:has(> .titular.chico) { padding-top: calc(env(safe-area-inset-top) + 8px); }
+.conversaciones button { min-height: 72px; padding: 6px 0; border: 0; }
+.conversaciones strong { align-self: end; font-weight: 700; font-size: 19px; }
+.conversaciones button > span:not(.retrato) { align-self: start; }
+.conversaciones [data-nuevo] strong { font-weight: 800; }
+.conversaciones .ultimo { display: flex; }
+.conversaciones .ultimo > span { min-width: 0; }
+.conversaciones time { flex: none; color: var(--tenue); font-weight: 500; }
+.conversaciones time::before { content: '·'; margin: 0 5px; }
 .pastilla { padding-left: 12px; }
 .pastilla svg { flex: none; width: 22px; height: 22px; }
 .pastilla[data-solo] { justify-content: center; flex: none; width: 44px; padding: 0; }
@@ -900,12 +933,13 @@ a.boton { text-align: center; text-decoration: none; }
 .con-rulo-vivo .entrada { margin: 0; }
 /* Sobre fondo claro la lana se pierde: Rulo va en una ficha del color del ícono. */
 /* Los stickers de Rulo en el chat: sin globo, sobre una ficha del color del ícono para que la lana se vea. */
-.hilo .globo[data-sticker] { background: none; padding: 0; box-shadow: none; }
-.hilo .globo[data-sticker] > .sticker { background: #ffc64a; border-radius: 26px; }
+.hilo .globo[data-sticker] { background: none; padding: 3px 0 0; box-shadow: none; }
+.hilo .globo > .sticker { display: block; background: #ffc64a; border-radius: 22px; }
 .stickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
 .stickers button { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0 0 6px; font-weight: 700; font-size: 15px; line-height: 1.2; }
 .stickers .sticker { width: 100%; height: auto; background: #ffc64a; border-radius: 20px; }
-.chat > form .con-rulo-boton, .reacciones .con-rulo-boton { display: grid; place-items: center; }
+.pie > form .con-rulo-boton { background: none; }
+.reacciones .con-rulo-boton { display: grid; place-items: center; }
 .reacciones .con-rulo-boton { background: #ffc64a; }
 .tira-stickers { display: flex; align-items: center; gap: 8px; width: 100%; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
 .tira-stickers button { flex: none; border-radius: 18px; }
@@ -965,8 +999,8 @@ a.boton { text-align: center; text-decoration: none; }
 .espera[data-forma=partes] i { height: 52px; border-radius: 12px; }
 .espera[data-forma=filas] i { height: 58px; border-radius: 14px; }
 .espera[data-forma=chats] { gap: 0; }
-.espera[data-forma=chats] i { position: relative; height: 48px; margin: 9px 0; width: 48px; border-radius: 50%; }
-.espera[data-forma=chats] i::after { content: ''; position: absolute; left: 60px; top: 14px; width: calc(var(--ancho) * 5); height: 20px; border-radius: 10px; background: inherit; }
+.espera[data-forma=chats] i { position: relative; height: 56px; margin: 8px 0; width: 56px; border-radius: 50%; }
+.espera[data-forma=chats] i::after { content: ''; position: absolute; left: 68px; top: 18px; width: calc(var(--ancho) * 5); height: 20px; border-radius: 10px; background: inherit; }
 .hilo li.espera { max-width: none; align-self: stretch; }
 .espera[data-forma=globos] i { height: 48px; border-radius: 6px 20px 20px; }
 .espera[data-forma=globos] i:nth-of-type(even) { justify-self: end; border-radius: 20px 6px 20px 20px; }
