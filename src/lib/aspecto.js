@@ -17,12 +17,15 @@ export const motivoPara = (ref, texto) => (ref && escenaDe(ref)) ?? (texto ? mot
 
 const modulo = (n, m) => ((n % m) + m) % m
 
+// El festejo de la racha tiene su propio fondo, siempre el mismo: de noche, con la luz de la lámpara.
+const RACHA = { campo: '#0c2238', tinta: '#fff6e3', a: '#ffc64a', b: '#ff7a59', c: '#8fdde0', hondo: '#071523' }
+
 export function aspecto(u, s) {
   const n = u.base + s
   const motivo = (s === 0 && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)]
   return {
     motivo,
-    paleta: u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[modulo(n * 3, PALETAS.length)],
+    paleta: u.tipo === 'fin' ? RACHA : u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[modulo(n * 3, PALETAS.length)],
     // El mismo pasaje se ve distinto cada vez que pasa; la receta guarda cuál le tocó.
     semilla: marcar(u.semilla + n * 7919),
   }

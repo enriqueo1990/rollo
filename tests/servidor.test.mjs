@@ -139,6 +139,22 @@ test('recuperar y cambiar la contraseña', async () => {
   assert.equal((await api('recuperar', { usuario: 'gabi' })).estado, 502)
 })
 
+test('se entra y se recupera la contraseña también con el correo', async () => {
+  brevoFalla = false
+  const correo = 'Un.Correo.Bastante.Largo@prueba.test'
+  await api('registro', { usuario: 'correo1', nombre: 'Uno', clave, edad: true, correo })
+  await api('registro', { usuario: 'correo2', nombre: 'Dos', clave: 'otra-clave-distinta', edad: true, correo })
+  assert.equal((await api('entrar', { usuario: correo.toLowerCase(), clave })).yo.usuario, 'correo1')
+  assert.equal((await api('entrar', { usuario: ` ${correo} `, clave: 'otra-clave-distinta' })).yo.usuario, 'correo2', 'entra a la cuenta de esa contraseña')
+  assert.equal((await api('entrar', { usuario: correo, clave: 'mala' })).estado, 403)
+  assert.equal((await api('entrar', { usuario: 'nadie@prueba.test', clave })).estado, 403)
+  const antes = enviados.length
+  assert.deepEqual(await api('recuperar', { usuario: 'nadie@prueba.test' }), { estado: 200 })
+  assert.equal(enviados.length, antes)
+  assert.deepEqual(await api('recuperar', { usuario: correo }), { estado: 200 })
+  assert.deepEqual(enviados.slice(antes).map((m) => m.textContent.match(/@(correo\d)/)[1]), ['correo1', 'correo2'])
+})
+
 // Lo que hace el navegador al recibir un aviso (RFC 8291).
 function descifrar(cuerpo, ecdh, secreto) {
   const sal = cuerpo.subarray(0, 16)
@@ -280,6 +296,17 @@ test('los temas y el lugar de lectura siguen a la persona, y gana lo último', a
   assert.deepEqual((await s(undefined, ajena)).sigue, {})
   assert.ok((await s(lugar(10, 9e15))).sigue.lugar.t < Date.now() + 120000)
   for (const x of [{ temas: { v: ['<b>'], t: 1 } }, { temas: { v: ['gozo'] } }, { temas: 'x' }, { lugar: { v: { libro: 'ROM', cap: '1', ver: 1 }, t: 1 } }, { lugar: { v: { libro: 'x', cap: 1, ver: 1 }, t: 1 } }]) assert.equal((await s(x)).estado, 400)
+})
+
+test('los días leídos se suman entre dispositivos y son solo de cada uno', async () => {
+  const token = await alta('dia1'); const ajena = await alta('dia2')
+  const s = (dias, t = token) => api('sincronizar', { token: t, cambios: [], dias })
+  assert.deepEqual((await s(undefined)).dias, [])
+  await s(['2026-12-27', '2026-12-28'])
+  assert.deepEqual((await s(['2026-12-28', '2026-12-29'])).dias.sort(), ['2026-12-27', '2026-12-28', '2026-12-29'])
+  assert.deepEqual((await s([], ajena)).dias, [])
+  for (const x of ['x', [1], ['2026-13-01'], ['2026-1-1'], ['1999-01-01'], ['2099-01-01'], ['<b>'], Array(1501).fill('2026-12-01')]) assert.equal((await s(x)).estado, 400)
+  assert.equal((await s([])).dias.length, 3)
 })
 
 test('los capítulos leídos se suman entre dispositivos', async () => {

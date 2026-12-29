@@ -42,7 +42,7 @@ export function yEn(formato, y) {
   return b[i] + ((y - a[i]) / (a[i + 1] - a[i])) * (b[i + 1] - b[i])
 }
 
-export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta: suya, motivo, semilla, adornos = [], foto }, formato, escala = 1) {
+export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello, paleta: suya, motivo, semilla, adornos = [], foto, marca = true }, formato, escala = 1) {
   const { W, H, arriba, arte: parte } = FORMATOS[formato]
   const paleta = foto ? { ...suya, tinta: '#ffffff' } : suya
   const lienzo = document.createElement('canvas')
@@ -149,11 +149,14 @@ export async function dibujarLamina({ pregunta, texto, titulo, subtitulo, sello,
     ctx.restore()
   }
 
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = '#fff'
-  ctx.font = letra(800, 54)
-  ctx.textAlign = 'center'
-  ctx.fillText('rollobiblia.com', W / 2, H - 34)
+  // La dirección va solo en lo que sale de la app: adentro no hace falta decir dónde estás.
+  if (marca) {
+    ctx.textBaseline = 'alphabetic'
+    ctx.fillStyle = '#fff'
+    ctx.font = letra(800, 54)
+    ctx.textAlign = 'center'
+    ctx.fillText('rollobiblia.com', W / 2, H - 34)
+  }
 
   // Se achica ya dibujada: así es la misma imagen, y convertirla a PNG, que es lo que más tarda, cuesta mucho menos.
   let final = lienzo

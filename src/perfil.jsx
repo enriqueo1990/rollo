@@ -7,6 +7,8 @@ import { sePuedeInstalar } from './lib/instalacion.js'
 import { aReceta } from './lib/aspecto.js'
 import { useGuardado, guardar as guardarLocal } from './lib/guardado.js'
 import { Recorte } from './recorte.jsx'
+import { Lampara, textoRacha } from './lampara.jsx'
+import { racha } from './lib/racha.js'
 import { textoDe } from './lib/biblia.js'
 import { tituloDe } from './lib/ref.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
@@ -46,7 +48,8 @@ async function guardarNotas(notas) {
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { yo, chats } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
-  const { dueño, notas, notasCuenta, sobreNo, corazones, capitulos } = useGuardado()
+  const { dueño, notas, notasCuenta, sobreNo, dias, capitulos, rachas, corazones } = useGuardado()
+  const r = racha(dias), leidos = Object.keys(capitulos).length
   return (
     <main className="pantalla con-papel">
       <Papel persona={yo} />
@@ -73,6 +76,12 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
           <Fijados lista={yo.fijados ?? []} abrir={(ref) => abrirHoja({ tipo: 'guardado', ref })} elegir={() => abrirHoja({ tipo: 'elegir' })} />
           {!yo.fijados?.length && <p className="menor">Elige hasta tres. Los ven tus amigos en tu perfil.</p>}
         </section>
+      )}
+      {rachas && (r.n > 0 || leidos > 0) && (
+        <button className="mi-racha" onClick={() => abrirHoja({ tipo: 'racha' })}>
+          <Lampara encendida={r.n > 0} medida={34} />
+          <span><b>{r.n > 0 ? textoRacha(r.n) : 'Lámpara apagada'}</b><small>{leidos === 1 ? '1 capítulo leído' : `${leidos} capítulos leídos`}. Solo lo ves tú.</small></span>
+        </button>
       )}
       {amigos.length > 0 && (
         <section className="mis-amigos">

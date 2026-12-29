@@ -25,6 +25,12 @@ const INICIAL = {
   notasDe: {}, // "@usuario" → notas de quien salió de su cuenta; vuelven cuando entra
   capitulos: {}, // "JHN.3" → true
   capPend: null, // los que falta subir a la cuenta; null: todos
+  dias: {}, // "2026-12-29" → true: ese día terminó un capítulo
+  diasPend: null, // igual que capPend
+  festejo: null, // { c, subio, meta }: lo último que se festejó
+  sonido: true, // el festejo suena
+  rachas: true, // quiere ver su racha y el festejo
+  rachaVista: false, // ya se le contó qué es y que se puede apagar
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
   lugarT: 0, // cuándo llegó a ese lugar
   leyo: null, // ya leyó de verdad en Leer, no solo se asomó
@@ -133,7 +139,7 @@ export function cambiarDueño({ dueño, temasAqui = 0, corazones, notas, notasDe
   const guardados = dueño ? {} : corazones
   return {
     // Lo elegido sin cuenta acompaña a quien entra, si en su cuenta no hay nada. Lo de otra persona no pasa.
-    temasT: 0, lugarT: 0, capPend: null, ...(dueño && { capitulos: {}, temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null }),
+    temasT: 0, lugarT: 0, capPend: null, diasPend: null, festejo: null, ...(dueño && { dias: {}, capitulos: {}, temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null }),
     vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {}, ...activarNotas({ notas: {} }, false),
     dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),
