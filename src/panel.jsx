@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Hoja } from './hojas.jsx'
 import { pedir } from './lib/api.js'
+import { EDADES, GENEROS, PAISES } from './datos/sobre.js'
+
+const SOBRE = { pais: ['Países', PAISES], edad: ['Edades', EDADES], genero: ['Género', GENEROS] }
 
 const cuantos = (n) => (n === 1 ? '1 persona' : `${n} personas`)
 const aFecha = (d) => new Date(`${d}T12:00:00`)
@@ -36,12 +39,27 @@ export function HojaPanel({ cerrar }) {
             <li><span>Activaron los avisos</span><strong>{p.avisos}</strong></li>
             <li><span>Denuncias sin revisar</span><strong>{p.denuncias}</strong></li>
           </ul>
+          {p.sobre.map((s) => <Reparto key={s.que} {...s} minimo={p.minimo} />)}
           <h3>Últimos registros</h3>
           <ul className="uso">{p.ultimos.map((u) => <li key={u.usuario}><span>{u.nombre} <small>@{u.usuario}</small></span><time>{new Date(u.t * 1000).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</time></li>)}</ul>
           <p className="menor">Solo cuenta a quienes crearon una cuenta. Quien lee sin cuenta no aparece.</p>
         </div>
       )}
     </Hoja>
+  )
+}
+
+// De quienes quisieron contarlo. Las edades van en su orden; lo demás, de más a menos.
+function Reparto({ que, son, filas, minimo }) {
+  const [titulo, nombres] = SOBRE[que]
+  const lista = que === 'edad' ? Object.keys(EDADES).map((v) => ({ v, n: filas.find((f) => f.v === v)?.n ?? 0 })) : filas
+  const tope = Math.max(1, ...lista.map((f) => f.n))
+  return (
+    <section>
+      <h3>{titulo}</h3>
+      <p className="menor">{son === 1 ? 'Respondió 1 persona.' : `Respondieron ${son} personas.`}{son < minimo && ` Se muestra desde ${minimo}, para no señalar a nadie.`}</p>
+      {filas.length > 0 && <ul className="reparto">{lista.map((f) => <li key={f.v}><span>{nombres[f.v]}</span><i aria-hidden="true"><b style={{ width: `${(f.n / tope) * 100}%` }} /></i><strong>{f.n}</strong></li>)}</ul>}
+    </section>
   )
 }
 

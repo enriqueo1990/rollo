@@ -1,5 +1,6 @@
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import { EDADES, GENEROS, PAISES } from '../src/datos/sobre.js'
 import { PLANES } from '../src/datos/planes.js'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -642,4 +643,29 @@ test('el panel es solo de quien administra, y no trae correos ni mensajes', asyn
   assert.equal(p.ultimos[0].usuario, 'jefa.panel')
   assert.deepEqual(Object.keys(p.ultimos[0]).sort(), ['nombre', 't', 'usuario'])
   assert.equal((await api('panel', { token: jefa, zona: 'No/Existe' })).dias.length, 30)
+})
+
+test('país, edad y género: optativos, propios, y en el panel solo totales desde cinco', async () => {
+  const [x, y] = [await alta('sobre.x'), await alta('sobre.y')]
+  assert.equal((await api('chats', { token: x })).yo.sobre, null)
+  assert.deepEqual((await api('sobre', { token: x, pais: 'AR', edad: '18', genero: '' })).yo.sobre, { pais: 'AR', edad: '18', genero: null })
+  assert.equal((await api('sobre', { token: x, pais: 'Narnia' })).estado, 400)
+  await amistar(x, 'sobre.x', y, 'sobre.y')
+  assert.ok(!JSON.stringify((await api('chats', { token: y })).chats).includes('sobre":'))
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.exec("UPDATE usuarios SET admin = 1 WHERE usuario = 'sobre.y'")
+  bd.close()
+  const pais = async () => (await api('panel', { token: y })).sobre.find((s) => s.que === 'pais')
+  assert.deepEqual(await pais(), { que: 'pais', son: 1, filas: [] })
+  for (const u of ['sobre.a', 'sobre.b', 'sobre.c']) await api('sobre', { token: await alta(u), pais: 'AR' })
+  await api('sobre', { token: await alta('sobre.d'), pais: 'CL', genero: 'm' })
+  assert.deepEqual(await pais(), { que: 'pais', son: 5, filas: [{ v: 'AR', n: 4 }, { v: 'CL', n: 1 }] })
+  assert.equal((await api('sobre', { token: x, pais: '', edad: '', genero: '' })).yo.sobre, null)
+  assert.equal((await pais()).son, 4)
+  // Las listas de la app y del servidor son las mismas.
+  const php = readFileSync('servidor/publico/index.php', 'utf8')
+  for (const [k, o] of [['pais', PAISES], ['edad', EDADES], ['genero', GENEROS]]) {
+    const l = php.match(new RegExp(`'${k}' => \\[([^\\]]*)\\]`))[1].match(/\w+/g)
+    assert.deepEqual([...l].sort(), Object.keys(o).sort())
+  }
 })

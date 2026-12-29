@@ -6,6 +6,7 @@ import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, paletaDe } from './lib/aspecto.js'
 import { Hoja, Contacto } from './hojas.jsx'
+import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
 import { FilaHoy } from './hoy.jsx'
@@ -293,6 +294,7 @@ function Cuenta({ yo }) {
         <>
           <button className="enlace" onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button>
           <button className="enlace" onClick={() => abrir('clave')}>Cambiar mi contraseña</button>
+          <button className="enlace" onClick={() => abrir('sobre')}>Mi país, edad y género</button>
           <button className="enlace" onClick={() => abrir('bloqueados')}>Personas bloqueadas</button>
           <button className="enlace" disabled={saliendo} onClick={irse}>Salir</button>
           <button className="enlace" onClick={() => abrir('borrar')}>Borrar mi cuenta</button>
@@ -316,6 +318,7 @@ function Cuenta({ yo }) {
           <button className="boton" disabled={clave.ocupado}>Cambiar contraseña</button>{cancelar}
         </form>
       )}
+      {abierto === 'sobre' && <FormSobre listo={() => listo('Guardado.')}>{cancelar}</FormSobre>}
       {abierto === 'bloqueados' && <><Bloqueados />{cancelar}</>}
       {abierto === 'borrar' && (
         <form className="formulario" onSubmit={borrar.enviar}>

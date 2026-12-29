@@ -4,7 +4,7 @@ import { useCuenta, editarPerfil, urlFoto, fijar } from './lib/api.js'
 import { Captura } from './captura.jsx'
 import { sePuedeInstalar } from './lib/instalacion.js'
 import { aReceta } from './lib/aspecto.js'
-import { useGuardado } from './lib/guardado.js'
+import { useGuardado, guardar as guardarLocal } from './lib/guardado.js'
 import { Recorte } from './recorte.jsx'
 import { textoDe } from './lib/biblia.js'
 import { tituloDe } from './lib/ref.js'
@@ -52,7 +52,7 @@ async function guardarNotas(notas) {
 
 export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { yo } = useCuenta()
-  const { dueño, notas, notasCuenta } = useGuardado()
+  const { dueño, notas, notasCuenta, sobreNo } = useGuardado()
   return (
     <main className="pantalla con-papel">
       <Papel persona={yo} />
@@ -71,6 +71,12 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
           <h2>Mis versículos</h2>
           <Fijados lista={yo.fijados ?? []} abrir={(ref) => abrirHoja({ tipo: 'guardado', ref })} elegir={() => abrirHoja({ tipo: 'elegir' })} />
           {!yo.fijados?.length && <p className="menor">Elige hasta tres. Los ven tus amigos en tu perfil.</p>}
+        </section>
+      )}
+      {yo && yo.sobre === null && !sobreNo && (
+        <section className="invita-sobre">
+          <p><strong>¿Nos cuentas un poco de ti?</strong> País, edad y género. Es opcional y no aparece en tu perfil.</p>
+          <div><button className="boton claro" onClick={() => abrirHoja({ tipo: 'sobre' })}>Contar</button><button className="enlace" onClick={() => guardarLocal({ sobreNo: true })}>Ahora no</button></div>
         </section>
       )}
       <h2>Guardados</h2>
