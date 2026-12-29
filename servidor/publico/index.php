@@ -57,6 +57,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS leidos (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, capitulo TEXT NOT NULL, PRIMARY KEY (usuario, capitulo)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS denuncias (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, quien TEXT NOT NULL, contra TEXT NOT NULL, motivo TEXT NOT NULL, detalle TEXT NOT NULL, copia TEXT NOT NULL, avisada INTEGER NOT NULL DEFAULT 0, resuelta INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
     // "de" acepta conversar con "a". Son amigos cuando los dos se aceptaron.
@@ -90,6 +91,7 @@ function actualizar(PDO $bd): void {
     if (!in_array('hoy', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN hoy INTEGER NOT NULL DEFAULT 0');
     // Pedido de oración: 1 pedido, 2 ya oraron.
     if (!in_array('oracion', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN oracion INTEGER NOT NULL DEFAULT 0');
+    if (!in_array('suspendido', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN suspendido INTEGER NOT NULL DEFAULT 0');
     if (!in_array('fijados', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN fijados TEXT NOT NULL DEFAULT '[]'");
     if (!in_array('lectura', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN lectura INTEGER REFERENCES lecturas ON DELETE CASCADE');
     if (!in_array('vista', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN vista TEXT');
@@ -264,7 +266,7 @@ function quien(array $e): array {
 }
 function otro(array $e, array $yo): array {
     $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [nombreUsuario($e, 'con')]);
-    if (!$u || $u['id'] === $yo['id']) fallar(404, 'No hay nadie con ese usuario');
+    if (!$u || $u['id'] === $yo['id'] || $u['suspendido']) fallar(404, 'No hay nadie con ese usuario');
     return $u;
 }
 function acepta(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM aceptados WHERE de = ? AND a = ?', [$de, $a]); }
@@ -340,6 +342,12 @@ function bloquear(int $de, int $a): void {
     correr('INSERT OR IGNORE INTO bloqueos VALUES (?, ?)', [$de, $a]);
     correr('DELETE FROM aceptados WHERE de = ? AND a = ?', [$de, $a]);
 }
+// El correo dice que hay una denuncia y de quién, sin los mensajes: eso se lee en el servidor.
+function avisarDenuncia(array $d): void {
+    $motivo = ['acoso' => 'acoso o amenazas', 'sexual' => 'algo sexual', 'suplantacion' => 'se hace pasar por otra persona', 'otro' => 'otra cosa'][$d['motivo']];
+    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nsudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nsudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}\n");
+    correr('UPDATE denuncias SET avisada = 1 WHERE id = ?', [$d['id']]);
+}
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
 
 function atender(array $e, string $ip): array {
@@ -375,6 +383,7 @@ function atender(array $e, string $ip): array {
         // Se verifica siempre algo, para que el tiempo no diga si el usuario existe.
         $bien = password_verify(is_string($e['clave'] ?? null) ? $e['clave'] : '', $u['clave'] ?? '$2y$12$abcdefghijklmnopqrstuuWm9Zp0Zt0oZr8Qe0o1mX8p5m1Q0n9lK');
         if (!$u || !$bien) fallar(403, 'El usuario o la contraseña no coinciden');
+        if ($u['suspendido']) fallar(403, 'Esta cuenta está suspendida. Escribe a hola@rollobiblia.com');
         correr('DELETE FROM intentos WHERE clave = ?', ["entrar|$usuario"]);
         // Entrar bien no cuenta: solo suman los intentos fallidos.
         correr('DELETE FROM intentos WHERE rowid = (SELECT MAX(rowid) FROM intentos WHERE clave = ?)', ["entrar|$ip"]);
@@ -397,7 +406,7 @@ function atender(array $e, string $ip): array {
     if ($accion === 'restablecer') {
         limitar("restablecer|$ip", 20, 3600);
         $hash = hash('sha256', is_string($e['codigo'] ?? null) ? $e['codigo'] : '');
-        $u = fila('SELECT u.* FROM recuperos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.hash = ? AND r.vence > ?', [$hash, time()]);
+        $u = fila('SELECT u.* FROM recuperos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.hash = ? AND r.vence > ? AND u.suspendido = 0', [$hash, time()]);
         if (!$u) fallar(410, 'Ese enlace ya no sirve. Pide otro desde Olvidé mi contraseña');
         correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $u['id']]);
         correr('DELETE FROM recuperos WHERE usuario_id = ?', [$u['id']]);
@@ -566,7 +575,7 @@ function atender(array $e, string $ip): array {
                 FROM (SELECT MAX(id) id FROM mensajes WHERE de = :yo OR para = :yo GROUP BY CASE WHEN de = :yo THEN para ELSE de END) x
                 JOIN mensajes m ON m.id = x.id JOIN usuarios u ON u.id = CASE WHEN m.de = :yo THEN m.para ELSE m.de END
                 LEFT JOIN hoy h ON h.usuario = u.id AND h.t > :ayer
-                WHERE NOT EXISTS (SELECT 1 FROM bloqueos WHERE de = :yo AND a = u.id)
+                WHERE u.suspendido = 0 AND NOT EXISTS (SELECT 1 FROM bloqueos WHERE de = :yo AND a = u.id)
                 ORDER BY m.id DESC LIMIT 200', ['yo' => $id, 'ayer' => $ayer, 'mes' => time() - 30 * 86400])->fetchAll()),
                 // Quitar una conversación no quita al amigo: sigue en las historias y al compartir.
                 fn ($c) => !$c['oculto'] || $c['estado'] === 'amigos'))];
@@ -657,6 +666,22 @@ function atender(array $e, string $ip): array {
                 if (fila('SELECT 1 FROM mensajes WHERE de = ? AND para = ?', [$id, $o['id']])) aceptar($id, $o['id']);
             }
             return ['bloqueado' => !empty($e['valor'])];
+        case 'denunciar':
+            $o = otro($e, $yo);
+            $motivo = $e['motivo'] ?? '';
+            if (!in_array($motivo, ['acoso', 'sexual', 'suplantacion', 'otro'], true)) fallar(400, 'Elige un motivo');
+            $detalle = campo($e, 'detalle', 500);
+            limitar("denunciar|$id", 10, 86400);
+            // La copia no depende de las cuentas: sigue aunque la persona denunciada borre la suya.
+            $charla = correr('SELECT de = :otro AS suyo, texto, ref, t FROM mensajes WHERE (de = :yo AND para = :otro) OR (de = :otro AND para = :yo) ORDER BY id DESC LIMIT 60', ['yo' => $id, 'otro' => $o['id']])->fetchAll();
+            $copia = ['nombre' => $o['nombre'], 'bio' => $o['bio'], 'mensajes' => array_reverse($charla)];
+            correr('INSERT INTO denuncias (t, quien, contra, motivo, detalle, copia) VALUES (?, ?, ?, ?, ?, ?)',
+                [time(), $yo['usuario'], $o['usuario'], $motivo, $detalle, json_encode($copia, JSON_UNESCAPED_UNICODE)]);
+            $d = ['id' => (int) bd()->lastInsertId(), 'quien' => $yo['usuario'], 'contra' => $o['usuario'], 'motivo' => $motivo];
+            bloquear($id, $o['id']);
+            // Si el correo no sale, diario.php lo vuelve a intentar.
+            $GLOBALS['despues'] = fn () => avisarDenuncia($d);
+            return [];
         case 'orar':
             // Lo marca quien recibió el pedido, una vez. Quien pidió se entera.
             $m = is_int($e['id'] ?? null) ? fila('SELECT id, de, oracion FROM mensajes WHERE id = ? AND para = ? AND oracion > 0', [$e['id'], $id]) : null;

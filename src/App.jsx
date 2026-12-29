@@ -410,6 +410,7 @@ export default function App() {
           try { const texto = CITA[ref]?.texto ?? await textoDe(g.version, ref); setHoja({ tipo: 'compartir', ref, texto, vista: deReceta(ref, receta, texto) }) } catch { setAviso('No se pudo cargar el pasaje. Revisa tu conexión') }
         }} />}
       {P && hoja?.tipo === 'guardado' && <P.HojaGuardado key={hoja.ref} refe={hoja.ref} ver={() => setHoja({ tipo: 'ver', ref: hoja.ref, vista: g.vistas[hoja.ref], persona: yo ?? { usuario: '', nombre: 'Tu tarjeta' }, subtitulo: 'Guardada en Mi perfil', volver: hoja })} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
+      {P && hoja?.tipo === 'elegir' && yo && <P.HojaElegir avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'versiones' && <P.HojaVersiones refe={hoja.ref} elegir={(version) => { setHoja(null); seguirAqui({ version }) }} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'memoria' && <P.HojaMemoria refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} version={g.version} cerrar={() => setHoja(hoja.volver ?? null)} />}
