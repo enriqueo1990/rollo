@@ -319,12 +319,14 @@ function Cuenta({ yo }) {
       {hecho && <p role="status"><strong>{hecho}</strong></p>}
       {!abierto && (
         <>
-          <button className="enlace" onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button>
-          <button className="enlace" onClick={() => abrir('clave')}>Cambiar mi contraseña</button>
-          <button className="enlace" onClick={() => abrir('sobre')}>Mi país, edad y género</button>
-          <button className="enlace" onClick={() => abrir('bloqueados')}>Personas bloqueadas</button>
-          <button className="enlace" disabled={saliendo} onClick={irse}>Salir</button>
-          <button className="enlace" onClick={() => abrir('borrar')}>Borrar mi cuenta</button>
+          <ul className="opciones">
+            <li><button onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button></li>
+            <li><button onClick={() => abrir('clave')}>Cambiar mi contraseña</button></li>
+            <li><button onClick={() => abrir('sobre')}>Mi país, edad y género</button></li>
+            <li><button onClick={() => abrir('bloqueados')}>Personas bloqueadas</button></li>
+            <li><button disabled={saliendo} onClick={irse}>Salir</button></li>
+            <li><button className="grave" onClick={() => abrir('borrar')}>Borrar mi cuenta</button></li>
+          </ul>
           <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos.'}</p>
         </>
       )}
@@ -743,7 +745,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
         {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón, o mantenlo apretado para ver más.</li>}
       </ul>
       {error && <p className="error" role="alert">{error}</p>}
-      {alerta && <p className="alerta">Si tú o tu amigo están en peligro, no lo lleven solos. <button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
+      {alerta && <p className="alerta con-boton"><span>Si tú o tu amigo están en peligro, no lo lleven solos.</span><button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
       {bloqueado && <div className="umbral"><p>Bloqueaste a esta persona.</p><button className="boton claro" onClick={hacer('bloquear', { valor: false })}>Desbloquear</button></div>}
       {!bloqueado && estado === 'recibida' && (
         <div className="umbral">

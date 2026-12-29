@@ -99,9 +99,9 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         </section>
       )}
       <h2>Guardados</h2>
-      {yo && <p className="menor quien-ve">{yo.abierto ? 'Los ven tus amigos en tu perfil. Tus notas no.' : 'Solo los ves tú.'} <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
+      {yo && <p className="menor quien-ve con-boton"><span>{yo.abierto ? 'Los ven tus amigos en tu perfil. Tus notas no.' : 'Solo los ves tú.'}</span><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
       <Guardados key={dueño} abrirHoja={abrirHoja} />
-      {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'} {yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
+      {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'}<br />{yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
       {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo Biblia en mi pantalla de inicio</button></p>}
     </main>
   )
