@@ -392,8 +392,11 @@ details .formatos { margin: 4px 0 12px; }
 .respuestas li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 9px; overflow-wrap: anywhere; }
 .historia:has(.serie) { padding-top: calc(env(safe-area-inset-top) + 16px); }
 .serie { position: absolute; top: calc(env(safe-area-inset-top) + 6px); left: 50%; translate: -50%; width: min(100% - 28px, 560px); display: flex; gap: 4px; }
-.serie i { flex: 1; height: 3px; border-radius: 2px; background: #fff; opacity: .38; }
-.serie [data-hecho] { opacity: 1; }
+.serie i { flex: 1; height: 3px; border-radius: 2px; background: #ffffff61; overflow: hidden; }
+.serie [data-hecho] { background: #fff; }
+.serie b { display: block; height: 100%; background: #fff; transform-origin: left; animation: llenar linear forwards; }
+.serie[data-pausa] b { animation-play-state: paused; }
+@keyframes llenar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .historia .frase { max-width: 34ch; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 .historia .pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 22px; }
 .historia .pie .boton { margin: 0; background: #fff; color: var(--hondo); }

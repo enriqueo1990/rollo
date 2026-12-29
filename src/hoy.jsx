@@ -9,6 +9,8 @@ import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
+import { textoDe } from './lib/biblia.js'
+import { CITA } from './datos/citas.js'
 import { useGuardado, guardar, guardarTarjeta, leer, vioHistoria } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
@@ -136,16 +138,41 @@ function useDeslizar(el, hay, pasar, arriba) {
 }
 
 const nada = () => {}
-function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, arriba, verPersona, children }) {
+// Cuánto queda a la vista una historia antes de pasar sola: lo que lleva leerla con calma.
+const segundos = (texto, frase) => Math.min(25, Math.max(7, 4 + (texto + ' ' + frase).trim().split(/\s+/).length * .33))
+function useDuracion(hoy, version, auto) {
+  const [d, setD] = useState(null)
+  const clave = `${hoy.ref}|${hoy.t}`
+  useEffect(() => {
+    if (!auto) return
+    let activo = true
+    setD(null)
+    const con = (t) => activo && setD({ clave, s: segundos(t, hoy.frase ?? '') })
+    if (CITA[hoy.ref]) con(CITA[hoy.ref].texto ?? '')
+    else textoDe(deReceta(hoy.ref, hoy.vista, '').version ?? version, hoy.ref).then(con, () => con(''))
+    return () => { activo = false }
+  }, [clave, auto])
+  return d?.clave === clave ? d.s : null
+}
+function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, arriba, auto = false, pausa = false, verPersona, children }) {
   const el = useRef(null)
+  const { version } = useGuardado()
+  // Avanza sola, como las historias que ya conocen. Se detiene al mantenerla apretada, al responder y si la pantalla no se ve.
+  const [quieta, setQuieta] = useState(false)
+  const [oculta, setOculta] = useState(document.hidden)
+  const [sola] = useState(() => auto && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const dura = useDuracion(hoy, version, sola)
+  useEffect(() => { const ver = () => setOculta(document.hidden); document.addEventListener('visibilitychange', ver); return () => document.removeEventListener('visibilitychange', ver) }, [])
   // Al abrir, el foco queda en la historia y no en un botón: sin marco alrededor del nombre.
   useEffect(() => { el.current.showModal(); el.current.focus() }, [])
   const gestos = useDeslizar(el, hay, pasar, arriba)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
     <dialog ref={el} tabIndex={-1} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}
+      onPointerDown={(e) => { gestos.onPointerDown(e); if (!e.target.closest('button, input, a')) setQuieta(true) }} onPointerUp={(e) => { gestos.onPointerUp(e); setQuieta(false) }} onPointerCancel={(e) => { gestos.onPointerCancel(e); setQuieta(false) }}
       onKeyDown={(e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && !e.target.closest('input')) tocar(n) }}>
-      {tramos > 1 && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`}>{Array.from({ length: tramos }, (_, i) => <i key={i} data-hecho={i <= tramo || undefined} />)}</div>}
+      {(tramos > 1 || sola) && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`} data-pausa={quieta || pausa || oculta || undefined}>{Array.from({ length: tramos }, (_, i) => (
+        <i key={i} data-hecho={(sola ? i < tramo : i <= tramo) || undefined}>{sola && i === tramo && dura && <b key={`${hoy.ref}${hoy.t}`} style={{ animationDuration: `${dura}s` }} onAnimationEnd={() => tocar(1)} />}</i>))}</div>}
       <header>
         <button className="quien" onClick={verPersona} aria-label={`Ver el perfil de ${persona.nombre}`}><Retrato persona={persona} medida={40} /><span><strong>{persona.nombre}</strong><small>{subtitulo}</small></span></button>
         <button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button>
@@ -268,7 +295,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       setOcupado(false)
     }
     return (
-      <Historia persona={yo} subtitulo={`${hace(h.t)}. Dura un día`} {...comun} verPersona={() => verPersona(null)}>
+      <Historia persona={yo} subtitulo={`${hace(h.t)}. Dura un día`} {...comun} auto pausa={ocupado} verPersona={() => verPersona(null)}>
         {h.respuestas.length > 0 ? (
           <ul className="respuestas" aria-label="Respuestas">
             {h.respuestas.map((r) => <li key={r.id}><Retrato persona={r} medida={30} /><strong>{r.nombre}</strong><span>{r.texto}</span></li>)}
@@ -295,7 +322,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
     setOcupado(false)
   }
   return (
-    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} arriba={() => { setResponde(true); campo.current?.focus() }} verPersona={() => verPersona(persona)}>
+    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} auto pausa={responde || ocupado || !!texto} arriba={() => { setResponde(true); campo.current?.focus() }} verPersona={() => verPersona(persona)}>
       {vuela && <span key={vuela.id} className="vuela" aria-hidden="true">{vuela.r}</span>}
       {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : responde && (
         <div className="reacciones" role="group" aria-label="Reaccionar">
