@@ -17,7 +17,7 @@ export function useBajar(el) {
     const subido = (x) => { for (let n = x; n && n !== d; n = n.parentElement) if (n.scrollTop > 0) return false; return true }
     const abajo = (e) => {
       g = null
-      if (escrito || e.touches.length > 1 || e.target.closest(CAMPO) || matchMedia('(min-width: 700px)').matches) return
+      if (escrito || e.touches.length > 1 || e.target.closest(`${CAMPO}, .recorte`) || matchMedia('(min-width: 700px)').matches) return
       const { clientX: x, clientY: y } = e.touches[0]
       g = { x, y, t: e.timeStamp, avance: 0, sirve: subido(e.target) }
     }

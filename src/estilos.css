@@ -260,7 +260,7 @@ a { color: var(--boton); font-weight: 700; }
 .retrato { display: grid; place-items: center; flex: none; width: var(--medida); height: var(--medida); border-radius: 50%; overflow: hidden; font-weight: 800; font-size: calc(var(--medida) * .44); line-height: 1; }
 .retrato img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .retrato svg { width: 55%; height: 55%; }
-.papel { position: absolute; inset: 0 0 auto; width: 100%; height: 168px; }
+.papel { object-fit: cover; position: absolute; inset: 0 0 auto; width: 100%; height: 168px; }
 .con-papel { position: relative; }
 .perfil { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; padding-top: calc(118px - env(safe-area-inset-top) - 26px); margin-bottom: 28px; }
 .perfil .retrato, .persona > .retrato { box-shadow: 0 0 0 5px #fff; }
@@ -289,6 +289,15 @@ a { color: var(--boton); font-weight: 700; }
 .persona { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 74px 0 6px; }
 .persona .papel { inset: 0 -20px auto; width: calc(100% + 40px); height: 130px; }
 .persona > :not(.papel) { position: relative; }
+.cambiar-portada { position: relative; width: 100%; aspect-ratio: 1080 / 468; border-radius: 14px; overflow: hidden; }
+.cambiar-portada .papel { height: 100%; }
+.cambiar-portada .boton { position: absolute; right: 10px; bottom: 10px; margin: 0; }
+.recorte { position: relative; overflow: hidden; border-radius: 14px; background: var(--suave); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.recorte[data-redondo] { width: min(100%, 320px); margin: 0 auto; }
+.recorte[data-redondo]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgb(255 255 255 / .72); pointer-events: none; }
+.recorte img { position: absolute; max-width: none; pointer-events: none; }
+.recortar .menor { margin: 10px 0 0; text-align: center; }
+.recortar input[type=range] { display: block; width: 100%; height: 44px; margin: 0 0 12px; accent-color: var(--boton); }
 .cambiar-foto { display: flex; align-items: center; gap: 18px; }
 .cambiar-foto > div { display: grid; justify-items: start; }
 .chats button { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -626,3 +635,4 @@ a.boton { text-align: center; text-decoration: none; }
 .uso li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #e4e9ee; }
 .uso li span { min-width: 0; overflow-wrap: anywhere; }
 .uso small, .uso time { color: var(--tenue); font-size: 15px; white-space: nowrap; }
+.formulario[hidden] { display: none; }

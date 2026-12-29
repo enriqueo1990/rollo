@@ -5,6 +5,7 @@ import { Captura } from './captura.jsx'
 import { sePuedeInstalar } from './lib/instalacion.js'
 import { aReceta } from './lib/aspecto.js'
 import { useGuardado } from './lib/guardado.js'
+import { Recorte } from './recorte.jsx'
 import { textoDe } from './lib/biblia.js'
 import { tituloDe } from './lib/ref.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
@@ -28,9 +29,11 @@ export function Retrato({ persona, medida = 48 }) {
   )
 }
 
-// El papel de cada persona: su color y un paisaje que siempre es el mismo.
-function Papel({ usuario }) {
+// La portada: la foto que eligió, o su color y un paisaje que siempre es el mismo.
+function Papel({ persona }) {
+  const usuario = persona?.usuario
   const p = paletaDe(usuario)
+  if (persona?.portada) return <img className="papel" src={persona.portada.startsWith('data:') ? persona.portada : urlFoto(persona.portada)} alt="" crossOrigin="anonymous" style={{ background: p.campo }} />
   const n = hash(usuario ?? '')
   return <svg className="papel" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ background: p.campo }} dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
 }
@@ -52,7 +55,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   const { dueño, notas, notasCuenta } = useGuardado()
   return (
     <main className="pantalla con-papel">
-      <Papel usuario={yo?.usuario} />
+      <Papel persona={yo} />
       {yo && <div className="esquina">{yo.admin && <button className="icono" aria-label="Panel de administración" onClick={() => abrirHoja({ tipo: 'panel' })}><Panel /></button>}<button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
       <header className="perfil">
         {yo ? <button className="mi-foto" aria-label="Cambiar mi foto y mi perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Retrato persona={yo} medida={96} /></button> : <Retrato persona={yo} medida={96} />}
@@ -200,7 +203,7 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
   const amigo = chat?.estado === 'amigos'
   return (
     <Hoja titulo={persona.nombre} cerrar={cerrar}>
-      <div className="persona con-papel"><Papel usuario={persona.usuario} /><Retrato persona={persona} medida={112} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
+      <div className="persona con-papel"><Papel persona={persona} /><Retrato persona={persona} medida={112} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
       {amigo && (
         <div className="botones">
           <button className="boton" onClick={() => irAChat(persona.usuario)}>Escribirle</button>
@@ -214,22 +217,10 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
 }
 
 // Recorta al centro y achica en el dispositivo. Al redibujarla se pierden los datos ocultos, como la ubicación.
-async function prepararFoto(archivo) {
-  const url = URL.createObjectURL(archivo)
-  try {
-    const img = new Image()
-    img.src = url
-    await img.decode()
-    const lado = Math.min(img.naturalWidth, img.naturalHeight)
-    const lienzo = document.createElement('canvas')
-    lienzo.width = lienzo.height = 400
-    const ctx = lienzo.getContext('2d')
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, 400, 400)
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, 400, 400)
-    return lienzo.toDataURL('image/jpeg', 0.85)
-  } catch { throw new Error('No se pudo abrir esa imagen. Prueba con otra') } finally { URL.revokeObjectURL(url) }
+// Lo que se sube: medida final y cuánto puede pesar como texto.
+const MEDIDAS = {
+  foto: { ancho: 480, alto: 480, redondo: true, tope: 160000 },
+  portada: { ancho: 1080, alto: 468, tope: 400000 },
 }
 
 export function HojaPerfil({ cerrar, avisar }) {
@@ -237,42 +228,54 @@ export function HojaPerfil({ cerrar, avisar }) {
   const [nombre, setNombre] = useState(yo.nombre)
   const [bio, setBio] = useState(yo.bio ?? '')
   const [foto, setFoto] = useState(undefined) // undefined: sin cambios; null: quitar; texto: nueva
+  const [portada, setPortada] = useState(undefined)
+  const [recorte, setRecorte] = useState(null) // { cual, archivo }
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const archivo = useRef(null)
+  const cual = useRef('foto')
   const hay = foto === undefined ? !!yo.foto : !!foto
+  const hayPortada = portada === undefined ? !!yo.portada : !!portada
+  const buscar = (c) => { cual.current = c; archivo.current.click() }
 
-  const elegir = async (e) => {
+  const elegir = (e) => {
     const [f] = e.target.files
     e.target.value = ''
     if (!f) return
     setError(null)
-    try { setFoto(await prepararFoto(f)) } catch (x) { setError(x.message) }
+    setRecorte({ cual: cual.current, archivo: f })
   }
   const guardar = async (e) => {
     e.preventDefault()
     setOcupado(true)
     setError(null)
     try {
-      await editarPerfil({ nombre, bio, ...(foto !== undefined && { foto: foto?.split(',')[1] ?? null }) })
+      await editarPerfil({ nombre, bio, ...(foto !== undefined && { foto: foto?.split(',')[1] ?? null }), ...(portada !== undefined && { portada: portada?.split(',')[1] ?? null }) })
       avisar('Perfil guardado')
       cerrar()
     } catch (x) { setError(x.message); setOcupado(false) }
   }
   return (
-    <Hoja titulo="Editar perfil" cerrar={cerrar}>
-      <form className="formulario" onSubmit={guardar}>
+    <Hoja titulo={!recorte ? 'Editar perfil' : recorte.cual === 'foto' ? 'Acomoda tu foto' : 'Acomoda tu portada'} cerrar={cerrar}>
+      {recorte && <Recorte {...MEDIDAS[recorte.cual]} archivo={recorte.archivo} cancelar={() => setRecorte(null)}
+        listo={(d) => { (recorte.cual === 'foto' ? setFoto : setPortada)(d); setRecorte(null) }} />}
+      <form className="formulario" onSubmit={guardar} hidden={!!recorte}>
+        <div className="cambiar-portada">
+          <Papel persona={{ ...yo, portada: portada === undefined ? yo.portada : portada }} />
+          <button type="button" className="boton claro" onClick={() => buscar('portada')}>{hayPortada ? 'Cambiar portada' : 'Agregar portada'}</button>
+        </div>
+        {hayPortada && <button type="button" className="enlace" onClick={() => setPortada(null)}>Volver al paisaje</button>}
         <div className="cambiar-foto">
           {foto ? <span className="retrato" style={{ '--medida': '92px' }}><img src={foto} alt="Tu foto nueva" /></span> : <Retrato persona={{ ...yo, foto: foto === null ? null : yo.foto }} medida={92} />}
           <div>
-            <button type="button" className="boton claro" onClick={() => archivo.current.click()}>{hay ? 'Cambiar foto' : 'Agregar foto'}</button>
+            <button type="button" className="boton claro" onClick={() => buscar('foto')}>{hay ? 'Cambiar foto' : 'Agregar foto'}</button>
             {hay && <button type="button" className="enlace" onClick={() => setFoto(null)}>Quitar foto</button>}
           </div>
           <input ref={archivo} type="file" accept="image/*" hidden onChange={elegir} aria-label="Elegir foto" />
         </div>
         <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength="40" autoComplete="name" /></label>
         <label>Bio<textarea rows="3" maxLength={BIO} value={bio} onChange={(e) => setBio(e.target.value)} aria-describedby="cuenta-bio" /></label>
-        <p id="cuenta-bio" className="menor">{bio.length} de {BIO}. Tu foto y tu bio las ven solo las personas que aceptaste. No pongas tu teléfono ni tu dirección.</p>
+        <p id="cuenta-bio" className="menor">{bio.length} de {BIO}. Tu foto, tu portada y tu bio las ven solo las personas que aceptaste. No pongas tu teléfono ni tu dirección.</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="boton" disabled={ocupado}>Guardar</button>
       </form>

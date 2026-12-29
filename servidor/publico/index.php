@@ -55,6 +55,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS lecturas (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, b INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, plan TEXT NOT NULL, t INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS avances (lectura INTEGER NOT NULL REFERENCES lecturas ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, dia INTEGER NOT NULL, frase TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (lectura, usuario, dia)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS portadas (id TEXT PRIMARY KEY, usuario INTEGER NOT NULL UNIQUE REFERENCES usuarios ON DELETE CASCADE, datos BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS guardados (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, t INTEGER NOT NULL, si INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS leidos (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, capitulo TEXT NOT NULL, PRIMARY KEY (usuario, capitulo)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
@@ -76,6 +77,7 @@ function actualizar(PDO $bd): void {
     if (!in_array('notas', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN notas INTEGER NOT NULL DEFAULT 0');
     if (!in_array('sigue', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN sigue TEXT NOT NULL DEFAULT '{}'"); // sus temas y por dónde va leyendo
     if (!in_array('foto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN foto TEXT');
+    if (!in_array('portada', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN portada TEXT');
     // A qué mensaje contesta.
     if (!in_array('responde', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN responde INTEGER REFERENCES mensajes ON DELETE SET NULL');
     // Quien ya tenía avisos los activó con la promesa de no mostrar el mensaje: sigue así hasta que lo cambie.
@@ -119,7 +121,7 @@ function campo(array $e, string $k, int $max): string {
     if (mb_strlen($v) > $max) fallar(400, 'El texto es demasiado largo');
     return $v;
 }
-const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1, 'fijados' => 1];
+const publico = ['usuario' => 1, 'nombre' => 1, 'bio' => 1, 'foto' => 1, 'portada' => 1, 'fijados' => 1];
 function ficha(array $u): array { return ['fijados' => json_decode($u['fijados'], true) ?: []] + array_intersect_key($u, publico); }
 function nombreUsuario(array $e, string $k): string { return ltrim(mb_strtolower(campo($e, $k, 40)), '@'); }
 
@@ -132,19 +134,38 @@ function juntarNotas(string $a, string $b): string {
 function propio(array $u): array { return ficha($u) + ['correo' => $u['correo'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
-function fotoLimpia(string $b64): string {
-    $datos = strlen($b64) <= 200000 ? base64_decode($b64, true) : false;
+// En WebP pesa cerca de la mitad que en JPEG; si pasa del tope, baja la calidad.
+function fotoLimpia(string $b64, int $ancho, int $alto, int $tope): string {
+    $datos = strlen($b64) <= 420000 ? base64_decode($b64, true) : false;
     $medidas = $datos ? @getimagesizefromstring($datos) : false;
     if (!$medidas || !in_array($medidas[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || max($medidas[0], $medidas[1]) > 1200) fallar(400, 'No se pudo usar esa imagen. Prueba con otra');
     $img = @imagecreatefromstring($datos);
     if (!$img) fallar(400, 'No se pudo usar esa imagen. Prueba con otra');
-    $lado = min($medidas[0], $medidas[1]);
-    $final = imagecreatetruecolor(400, 400);
+    $k = min($medidas[0] / $ancho, $medidas[1] / $alto);
+    [$w, $h] = [max(1, (int) round($ancho * $k)), max(1, (int) round($alto * $k))];
+    $final = imagecreatetruecolor($ancho, $alto);
     imagefill($final, 0, 0, imagecolorallocate($final, 255, 255, 255));
-    imagecopyresampled($final, $img, 0, 0, intdiv($medidas[0] - $lado, 2), intdiv($medidas[1] - $lado, 2), 400, 400, $lado, $lado);
-    ob_start();
-    imagejpeg($final, null, 82);
-    return ob_get_clean();
+    imagecopyresampled($final, $img, 0, 0, intdiv($medidas[0] - $w, 2), intdiv($medidas[1] - $h, 2), $ancho, $alto, $w, $h);
+    foreach ([80, 70, 58, 45] as $calidad) {
+        ob_start();
+        imagewebp($final, null, $calidad);
+        $salida = ob_get_clean();
+        if (strlen($salida) <= $tope) break;
+    }
+    return $salida;
+}
+// Reemplaza la foto o la portada. El nombre no se puede adivinar, y cambia con cada imagen.
+function ponerImagen(string $tabla, string $columna, int $id, ?string $datos): void {
+    $archivo = $datos === null ? null : bin2hex(random_bytes(16));
+    correr("DELETE FROM $tabla WHERE usuario = ?", [$id]);
+    if ($archivo) {
+        $s = bd()->prepare("INSERT INTO $tabla VALUES (?, ?, ?)");
+        $s->bindValue(1, $archivo);
+        $s->bindValue(2, $id, PDO::PARAM_INT);
+        $s->bindValue(3, $datos, PDO::PARAM_LOB);
+        $s->execute();
+    }
+    correr("UPDATE usuarios SET $columna = ? WHERE id = ?", [$archivo, $id]);
 }
 function claveNueva(array $e, string $k): string {
     $clave = $e[$k] ?? '';
@@ -316,7 +337,7 @@ function lectura(array $e, int $yo): array {
 // La foto y la bio son para quien ya fue aceptado.
 function visto(array $u, string $estado): array {
     $p = ficha($u);
-    return $estado === 'amigos' ? $p : ['foto' => null, 'bio' => '', 'fijados' => []] + $p;
+    return $estado === 'amigos' ? $p : ['foto' => null, 'portada' => null, 'bio' => '', 'fijados' => []] + $p;
 }
 
 // Los temas que sigue y por dónde va leyendo: de cada cosa vale lo último que hizo, en el dispositivo que sea.
@@ -521,22 +542,13 @@ function atender(array $e, string $ip): array {
             limpio($nombre, $bio);
             limitar("perfil|$id", 40, 3600);
             $cambiaFoto = array_key_exists('foto', $e);
-            $foto = $cambiaFoto && is_string($e['foto']) ? fotoLimpia($e['foto']) : null;
+            $foto = $cambiaFoto && is_string($e['foto']) ? fotoLimpia($e['foto'], 360, 360, 30000) : null;
+            $cambiaPortada = array_key_exists('portada', $e);
+            $portada = $cambiaPortada && is_string($e['portada']) ? fotoLimpia($e['portada'], 1080, 468, 90000) : null;
             bd()->beginTransaction();
             correr('UPDATE usuarios SET nombre = ?, bio = ? WHERE id = ?', [$nombre, $bio, $id]);
-            if ($cambiaFoto) {
-                // El nombre del archivo no se puede adivinar, y cambia con cada foto.
-                $archivo = $foto === null ? null : bin2hex(random_bytes(16));
-                correr('DELETE FROM fotos WHERE usuario = ?', [$id]);
-                if ($archivo) {
-                    $s = bd()->prepare('INSERT INTO fotos VALUES (?, ?, ?)');
-                    $s->bindValue(1, $archivo);
-                    $s->bindValue(2, $id, PDO::PARAM_INT);
-                    $s->bindValue(3, $foto, PDO::PARAM_LOB);
-                    $s->execute();
-                }
-                correr('UPDATE usuarios SET foto = ? WHERE id = ?', [$archivo, $id]);
-            }
+            if ($cambiaFoto) ponerImagen('fotos', 'foto', $id, $foto);
+            if ($cambiaPortada) ponerImagen('portadas', 'portada', $id, $portada);
             bd()->commit();
             return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'cambiarClave':
@@ -857,16 +869,16 @@ header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && preg_match('/^[0-9a-f]{32}$/D', is_string($_GET['foto'] ?? null) ? $_GET['foto'] : '')) {
-        $f = fila('SELECT datos FROM fotos WHERE id = ?', [$_GET['foto']]);
+        $f = fila('SELECT datos FROM fotos WHERE id = ? UNION ALL SELECT datos FROM portadas WHERE id = ?', [$_GET['foto'], $_GET['foto']]);
         if (!$f) fallar(404, 'Esa foto ya no está');
-        header('Content-Type: image/jpeg');
+        header('Content-Type: image/' . (str_starts_with($f['datos'], 'RIFF') ? 'webp' : 'jpeg')); // las de antes son JPEG
         header('Cache-Control: private, max-age=31536000, immutable');
         header('Cross-Origin-Resource-Policy: cross-origin');
         exit($f['datos']);
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fallar(405, 'Rollo');
-    $cuerpo = file_get_contents('php://input', length: 220001);
-    $entrada = strlen($cuerpo) > 220000 ? null : json_decode($cuerpo, true, 5);
+    $cuerpo = file_get_contents('php://input', length: 700001);
+    $entrada = strlen($cuerpo) > 700000 ? null : json_decode($cuerpo, true, 5);
     if (!is_array($entrada)) fallar(400, 'Datos incompletos');
     // nginx pasa por un proxy interno: la dirección de verdad solo se le cree a él.
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
