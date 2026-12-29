@@ -109,7 +109,6 @@ function Opciones({ titulo, nombre, valor, opciones, cambiar }) {
   )
 }
 
-export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
 // Cómo llegar a quien administra Rollo, con o sin cuenta.
 export function Contacto() {
   const pagina = (p) => `${import.meta.env.BASE_URL}${p}.html`
@@ -122,7 +121,7 @@ export function Contacto() {
   )
 }
 
-export function HojaAjustes({ cerrar, seguirAqui }) {
+export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
   const g = useGuardado()
   return (
     <Hoja titulo="Ajustes" cerrar={cerrar}>
