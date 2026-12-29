@@ -8,7 +8,7 @@ import { leerRef, refValida } from '../src/lib/ref.js'
 import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
 import { PASOS, repartir } from '../src/lib/memoria.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
-import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
+import { DEL_DIA, fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
 import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
@@ -16,7 +16,7 @@ import { conLugar, conLeido } from '../src/lib/guardado.js'
 import { loMio, mezclarSigue, porSubir, mezclarLeidos } from '../src/lib/sigue.js'
 import { racha, mejor, conDia, semana, diasPorSubir, mezclarDias } from '../src/lib/racha.js'
 import { mezclarNotas, tandaNotas } from '../src/lib/notas.js'
-import { trozos } from '../src/lib/trozos.js'
+import { ideas, trozos } from '../src/lib/trozos.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { CITAS } from '../src/datos/citas.js'
 import { siguienteCita } from '../src/lib/citas.js'
@@ -360,4 +360,18 @@ test('la racha cuenta días seguidos, perdona uno por semana y no castiga el de 
   assert.deepEqual([Object.keys(e.dias).sort(), diasPorSubir(e)], [['2026-12-01', '2026-12-19', '2026-12-20'], ['2026-12-20']])
   assert.deepEqual(conDia(e, hoy), {}); assert.deepEqual(mezclarDias(e, [], undefined), {})
   const c = cambiarDueño({ corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, dias: d(1), dueño: 'ana' }, null); assert.deepEqual(c.dias, {}, 'los días de otra persona no pasan')
+})
+
+test('las partes para elegir son ideas completas', () => {
+  assert.deepEqual(ideas('Reconozcan que el Señor es Dios; él nos hizo, y somos suyos. Somos su pueblo y ovejas de su prado.'), ['Reconozcan que el Señor es Dios;', 'él nos hizo, y somos suyos.', 'Somos su pueblo y ovejas de su prado.'])
+  assert.deepEqual(ideas('Hermanos: ámense unos a otros. No teman.'), ['Hermanos: ámense unos a otros. No teman.'])
+  for (const ref of DEL_DIA) {
+    const { libro, cap, desde, hasta } = leerRef(ref)
+    const texto = JSON.parse(readFileSync(new URL(`../public/biblia/nbv/${libro}.json`, import.meta.url)))[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')
+    if (!texto) continue // unido al versículo anterior
+    const p = ideas(texto)
+    assert.equal(p.join(' '), texto.split(/\s+/).filter(Boolean).join(' '), `${ref} no pierde palabras`)
+    for (const x of p.slice(0, -1)) assert.match(x, /[.,;:!?…][”’»)]*$/, `${ref}: «${x}»`)
+    assert.ok(p.every((x) => x.length <= 300), `${ref} entra en el servidor`)
+  }
 })

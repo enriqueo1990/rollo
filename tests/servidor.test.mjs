@@ -575,7 +575,7 @@ test('el pasaje de hoy avisa una sola vez, a quien respondió y seguía solo', a
   await api('eco', { token: isa, ...p, frase: 'algo privado' }); await espera()
   await api('eco', { token: noe, ...p }); await espera()
   assert.equal(suyos().length, 1)
-  assert.deepEqual([suyos()[0].eco, suyos()[0].titulo, suyos()[0].texto], [true, 'ISA.ECO', 'También contó qué le quedó del pasaje de hoy'])
+  assert.deepEqual([suyos()[0].eco, suyos()[0].titulo, suyos()[0].texto], [true, 'ISA.ECO', 'También respondió al pasaje de hoy'])
 })
 
 test('reaccionar y responder al versículo de hoy', async () => {

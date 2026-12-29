@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { fechaDe, pasajeDelDia } from '../src/lib/dia.js'
 import { leerRef } from '../src/lib/ref.js'
-import { trozos } from '../src/lib/trozos.js'
+import { ideas } from '../src/lib/trozos.js'
 const clave = 'ejemplo-local'
 const api = async (accion, datos = {}) => {
   const r = await fetch(process.env.ROLLO_API ?? 'http://localhost:5198/', { method: 'POST', body: JSON.stringify({ accion, ...datos }) })
@@ -38,10 +38,10 @@ try {
   await api('ponerHoy', { token: lucy, ref: 'PHP.4.6-7', vista: '4.mar.77.vbl' })
   await api('ponerHoy', { token: ana, ref: 'PSA.119.105', vista: '7.lampara.42.rv1909' })
   await api('responderHoy', { token: beto, con: 'ana', texto: '🔥' })
-  // Lo que les quedó del pasaje de hoy.
+  // Lo que respondieron al pasaje de hoy.
   const pasaje = { dia: fechaDe(), ref: pasajeDelDia() }
   const { libro, cap, desde, hasta } = leerRef(pasaje.ref)
-  const frases = trozos(JSON.parse(readFileSync(new URL(`../public/biblia/nbv/${libro}.json`, import.meta.url)))[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')).map((f) => f.join(' ').replace(/[\s,;:]+$/, ''))
+  const frases = ideas(JSON.parse(readFileSync(new URL(`../public/biblia/nbv/${libro}.json`, import.meta.url)))[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')).map((f) => f.replace(/[\s,;:]+$/, ''))
   await api('eco', { token: beto, ...pasaje, marca: frases[0], frase: 'Hoy necesitaba leer esto antes del examen' })
   await api('eco', { token: lucy, ...pasaje, marca: frases.at(-1) })
   const { id } = await api('leerJuntos', { token: ana, con: 'beto', plan: 'rut' })

@@ -938,14 +938,14 @@ function atender(array $e, string $ip): array {
             $marca = campo($e, 'marca', 300);
             $frase = preg_replace('/\s+/u', ' ', campo($e, 'frase', 200));
             limpio($marca, $frase);
-            if ($marca === '') fallar(400, 'Toca la frase que más te quedó');
+            if ($marca === '') fallar(400, 'Toca la parte que más te habló');
             limitar("eco|$id", 30, 3600);
             $primera = !fila('SELECT 1 FROM ecos WHERE usuario = ? AND dia = ?', [$id, $dia]);
             correr('INSERT INTO ecos VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (usuario, dia) DO UPDATE SET ref = excluded.ref, marca = excluded.marca, frase = excluded.frase', [$id, $dia, $ref, $marca, $frase, time()]);
             // Un aviso por día como mucho: solo a quien había respondido y seguía solo.
             if ($primera) $GLOBALS['despues'] = function () use ($id, $yo, $dia, $ref) {
                 foreach (ecosDe($id, $dia, $ref) as $a) {
-                    if (count(ecosDe($a['id'], $dia, $ref)) === 1) notificar($a['id'], ['eco' => true, 'titulo' => $yo['nombre'], 'texto' => 'También contó qué le quedó del pasaje de hoy']);
+                    if (count(ecosDe($a['id'], $dia, $ref)) === 1) notificar($a['id'], ['eco' => true, 'titulo' => $yo['nombre'], 'texto' => 'También respondió al pasaje de hoy']);
                 }
             };
             return ecos($id, $dia, $ref);
@@ -962,7 +962,7 @@ function atender(array $e, string $ip): array {
             limitar("gesto|$id", 60, 300);
             $primera = !fila('SELECT 1 FROM gestos WHERE a = ? AND dia = ? AND de = ?', [$o['id'], $dia, $id]);
             correr('INSERT OR REPLACE INTO gestos (de, a, dia, gesto) VALUES (?, ?, ?, ?)', [$id, $o['id'], $dia, $gesto]);
-            if ($primera) $GLOBALS['despues'] = fn () => notificar($o['id'], ['eco' => true, 'titulo' => $yo['nombre'], 'texto' => "Reaccionó $gesto a lo que te quedó del pasaje de hoy"]);
+            if ($primera) $GLOBALS['despues'] = fn () => notificar($o['id'], ['eco' => true, 'titulo' => $yo['nombre'], 'texto' => "Reaccionó $gesto a tu respuesta del pasaje de hoy"]);
             return [];
         case 'leerJuntos':
             $o = otro($e, $yo);

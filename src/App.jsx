@@ -395,7 +395,7 @@ export default function App() {
       <div className="tostada" role="status">{aviso && <span>{aviso}</span>}</div>
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
+      {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja((h) => (h?.tipo === 'capitulo' ? h.volver ?? null : h))} leerDesde={leerDesde} />}
       {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'editor' && (
         <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
@@ -420,7 +420,7 @@ export default function App() {
           abrirPasaje={(ref, de) => abrir({ tipo: 'parati', ref, de })}
           verPersona={(persona) => { if (persona) setHoja({ tipo: 'persona', persona }); else { setHoja(null); setVista('perfil') } }} />
       )}
-      {P && hoja?.tipo === 'eco' && yo && <P.HojaEco cerrar={() => setHoja(null)} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} escribir={acciones.frase} invitar={() => setHoja({ tipo: 'enlace' })} />}
+      {P && hoja?.tipo === 'eco' && yo && <P.HojaEco cerrar={() => setHoja(null)} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} escribir={acciones.frase} invitar={() => setHoja({ tipo: 'enlace' })} verCapitulo={(ref) => setHoja({ tipo: 'capitulo', ref, volver: { tipo: 'eco' } })} />}
       {P && hoja?.tipo === 'planes' && yo && <P.HojaPlanes con={hoja.con} nombre={hoja.nombre} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })} />}
       {P && hoja?.tipo === 'lectura' && yo && (
         <P.HojaLectura key={hoja.id} id={hoja.id} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })}

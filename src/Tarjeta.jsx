@@ -13,6 +13,7 @@ import { useCuenta } from './lib/api.js'
 import { Reaccionar } from './reaccionar.jsx'
 import { nombrar, primerNombre } from './datos/reacciones.js'
 import { fechaDe, pasajeDelDia } from './lib/dia.js'
+import { preguntaHoy } from './lib/trozos.js'
 import { ANIMOS } from './datos/animos.js'
 import { Corazon, Nota, Libro, Compartir, Abre } from './iconos.jsx'
 
@@ -77,6 +78,8 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
   const cita = unidad.tipo === 'cita'
   const tope = modo === 'revelar' ? s : frases.length - 1
   const amado = !!corazones[ref]
+  // El pasaje de hoy, también si se lo mandó un amigo por el chat para preguntarle.
+  const delDia = !cita && (unidad.deHoy || unidad.de) && !unidad.invita && ref === pasajeDelDia()
   return (
     <>
       {modo === 'revelar' && frases.length > 1 && (
@@ -111,20 +114,20 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>
       </div>
       {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario, unidad.amigo.t)} />}
-      {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
-      {unidad.deHoy && !unidad.invita && !unidad.responde && tope === frases.length - 1 && ref === pasajeDelDia() && <BotonEco abrir={acciones.eco} />}
+      {unidad.responde && !delDia && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
+      {delDia && tope === frases.length - 1 && <BotonEco texto={unidad.texto} abrir={acciones.eco} />}
       {unidad.invita && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
   )
 }
 
 // En el pasaje de hoy, cuando ya se leyó entero.
-function BotonEco({ abrir }) {
+function BotonEco({ texto, abrir }) {
   const { eco } = useCuenta()
   const { mio, quienes = [] } = eco?.dia === fechaDe() ? eco : {}
   return (
     <button className="conectar eco" onClick={abrir}>
-      {mio ? (quienes.length ? 'Ver qué les quedó' : 'Ver lo que te quedó') : '¿Qué te quedó?'}
+      {mio ? (quienes.length ? 'Ver qué respondieron' : 'Ver tu respuesta') : preguntaHoy(texto)}
       {quienes.length > 0 && <small>{nombrar(quienes)} {quienes.length > 1 ? 'respondieron' : 'respondió'}</small>}
     </button>
   )

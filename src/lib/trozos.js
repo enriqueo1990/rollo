@@ -34,3 +34,34 @@ export function trozos(texto) {
   }
   return salida
 }
+
+// Divide un pasaje en ideas completas, para elegir una. Corta donde el texto hace una pausa de verdad;
+// si una idea es larguísima, en la coma más cercana al medio que deje las dos partes con peso.
+const LARGA = 20
+const PESO = 6
+function aliviar(p) {
+  if (p.length <= LARGA) return [p]
+  const comas = p.flatMap((w, i) => (/,[”’»)]*$/.test(w) && i + 1 >= PESO && p.length - i - 1 >= PESO ? [i + 1] : []))
+  if (!comas.length) return [p]
+  const corte = comas.reduce((a, b) => (Math.abs(b - p.length / 2) < Math.abs(a - p.length / 2) ? b : a))
+  return [...aliviar(p.slice(0, corte)), ...aliviar(p.slice(corte))]
+}
+export function ideas(texto) {
+  const partes = [[]]
+  for (const w of texto.split(/\s+/).filter(Boolean)) {
+    partes.at(-1).push(w)
+    if (/[.;:!?…][”’»)]*$/.test(w)) partes.push([])
+  }
+  const salida = []
+  let corta = [] // «Hermanos:» va con lo que sigue
+  for (const p of partes.filter((x) => x.length)) {
+    const q = [...corta, ...p]
+    corta = []
+    if (q.length < 4) corta = q
+    else salida.push(q)
+  }
+  if (corta.length) { if (salida.length) salida.at(-1).push(...corta); else salida.push(corta) }
+  return salida.flatMap(aliviar).map((p) => p.join(' '))
+}
+// Con una sola idea no hay qué elegir: se pregunta otra cosa.
+export const preguntaHoy = (texto) => (ideas(texto).length > 1 ? '¿Qué parte te habló más?' : '¿Qué te dice hoy?')

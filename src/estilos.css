@@ -719,6 +719,10 @@ a.boton { text-align: center; text-decoration: none; }
 button.eco-quien { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
 .eco-marca { font-size: 24px; font-weight: 700; line-height: 1.4; }
 .eco-marca mark { padding: 2px 6px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.eco-preguntar { display: grid; gap: 8px; }
+.eco-preguntar ul { display: grid; gap: 10px; }
+.eco-preguntar li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.eco-preguntar li strong { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
 .eco-gestos { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700; }
 .eco-reacciones { display: flex; gap: 6px; margin-left: -8px; }
 .eco-reacciones button { width: 46px; height: 46px; border-radius: 50%; font-size: 26px; line-height: 1; }
