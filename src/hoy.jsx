@@ -71,9 +71,9 @@ const hace = (t) => {
 }
 
 // Como en las historias que ya conocen: de lado pasa de una persona a otra (a la izquierda la siguiente), hacia abajo
-// la cierra, y mantenerla apretada la deja quieta: al soltar no pasa.
+// la cierra, hacia arriba abre la respuesta, y mantenerla apretada la deja quieta: al soltar no pasa.
 const APRETADO = 350
-function useDeslizar(el, hay, pasar) {
+function useDeslizar(el, hay, pasar, arriba) {
   const g = useRef({})
   const mover = (desde, hasta, listo, eje = 'X') => {
     const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -84,6 +84,8 @@ function useDeslizar(el, hay, pasar) {
     const s = g.current
     if (s.id !== e.pointerId) return
     s.id = null
+    // Recién al soltar, para que el teléfono abra el teclado.
+    if (s.sube) { s.sube = false; if (e.type === 'pointerup' && arriba) { s.corre = true; arriba() } return }
     if (!s.corre) return
     if (s.baja) {
       const cierra = e.type === 'pointerup' && (s.avance > 120 || (s.avance > 40 && s.avance / (e.timeStamp - s.t) > .5))
@@ -102,7 +104,7 @@ function useDeslizar(el, hay, pasar) {
   return {
     onPointerDown: (e) => {
       const s = g.current
-      s.corre = s.baja = false
+      s.corre = s.baja = s.sube = false
       s.t = e.timeStamp
       if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas')) return
       Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, avance: 0 })
@@ -112,7 +114,8 @@ function useDeslizar(el, hay, pasar) {
       if (s.id !== e.pointerId) return
       const dx = e.clientX - s.x, dy = e.clientY - s.y
       if (!s.corre) {
-        if (dy < -12 && -dy > Math.abs(dx)) { s.id = null; return }
+        if (dy < -12 && -dy > Math.abs(dx)) { s.sube = dy < -36; return }
+        s.sube = false
         s.baja = dy > 12 && dy > Math.abs(dx)
         if (!s.baja && (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3)) return
         s.corre = true
@@ -133,13 +136,14 @@ function useDeslizar(el, hay, pasar) {
 }
 
 const nada = () => {}
-function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, verPersona, children }) {
+function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo, hoy, tramos = 1, tramo = 0, cerrar, hay, pasar = nada, tocar, arriba, verPersona, children }) {
   const el = useRef(null)
-  useEffect(() => { el.current.showModal() }, [])
-  const gestos = useDeslizar(el, hay, pasar)
+  // Al abrir, el foco queda en la historia y no en un botón: sin marco alrededor del nombre.
+  useEffect(() => { el.current.showModal(); el.current.focus() }, [])
+  const gestos = useDeslizar(el, hay, pasar, arriba)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
-    <dialog ref={el} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}
+    <dialog ref={el} tabIndex={-1} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}
       onKeyDown={(e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && !e.target.closest('input')) tocar(n) }}>
       {tramos > 1 && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`}>{Array.from({ length: tramos }, (_, i) => <i key={i} data-hecho={i <= tramo || undefined} />)}</div>}
       <header>
@@ -230,6 +234,8 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
   const [enviado, setEnviado] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const [vuela, setVuela] = useState(null)
+  const [responde, setResponde] = useState(false)
+  const campo = useRef(null)
 
   const ultima = quien || otra ? 0 : Math.max(0, ...mias.flatMap((x) => x.respuestas.map((r) => r.id)))
   useEffect(() => { if (ultima > leer().respuestasVistas) guardar({ respuestasVistas: ultima }) }, [ultima])
@@ -239,10 +245,11 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
   const siguiente = lista[donde + 1] ?? (vecino(1) !== undefined ? de(vecino(1)).find((x) => x.t === inicio(vecino(1))) : null)
   useEffect(() => { if (siguiente) adelantar(siguiente.ref, siguiente.vista, version, 'historia') }, [siguiente?.t, version])
 
-  const ir = (q, cual) => { setDonde({ quien: q, t: cual }); setTexto(''); setEnviado(null); setVuela(null) }
+  const ir = (q, cual) => { setDonde({ quien: q, t: cual }); setTexto(''); setEnviado(null); setVuela(null); setResponde(false) }
   const hay = (n) => n > 0 || orden.indexOf(quien) > 0 // después de la última persona, se cierra
   const pasar = (n) => { if (vecino(n) !== undefined) ir(vecino(n), inicio(vecino(n))); else if (n > 0) cerrar() }
   const tocar = (n) => {
+    if (responde) { setResponde(false); campo.current?.blur(); return } // como en las historias: tocar afuera cierra la respuesta
     if (lista[donde + n]) ir(quien, lista[donde + n].t)
     else if (n < 0 && vecino(n) !== undefined) ir(vecino(n), de(vecino(n)).at(-1)?.t)
     else pasar(n)
@@ -279,6 +286,8 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
     try {
       await pedir('responderHoy', { con: quien, t: h.t, texto: que })
       setTexto('')
+      setResponde(false)
+      campo.current?.blur()
       setEnviado(que.trim())
       if (esReaccion(que.trim())) setVuela({ r: que.trim(), id: Date.now() })
       refrescar()
@@ -286,18 +295,19 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
     setOcupado(false)
   }
   return (
-    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} verPersona={() => verPersona(persona)}>
+    <Historia persona={persona} subtitulo={hace(h.t)} {...comun} arriba={() => { setResponde(true); campo.current?.focus() }} verPersona={() => verPersona(persona)}>
       {vuela && <span key={vuela.id} className="vuela" aria-hidden="true">{vuela.r}</span>}
-      {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : (
+      {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : responde && (
         <div className="reacciones" role="group" aria-label="Reaccionar">
           {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
         </div>
       )}
       <form onSubmit={(e) => { e.preventDefault(); mandar(texto) }}>
-        <input value={texto} maxLength="1000" onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
-        <button className="icono" aria-label="Enviar respuesta" disabled={!texto.trim() || ocupado}><Compartir /></button>
+        <input ref={campo} value={texto} maxLength="1000" enterKeyHint="send" onFocus={() => setResponde(true)} onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
+        {responde || texto ? <button className="icono" aria-label="Enviar respuesta" disabled={!texto.trim() || ocupado}><Compartir /></button>
+          : <button type="button" className="rapida" aria-pressed={esReaccion(enviado ?? h.mia ?? '')} disabled={ocupado} onClick={() => mandar(REACCIONES[0])} aria-label={`Reaccionar con ${REACCIONES[0]}`}>{esReaccion(enviado ?? h.mia ?? '') ? enviado ?? h.mia : REACCIONES[0]}</button>}
       </form>
-      <div className="pie"><button className="enlace" onClick={() => abrirPasaje(h.ref, persona.nombre)}>Leer deslizando</button><button className="enlace" onClick={() => subir(h.ref, h.vista)}>Subir a mi historia</button></div>
+      <div className="pie" hidden={responde}><button className="enlace" onClick={() => abrirPasaje(h.ref, persona.nombre)}>Leer deslizando</button><button className="enlace" onClick={() => subir(h.ref, h.vista)}>Subir a mi historia</button></div>
     </Historia>
   )
 }
