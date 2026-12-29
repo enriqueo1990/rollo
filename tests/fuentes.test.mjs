@@ -67,7 +67,8 @@ test('tocar «Leer» desde cualquier tarjeta no falla: solo un versículo es un 
   us.push(...await todas(crearFuente({ tipo: 'parati' }, { version: 'vbl', seguidos: [], citas: true })))
   us.push(...(await crearFuente({ tipo: 'leer', libro: 'PSA', cap: 23, ver: 1 }, { version: 'vbl' }).inicio()).unidades)
   us.push({ tipo: 'version', muestras: [] }) // compara versiones que se piden al servidor: acá no llega sola
-  assert.deepEqual([...new Set(us.map((u) => u.tipo))].sort(), ['animo', 'cita', 'fin', 'pausa', 'version', 'verso'])
+  us.push({ tipo: 'memoria', refe: 'JHN.3.16' }) // sale solo a quien guardó algo
+  assert.deepEqual([...new Set(us.map((u) => u.tipo))].sort(), ['animo', 'cita', 'fin', 'historia', 'memoria', 'pausa', 'version', 'verso'])
   for (const u of us) assert.equal(!!lugarDe(u), u.tipo === 'verso', u.tipo)
   assert.deepEqual(lugarDe({ tipo: 'verso', ref: 'GEN.1.11-12' }), { libro: 'GEN', cap: 1, ver: 11 })
 })
