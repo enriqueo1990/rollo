@@ -474,14 +474,14 @@ details .formatos { margin: 4px 0 12px; }
 .actividad { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 18px 6px 8px; border: 0; border-radius: 24px; background: #ffffff24; color: #fff; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .actividad .caras { display: flex; } .actividad .caras .retrato + .retrato { margin-left: -9px; } .actividad .caras .retrato { box-shadow: 0 0 0 2px var(--hondo); }
 .actividad .ultimas { font-size: 20px; letter-spacing: 2px; }
-.opciones { position: absolute; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: 0 10px calc(env(safe-area-inset-bottom) + 10px); background: #0009; animation: aclarar .16s; }
-.opciones > div { width: min(100%, 520px); display: grid; border-radius: 18px; overflow: hidden; background: #fff; color: #14202e; animation: trepar .22s cubic-bezier(.2, .85, .25, 1); }
-.opciones button { min-height: 56px; padding: 8px 16px; border: 0; border-top: 1px solid #14202e1a; background: none; color: inherit; font: inherit; font-size: 18px; text-align: center; cursor: pointer; }
-.opciones button:first-child { border-top: 0; }
-.opciones button:last-child { font-weight: 700; }
-.opciones .peligro { color: #b3261e; font-weight: 700; }
-.opciones p { padding: 18px 18px 14px; text-align: center; text-wrap: balance; }
-.opciones button:focus-visible { outline-offset: -4px; }
+.tres-puntos { position: absolute; inset: 0; z-index: 3; display: grid; align-items: end; justify-items: center; padding: 0 10px calc(env(safe-area-inset-bottom) + 10px); background: #0009; animation: aclarar .16s; }
+.tres-puntos > div { width: min(100%, 520px); display: grid; border-radius: 18px; overflow: hidden; background: #fff; color: #14202e; animation: trepar .22s cubic-bezier(.2, .85, .25, 1); }
+.tres-puntos button { width: 100%; min-height: 56px; padding: 8px 16px; border: 0; border-top: 1px solid #14202e1a; background: none; color: inherit; font: inherit; font-size: 18px; text-align: center; cursor: pointer; }
+.tres-puntos button:first-child { border-top: 0; }
+.tres-puntos button:last-child { font-weight: 700; }
+.tres-puntos .peligro { color: #b3261e; font-weight: 700; }
+.tres-puntos p { padding: 18px 18px 14px; text-align: center; text-wrap: balance; }
+.tres-puntos button:focus-visible { outline-offset: -4px; }
 @keyframes aclarar { from { opacity: 0; } }
 @keyframes trepar { from { translate: 0 40px; opacity: 0; } }
 .publicar { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
@@ -544,7 +544,7 @@ details .formatos { margin: 4px 0 12px; }
 @media (prefers-reduced-motion: reduce) {
   .pista, .hoja, .amor, .señalado .globo, .historia .captura, .reaccionar span, .lomas i { animation: none; }
   .lluvia, .recortes { display: none; }
-  .opciones, .opciones > div, .reacciones button, .historia .rapida[data-recien] { animation: none; }
+  .tres-puntos, .tres-puntos > div, .reacciones button, .historia .rapida[data-recien] { animation: none; }
   .latido { animation-timing-function: step-end; }
 }
 

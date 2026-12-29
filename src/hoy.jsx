@@ -108,7 +108,7 @@ function useDeslizar(el, hay, pasar, arriba) {
       const s = g.current
       s.corre = s.baja = s.sube = false
       s.t = e.timeStamp
-      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas, .opciones')) return
+      if (s.pasando || !e.isPrimary || e.button || e.target.closest('input, .respuestas, .tres-puntos')) return
       Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, avance: 0 })
     },
     onPointerMove: (e) => {
@@ -192,7 +192,7 @@ function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo
       </div>
       <footer>{hoy.frase && <p className="frase">{hoy.frase}</p>}{children}</footer>
       {menu && (
-        <div className="opciones" onClick={(e) => e.target === e.currentTarget && cerrarMenu()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu() } }}>
+        <div className="tres-puntos" onClick={(e) => e.target === e.currentTarget && cerrarMenu()} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarMenu() } }}>
           {pregunta ? (
             <div role="alertdialog" aria-label={pregunta.confirmar}>
               <p>{pregunta.confirmar}</p>
