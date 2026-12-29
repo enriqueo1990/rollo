@@ -139,7 +139,7 @@ function Confeti({ n }) {
 function Cuenta({ n, t, sube }) {
   const [visto, setVisto] = useState(n)
   useEffect(() => {
-    if (!sube || n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) { setVisto(n); return }
+    if (!sube || n < 1) { setVisto(n); return }
     setVisto(n - 1)
     const r = setTimeout(() => setVisto(n), Math.max(0, t + SUBE_A * 1000 - Date.now()))
     return () => clearTimeout(r)
@@ -175,7 +175,7 @@ function Pausa({ unidad, acciones }) {
     return (
       <div className="pausa festejo" data-sube={f?.subio || undefined} data-meta={f?.meta || undefined}>
         {rachas && f && (f.subio || f.meta) && <Confeti key={f.t} n={f.meta ? 44 : 20} />}
-        <div className="festeja">{rachas && <span className="rayos" />}<Rulo medida={96} /></div>
+        <div className="festeja">{rachas && <span className="rayos" />}<span className="salta"><Rulo medida={96} /></span></div>
         <h2>{f?.entero ? `Terminaste todo ${LIBRO[unidad.libro].nombre}` : `Terminaste ${LIBRO[unidad.libro].nombre} ${unidad.cap}`}</h2>
         {rachas && <>
         <dl className="logros">

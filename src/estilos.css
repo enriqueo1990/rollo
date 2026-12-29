@@ -757,7 +757,8 @@ a.boton { text-align: center; text-decoration: none; }
 .cuentas div { display: grid; gap: 2px; padding: 12px 10px; border-radius: 14px; background: rgba(20, 32, 46, .06); }
 .cuentas dt { font-size: 14px; }
 .cuentas dd { margin: 0; font-size: 26px; font-weight: 800; }
-@media (prefers-reduced-motion: reduce) { .festejo *, .lampara .llama { animation: none !important; } .confeti { display: none; } .rayos { opacity: .6; } }
+/* Con «Reducir movimiento» el festejo sigue (es corto y lo pidió quien lee); solo se quita lo que gira. */
+@media (prefers-reduced-motion: reduce) { .tarjeta .festejo .rayos { animation: none !important; opacity: .6; } }
 .mi-racha { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 14px; padding: 12px 14px; border: 0; border-radius: 16px; background: rgba(20, 32, 46, .06); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
 .mi-racha span { display: grid; }
 .mi-racha b { font-size: 18px; }
@@ -801,3 +802,17 @@ a.boton { text-align: center; text-decoration: none; }
 .logros > div { padding: clamp(10px, 1.6vh, 16px) 8px clamp(8px, 1.4vh, 14px); }
 .logros dd { min-height: 0; }
 .logros dd b { font-size: clamp(44px, 7vh, 68px); }
+
+/* Rulo entra y salta dentro de una caja común (no se anima el dibujo mismo, que en el iPhone
+   podía quedar sin pintar), y nunca depende de una animación para verse. */
+.tarjeta:not([inert]) .festejo .rulo { animation: mecer 2.4s ease-in-out 2s infinite; }
+.salta { display: block; transform-origin: 50% 100%; }
+.tarjeta:not([inert]) .festejo .salta { animation: entrar-rulo 1.95s cubic-bezier(.3, .7, .3, 1); }
+@keyframes entrar-rulo {
+  0% { transform: translateY(60px) scale(.3); }
+  22% { transform: translateY(0) scale(1.08, .94); }
+  28%, 64%, 100% { transform: translateY(0) scale(1); }
+  35%, 71% { transform: translateY(0) scale(1.12, .86); }
+  46%, 82% { transform: translateY(-34px) scale(.94, 1.08) rotate(-6deg); }
+  58%, 94% { transform: translateY(0) scale(1.08, .92); }
+}
