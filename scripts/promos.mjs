@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import wawoff2 from 'wawoff2'
 import { arte } from '../src/lib/arte.js'
 import { PALETAS } from '../src/lib/paletas.js'
-import { oveja, cabeza, poner, icono, N, C, SOL, RULO } from './oveja.mjs'
+import { oveja, cabeza, poner, icono, N, C, SOL, RULO } from '../src/lib/oveja.js'
 
 const requerir = createRequire(import.meta.url)
 const letra = async (peso) => {

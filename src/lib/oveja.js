@@ -1,4 +1,4 @@
-// Rulo, la oveja de Rollo Biblia: se llama así por el rulo de la frente, que es un rollo. La usan el ícono (scripts/icono.mjs) y las
+// Rulo, la oveja de Rollo Biblia: se llama así por el rulo de la frente, que es un rollo. La usan el ícono (scripts/icono.mjs), la app (src/rulo.jsx) y las
 // promociones (scripts/promos.mjs). Se dibuja en un cuadro de 1024; `poner` la lleva a su lugar.
 export const N = '#0c2238', C = '#fff6e3', RULO = '#e2a52e', SOL = '#ffc64a'
 

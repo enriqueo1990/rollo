@@ -2,7 +2,7 @@
 // Se corre a mano cuando cambia el dibujo: node scripts/icono.mjs (y después node scripts/invitacion.mjs).
 import { writeFileSync } from 'node:fs'
 import sharp from 'sharp'
-import { icono } from './oveja.mjs'
+import { icono } from '../src/lib/oveja.js'
 
 const P = new URL('../public/', import.meta.url)
 const png = (svg, lado, nombre) => sharp(Buffer.from(svg), { density: 300 }).resize(lado).png({ compressionLevel: 9 }).toFile(new URL(nombre, P).pathname)

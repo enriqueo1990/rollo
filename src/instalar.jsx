@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Hoja } from './hojas.jsx'
+import { Rulo } from './rulo.jsx'
 import { useCuenta } from './lib/api.js'
 import { useGuardado } from './lib/guardado.js'
 import { sePuedeInstalar, abrirInstalador } from './lib/instalacion.js'
@@ -10,8 +11,9 @@ export function HojaInstalar({ cerrar }) {
   const [como] = useState(sePuedeInstalar)
   const instalar = () => { cerrar(); abrirInstalador() }
   return (
-    <Hoja titulo="Ten Rollo Biblia a mano" cerrar={cerrar}>
-      <p>Ponla en tu pantalla de inicio, donde estaban las otras. Se abre como una app y funciona sin conexión{como === 'iphone' && ', y es la única forma de que tu iPhone te avise cuando te escriben'}.</p>
+    <Hoja titulo="Hazle un lugar a Rulo" cerrar={cerrar}>
+      <Rulo medida={104} />
+      <p>Rulo es la oveja de Rollo Biblia. Ponla en tu pantalla de inicio, donde estaban las otras apps. Se abre como una app y funciona sin conexión{como === 'iphone' && ', y es la única forma de que tu iPhone te avise cuando te escriben'}.</p>
       {como === 'boton' && <button className="boton" onClick={instalar}>Instalar</button>}
       {como === 'iphone' && (
         <ol className="pasos">

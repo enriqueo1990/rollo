@@ -85,6 +85,8 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 }
 /* Sobre el dibujo, sin tapar los botones de la derecha ni el de abajo. */
 .pista.alta { bottom: 108px; }
+.pista.con-rulo { display: flex; align-items: center; gap: 8px; padding-left: 8px; }
+.rulo { flex: none; display: block; }
 .pista.lado { left: 16px; right: 80px; margin: auto; width: fit-content; translate: none; white-space: normal; text-align: center; padding: 9px 16px; }
 @keyframes invitar { from { transform: translateY(6px); } to { transform: translateY(-12px); } }
 .sin-red { position: absolute; left: 50%; bottom: 26px; translate: -50%; width: max-content; max-width: 90%; padding: 9px 20px; border-radius: 24px; background: #fff; color: var(--texto); font-weight: 700; text-align: center; pointer-events: none; }

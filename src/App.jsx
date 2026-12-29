@@ -4,6 +4,7 @@ import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
 import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
+import { Rulo } from './rulo.jsx'
 import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
@@ -347,7 +348,7 @@ export default function App() {
           )}
           {P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} /> : <span />}
         </div>
-        {!g.aprendio && <p className={origen.invita ? 'pista alta' : 'pista'}>Desliza hacia arriba</p>}
+        {!g.aprendio && <p className={origen.invita ? 'pista alta con-rulo' : 'pista con-rulo'}><Rulo ojos="abiertos" medida={34} />Hola, soy Rulo. Desliza hacia arriba</p>}
         {pistaLado && <p className="pista alta lado" onAnimationIteration={(e) => { if (e.elapsedTime > 5) setPistaLado(false) }}>De lado, pasas al siguiente pasaje</p>}
         <div className="flechas">
           <button onClick={() => rollo.current.ir(-1)} aria-label="Anterior"><Flecha arriba /></button>

@@ -1,4 +1,5 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { Rulo } from './rulo.jsx'
 import { arte } from './lib/arte.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
@@ -132,6 +133,7 @@ function Pausa({ unidad, acciones }) {
   if (unidad.tipo === 'animo') {
     return (
       <div className="pausa">
+        <Rulo medida={96} />
         <h2>¿Cómo llegas hoy?</h2>
         <ul>{ANIMOS.map(([t, id]) => <li key={t}><button className="ficha" onClick={() => acciones.tema(id)}>{t}</button></li>)}</ul>
         <p>O sigue deslizando.</p>
