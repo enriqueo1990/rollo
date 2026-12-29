@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Hoja } from './hojas.jsx'
+import { Hoja, despedir } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura, adelantar } from './captura.jsx'
 import { Brillo, Cerrar, Compartir, Libro, Marcador, Puntos } from './iconos.jsx'
@@ -11,6 +11,7 @@ import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { textoDe } from './lib/biblia.js'
 import { CITA } from './datos/citas.js'
+import { CURVA, quieto, saltito, ultimoToque, velo } from './lib/movimiento.js'
 import { useGuardado, guardar, guardarTarjeta, alternarCorazon, leer, vioHistoria } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
@@ -75,11 +76,28 @@ const hace = (t) => {
 // Como en las historias que ya conocen: de lado pasa de una persona a otra (a la izquierda la siguiente), hacia abajo
 // la cierra, hacia arriba abre la respuesta, y mantenerla apretada la deja quieta: al soltar no pasa.
 const APRETADO = 350
+// Se abre desde lo que se tocó y al cerrarla vuelve ahí.
+const DESDE = [{ transform: 'scale(.12)', opacity: 0, borderRadius: '50vw' }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1, borderRadius: '0' }]
+function abrirHistoria(d) {
+  const p = ultimoToque()
+  d.showModal()
+  if (quieto()) return
+  d.style.transformOrigin = p ? `${p.x}px ${p.y}px` : '50% 60%'
+  d.animate(DESDE, { duration: 300, easing: CURVA })
+  velo(d).ir(0, 1, 300)
+}
+function irseHistoria(d) {
+  if (d.dataset.sale !== undefined) return
+  if (quieto()) return d.close()
+  d.dataset.sale = ''
+  velo(d).ir(1, 0, 210)
+  d.animate([{ transform: 'none', opacity: 1, borderRadius: '0' }, { opacity: 1, offset: .5 }, { transform: 'scale(.12)', opacity: 0, borderRadius: '50vw' }], { duration: 210, easing: CURVA, fill: 'forwards' }).onfinish = () => { if (d.isConnected) d.close() }
+}
 function useDeslizar(el, hay, pasar, arriba) {
   const g = useRef({})
   const mover = (desde, hasta, listo, eje = 'X') => {
-    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const a = el.current.animate([{ transform: `translate${eje}(${desde}px)` }, { transform: `translate${eje}(${hasta}px)` }], { duration: quieto ? 0 : 180, easing: 'cubic-bezier(.2, .85, .25, 1)', fill: 'forwards' })
+    if (eje === 'Y') (g.current.fondo ??= velo(el.current)).ir(1 - desde / el.current.clientHeight, 1 - hasta / el.current.clientHeight, 180)
+    const a = el.current.animate([{ transform: `translate${eje}(${desde}px)` }, { transform: `translate${eje}(${hasta}px)` }], { duration: quieto() ? 0 : 180, easing: CURVA, fill: 'forwards' })
     a.onfinish = () => { if (!el.current) return; el.current.style.transform = ''; listo?.(); a.cancel() }
   }
   const soltar = (e) => {
@@ -123,7 +141,7 @@ function useDeslizar(el, hay, pasar, arriba) {
         s.corre = true
         el.current.setPointerCapture(e.pointerId)
       }
-      if (s.baja) { s.avance = Math.max(0, dy); el.current.style.transform = `translateY(${s.avance}px)`; return }
+      if (s.baja) { s.avance = Math.max(0, dy); el.current.style.transform = `translateY(${s.avance}px)`; (s.fondo ??= velo(el.current)).seguir(s.avance / el.current.clientHeight); return }
       s.dx = dx
       s.avance = hay(dx < 0 ? 1 : -1) ? dx : dx / 4 // en la primera, resiste
       el.current.style.transform = `translateX(${s.avance}px)`
@@ -173,11 +191,11 @@ function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo
   const dura = useDuracion(hoy, version, sola)
   useEffect(() => { const ver = () => setOculta(document.hidden); document.addEventListener('visibilitychange', ver); return () => document.removeEventListener('visibilitychange', ver) }, [])
   // Al abrir, el foco queda en la historia y no en un botón: sin marco alrededor del nombre.
-  useEffect(() => { el.current.showModal(); el.current.focus() }, [])
+  useEffect(() => { abrirHistoria(el.current); el.current.focus() }, [])
   const gestos = useDeslizar(el, hay, pasar, arriba)
   const p = deReceta(hoy.ref, hoy.vista, '').paleta
   return (
-    <dialog ref={el} tabIndex={-1} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} {...gestos}
+    <dialog ref={el} tabIndex={-1} className="historia" style={{ '--hondo': p.hondo, '--campo': p.campo, '--tinta': p.tinta }} aria-label={titulo} onClose={cerrar} onCancel={(e) => { if (e.target === el.current) { e.preventDefault(); irseHistoria(el.current) } }} {...gestos}
       onPointerDown={(e) => { gestos.onPointerDown(e); if (!e.target.closest('button, input, a')) setQuieta(true) }} onPointerUp={(e) => { gestos.onPointerUp(e); setQuieta(false) }} onPointerCancel={(e) => { gestos.onPointerCancel(e); setQuieta(false) }}
       onKeyDown={(e) => { const n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n && !e.target.closest('input')) tocar(n) }}>
       {(tramos > 1 || sola) && <div className="serie" role="img" aria-label={`Historia ${tramo + 1} de ${tramos}`} data-pausa={quieta || pausa || oculta || menu || undefined}>{Array.from({ length: tramos }, (_, i) => (
@@ -185,7 +203,7 @@ function Historia({ persona, titulo = `Historia de ${persona.nombre}`, subtitulo
       <header>
         <button className="quien" onClick={verPersona} aria-label={`Ver el perfil de ${persona.nombre}`}><Retrato persona={persona} medida={40} /><span><strong>{persona.nombre}</strong><small>{subtitulo}</small></span></button>
         {opciones && <button className="icono" aria-label="Más opciones" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(true)}><Puntos /></button>}
-        <button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button>
+        <button className="icono" aria-label="Cerrar" onClick={() => irseHistoria(el.current)}><Cerrar /></button>
       </header>
       <div className="escenario" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); tocar(e.clientX - r.left < r.width / 3 ? -1 : 1) }}>
         <Captura key={`${hoy.ref}${hoy.t}`} refe={hoy.ref} receta={hoy.vista} formato="historia" />
@@ -243,7 +261,7 @@ function Publicar({ nueva, cerrar, avisar, personalizar }) {
       await pedir('ponerHoy', { ref, vista: vista ?? aReceta(ref, aspectoDe(ref, ''), leer().version), frase })
       refrescar()
       avisar('Está en tu historia')
-      cerrar()
+      despedir(cerrar)
     } catch (x) { avisar(x.message); setOcupado(false) }
   }
   if (ref) {
@@ -350,6 +368,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
     if (responde || abierta) { setResponde(false); setAbierta(false); campo.current?.blur(); return } // como en las historias: tocar afuera cierra la respuesta
     if (lista[donde + n]) ir(quien, lista[donde + n].t)
     else if (n < 0 && vecino(n) !== undefined) ir(vecino(n), de(vecino(n)).at(-1)?.t)
+    else if (n > 0 && vecino(1) === undefined) { const d = document.querySelector('dialog.historia[open]'); if (d) irseHistoria(d); else cerrar() } // era la última
     else pasar(n)
   }
   const comun = { hoy: h, tramos: lista.length, tramo: donde, cerrar, hay, pasar, tocar }
@@ -413,7 +432,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       <form onSubmit={(e) => { e.preventDefault(); mandar(texto) }}>
         <input ref={campo} value={texto} maxLength="1000" enterKeyHint="send" onFocus={() => setResponde(true)} onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
         {(responde || texto) && !texto.trim() && <button type="button" className="lado" aria-label="Responder con un versículo" onClick={() => { setResponde(false); setConVerso(true) }}><Libro /></button>}
-        {!responde && !texto && <button type="button" className="lado" aria-pressed={!!corazones[h.ref]} aria-label={corazones[h.ref] ? 'Quitar de mis guardados' : 'Guardar este versículo'} onClick={() => { if (corazones[h.ref]) { alternarCorazon(h.ref, false); setNota({ t: 'Lo quitaste de tus guardados', id: Date.now() }) } else { guardarTarjeta(h.ref, h.vista ?? aReceta(h.ref, aspectoDe(h.ref, ''), version)); setNota({ t: 'Guardado en Mi perfil', id: Date.now() }); navigator.vibrate?.(10) } }}><Marcador lleno={!!corazones[h.ref]} /></button>}
+        {!responde && !texto && <button type="button" className="lado" aria-pressed={!!corazones[h.ref]} aria-label={corazones[h.ref] ? 'Quitar de mis guardados' : 'Guardar este versículo'} onClick={(e) => { if (!corazones[h.ref]) saltito(e.currentTarget.firstElementChild); if (corazones[h.ref]) { alternarCorazon(h.ref, false); setNota({ t: 'Lo quitaste de tus guardados', id: Date.now() }) } else { guardarTarjeta(h.ref, h.vista ?? aReceta(h.ref, aspectoDe(h.ref, ''), version)); setNota({ t: 'Guardado en Mi perfil', id: Date.now() }); navigator.vibrate?.(10) } }}><Marcador lleno={!!corazones[h.ref]} /></button>}
         {responde || texto ? <button className="icono" aria-label="Enviar respuesta" disabled={!texto.trim() || ocupado}><Compartir /></button>
           : <button type="button" key={vuela?.id ?? 0} className="rapida" data-recien={!!vuela || undefined} aria-pressed={esReaccion(enviado ?? h.mia ?? '')} disabled={ocupado} onClick={() => mandar(REACCIONES[0])} aria-label={`Reaccionar con ${REACCIONES[0]}`}>{esReaccion(enviado ?? h.mia ?? '') ? enviado ?? h.mia : REACCIONES[0]}</button>}
       </form>

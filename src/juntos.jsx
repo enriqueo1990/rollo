@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, Espera } from './hojas.jsx'
 import { pedir } from './lib/api.js'
 import { PLANES, preguntaDe } from './datos/planes.js'
 import { LIBRO } from './datos/libros.js'
@@ -41,7 +41,7 @@ export function HojaLectura({ id, cerrar, leer, abrirLectura }) {
   const [frase, setFrase] = useState('')
   const [ocupado, setOcupado] = useState(false)
   useEffect(() => { pedir('lectura', { id }).then(setL, (x) => setError(x.message)) }, [id])
-  if (!l) return <Hoja titulo="Leer juntos" cerrar={cerrar}><p role={error ? 'alert' : undefined}>{error ?? 'Cargando'}</p></Hoja>
+  if (!l) return <Hoja titulo="Leer juntos" cerrar={cerrar}>{error ? <p role="alert">{error}</p> : <Espera forma="filas" />}</Hoja>
 
   const plan = PLANES[l.plan]
   const nombre = primerNombre(l.persona.nombre)

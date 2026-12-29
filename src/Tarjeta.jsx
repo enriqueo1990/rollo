@@ -15,6 +15,7 @@ import { nombrar, primerNombre } from './datos/reacciones.js'
 import { fechaDe, pasajeDelDia } from './lib/dia.js'
 import { preguntaDe } from './datos/pregunta.js'
 import { ANIMOS } from './datos/animos.js'
+import { saltito } from './lib/movimiento.js'
 import { Corazon, Nota, Libro, Compartir, Abre } from './iconos.jsx'
 
 const cuerpos = new Map()
@@ -45,7 +46,7 @@ function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, 
 
   useLayoutEffect(() => {
     registrar(clave, {
-      k, unidaPrevia, unidaSiguiente, el: el.current, fijo: fijo.current,
+      k, unidaPrevia, unidaSiguiente, el: el.current, fijo: fijo.current, arte: el.current.querySelector('.arte'),
       nuevas: unidaPrevia ? [...el.current.querySelectorAll('[data-nueva]')] : [],
     })
     return () => registrar(clave)
@@ -108,7 +109,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         ))}
       </p>
       <div className="acciones">
-        <button onClick={() => acciones.corazon(ref, vista)} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
+        <button onClick={(e) => { if (!amado) saltito(e.currentTarget.firstElementChild); acciones.corazon(ref, vista) }} aria-pressed={amado} aria-label="Guardar"><Corazon lleno={amado} /></button>
         {!cita && <button onClick={() => acciones.nota(ref)} aria-label="Escribir una nota"><Nota lleno={!!notas[ref]} /></button>}
         {!cita && <button onClick={() => acciones.contexto(ref)} aria-label="Ver el capítulo"><Libro /></button>}
         <button onClick={() => acciones.compartir(ref, unidad.texto, vista)} aria-label="Compartir"><Compartir /></button>

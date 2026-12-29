@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, despedir } from './hojas.jsx'
 import { Compartir, Copiar, Imagen } from './iconos.jsx'
 import { conImagen } from './compartir.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
@@ -41,10 +41,10 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
   const compartir = async () => {
     try {
       await navigator.share({ text: texto, url })
-      cerrar()
+      despedir(cerrar)
     } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo. Prueba con Copiar enlace') }
   }
-  const copiar = () => navigator.clipboard.writeText(url).then(() => { avisar('Enlace copiado'); cerrar() }, () => avisar('No se pudo copiar'))
+  const copiar = () => navigator.clipboard.writeText(url).then(() => { avisar('Enlace copiado'); despedir(cerrar) }, () => avisar('No se pudo copiar'))
   // Se baja antes del toque: iOS solo deja compartir justo al tocar. Lleva un código sin usuario, porque un estado lo ve cualquiera.
   const [afiche, setAfiche] = useState(null)
   useEffect(() => {
@@ -60,7 +60,7 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
         a.click()
         avisar('Imagen descargada')
       }
-      cerrar()
+      despedir(cerrar)
     } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo. Prueba con Copiar enlace') }
   }
   return (
@@ -105,7 +105,7 @@ export function HojaConectar({ invita, cerrar, avisar, irAChat }) {
       else await pedir('enviar', { con: de, ref, texto: '', vista: aReceta(ref, aspectoDe(ref, ''), leer().version) })
       refrescar()
       avisar(chat?.estado === 'recibida' ? `Ya puedes escribirte con @${de}` : `@${de} recibió tu solicitud`)
-      cerrar()
+      despedir(cerrar)
     } catch (x) { setError(x.message); setOcupado(false) }
   }
   const ya = chat?.estado === 'amigos' || chat?.estado === 'enviada'

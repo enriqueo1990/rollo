@@ -29,7 +29,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, ab
         <svg viewBox="0 -90 1240 450" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), 1240) }} />
         <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
       </button>
-      <div className="secciones">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
+      <div className="secciones" style={{ '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
       <div className="seccion">{seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}</div>
       </>}
     </main>

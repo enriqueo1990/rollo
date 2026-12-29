@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, Espera } from './hojas.jsx'
 import { VERSIONES, textoDe } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
 import { nombreRef } from './lib/ref.js'
@@ -30,7 +30,7 @@ export function HojaVersiones({ refe, elegir, cerrar }) {
           return (
             <li key={v} data-actual={v === actual || undefined}>
               <h3>{nombre}</h3>
-              <p lang="es" className={t ? undefined : 'menor'}>{t ?? falta ?? (textos[v] ? 'No se pudo cargar.' : 'Cargando…')}</p>
+              {textos[v] ? <p lang="es" className={t ? undefined : 'menor'}>{t ?? falta ?? 'No se pudo cargar.'}</p> : <Espera />}
               {t && enlace && <p className="menor"><a href={enlace} target="_blank" rel="noreferrer">{rotulo}</a></p>}
               {v === actual ? <p className="menor">Es la que estás leyendo.</p> : t && <button className="enlace" onClick={() => elegir(v)}>Leer en esta versión</button>}
             </li>

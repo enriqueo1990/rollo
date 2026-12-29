@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, Espera } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { textoDe } from './lib/biblia.js'
@@ -35,7 +35,7 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
   const hayAmigos = amigos.length > 0
   const elige = d && (!d.mio || cambia)
 
-  if (!d || (elige && !texto)) return <Hoja titulo="Pasaje de hoy" cerrar={cerrar}><p role={error ? 'alert' : undefined}>{error ?? 'Cargando'}</p></Hoja>
+  if (!d || (elige && !texto)) return <Hoja titulo="Pasaje de hoy" cerrar={cerrar}>{error ? <p role="alert">{error}</p> : <Espera forma="partes" />}</Hoja>
   if (elige) {
     return (
       <Hoja titulo={preguntaDe(p.ref)} cerrar={cerrar}>

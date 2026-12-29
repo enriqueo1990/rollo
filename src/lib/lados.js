@@ -3,10 +3,9 @@
 // desde ahí se sale por el borde derecho.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { CURVA, quieto } from './movimiento.js'
 
-const CURVA = 'cubic-bezier(.2, .85, .25, 1)'
 const BORDE = 24
-const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const poner = (el, x) => { if (el) el.style.transform = x === null ? '' : `translateX(${x}px)` }
 
 // Hacia dónde lleva cada lado. n: 1 es deslizar a la izquierda (lo siguiente); -1, a la derecha (lo anterior).
@@ -46,7 +45,8 @@ export function useLados({ vistas, secciones, estado, ir }) {
       : a.seccion !== estado.seccion && estado.vista === 'explorar' ? [secciones, a.seccion, estado.seccion, '.seccion'] : null
     if (!cambio) return
     const [lista, de, a2, q] = cambio
-    buscar(q)?.animate([{ transform: `translateX(${lista.indexOf(a2) > lista.indexOf(de) ? 36 : -36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: CURVA })
+    // Lo anterior ya no está: desde opacidad 0, el primer cuadro sería blanco.
+    buscar(q)?.animate([{ transform: `translateX(${lista.indexOf(a2) > lista.indexOf(de) ? 36 : -36}px)`, opacity: a2 === 'inicio' ? 1 : .6 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: CURVA })
   }, [estado.vista, estado.seccion])
 
   // Lleva lo que se arrastra hasta x; las otras capas lo acompañan.
@@ -59,7 +59,9 @@ export function useLados({ vistas, secciones, estado, ir }) {
   const llevar = (de, hasta, listo) => {
     const s = g.current
     s.pasando = true
-    const t0 = performance.now(), dura = quieto() ? 0 : 140 + 120 * Math.min(1, Math.abs(hasta - de) / s.ancho)
+    // Sigue a la velocidad que traía el dedo: la curva empieza con esa misma pendiente.
+    const falta = Math.abs(hasta - de), v = Math.max(0, (s.v ?? 0) * Math.sign(hasta - de))
+    const t0 = performance.now(), dura = quieto() ? 0 : v > .2 ? Math.max(130, Math.min(300, 3 * falta / v)) : 160 + 130 * Math.min(1, falta / s.ancho)
     const paso = (t) => {
       const p = dura ? Math.max(0, Math.min(1, (t - t0) / dura)) : 1
       pintar(de + (hasta - de) * (1 - (1 - p) ** 3))
@@ -78,7 +80,7 @@ export function useLados({ vistas, secciones, estado, ir }) {
   const volver = () => {
     const s = g.current
     if (s.pasando) return
-    Object.assign(s, { id: null, n: -1, ancho: app.current.clientWidth, a: { tipo: 'chat' }, el: buscar('.chat'), otra: buscar('.tras-chat') })
+    Object.assign(s, { id: null, n: -1, v: 0, ancho: app.current.clientWidth, a: { tipo: 'chat' }, el: buscar('.chat'), otra: buscar('.tras-chat') })
     llevar(0, s.ancho, () => cambiar({ tipo: 'chat' }))
   }
 
@@ -98,6 +100,7 @@ export function useLados({ vistas, secciones, estado, ir }) {
     if (s.id !== e.pointerId) return
     s.id = null
     if (!s.corre) return
+    if (e.timeStamp - s.tu > 80) s.v = 0
     if (e.type !== 'pointerup' || !s.a || !alcanza(s.dx, s.ancho, e.timeStamp - s.t)) return llevar(s.x1, 0)
     const { a } = s, fuera = -s.n * s.ancho
     if (a.tipo !== 'seccion') return llevar(s.x1, fuera, () => cambiar(a))
@@ -121,7 +124,7 @@ export function useLados({ vistas, secciones, estado, ir }) {
         // El mensaje de la otra persona se desliza hacia este mismo lado para responderlo.
         if (e.target.closest('.hilo li:not([data-mio]) .globo') || correDeLado(e.target, app.current)) return
       } else if (vista === 'inicio' ? !e.target.closest('button, a') : e.target.closest('.globo')) e.stopPropagation()
-      Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, x1: 0, n: 0, a: null })
+      Object.assign(s, { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, x1: 0, n: 0, a: null, v: 0, tu: e.timeStamp })
     },
     onPointerMoveCapture: (e) => {
       const s = g.current
@@ -139,6 +142,8 @@ export function useLados({ vistas, secciones, estado, ir }) {
       }
       const n = dx < 0 ? 1 : -1
       if (n !== s.n) preparar(s, n)
+      const dt = e.timeStamp - s.tu
+      if (dt > 0) { s.v = .6 * (dx - s.dx) / dt + .4 * s.v; s.tu = e.timeStamp }
       s.dx = dx
       s.x1 = s.a ? dx : dx / 5 // no hay nada de ese lado: resiste
       pintar(s.x1)

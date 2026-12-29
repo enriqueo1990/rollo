@@ -1,4 +1,5 @@
 // Cuenta y mensajes. El servidor es servidor/publico/index.php.
+import { crearSalida } from './salida.js'
 import { useSyncExternalStore } from 'react'
 import { quitarSuscripcion } from './avisos.js'
 import { fechaDe, pasajeDelDia } from './dia.js'
@@ -13,9 +14,11 @@ anotarColores(estado.yo)
 const oyentes = new Set()
 // Las conversaciones abiertas en esta visita, para volver a ellas sin esperar. Solo en memoria, y se van con la cuenta.
 export const charlas = new Map()
+// Los mensajes que todavía están saliendo.
+export const salida = crearSalida((...a) => pedir(...a))
 
 function poner(cambio) {
-  if ('token' in cambio) { charlas.clear(); cambio = { eco: null, ...cambio } }
+  if ('token' in cambio) { charlas.clear(); salida.vaciar(); cambio = { eco: null, ...cambio } }
   estado = { ...estado, ...cambio }
   try { localStorage.setItem(CLAVE, JSON.stringify({ token: estado.token, yo: estado.yo })) } catch { /* vive en memoria */ }
   oyentes.forEach((o) => o())

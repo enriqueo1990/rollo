@@ -102,6 +102,18 @@ const avisoInicial = desdeAviso()
 const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['temas', 'libros', 'lecturas']
 
+// Guarda el último aviso mientras se va, para que no se corte de golpe.
+function Tostada({ aviso }) {
+  const [texto, setTexto] = useState(aviso)
+  if (aviso && aviso !== texto) setTexto(aviso)
+  useEffect(() => {
+    if (aviso || !texto) return
+    const t = setTimeout(() => setTexto(null), 180)
+    return () => clearTimeout(t)
+  }, [aviso, texto])
+  return <div className="tostada" role="status">{texto && <span key={texto} data-sale={!aviso || undefined}>{texto}</span>}</div>
+}
+
 export default function App() {
   const { chats, yo, historias, eco } = useCuenta()
   const miRacha = racha(useGuardado().dias)
@@ -392,7 +404,7 @@ export default function App() {
         ))}
       </nav>
 
-      <div className="tostada" role="status">{aviso && <span>{aviso}</span>}</div>
+      <Tostada aviso={aviso} />
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja((h) => (h?.tipo === 'capitulo' ? h.volver ?? null : h))} leerDesde={leerDesde} />}

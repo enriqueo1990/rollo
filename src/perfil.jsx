@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, despedir } from './hojas.jsx'
 import { RuloVivo } from './rulo-vivo.jsx'
 import { useCuenta, editarPerfil, urlFoto, fijar, perfilDe } from './lib/api.js'
 import { Captura } from './captura.jsx'
@@ -129,7 +129,7 @@ export function HojaElegir({ cerrar, avisar }) {
     if (ocupado) return
     setOcupado(true)
     setError(null)
-    try { await fijar([...fijados, { ref, vista: aReceta(ref, vista, vista.version ?? version) }]); avisar('Ya está en tu perfil'); cerrar() } catch (x) { setError(x.message); setOcupado(false) }
+    try { await fijar([...fijados, { ref, vista: aReceta(ref, vista, vista.version ?? version) }]); avisar('Ya está en tu perfil'); despedir(cerrar) } catch (x) { setError(x.message); setOcupado(false) }
   }
   return (
     <Hoja titulo="Elige un versículo" cerrar={cerrar}>
@@ -316,7 +316,7 @@ export function HojaPerfil({ cerrar, avisar }) {
     try {
       await editarPerfil({ nombre, bio, ...(color !== colorDe(yo.usuario) && { color }), ...(foto !== undefined && { foto: foto?.split(',')[1] ?? null }), ...(portada !== undefined && { portada: portada?.split(',')[1] ?? null }) })
       avisar('Perfil guardado')
-      cerrar()
+      despedir(cerrar)
     } catch (x) { setError(x.message); setOcupado(false) }
   }
   return (

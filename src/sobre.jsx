@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Hoja } from './hojas.jsx'
+import { Hoja, despedir } from './hojas.jsx'
 import { useCuenta, contarSobre } from './lib/api.js'
 import { EDADES, GENEROS, PAISES } from './datos/sobre.js'
 
@@ -36,5 +36,5 @@ export function FormSobre({ listo, children }) {
 }
 
 export function HojaSobre({ cerrar, avisar }) {
-  return <Hoja titulo="Un poco sobre ti" cerrar={cerrar}><FormSobre listo={() => { avisar('Gracias. Quedó guardado'); cerrar() }} /></Hoja>
+  return <Hoja titulo="Un poco sobre ti" cerrar={cerrar}><FormSobre listo={() => { avisar('Gracias. Quedó guardado'); despedir(cerrar) }} /></Hoja>
 }
