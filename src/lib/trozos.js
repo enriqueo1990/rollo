@@ -63,5 +63,5 @@ export function ideas(texto) {
   if (corta.length) { if (salida.length) salida.at(-1).push(...corta); else salida.push(corta) }
   return salida.flatMap(aliviar).map((p) => p.join(' '))
 }
-// Con una sola idea no hay qué elegir: se pregunta otra cosa.
-export const preguntaHoy = (texto) => (ideas(texto).length > 1 ? '¿Qué parte te habló más?' : '¿Qué te dice hoy?')
+// La misma todos los días: lleva la mirada a Dios y al texto antes que a uno mismo.
+export const PREGUNTA_HOY = '¿Qué te muestra de Dios?'

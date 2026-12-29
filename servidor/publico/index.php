@@ -938,7 +938,7 @@ function atender(array $e, string $ip): array {
             $marca = campo($e, 'marca', 300);
             $frase = preg_replace('/\s+/u', ' ', campo($e, 'frase', 200));
             limpio($marca, $frase);
-            if ($marca === '') fallar(400, 'Toca la parte que más te habló');
+            if ($marca === '') fallar(400, 'Toca una parte del pasaje');
             limitar("eco|$id", 30, 3600);
             $primera = !fila('SELECT 1 FROM ecos WHERE usuario = ? AND dia = ?', [$id, $dia]);
             correr('INSERT INTO ecos VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (usuario, dia) DO UPDATE SET ref = excluded.ref, marca = excluded.marca, frase = excluded.frase', [$id, $dia, $ref, $marca, $frase, time()]);

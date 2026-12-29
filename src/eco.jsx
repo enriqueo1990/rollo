@@ -3,7 +3,7 @@ import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { textoDe } from './lib/biblia.js'
-import { ideas, preguntaHoy } from './lib/trozos.js'
+import { ideas, PREGUNTA_HOY } from './lib/trozos.js'
 import { fechaDe, pasajeDelDia } from './lib/dia.js'
 import { nombreRef } from './lib/ref.js'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
@@ -15,7 +15,7 @@ const pelada = (f) => f.replace(/[\s,;:]+$/, '')
 // Lo que estaba escribiendo, por si va a ver el capítulo o cierra sin querer. Solo en memoria.
 let aMedias = null
 
-// El pasaje de hoy con amigos: cada uno elige la parte que más le habló, y recién ahí ve la de los demás.
+// El pasaje de hoy con amigos: cada uno elige la parte que le muestra algo de Dios, y recién ahí ve la de los demás.
 export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) {
   const { yo, chats } = useCuenta()
   const { version } = useGuardado()
@@ -34,7 +34,7 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
   if (!d || (elige && !texto)) return <Hoja titulo="Pasaje de hoy" cerrar={cerrar}><p role={error ? 'alert' : undefined}>{error ?? 'Cargando'}</p></Hoja>
   if (elige) {
     return (
-      <Hoja titulo={preguntaHoy(texto)} cerrar={cerrar}>
+      <Hoja titulo={PREGUNTA_HOY} cerrar={cerrar}>
         <Elegir {...{ p, texto, d, hayAmigos }} clave={`${yo?.usuario}|${p.dia}`} verCapitulo={() => verCapitulo(p.ref)} listo={(nuevo) => { setD(nuevo); setCambia(false); refrescar() }} />
       </Hoja>
     )
@@ -55,7 +55,7 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
       {!d.ecos.length && (hayAmigos
         ? <p>Por ahora, solo tú. Cuando un amigo responda, lo ves aquí.</p>
         : <><p>Invita a un amigo y lean juntos el pasaje de cada día.</p><button className="boton" onClick={invitar}>Invitar a un amigo</button></>)}
-      <Preguntar {...{ p, version }} pregunta={`Es el pasaje de hoy. ${texto ? preguntaHoy(texto) : '¿Qué te dice?'}`} yo={yo?.usuario} faltan={amigos.filter((c) => !d.ecos.some((h) => h.usuario === c.usuario))} />
+      <Preguntar {...{ p, version }} pregunta={`Es el pasaje de hoy. ${PREGUNTA_HOY}`} yo={yo?.usuario} faltan={amigos.filter((c) => !d.ecos.some((h) => h.usuario === c.usuario))} />
     </Hoja>
   )
 }
@@ -164,7 +164,7 @@ export function FilaEco({ abrirHoja }) {
   const { chats, eco } = useCuenta()
   if (!eco || eco.dia !== fechaDe() || !chats?.some((c) => c.estado === 'amigos')) return null
   const { mio, quienes } = eco
-  const dice = quienes.length ? `${nombrar(quienes)} ${quienes.length > 1 ? 'respondieron' : 'respondió'}` : mio ? 'Por ahora, solo tú' : 'Léelo y cuéntales qué te dice'
+  const dice = quienes.length ? `${nombrar(quienes)} ${quienes.length > 1 ? 'respondieron' : 'respondió'}` : mio ? 'Por ahora, solo tú' : PREGUNTA_HOY
   return (
     <button className="lectura-viva del-dia" onClick={() => abrirHoja({ tipo: 'eco' })}>
       <span><strong>Pasaje de hoy: {nombreRef(pasajeDelDia())}</strong><small>{dice}</small></span><u>{mio ? 'Ver' : 'Responder'}</u>
