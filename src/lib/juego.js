@@ -1,4 +1,4 @@
-// Camino a casa: Rulo cruza el Salmo 23. Aquí van solo las reglas; no saben de pantallas (el dibujo está en
+// Camino a casa: Rulo cruza un pasaje (datos/niveles.js) y junta sus frases. Aquí van solo las reglas; no saben de pantallas (el dibujo está en
 // juego-dibujo.js y los toques en juego.jsx), así que una prueba puede jugar la partida entera.
 // Medidas en puntos y segundos. x crece hacia adelante; y es la altura sobre el suelo.
 const GRAVEDAD = 2500
@@ -6,6 +6,8 @@ const SALTO = 700
 const SEGUNDO = 560 // el salto en el aire
 const SOSTENER = 0.17 // mantener el dedo alarga el salto hasta aquí
 const RODAR = 0.55
+const PLANEAR = 0.85 // lo que dura el planeo en cada salto, donde hay alas
+const BAJA = -95 // y lo despacio que cae
 const ANTES = 0.13 // un toque un poco antes de pisar también cuenta
 export const PASO = 30 // puntos por cada paso de la cuenta
 
@@ -21,18 +23,16 @@ export const COSAS = {
   arroyo: { w: 92, h: 0, foso: true },
   grieta: { w: 84, h: 0, foso: true },
   rama: { w: 60, h: 118, abajo: 37 },
+  // Bajan hacia él: la piedra que rueda y la ola.
+  rodada: { w: 36, h: 35, anda: -75 },
+  ola: { w: 66, h: 36, anda: -40 },
+  coral: { w: 42, h: 40 },
+  // Se cruza planeando, o con el salto doble.
+  abismo: { w: 200, h: 0, foso: true },
+  // La puerta estrecha: por arriba no se pasa.
+  arco: { w: 48, h: 250, abajo: 37 },
   ave: { w: 44, h: 66, abajo: 38, anda: -60 },
 }
-
-// Un versículo, un paisaje.
-export const TRAMOS = [
-  { v: 245, cosas: ['piedra', 'zarza', 'piedra'] },
-  { v: 262, cosas: ['arroyo', 'piedra', 'arroyo', 'tronco'], cayado: true },
-  { v: 280, cosas: ['rama', 'zarza', 'rama', 'tronco', 'piedra'] },
-  { v: 296, cosas: ['roca', 'lobo', 'grieta', 'ave', 'roca'], cayado: true },
-  { v: 312, cosas: ['cantaro', 'rama', 'cantaro', 'zarza'] },
-  { v: 322, cosas: ['cerca', 'cerca', 'piedra', 'arroyo'] },
-]
 
 // mulberry32: el azar vive en la partida, para poder repetirla.
 function azar(e) {
@@ -43,12 +43,13 @@ function azar(e) {
 }
 
 // frases: cuántas tiene cada versículo. Donde la traducción une dos, el segundo trae 0 y se saltea.
-export function crear({ frases, verso = 0, vuelta = 0, semilla = Date.now(), ancho = 390, siguen = false }) {
+export function crear({ tramos, frases, planea = false, luz = false, meta = 'casa', verso = 0, vuelta = 0, semilla = Date.now(), ancho = 390, siguen = 0 }) {
+  while (!frases[verso] && verso < frases.length - 1) verso++
   const e = {
-    frases, vuelta, semilla: semilla | 0, ancho, verso, frase: 0,
-    fase: 'corre', t: 0, enVerso: 0, x: 0, v: TRAMOS[verso].v * 0.8,
+    tramos, frases, planea, luz, meta, vuelo: 0, planeando: false, vuelta, semilla: semilla | 0, ancho, verso, frase: 0,
+    fase: 'corre', t: 0, enVerso: 0, x: 0, v: tramos[verso].v * 0.8,
     y: 0, vy: 0, saltos: 0, sostiene: 0, rueda: 0, pedido: 0, pisa: 0,
-    cosas: [], proxima: 0, ultima: null, rolloEn: 0, cayado: false, debeCayado: !!TRAMOS[verso].cayado,
+    cosas: [], proxima: 0, ultima: null, rolloEn: 0, cayado: false, debeCayado: !!tramos[verso].cayado,
     inmune: 0, rescate: 0, espera: 0, siguen, casa: null, causa: null, eventos: [],
   }
   e.proxima = Math.max(ancho, 520)
@@ -57,7 +58,7 @@ export function crear({ frases, verso = 0, vuelta = 0, semilla = Date.now(), anc
 }
 
 export const pasos = (e) => Math.floor(e.x / PASO)
-export const velocidad = (e) => Math.min(540, (TRAMOS[e.verso].v + Math.min(30, e.enVerso * 1.2)) * (1 + 0.17 * e.vuelta))
+export const velocidad = (e) => Math.min(540, (e.tramos[e.verso].v + Math.min(30, e.enVerso * 1.2)) * (1 + 0.17 * e.vuelta))
 
 const choca = (e, c) => {
   const k = COSAS[c.tipo], medio = e.rueda ? 15 : 17
@@ -71,10 +72,10 @@ function sembrar(e) {
   const borde = e.x + Math.max(e.ancho, 420) + 80
   if (e.espera || e.fase !== 'corre') return
   while (e.proxima < borde) {
-    const { cosas } = TRAMOS[e.verso]
+    const { cosas } = e.tramos[e.verso]
     let tipo = cosas[Math.floor(azar(e) * cosas.length)]
     if (tipo === e.ultima) tipo = cosas[Math.floor(azar(e) * cosas.length)]
-    // Lo primero del primer versículo es siempre una piedra: con ella se aprende.
+    // Lo que abre cada versículo es siempre lo mismo: con eso se aprende.
     if (!e.ultima && !e.vuelta) tipo = cosas[0]
     e.ultima = tipo
     const k = COSAS[tipo], v = velocidad(e), x = e.proxima
@@ -82,9 +83,9 @@ function sembrar(e) {
     const hueco = v * (1.02 + azar(e) * 0.65) + k.w
     // Un solo rollo a la vez: sobre lo que hay que saltar, debajo de la rama o en el tramo libre.
     if (x > e.rolloEn && !e.cosas.some((c) => c.tipo === 'rollo')) {
-      const encima = azar(e) < 0.55 && tipo !== 'ave' && tipo !== 'lobo'
+      const encima = azar(e) < 0.55 && !k.anda && tipo !== 'abismo'
       e.cosas.push(encima
-        ? { tipo: 'rollo', x: x + k.w / 2, y: tipo === 'rama' ? 17 : k.h + 62 }
+        ? { tipo: 'rollo', x: x + k.w / 2, y: k.abajo ? 17 : k.h + 62 }
         : { tipo: 'rollo', x: x + k.w + (hueco - k.w) * 0.56, y: azar(e) < 0.5 ? 26 : 88 })
       e.rolloEn = Infinity // hasta que lo recoja o se le pase
     } else if (e.debeCayado && !e.cayado && e.enVerso > 1.5) {
@@ -98,11 +99,11 @@ function sembrar(e) {
 function caer(e, c) {
   if (e.cayado) {
     // «Tu vara y tu cayado»: lo levanta y lo pasa por encima.
-    Object.assign(e, { cayado: false, rescate: 1.15, inmune: 2.1, rueda: 0, vy: 0, saltos: 1 })
+    Object.assign(e, { cayado: false, rescate: 1.15, inmune: 2.1, rueda: 0, planeando: false, vy: 0, saltos: 1 })
     e.eventos.push('rescate')
     return
   }
-  Object.assign(e, { fase: 'cae', t: 0, causa: c.tipo, vy: COSAS[c.tipo].foso ? 0 : 420, rueda: 0, siguen: false })
+  Object.assign(e, { fase: 'cae', t: 0, causa: c.tipo, vy: COSAS[c.tipo].foso ? 0 : 420, rueda: 0, siguen: 0, planeando: false })
   e.eventos.push('cae')
 }
 
@@ -111,7 +112,7 @@ function siguiente(e) {
   e.frase = 0
   e.enVerso = 0
   e.ultima = null
-  e.debeCayado = !!TRAMOS[e.verso].cayado
+  e.debeCayado = !!e.tramos[e.verso].cayado
   e.proxima = Math.max(e.proxima, e.x + Math.max(e.ancho, 420) + 40)
   e.rolloEn = e.x
   e.eventos.push('paisaje')
@@ -123,8 +124,7 @@ function recoger(e, c) {
   if (c.tipo === 'cayado') { e.cayado = true; e.eventos.push('cayado'); return }
   e.frase++
   e.rolloEn = e.x + velocidad(e) * 2.4
-  // «El bien y la misericordia me seguirán»: desde aquí lo siguen dos corderos.
-  if (e.verso === 5) e.siguen = true
+  e.siguen = Math.max(e.siguen, e.tramos[e.verso].corderos ?? 0)
   e.eventos.push('frase')
   if (e.frase < e.frases[e.verso]) return
   e.eventos.push('verso')
@@ -167,7 +167,7 @@ export function paso(e, dt, { salto = false, sostiene = false, abajo = false } =
       if (e.saltos) e.eventos.push('vuelta')
       else e.eventos.push('salto')
       e.vy = e.saltos ? SEGUNDO : SALTO
-      Object.assign(e, { pedido: 0, sostiene: e.saltos ? 0 : SOSTENER, rueda: 0 })
+      Object.assign(e, { pedido: 0, sostiene: e.saltos ? 0 : SOSTENER, rueda: 0, vuelo: e.saltos ? e.vuelo : PLANEAR })
       e.saltos++
     }
     const enAire = e.saltos > 0 || e.y > 0
@@ -175,9 +175,11 @@ export function paso(e, dt, { salto = false, sostiene = false, abajo = false } =
       e.sostiene = sostiene && !abajo ? Math.max(0, e.sostiene - dt) : 0
       if (abajo && !salto) e.vy = Math.min(e.vy, -900)
       e.vy -= GRAVEDAD * (e.sostiene && e.vy > 0 ? 0.45 : 1) * dt
+      e.planeando = e.planea && sostiene && !abajo && e.vy < 0 && e.vuelo > 0
+      if (e.planeando) { e.vuelo -= dt; e.vy = Math.max(e.vy, BAJA) }
       e.y += e.vy * dt
       if (e.y <= 0) {
-        Object.assign(e, { y: 0, vy: 0, saltos: 0, pisa: 0.16 })
+        Object.assign(e, { planeando: false, y: 0, vy: 0, saltos: 0, pisa: 0.16 })
         e.eventos.push('pisa')
         if (abajo) e.rueda = RODAR
       }

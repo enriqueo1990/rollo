@@ -1,27 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import { crear, paso, pasos } from './lib/juego.js'
-import { crearDibujo, PAISAJES } from './lib/juego-dibujo.js'
+import { NIVELES } from './datos/niveles.js'
+import { COSAS, crear, paso, pasos } from './lib/juego.js'
+import { crearDibujo, METAS, PAISAJES } from './lib/juego-dibujo.js'
 import { cabeza, C, N } from './lib/oveja.js'
 import { cargarVersos, esRemota, LOCALES, rotuloDe, textoDe } from './lib/biblia.js'
 import { trozos } from './lib/trozos.js'
-import { nombreRef } from './lib/ref.js'
+import { leerRef, nombreRef } from './lib/ref.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
 import { quieto } from './lib/movimiento.js'
 import { nota, sonar, toque } from './lib/sonido.js'
 import { Cerrar } from './iconos.jsx'
 import './juego.css'
 
-// Camino a casa: Rulo cruza el Salmo 23 y cada rollo que recoge trae la frase que sigue.
-// Las reglas están en lib/juego.js y el dibujo en lib/juego-dibujo.js; aquí van los toques, el texto y los carteles.
+// Camino a casa: diez caminos, cada uno con un pasaje. Cada rollo que Rulo recoge trae la frase que sigue.
+// Los caminos están en datos/niveles.js, las reglas están en lib/juego.js y el dibujo en lib/juego-dibujo.js; aquí van los toques, el texto y los carteles.
 const BUSCA = 'LUK.15.5'
 const numero = (n) => n.toLocaleString('es')
 const cuentaPasos = (n) => `${numero(n)} ${n === 1 ? 'paso' : 'pasos'}`
 
-// El salmo en la versión de la persona. Si es de las que necesitan conexión y no llega, en la que está en la app.
-async function traer(version) {
+// Lo que lleva en cada camino. Antes había uno solo, el del Salmo 23, y su marca se guardaba suelta.
+const marcaDe = (juego, id) => juego.caminos?.[id] ?? (id === NIVELES[0].id ? { mejor: juego.mejor, llego: juego.llego } : { mejor: 0, llego: 0 })
+// Un camino se abre al llegar al final del anterior.
+// Para probarlos en desarrollo: con ?caminos en la dirección están todos abiertos.
+const TODOS = import.meta.env.DEV && location.search.includes('caminos')
+const abierto = (juego, i) => TODOS || i === 0 || marcaDe(juego, NIVELES[i - 1].id).llego > 0 || marcaDe(juego, NIVELES[i].id).llego > 0
+const llegados = (juego) => NIVELES.filter((n) => marcaDe(juego, n.id).llego).length
+const porDonde = (juego) => Math.max(0, NIVELES.findIndex((n) => !marcaDe(juego, n.id).llego))
+
+// El pasaje en la versión de la persona. Si es de las que necesitan conexión y no llega, en la que está en la app.
+async function traer(version, nivel) {
   const de = async (v) => {
-    const [versos, busca] = await Promise.all([cargarVersos(v, 'PSA', 23), textoDe(v, BUSCA)])
-    return { version: v, versos: versos.slice(0, 6).map((x) => (x ? trozos(x).map((p) => p.join(' ')) : [])), busca: busca.replace(/[;:,.]$/, '') }
+    const [versos, busca] = await Promise.all([
+      Promise.all(nivel.tramos.map(async ({ ref }) => { const { libro, cap, desde } = leerRef(ref); return (await cargarVersos(v, libro, cap))[desde - 1] })),
+      textoDe(v, BUSCA),
+    ])
+    return { id: nivel.id, version: v, versos: versos.map((x) => (x ? trozos(x).map((p) => p.join(' ')) : [])), busca: busca.replace(/[;:,.]$/, '') }
   }
   if (!esRemota(version)) return de(version)
   const tarde = new Promise((_, no) => setTimeout(no, 4000))
@@ -32,25 +45,47 @@ const Pausa = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="curren
 const Rueda = () => <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-3-6.5M16.5 12a4.5 4.5 0 1 1-4.5-4.5c1.7 0 2.6 1.2 2.6 2.6" /><path d="M20.8 2.500v4h-4" strokeLinejoin="round" /></svg>
 const Cayado = () => <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M8 21.500V8a4.5 4.5 0 1 1 9 0v1.5" /></svg>
 
-export function HojaJuego({ cerrar, leerSalmo, invitar }) {
+const Candado = () => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2.5" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+
+export function HojaJuego({ cerrar, abrirPasaje, invitar }) {
   const { version, juego, sonido } = useGuardado()
-  const [salmo, setSalmo] = useState(null)
+  const [n, setN] = useState(() => porDonde(juego))
+  const nivel = NIVELES[n], mia = marcaDe(juego, nivel.id)
+  const [pasaje, setPasaje] = useState(null)
+  const salmo = pasaje?.id === nivel.id ? pasaje : null
   const [falla, setFalla] = useState(false)
   // fase: inicio, corre, pausa, cayo o llego.
-  const [ver, setVer] = useState({ fase: 'inicio', verso: 0, frase: 0, vuelta: 0 })
+  const [ver, setVer] = useState({ fase: 'inicio', verso: nivel.muestra ?? 0, frase: 0, vuelta: 0 })
   const [cayado, setCayado] = useState(false)
   const [aviso, setAviso] = useState(null)
   const dialogo = useRef(null), lienzo = useRef(null), marca = useRef(null)
   const r = useRef({ e: null, antes: 0, abajo: false, sostiene: false, salto: false, y0: null }).current
   const vivo = useRef(null)
-  vivo.current = { ver, salmo }
+  vivo.current = { ver, nivel }
 
   useEffect(() => {
     let activo = true
     setFalla(false)
-    traer(version).then((s) => activo && setSalmo(s), () => activo && setFalla(true))
+    setPasaje(null)
+    traer(version, nivel).then((s) => activo && setPasaje(s), () => activo && setFalla(true))
     return () => { activo = false }
-  }, [version])
+  }, [version, nivel])
+
+  // Antes de empezar, Rulo pasea por el camino elegido.
+  function pasear(nv) {
+    r.e = crear({ ...nv, frases: nv.tramos.map(() => 9), verso: nv.muestra ?? 0, semilla: 1, ancho: r.ancho })
+    r.e.v = 130
+    r.dibujo.limpiar(true)
+  }
+  const elegir = (i) => {
+    const nv = NIVELES[i]
+    clearTimeout(r.espera)
+    setN(i)
+    setAviso(null)
+    setCayado(false)
+    setVer({ fase: 'inicio', verso: nv.muestra ?? 0, frase: 0, vuelta: 0 })
+    pasear(nv)
+  }
 
   // El motor: un solo ciclo de cuadros mientras el juego está abierto.
   useEffect(() => {
@@ -60,9 +95,7 @@ export function HojaJuego({ cerrar, leerSalmo, invitar }) {
     r.dibujo = d
     let reloj, antes = 0, resto = 0
     const medir = () => { r.ancho = d.medir().ancho; if (r.e) { r.e.ancho = r.ancho; d.cuadro(r.e, 0) } }
-    // Antes de empezar, Rulo pasea.
-    r.e = crear({ frases: [9, 9, 9, 9, 9, 9], semilla: 1 })
-    r.e.v = 130
+    pasear(nivel)
     medir()
     const cuadro = (ahora) => {
       reloj = requestAnimationFrame(cuadro)
@@ -97,7 +130,7 @@ export function HojaJuego({ cerrar, leerSalmo, invitar }) {
     const era = [m.content, html.background, body.background]
     return () => { [m.content, html.background, body.background] = era }
   }, [])
-  const paisaje = PAISAJES[ver.verso]
+  const tramo = nivel.tramos[ver.verso], paisaje = PAISAJES[tramo.paisaje]
   useEffect(() => {
     document.querySelector('meta[name=theme-color]').content = paisaje.cielo
     document.documentElement.style.background = document.body.style.background = paisaje.cielo
@@ -112,9 +145,9 @@ export function HojaJuego({ cerrar, leerSalmo, invitar }) {
     else if (ev === 'cayado') { setCayado(true); if (suena) nota(8); setAviso('Tienes el cayado: si tropiezas, te levanta') }
     else if (ev === 'rescate') { setCayado(false); setAviso(null); if (suena) sonar('capitulo'); navigator.vibrate?.(30) }
     else if (ev === 'cae' || ev === 'llego') {
-      const total = r.antes + pasos(e), { juego: j } = leer(), llego = ev === 'llego'
-      r.marca = { total, nueva: total > j.mejor && j.mejor > 0 }
-      guardar(({ juego: j }) => ({ juego: { mejor: Math.max(j.mejor, total), llego: j.llego + (llego ? 1 : 0) } }))
+      const total = r.antes + pasos(e), { juego: j } = leer(), llego = ev === 'llego', { id } = vivo.current.nivel, m = marcaDe(j, id)
+      r.marca = { total, nueva: total > m.mejor && m.mejor > 0, estrena: llego && !m.llego }
+      guardar(({ juego: j }) => { const m = marcaDe(j, id); return { juego: { ...j, caminos: { ...j.caminos, [id]: { mejor: Math.max(m.mejor, total), llego: m.llego + (llego ? 1 : 0) } } } } })
       if (suena) llego ? sonar('meta') : toque(0.4)
       navigator.vibrate?.(llego ? [20, 60, 20, 60, 40] : 45)
       setCayado(false)
@@ -132,10 +165,10 @@ export function HojaJuego({ cerrar, leerSalmo, invitar }) {
   const empezar = ({ verso = 0, vuelta = 0, sigue = false } = {}) => {
     const frases = salmo.versos.map((v) => v.length), viejo = r.e
     r.antes = sigue ? r.antes + pasos(viejo) : 0
-    r.e = crear({ frases, verso, vuelta, ancho: r.ancho, siguen: sigue && viejo.siguen })
+    r.e = crear({ ...nivel, frases, verso, vuelta, ancho: r.ancho, siguen: sigue ? viejo.siguen : 0 })
     Object.assign(r, { salto: false, sostiene: false, abajo: false, baja: false })
     r.dibujo.limpiar()
-    setVer({ fase: 'corre', verso, frase: 0, vuelta })
+    setVer({ fase: 'corre', verso: r.e.verso, frase: 0, vuelta })
     dialogo.current.focus()
   }
   function pausar() { if (vivo.current.ver.fase === 'corre' && ['corre', 'llega'].includes(r.e.fase)) setVer((v) => ({ ...v, fase: 'pausa' })) }
@@ -160,69 +193,86 @@ export function HojaJuego({ cerrar, leerSalmo, invitar }) {
 
   const frases = salmo?.versos[ver.verso] ?? []
   const largo = frases.join(' ').length
-  const enseña = jugando && !juego.llego && !ver.vuelta && !ver.frase
-  const pista = aviso ?? (!enseña ? null
-    : ver.verso === 0 ? (conTeclas ? 'Salta con la barra espaciadora' : 'Toca para saltar')
-      : ver.verso === 1 ? (conTeclas ? 'Otra vez en el aire, y salta más alto' : 'Toca otra vez en el aire y salta más alto')
-        : ver.verso === 2 ? (conTeclas ? 'Rueda bajo las ramas con la flecha abajo' : 'Bajo las ramas se pasa rodando') : null)
+  const enseña = jugando && !mia.llego && !ver.vuelta && !ver.frase
+  const pista = aviso ?? (enseña ? tramo.pista?.[conTeclas ? 1 : 0] : null)
+  const libre = abierto(juego, n)
 
   return (
-    <dialog ref={dialogo} className="juego" tabIndex="-1" aria-label="Camino a casa, un juego con el Salmo 23" data-fase={ver.fase} style={{ '--tinta': paisaje.tinta, '--cielo': paisaje.cielo, '--hondo': paisaje.suelo, '--borde': paisaje.borde }}
+    <dialog ref={dialogo} className="juego" tabIndex="-1" aria-label="Camino a casa, un juego con pasajes de la Biblia" data-fase={ver.fase} style={{ '--tinta': paisaje.tinta, '--cielo': paisaje.cielo, '--hondo': paisaje.suelo, '--borde': paisaje.borde }}
       onClose={(ev) => { if (ev.target === dialogo.current) cerrar() }} onCancel={(ev) => { if (jugando) { ev.preventDefault(); pausar() } }}
       onKeyDown={(ev) => tecla(ev, true)} onKeyUp={(ev) => tecla(ev, false)} onContextMenu={(ev) => ev.preventDefault()} {...dedo}>
       <canvas ref={lienzo} aria-hidden="true" />
       <div className="juego-arriba">
         <div className="juego-barra">
           <button className="icono" aria-label="Salir del juego" onClick={salir}><Cerrar /></button>
-          <div className="tramos" role="img" aria-label={`Versículo ${ver.verso + 1} de 6`}>{PAISAJES.map((_, i) => <i key={i} style={{ '--va': ver.fase === 'llego' || i < ver.verso ? 1 : i > ver.verso || !frases.length ? 0 : ver.frase / frases.length }} />)}</div>
+          {ver.fase === 'inicio' ? <span /> : <div className="tramos" role="img" aria-label={`Versículo ${ver.verso + 1} de ${nivel.tramos.length}`}>{nivel.tramos.map((_, i) => <i key={i} style={{ '--va': ver.fase === 'llego' || i < ver.verso ? 1 : i > ver.verso || !frases.length ? 0 : ver.frase / frases.length }} />)}</div>}
           {jugando ? <button className="icono" aria-label="Pausa" onClick={pausar}><Pausa /></button> : <span />}
         </div>
 
         {(jugando || ver.fase === 'pausa') && (
-          <div className="juego-cita"><strong>{nombreRef(`PSA.23.${ver.verso + 1}`)}</strong><small>{salmo && rotuloDe(salmo.version)}</small><b><span ref={marca}>0</span> pasos</b></div>
+          <div className="juego-cita"><strong>{nombreRef(tramo.ref)}</strong><small>{salmo && rotuloDe(salmo.version)}</small><b><span ref={marca}>0</span> pasos</b></div>
         )}
         {jugando && (
-          <p key={ver.verso} className="juego-verso" style={{ '--letra': largo < 60 ? 1 : largo < 95 ? 0.86 : largo < 130 ? 0.74 : 0.68 }} aria-live="polite">
+          <p key={ver.verso} className="juego-verso" style={{ '--letra': largo < 60 ? 1 : largo < 95 ? 0.86 : largo < 130 ? 0.74 : largo < 165 ? 0.66 : 0.58 }} aria-live="polite">
             {frases.map((f, i) => <span key={i} data-falta={i >= ver.frase || undefined}>{i < ver.frase ? f : <span aria-hidden="true">{f}</span>}{' '}</span>)}
           </p>
         )}
 
         {ver.fase === 'inicio' && (
-          <Cartel titulo="Camino a casa" listo={!!salmo}>
-            <p>Rulo cruza el Salmo 23. Cada rollo que recoge trae la frase que sigue.</p>
-            {falla ? <p>No se pudo cargar el salmo. Revisa tu conexión y vuelve a entrar.</p> : <button className="boton" disabled={!salmo} onClick={() => empezar()}>Empezar</button>}
+          <Cartel key={nivel.id} titulo={nivel.nombre} listo={!!salmo}>
+            <p><b>Camino {n + 1}.</b> {nivel.cita}</p>
+            {!libre ? <p>Se abre al llegar al final de «{NIVELES[n - 1].nombre}».</p>
+              : falla ? <p>No se pudo cargar el pasaje. Revisa tu conexión y vuelve a entrar.</p>
+                : <button className="boton" disabled={!salmo} onClick={() => empezar()}>Empezar</button>}
             {invitar && <button className="boton segundo" onClick={invitar}>Invitar a un amigo</button>}
-            {juego.mejor > 0 && <p className="juego-marca">Tu mejor camino: {cuentaPasos(juego.mejor)}</p>}
+            {mia.mejor > 0 && <p className="juego-marca">Tu mejor camino: {cuentaPasos(mia.mejor)}</p>}
           </Cartel>
         )}
         {ver.fase === 'pausa' && (
           <Cartel titulo="Pausa">
             <button className="boton" onClick={seguir}>Seguir</button>
             <button className="boton segundo" aria-pressed={sonido} onClick={() => guardar({ sonido: !sonido })}>{sonido ? 'Apagar los sonidos' : 'Prender los sonidos'}</button>
+            <button className="boton segundo" onClick={() => elegir(n)}>Ver los caminos</button>
           </Cartel>
         )}
         {ver.fase === 'cayo' && (
           <Cartel titulo="El pastor lo encontró">
             <blockquote>«{salmo.busca}».<cite>{nombreRef(BUSCA)}</cite></blockquote>
-            <p className="juego-marca">{cuentaPasos(r.marca.total)}{r.marca.nueva ? ', tu mejor camino' : juego.mejor > r.marca.total ? `. El mejor, ${numero(juego.mejor)}` : ''}</p>
-            <button className="boton" onClick={() => empezar({ verso: ver.verso })}>{ver.verso ? `Seguir desde el versículo ${ver.verso + 1}` : 'Otra vez'}</button>
+            <p className="juego-marca">{cuentaPasos(r.marca.total)}{r.marca.nueva ? ', tu mejor camino' : mia.mejor > r.marca.total ? `. El mejor, ${numero(mia.mejor)}` : ''}</p>
+            <button className="boton" onClick={() => empezar({ verso: ver.verso })}>{ver.verso ? `Seguir desde ${nombreRef(tramo.ref)}` : 'Otra vez'}</button>
             {ver.verso > 0 && <button className="boton segundo" onClick={() => empezar()}>Desde el principio</button>}
+            <button className="boton segundo" onClick={() => elegir(n)}>Ver los caminos</button>
           </Cartel>
         )}
         {ver.fase === 'llego' && (
-          <Cartel titulo="¡En casa!">
-            <p>Rulo cruzó el salmo entero.</p>
+          <Cartel titulo={METAS[nivel.meta]}>
+            <p>{r.marca.estrena && llegados(juego) === NIVELES.length ? 'Rulo cruzó los diez caminos.' : `Rulo cruzó ${nivel.cita} de principio a fin.`}</p>
             <p className="juego-marca">{cuentaPasos(r.marca.total)}{r.marca.nueva ? ', tu mejor camino' : ''}</p>
-            <button className="boton" onClick={() => empezar({ vuelta: ver.vuelta + 1, sigue: true })}>Otra vuelta, más rápido</button>
-            <button className="boton segundo" onClick={leerSalmo}>Leer el Salmo 23</button>
+            {n + 1 < NIVELES.length && <button className="boton" onClick={() => elegir(n + 1)}>Camino {n + 2}: {NIVELES[n + 1].nombre}</button>}
+            <button className={n + 1 < NIVELES.length ? 'boton segundo' : 'boton'} onClick={() => empezar({ vuelta: ver.vuelta + 1, sigue: true })}>Otra vuelta, más rápido</button>
+            <button className="boton segundo" onClick={() => abrirPasaje(nivel.tramos[0].ref)}>Leer el pasaje</button>
             {invitar && <button className="boton segundo" onClick={invitar}>Invitar a un amigo</button>}
           </Cartel>
         )}
       </div>
 
+      {ver.fase === 'inicio' && (
+        <nav className="juego-caminos" aria-label="Caminos">
+          {NIVELES.map((x, i) => {
+            const q = PAISAJES[x.tramos[x.muestra ?? 0].paisaje], si = abierto(juego, i), ya = marcaDe(juego, x.id).llego > 0
+            return (
+              <button key={x.id} aria-current={i === n || undefined} data-cerrado={!si || undefined} style={{ '--c': q.cielo, '--t': q.tinta }} onClick={() => elegir(i)}
+                aria-label={`Camino ${i + 1}, ${x.nombre}${ya ? ', ya llegaste' : si ? '' : ', cerrado'}`}>
+                {si ? i + 1 : <Candado />}{ya && <i aria-hidden="true"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m2.500 6.300 2.400 2.400 4.600-5" /></svg></i>}
+              </button>
+            )
+          })}
+        </nav>
+      )}
+
       {jugando && (
         <div className="juego-abajo">
-          <button className="juego-rueda" onPointerDown={(ev) => { ev.currentTarget.setPointerCapture?.(ev.pointerId); r.abajo = r.baja = true }} onPointerUp={soltarRueda} onPointerCancel={soltarRueda} onLostPointerCapture={soltarRueda} data-llama={(enseña && ver.verso === 2) || undefined}><Rueda />Rodar</button>
+          <button className="juego-rueda" onPointerDown={(ev) => { ev.currentTarget.setPointerCapture?.(ev.pointerId); r.abajo = r.baja = true }} onPointerUp={soltarRueda} onPointerCancel={soltarRueda} onLostPointerCapture={soltarRueda} data-llama={(enseña && COSAS[tramo.cosas[0]].abajo) || undefined}><Rueda />Rodar</button>
           <p role="status">{pista && <span key={pista}>{pista}</span>}</p>
           {cayado && <span className="juego-cayado" role="img" aria-label="Tienes el cayado"><Cayado /></span>}
         </div>
@@ -240,7 +290,7 @@ function Cartel({ titulo, listo = true, children }) {
 }
 
 // La entrada en Explorar: Rulo de noche, con la casa encendida al fondo.
-const P = PAISAJES[3]
+const P = PAISAJES.valle
 // En pantallas anchas se ve más hacia la izquierda: el paisaje se repite para ese lado.
 const seguido = (d) => [-800, -400, 0].map((x) => `<g transform="translate(${x})">${d}</g>`).join('')
 // Las estrellas esquivan el texto; las de la izquierda salen solo donde sobra lugar.
@@ -253,11 +303,11 @@ const PORTADA = `<g class="lejanas" transform="translate(-400)">${ESTRELLAS}</g>
   + `<path d="M-800 118H400V140H-800Z" fill="${P.suelo}"/><path d="M-800 116H400V120H-800Z" fill="${P.borde}"/>`
   + `<g transform="translate(262 117) scale(.86)"><g stroke="${N}" stroke-width="5.5" stroke-linecap="round"><path d="M-12-16-21-4M-6-16-10-3M8-16 15-3M13-16 24-6"/></g><g fill="${C}"><circle cx="-24" cy="-32" r="6"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${(Math.cos(i * 0.628) * 17 - 1).toFixed(1)}" cy="${(-27 + Math.sin(i * 0.628) * 10).toFixed(1)}" r="8.5"/>`).join('')}<circle cx="-1" cy="-28" r="14"/></g><g transform="translate(-5 -63) scale(.0625) translate(-160 -225)">${cabeza({ ojos: 'feliz', rubor: true })}</g></g>`
 export function EntradaJuego({ abrir }) {
-  const { juego } = useGuardado()
+  const { juego } = useGuardado(), va = llegados(juego)
   return (
     <button className="tarjeta-juego" onClick={abrir} style={{ background: P.cielo, color: P.tinta }}>
       <svg viewBox="-440 0 840 132" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PORTADA }} />
-      <span>{juego.mejor ? `Tu mejor camino: ${cuentaPasos(juego.mejor)}` : 'Un juego con el Salmo 23'}</span><strong>Camino a casa</strong>
+      <span>{va ? `Llegaste en ${va} de ${NIVELES.length} caminos` : 'Un juego con diez pasajes'}</span><strong>Camino a casa</strong>
     </button>
   )
 }

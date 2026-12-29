@@ -38,6 +38,15 @@
 @keyframes juego-llama { to { box-shadow: 0 0 0 9px color-mix(in srgb, var(--borde) 35%, transparent); } }
 .juego-cayado { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #e2a52e; color: #3b2a06; animation: juego-cartel .34s cubic-bezier(.2, .85, .25, 1); }
 
+/* Los diez caminos, en la tierra bajo los pies de Rulo. */
+.juego-caminos { position: absolute; inset: auto 0 0; width: min(100%, 724px); margin: auto; padding: 0 18px calc(env(safe-area-inset-bottom) + 12px); display: grid; grid-template-columns: repeat(5, 46px); justify-content: space-between; gap: 8px; }
+.juego-caminos button { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--c); color: var(--t); font-size: 21px; font-weight: 800; line-height: 1; }
+.juego-caminos button:active { scale: .92; }
+.juego-caminos [aria-current] { box-shadow: 0 0 0 3px var(--hondo), 0 0 0 6px #fff; }
+.juego-caminos [data-cerrado] { background: color-mix(in srgb, #fff 18%, var(--hondo)); color: #fff; }
+.juego-caminos i { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #ffc64a; color: #3b2a06; }
+@media (min-width: 620px) { .juego-caminos { grid-template-columns: repeat(10, 46px); padding-bottom: calc(env(safe-area-inset-bottom) + 24px); } }
+
 /* Acostado o en una ventana baja, el texto deja lugar al camino. */
 @media (max-height: 520px) {
   .juego-verso { font-size: calc(clamp(19px, 7dvh, 30px) * (.4 + .6 * var(--letra))); margin-top: 6px; }

@@ -30,7 +30,7 @@ npm test
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
 | `src/pantallas-extra.js` | Todo lo que no es el rollo; se baja aparte, después de la primera tarjeta |
 | `vite.config.js` | Arma `biblia/<versión>/temas.json`, con el texto de los pasajes de los temas en un solo archivo |
-| `src/juego.jsx`, `src/lib/juego.js`, `src/lib/juego-dibujo.js` | Camino a casa, el juego del Salmo 23 en Explorar: toques y carteles, reglas y dibujo. Al cambiar las reglas, `tests/juego.test.mjs` juega el salmo entero para comprobar que se pueda pasar |
+| `src/juego.jsx`, `src/lib/juego.js`, `src/lib/juego-dibujo.js` | Camino a casa, el juego de Explorar: toques y carteles, reglas y dibujo. Los diez caminos, con sus pasajes, están en `src/datos/niveles.js`. Al cambiar las reglas o un camino, `tests/juego.test.mjs` los juega enteros para comprobar que se puedan pasar |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
 | `src/lib/sincronia.js` | Lleva los guardados a la cuenta y los trae a cada dispositivo |
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
