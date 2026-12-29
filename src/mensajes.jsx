@@ -13,7 +13,7 @@ import { FilaHoy } from './hoy.jsx'
 import { esReaccion, primerNombre } from './datos/reacciones.js'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
-import { arte } from './lib/arte.js'
+import { RuloVivo } from './rulo-vivo.jsx'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas } from './iconos.jsx'
 
 const LARGO = 1000
@@ -181,7 +181,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
         </ul>
       ) : chats && !solicitudes.length && !hayAmigos && (
         <div className="vacia">
-          <svg viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" style={{ background: paletaDe(yo.usuario).campo }} dangerouslySetInnerHTML={{ __html: arte('ovejas', paletaDe(yo.usuario), 7, 780) }} />
+          <RuloVivo gesto="saluda" medida={132} />
           <h2>Aquí van a estar tus amigos</h2>
           <p>Muéstrale tu código a alguien que tengas cerca, o mándale tu enlace.</p>
           <button className="boton" onClick={() => abrirHoja({ tipo: 'enlace' })}>Mostrar mi código</button>

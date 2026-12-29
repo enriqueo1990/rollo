@@ -1,0 +1,119 @@
+/* Hecho por scripts/rulo-vivo.mjs a partir de diseno/rulo-simple.html. No se edita a mano. */
+.rulo-vivo { display: block; flex: none; overflow: visible; }
+.rulo-vivo .rv-todo, .rulo-vivo .rv-cuerpo, .rulo-vivo .rv-cabeza, .rulo-vivo .rv-copete, .rulo-vivo .rv-espiral, .rulo-vivo .ojo, .rulo-vivo .rv-oreja-i, .rulo-vivo .rv-oreja-d, .rulo-vivo .rv-brazo-i, .rulo-vivo .rv-brazo-d, .rulo-vivo .rv-sombra, .rulo-vivo .rv-zzz text, .rulo-vivo .rv-papelitos > * { transform-box: fill-box; }
+.rulo-vivo .rv-todo { transform-origin: 50% 100%; }
+.rulo-vivo .rv-cuerpo { transform-origin: 50% 100%; animation: rv-respira 3.2s ease-in-out infinite; }
+.rulo-vivo .rv-cabeza { transform-origin: 50% 90%; animation: rv-cabecea 3.2s ease-in-out infinite; }
+.rulo-vivo .rv-copete { transform-origin: 50% 100%; animation: rv-copete 3.2s ease-in-out infinite; }
+.rulo-vivo .rv-espiral { transform-origin: 50% 50%; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rv-enrolla 1.1s .2s cubic-bezier(.3, .8, .3, 1) forwards; }
+.rulo-vivo .ojo { transform-origin: 50% 50%; animation: rv-parpadea 4.6s infinite; }
+.rulo-vivo .brillo { transform-origin: 50% 50%; animation: rv-brilla 2.4s ease-in-out infinite; }
+.rulo-vivo .rv-ojos-feliz, .rulo-vivo .rv-ojos-fuerza, .rulo-vivo .rv-ojos-dormida, .rulo-vivo .rv-boca-abierta, .rulo-vivo .rv-corazon { display: none; }
+@keyframes rv-brilla { 50% { transform: scale(.7); opacity: .75; } }
+@keyframes rv-flota { 0% { transform: translateY(8px) scale(.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-46px) scale(1.15); opacity: 0; } }
+.rulo-vivo.saluda .rv-ojos-normal, .rulo-vivo.celebra .rv-ojos-normal, .rulo-vivo.salta .rv-ojos-normal, .rulo-vivo.duerme .rv-ojos-normal { display: none; }
+.rulo-vivo.saluda .rv-ojos-feliz, .rulo-vivo.celebra .rv-ojos-feliz, .rulo-vivo.salta .rv-ojos-fuerza, .rulo-vivo.duerme .rv-ojos-dormida { display: block; }
+.rulo-vivo.salta .rv-boca, .rulo-vivo.celebra .rv-boca { display: none; }
+.rulo-vivo.salta .rv-boca-abierta, .rulo-vivo.celebra .rv-boca-abierta { display: block; }
+.rulo-vivo.saluda .rv-corazon { display: block; }
+.rulo-vivo.saluda .rv-corazon path { transform-box: fill-box; transform-origin: 50% 50%; animation: rv-flota 1.8s ease-out infinite; }
+.rulo-vivo .rv-oreja-i { transform-origin: 100% 50%; animation: rv-oreja 5.5s 1s infinite; }
+.rulo-vivo .rv-oreja-d { transform-origin: 0% 50%; }
+.rulo-vivo .rv-brazo-i { transform-origin: 50% 8%; transform: rotate(18deg); }
+.rulo-vivo .rv-brazo-d { transform-origin: 50% 8%; transform: rotate(-18deg); }
+.rulo-vivo .rv-zzz, .rulo-vivo .rv-pergamino, .rulo-vivo .rv-papelitos { opacity: 0; transition: opacity .25s; }
+.rulo-vivo .rv-sombra { transform-origin: 50% 50%; }
+@keyframes rv-respira { 50% { transform: scale(1.025, .975); } }
+@keyframes rv-cabecea { 50% { transform: translateY(3px); } }
+@keyframes rv-copete { 50% { transform: rotate(-4deg); } }
+@keyframes rv-enrolla { to { stroke-dashoffset: 0; } }
+@keyframes rv-parpadea { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes rv-oreja { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(-16deg); } 96% { transform: rotate(6deg); } }
+.rulo-vivo.saluda .rv-brazo-d { animation: rv-saluda .7s ease-in-out infinite alternate; }
+.rulo-vivo.saluda .rv-cabeza { animation: rv-ladea 1.4s ease-in-out infinite alternate; }
+@keyframes rv-saluda { from { transform: rotate(-150deg); } to { transform: rotate(-112deg); } }
+@keyframes rv-ladea { from { transform: rotate(-3deg); } to { transform: rotate(5deg); } }
+.rulo-vivo.salta .rv-todo { animation: rv-salta .8s cubic-bezier(.3, 0, .4, 1) infinite; }
+.rulo-vivo.salta .rv-sombra { animation: rv-sombra .8s cubic-bezier(.3, 0, .4, 1) infinite; }
+.rulo-vivo.salta .rv-brazo-i { animation: rv-alza-i .8s infinite; }
+.rulo-vivo.salta .rv-brazo-d { animation: rv-alza-d .8s infinite; }
+.rulo-vivo.salta .rv-copete { animation: rv-rebota .8s infinite; }
+@keyframes rv-salta { 0%, 100% { transform: translateY(0) scale(1.08, .9); } 18% { transform: translateY(0) scale(.94, 1.08); } 50% { transform: translateY(-74px) scale(1, 1); } 86% { transform: translateY(0) scale(1, 1); } }
+@keyframes rv-sombra { 0%, 100% { transform: scale(1.06); opacity: .22; } 50% { transform: scale(.6); opacity: .1; } }
+@keyframes rv-alza-i { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(120deg); } }
+@keyframes rv-alza-d { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-120deg); } }
+@keyframes rv-rebota { 0%, 100% { transform: scale(1.1, .85); } 50% { transform: scale(.95, 1.12); } }
+.rulo-vivo.lee .rv-pergamino { opacity: 1; }
+.rulo-vivo.lee .rv-brazo-i { transform: rotate(-62deg); }
+.rulo-vivo.lee .rv-brazo-d { transform: rotate(62deg); }
+.rulo-vivo.lee .rv-cabeza { animation: rv-lee 5s ease-in-out infinite; }
+.rulo-vivo.lee .iris { animation: rv-renglon 2.5s ease-in-out infinite; }
+@keyframes rv-lee { 0%, 100% { transform: translateY(6px) rotate(-2deg); } 50% { transform: translateY(8px) rotate(2deg); } }
+@keyframes rv-renglon { 0% { transform: translate(-3px, 4px); } 80% { transform: translate(3px, 4px); } 100% { transform: translate(-3px, 5px); } }
+.rulo-vivo.duerme .rv-cuerpo { animation-duration: 4.6s; }
+.rulo-vivo.duerme .rv-cabeza { animation: rv-duerme 4.6s ease-in-out infinite; }
+.rulo-vivo.duerme .rv-oreja-i { animation: none; transform: rotate(-14deg); }
+.rulo-vivo.duerme .rv-oreja-d { transform: rotate(14deg); }
+.rulo-vivo.duerme .rv-zzz { opacity: 1; }
+.rulo-vivo.duerme .rv-zzz text { animation: rv-zeta 3s linear infinite; }
+.rulo-vivo.duerme .rv-zzz text:nth-child(2) { animation-delay: 1s; }
+.rulo-vivo.duerme .rv-zzz text:nth-child(3) { animation-delay: 2s; }
+@keyframes rv-duerme { 0%, 100% { transform: translateY(8px) rotate(7deg); } 50% { transform: translateY(12px) rotate(8deg); } }
+@keyframes rv-zeta { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(34px, -70px) scale(1.25); opacity: 0; } }
+.rulo-vivo.celebra .rv-todo { animation: rv-baila .5s ease-in-out infinite alternate; }
+.rulo-vivo.celebra .rv-brazo-i { animation: rv-festeja-i .25s ease-in-out infinite alternate; }
+.rulo-vivo.celebra .rv-brazo-d { animation: rv-festeja-d .25s ease-in-out infinite alternate; }
+.rulo-vivo.celebra .rv-espiral { animation: rv-enrolla 1.1s forwards, rv-gira 1s linear infinite; }
+.rulo-vivo.celebra .rv-papelitos { opacity: 1; }
+.rulo-vivo.celebra .rv-papelitos > * { animation: rv-papelito 1.3s ease-in infinite; }
+@keyframes rv-baila { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-12px); } }
+@keyframes rv-festeja-i { from { transform: rotate(125deg); } to { transform: rotate(150deg); } }
+@keyframes rv-festeja-d { from { transform: rotate(-125deg); } to { transform: rotate(-150deg); } }
+@keyframes rv-gira { to { transform: rotate(360deg); } }
+@keyframes rv-papelito { 0% { transform: translateY(-40px) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(330px) rotate(300deg); opacity: 0; } }
+.rulo-vivo .rv-cachetes, .rulo-vivo .rv-charco, .rulo-vivo .rv-cejas-triste, .rulo-vivo .rv-cejas-enojo, .rulo-vivo .rv-boca-triste, .rulo-vivo .rv-boca-enojo, .rulo-vivo .rv-boca-picara, .rulo-vivo .rv-guino, .rulo-vivo .rv-lagrimas, .rulo-vivo .rv-marca-enojo, .rulo-vivo .rv-destello, .rulo-vivo .parpado { display: none; }
+.rulo-vivo .rv-destello { transform-box: fill-box; }
+.rulo-vivo.triste .rv-cejas-triste, .rulo-vivo.triste .rv-boca-triste, .rulo-vivo.triste .rv-lagrimas, .rulo-vivo.enojada .rv-cejas-enojo, .rulo-vivo.enojada .rv-boca-enojo, .rulo-vivo.enojada .rv-marca-enojo, .rulo-vivo.enojada .rv-cachetes, .rulo-vivo.triste .rv-charco, .rulo-vivo.triste .rv-ojos-fuerza, .rulo-vivo.picara .rv-destello, .rulo-vivo.picara .rv-boca-picara, .rulo-vivo.guina .rv-guino, .rulo-vivo.guina .rv-destello { display: block; }
+.rulo-vivo.triste .rv-ojos-normal { display: none; }
+.rulo-vivo .rv-cachetes { transform-box: fill-box; transform-origin: 50% 50%; }
+.rulo-vivo.enojada .rv-cachetes { animation: rv-infla 1.3s ease-in-out infinite; }
+.rulo-vivo.triste .rv-boca, .rulo-vivo.enojada .rv-boca, .rulo-vivo.picara .rv-boca, .rulo-vivo.guina .ojo-d { display: none; }
+.rulo-vivo.triste .ojo, .rulo-vivo.enojada .ojo { animation: none; }
+.rulo-vivo.triste .rv-cabeza { animation: rv-triste .5s ease-in-out infinite; }
+.rulo-vivo.triste .rv-cuerpo { animation: rv-solloza .55s ease-in-out infinite; }
+.rulo-vivo.triste .rv-oreja-i { animation: none; transform: rotate(-16deg); }
+.rulo-vivo.triste .rv-oreja-d { transform: rotate(16deg); }
+.rulo-vivo .chorro { stroke-dasharray: 20 9; animation: rv-chorro .32s linear infinite; }
+.rulo-vivo .chorro.fino { stroke-dasharray: 9 16; animation-duration: .26s; }
+.rulo-vivo .rv-charco { transform-box: fill-box; transform-origin: 50% 50%; animation: rv-charco 2.4s ease-in-out infinite alternate; }
+.rulo-vivo .rv-boca-triste { transform-box: fill-box; transform-origin: 50% 0; animation: rv-berrea .28s ease-in-out infinite alternate; }
+.rulo-vivo.triste .rv-brazo-i { transform: rotate(158deg); animation: rv-frota-i .3s ease-in-out infinite alternate; }
+.rulo-vivo.triste .rv-brazo-d { transform: rotate(-158deg); animation: rv-frota-d .3s ease-in-out infinite alternate; }
+.rulo-vivo.enojada .rv-todo { animation: rv-pataleo 1.3s ease-in-out infinite; }
+.rulo-vivo.enojada .rv-cabeza { animation: none; transform: translateY(5px); }
+.rulo-vivo.enojada .iris { transform: translateY(-2.5px); }
+.rulo-vivo.enojada .rv-brazo-i { transform: rotate(40deg); }
+.rulo-vivo.enojada .rv-brazo-d { transform: rotate(-40deg); }
+.rulo-vivo .rv-marca-enojo g { transform-box: fill-box; transform-origin: 50% 100%; animation: rv-humo 1.3s ease-out infinite; }
+.rulo-vivo .rv-marca-enojo g + g { animation-delay: .65s; }
+.rulo-vivo.picara .rv-cabeza { animation: rv-ladea 2.2s ease-in-out infinite alternate; }
+.rulo-vivo.picara .iris { animation: rv-reojo 2.8s ease-in-out infinite; }
+.rulo-vivo.picara .rv-cuerpo { animation: rv-risita .26s ease-in-out infinite alternate; }
+.rulo-vivo.picara .rv-destello { transform-origin: 50% 50%; animation: rv-brilla 1s ease-in-out infinite; }
+.rulo-vivo.guina .rv-cabeza { animation: rv-guina 2.4s ease-in-out infinite; }
+.rulo-vivo.guina .rv-brazo-d { animation: rv-saluda .7s ease-in-out infinite alternate; }
+.rulo-vivo.guina .rv-destello { transform-origin: 50% 50%; animation: rv-brilla 1s ease-in-out infinite; }
+@keyframes rv-triste { 0%, 100% { transform: translateY(-2px) rotate(-2.5deg); } 50% { transform: translateY(2px) rotate(2.5deg); } }
+@keyframes rv-chorro { to { stroke-dashoffset: -29; } }
+@keyframes rv-charco { from { transform: scale(.55, .7); } to { transform: scale(1, 1); } }
+@keyframes rv-berrea { to { transform: scale(1.08, 1.22); } }
+@keyframes rv-frota-i { from { transform: rotate(152deg); } to { transform: rotate(164deg); } }
+@keyframes rv-frota-d { from { transform: rotate(-152deg); } to { transform: rotate(-164deg); } }
+@keyframes rv-reojo { 0%, 40%, 100% { transform: translate(5.5px, -1px); } 50%, 90% { transform: translate(-5.5px, -1px); } }
+@keyframes rv-risita { to { transform: translateY(2.5px) scale(1.012, .988); } }
+@keyframes rv-infla { 50% { transform: scale(1.08); } }
+@keyframes rv-solloza { 50% { transform: translateY(2px) scale(1.01, .99); } }
+@keyframes rv-pataleo { 0%, 24%, 48%, 100% { transform: translateY(0) scale(1.03, .97); } 12%, 36% { transform: translateY(-9px) scale(1, 1); } 60% { transform: translateY(0) scale(1, 1); } }
+@keyframes rv-humo { 0% { transform: translateY(6px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-30px) scale(1.2); opacity: 0; } }
+@keyframes rv-guina { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(8deg) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .rulo-vivo, .rulo-vivo * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }

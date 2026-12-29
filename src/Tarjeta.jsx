@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SUBE_A } from './lib/sonido.js'
 import { Rulo } from './rulo.jsx'
+import { RuloVivo } from './rulo-vivo.jsx'
 import { Lampara, Semana } from './lampara.jsx'
 import { racha } from './lib/racha.js'
 import { arte } from './lib/arte.js'
@@ -175,7 +176,7 @@ function Pausa({ unidad, acciones }) {
     return (
       <div className="pausa festejo" data-sube={f?.subio || undefined} data-meta={f?.meta || undefined}>
         {rachas && f && (f.subio || f.meta) && <Confeti key={f.t} n={f.meta ? 44 : 20} />}
-        <div className="festeja">{rachas && <span className="rayos" />}<Rulo medida={96} /></div>
+        <div className="festeja">{rachas && <span className="rayos" />}<RuloVivo gesto="celebra" medida={132} /></div>
         <h2>{f?.entero ? `Terminaste todo ${LIBRO[unidad.libro].nombre}` : `Terminaste ${LIBRO[unidad.libro].nombre} ${unidad.cap}`}</h2>
         {rachas && <>
         <dl className="logros">
