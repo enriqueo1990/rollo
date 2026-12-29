@@ -1,4 +1,3 @@
-import { FilaEco } from './eco.jsx'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar, mostrarGuardados } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
@@ -139,16 +138,16 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const { yo, chats } = useCuenta()
   useEffect(() => { if (activa) refrescar() }, [activa])
   const solicitudes = chats?.filter((c) => c.estado === 'recibida') ?? []
-  const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto)
+  // Un pedido de oración sin responder no se pierde entre las demás.
+  const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).sort((a, b) => b.pide - a.pide)
   const { avisosNo } = useGuardado()
   const hayAmigos = chats?.some((c) => c.estado === 'amigos')
   const [error, setError] = useState(null)
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
   return (
     <>
-      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Mas /></button></div>
+      <div className="titular"><h1>Mensajes</h1><button className="boton claro" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}>Invitar</button></div>
       <FilaHoy abrirHoja={abrirHoja} />
-      <FilaEco abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
       {solicitudes.length > 0 && (
         <section className="solicitudes">
@@ -175,6 +174,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
               <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || c.pide || undefined}>
                 <Retrato persona={c} medida={48} />
                 <strong>{c.nombre}</strong>
+                <time>{dia(c.t)}</time>
                 <span>{c.estado === 'amigos' && c.mio && !c.hablo ? 'Te aceptó. Ya pueden escribirse' : c.estado === 'enviada' ? 'Esperando que te acepte' : c.pide ? '🙏 Te pide que ores por algo' : resumen(c, true)}</span>
                 {c.nuevos > 0 && <i aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
@@ -216,7 +216,7 @@ function Avisos({ soloOfrecer }) {
     setOcupado(false)
   }
   const preferir = (cambio) => cambiar(() => preferirAvisos({ ...a, ...cambio }))()
-  if (!a || a.estado === 'no' || (soloOfrecer && a.estado === 'activos')) return null
+  if (!a || a.estado === 'no' || (soloOfrecer && (a.estado === 'activos' || a.estado === 'bloqueados'))) return null
   return (
     <section className="cuenta avisos">
       <h3>Avisos</h3>
@@ -368,6 +368,15 @@ function resumen(m, lista) {
 
 // Con segundo valor, deja el mensaje empezado en lugar de mandarlo.
 const RAPIDAS = [['Uf, este'], ['Justo hoy'], ['Amén'], ['Lo necesitaba'], ['Me quedo con…', 'Me quedo con '], ['No entiendo…', 'Hay algo que no entiendo: '], ['¿Oramos por esto?']]
+
+// En la lista alcanza con saber más o menos cuándo.
+function dia(t) {
+  const d = new Date(t * 1000)
+  const dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5)
+  if (dias < 1) return d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
+  if (dias === 1) return 'Ayer'
+  return d.toLocaleDateString('es', dias < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' })
+}
 
 function cuando(t) {
   const d = new Date(t * 1000)

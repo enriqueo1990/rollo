@@ -11,6 +11,7 @@ import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { textoDe } from './lib/biblia.js'
 import { CITA } from './datos/citas.js'
+import { PasajeHoy } from './eco.jsx'
 import { useGuardado, guardar, guardarTarjeta, alternarCorazon, leer, vioHistoria } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
@@ -39,7 +40,7 @@ function Aro({ total, faltan }) {
   )
 }
 
-// Las historias de cada amigo, arriba de los mensajes. Duran un día.
+// Lo de hoy, arriba de los mensajes: el pasaje y las historias. Mañana es otro.
 export function FilaHoy({ abrirHoja }) {
   const { yo, chats, historias: mias } = useCuenta()
   const { historias, respuestasVistas, version } = useGuardado()
@@ -49,7 +50,8 @@ export function FilaHoy({ abrirHoja }) {
   useEffect(() => { if (sigue) adelantar(sigue.ref, sigue.vista, version, 'historia') }, [sigue?.ref, sigue?.vista, version])
   if (!chats?.some((c) => c.estado === 'amigos')) return null
   return (
-    <ul className="caras fila-hoy" aria-label="Historias">
+    <ul className="caras fila-hoy" aria-label="Hoy">
+      <PasajeHoy abrirHoja={abrirHoja} />
       <li>
         <button onClick={() => abrirHoja({ tipo: 'hoy' })} data-hoy={mias.length ? 'visto' : undefined}>
           {mias.length > 0 && <Aro total={mias.length} faltan={0} />}
@@ -62,7 +64,6 @@ export function FilaHoy({ abrirHoja }) {
         const faltan = sinVer(c, historias).length
         return <li key={c.usuario}><button data-hoy={faltan ? 'nuevo' : 'visto'} aria-label={`${primerNombre(c.nombre)}${faltan ? `, ${faltan} ${faltan > 1 ? 'nuevas' : 'nueva'}` : ''}`} onClick={() => abrirHoja({ tipo: 'hoy', usuario: c.usuario })}><Aro total={c.historias.length} faltan={faltan} /><Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span></button></li>
       })}
-      <li><button onClick={() => abrirHoja({ tipo: 'enlace' })}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Invitar</span></button></li>
     </ul>
   )
 }

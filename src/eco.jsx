@@ -5,7 +5,8 @@ import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { textoDe } from './lib/biblia.js'
 import { ideas, PREGUNTA_HOY } from './lib/trozos.js'
 import { fechaDe, pasajeDelDia } from './lib/dia.js'
-import { nombreRef } from './lib/ref.js'
+import { leerRef, nombreRef } from './lib/ref.js'
+import { LIBRO } from './datos/libros.js'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
 import { aReceta, aspectoDe } from './lib/aspecto.js'
@@ -26,6 +27,9 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
   const [cambia, setCambia] = useState(false)
   useEffect(() => { textoDe(version, p.ref).then(setTexto, () => setError('No se pudo cargar el pasaje. Revisa tu conexión y vuelve a abrirlo')) }, [version, p])
   useEffect(() => { pedir('ecos', p).then(setD, (x) => setError(x.message)) }, [p])
+  // Las respuestas que ya vio dejan de contarse en Mensajes.
+  const vistas = d?.mio ? d.ecos.length : null
+  useEffect(() => { if (vistas !== null) guardar({ ecoVisto: { clave: `${yo?.usuario}|${p.dia}`, n: vistas } }) }, [vistas])
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const hayAmigos = amigos.length > 0
   const elige = d && (!d.mio || cambia)
@@ -159,15 +163,24 @@ function Eco({ h, p, eligio, verPersona, escribir }) {
   )
 }
 
-// En Mensajes, debajo de las historias: para volver a la conversación del día.
-export function FilaEco({ abrirHoja }) {
-  const { chats, eco } = useCuenta()
-  if (!eco || eco.dia !== fechaDe() || !chats?.some((c) => c.estado === 'amigos')) return null
-  const { mio, quienes } = eco
-  const dice = quienes.length ? `${nombrar(quienes)} ${quienes.length > 1 ? 'respondieron' : 'respondió'}` : mio ? 'Por ahora, solo tú' : PREGUNTA_HOY
+// En Mensajes, la primera de la fila de hoy: un cuadrado, para no confundirla con una persona.
+export function PasajeHoy({ abrirHoja }) {
+  const { yo, eco } = useCuenta()
+  const { ecoVisto } = useGuardado()
+  if (!eco || eco.dia !== fechaDe()) return null
+  const ref = pasajeDelDia()
+  const { libro, cap, desde } = leerRef(ref)
+  const { paleta } = aspectoDe(ref, '')
+  const n = eco.quienes.length
+  const nuevas = Math.max(0, n - (ecoVisto?.clave === `${yo.usuario}|${eco.dia}` ? ecoVisto.n : 0))
   return (
-    <button className="lectura-viva del-dia" onClick={() => abrirHoja({ tipo: 'eco' })}>
-      <span><strong>Pasaje de hoy: {nombreRef(pasajeDelDia())}</strong><small>{dice}</small></span><u>{mio ? 'Ver' : 'Responder'}</u>
-    </button>
+    <li>
+      <button className="pasaje-hoy" data-falta={!eco.mio || undefined} onClick={() => abrirHoja({ tipo: 'eco' })}
+        aria-label={`Pasaje de hoy, ${nombreRef(ref)}.${n ? ` ${nombrar(eco.quienes)} ${n > 1 ? 'respondieron' : 'respondió'}.` : ''}${eco.mio ? '' : ' Falta tu respuesta.'}`}>
+        <span className="cuadro" style={{ background: paleta.campo, color: paleta.tinta }}><strong>{LIBRO[libro].abrev}</strong>{cap}:{desde}</span>
+        <span>Pasaje de hoy</span>
+        {nuevas > 0 && <i aria-hidden="true">{nuevas}</i>}
+      </button>
+    </li>
   )
 }

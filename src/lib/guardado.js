@@ -46,6 +46,7 @@ const INICIAL = {
   sobreNo: false, // no quiere contar su país, edad o género
   avisosNo: false, // dijo que ahora no quiere avisos
   diaVisto: null, // último pasaje del día que se mostró
+  ecoVisto: null, // { clave, n }: cuántas respuestas al pasaje de hoy ya vio
   preguntados: null, // { clave, a }: a quiénes ya les preguntó por el pasaje de hoy
   juntos: null, // { id, libro, cap, nombre }: capítulo de una lectura de a dos que se está leyendo
   lado: false, // ya sabe que deslizar de lado pasa al siguiente pasaje

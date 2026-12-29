@@ -712,7 +712,16 @@ a.boton { text-align: center; text-decoration: none; }
 .eco-esperan > span { display: flex; flex: none; }
 .eco-esperan .retrato + .retrato { margin-left: -10px; }
 .eco-esperan .retrato { box-shadow: 0 0 0 2px #fff; }
-.lectura-viva.del-dia { width: 100%; margin: 0 0 14px; }
+.fila-hoy .pasaje-hoy { width: 96px; }
+.pasaje-hoy .cuadro { width: 62px; height: 62px; display: grid; align-content: center; justify-items: center; border-radius: 18px; font-size: 16px; font-weight: 700; line-height: 1.1; outline: 2px solid #8795a3; outline-offset: 4px; }
+.pasaje-hoy .cuadro strong { font-size: 20px; font-weight: 800; }
+.pasaje-hoy[data-falta] .cuadro { outline: 3.5px solid #c8421e; outline-offset: 3px; }
+.fila-hoy .pasaje-hoy i { right: 12px; }
+.fila-hoy { margin-bottom: 14px; scrollbar-width: none; }
+.fila-hoy::-webkit-scrollbar { display: none; }
+.chats time { grid-area: 1 / 3; align-self: end; color: var(--tenue); font-size: 15px; }
+.chats time ~ i { grid-area: 2 / 3; justify-self: end; }
+.chats [data-nuevo] time { color: var(--texto); font-weight: 700; }
 .ecos { display: grid; gap: 22px; margin: 4px 0 18px; }
 .ecos > li { display: grid; gap: 6px; justify-items: start; line-height: 1.35; overflow-wrap: anywhere; }
 .ecos > li + li { padding-top: 20px; border-top: 1px solid #d5dde5; }
