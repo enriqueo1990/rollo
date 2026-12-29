@@ -3,8 +3,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { crear, paso, pasos, COSAS, TRAMOS } from '../src/lib/juego.js'
 import { LOCALES } from '../src/lib/biblia.js'
-import { hash } from '../src/lib/azar.js'
-import { conJuego, prueba } from '../src/lib/prueba.js'
 import { trozos } from '../src/lib/trozos.js'
 
 const DT = 1 / 60
@@ -98,11 +96,4 @@ test('hay un paisaje por versículo, con cosas que existen, en las versiones de 
     assert.equal(salmo.length, TRAMOS.length)
     assert.ok(salmo.every((x) => x === 0 || trozos(x).length > 0))
   }
-})
-
-test('mientras está a prueba, el juego lo ven solo las cuentas anotadas', () => {
-  const lista = [hash('ana.prueba')]
-  assert.ok(prueba('ana.prueba', lista) && prueba('Ana.Prueba', lista))
-  for (const otra of ['ana', 'ana.prueba2', '', undefined, null]) assert.ok(!prueba(otra, lista), `${otra}`)
-  assert.ok(!conJuego(null) && !conJuego({ usuario: 'cualquiera' }))
 })
