@@ -63,7 +63,7 @@ function leerCapitulo(array $contenido): array {
     $lista = [];
     for ($i = 1; $i <= max(array_keys($versos)); $i++) {
         $x = $versos[$i] ?? '';
-        $lista[] = is_int($x) ? 0 : trim(preg_replace('/\s+/u', ' ', $x));
+        $lista[] = is_int($x) ? 0 : trim(preg_replace('/[\s¶]+/u', ' ', $x)); // la NBLA trae ¶ donde empieza un párrafo
     }
     return ['versos' => $lista, 'notas' => (object) $notas] + ($titulo === '' ? [] : ['titulo' => $titulo]);
 }

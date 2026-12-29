@@ -34,13 +34,16 @@ function pedir(ruta) {
 
 export const cargarLibro = (version, libro) => pedir(`${version}/${libro}`)
 
+// La NBLA trae ¶ donde empieza un párrafo. También se saca acá, por los capítulos ya guardados en el teléfono.
+export const sinMarcas = (d) => ({ ...d, versos: d.versos.map((v) => (typeof v === 'string' ? v.replace(/\s*¶\s*/g, ' ').trim() : v)) })
+
 const URL_API = import.meta.env?.VITE_API ?? (import.meta.env?.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 function pedirRemoto(version, libro, cap) {
   const clave = `${version}/${libro}.${cap}`
   if (!memoria.has(clave)) {
     const p = fetch(`${URL_API}biblia.php?v=${version}&c=${libro}.${cap}`, { signal: AbortSignal.timeout(12000) }).then(async (r) => {
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      const datos = await r.json()
+      const datos = sinMarcas(await r.json())
       contar(datos.fums)
       return datos
     })

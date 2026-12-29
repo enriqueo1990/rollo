@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { cargarCapitulo, esRemota, LOCALES, rotuloDe } from '../src/lib/biblia.js'
+import { sinMarcas, cargarCapitulo, esRemota, LOCALES, rotuloDe } from '../src/lib/biblia.js'
 import { enlaceA } from '../src/lib/enlace.js'
 
 const carpeta = mkdtempSync(join(tmpdir(), 'rollo-biblia-'))
@@ -19,7 +19,7 @@ const letra = (style, t) => ({ name: 'char', type: 'tag', attrs: { style }, item
 // Texto inventado: el de las editoriales no va en el repositorio.
 const contenido = [
   para('s1', tx('Un título de sección')), para('r', tx('(Mt 1:1)')), para('d', tx('Canto de '), letra('nd', 'prueba'), tx('.')),
-  para('q1', verso('1'), tx('Primera línea,')), para('q2', tx('segunda línea.')),
+  para('q1', verso('1'), tx('¶Primera línea,')), para('q2', tx('segunda línea.')),
   para('p', verso('2-3'), tx('Dos '), letra('nd', 'unidos'), nota('f', letra('fr', '1:2 '), letra('ft', 'O: juntos.')), tx(' aquí.'), nota('x', letra('xt', 'Gn 1:1')), verso('4'), tx('Cuarto.')),
   para('s1', tx('Otro título')), para('b'), para('p', verso('6'), tx('Sexto.')),
 ]
@@ -49,6 +49,9 @@ test('un capítulo sale limpio: versículos unidos, notas y títulos aparte', as
   assert.deepEqual(await r.json(), { versos: ['Primera línea, segunda línea.', 'Dos unidos aquí.', 0, 'Cuarto.', '', 'Sexto.'], notas: { 2: ['O: juntos.'] }, titulo: 'Canto de prueba.', fums: 'ficha' })
   assert.equal(pedidos[0].clave, 'secreta')
   assert.match(pedidos[0].url, /\/chapters\/PSA\.3\?content-type=json&/)
+})
+test('la marca de párrafo se saca también de lo ya guardado en el teléfono', () => {
+  assert.deepEqual(sinMarcas({ versos: ['¶Uno.', 0, 'Dos. ¶Tres.', ''], fums: 'f' }), { versos: ['Uno.', 0, 'Dos. Tres.', ''], fums: 'f' })
 })
 test('no se pide dos veces, se renueva a los 20 días y vence antes del mes', async () => {
   const antes = pedidos.length
