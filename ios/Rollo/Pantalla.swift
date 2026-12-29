@@ -20,6 +20,7 @@ final class Pantalla: UIViewController {
     c.allowsInlineMediaPlayback = true
     // Sin esto no hay service worker, y sin él Rollo no abre sin conexión. Solo vale para los dominios de Info.plist.
     c.limitsNavigationsToAppBoundDomains = inicio.host == Self.sitio.host
+    c.userContentController.addScriptMessageHandler(Avisos.uno, contentWorld: .page, name: "rollo")
     return WKWebView(frame: .zero, configuration: c)
   }()
   private let tapa = UIView()
@@ -30,6 +31,7 @@ final class Pantalla: UIViewController {
     super.viewDidLoad()
     web.navigationDelegate = self
     web.uiDelegate = self
+    Avisos.uno.web = web
     web.scrollView.contentInsetAdjustmentBehavior = .never // los márgenes los pone la web con env(safe-area-inset-*)
     web.scrollView.bounces = false
     #if DEBUG
@@ -130,6 +132,7 @@ extension Pantalla: WKNavigationDelegate {
     abrirAfuera(url)
   }
 
+  func webView(_: WKWebView, didStartProvisionalNavigation _: WKNavigation!) { Avisos.uno.webLista = false }
   func webView(_: WKWebView, didFinish _: WKNavigation!) { destapar() }
   func webView(_: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) { fallo(error) }
 

@@ -298,12 +298,65 @@ function credencial(string $destino, OpenSSLAsymmetricKey $llave): string {
     $p = parse_url($destino);
     $origen = "{$p['scheme']}://{$p['host']}" . (isset($p['port']) ? ":{$p['port']}" : '');
     $cuerpo = b64('{"typ":"JWT","alg":"ES256"}') . '.' . b64(json_encode(['aud' => $origen, 'exp' => time() + 43200, 'sub' => 'mailto:hola@rollobiblia.com'], JSON_UNESCAPED_SLASHES));
+    return 'vapid t=' . firmar($cuerpo, $llave) . ', k=' . b64(punto($llave));
+}
+function firmar(string $cuerpo, OpenSSLAsymmetricKey $llave): string {
     openssl_sign($cuerpo, $der, $llave, OPENSSL_ALGO_SHA256);
     // OpenSSL firma en DER; aquí hacen falta los dos números pegados, de 32 bytes cada uno.
     $r = substr($der, 4, ord($der[3]));
     $s = substr($der, 6 + strlen($r));
-    $firma = str_pad(ltrim($r, "\0"), 32, "\0", STR_PAD_LEFT) . str_pad(ltrim($s, "\0"), 32, "\0", STR_PAD_LEFT);
-    return "vapid t=$cuerpo." . b64($firma) . ', k=' . b64(punto($llave));
+    return "$cuerpo." . b64(str_pad(ltrim($r, "\0"), 32, "\0", STR_PAD_LEFT) . str_pad(ltrim($s, "\0"), 32, "\0", STR_PAD_LEFT));
+}
+
+// ── La app de iPhone (ios/): sus avisos van por APNs, con una llave de la cuenta de Apple. ──
+// datos/apns.json: {"equipo": "…", "llave": "…"}, y al lado la llave, apns.p8. Sin eso, la app no ofrece avisos.
+// El destino se guarda como «apns:<aparato>», o «apns-dev:<aparato>» si la app se instaló desde Xcode.
+const DE_APPLE = '/^apns(-dev)?:([0-9a-f]{64,200})$/D';
+function carpetaApple(): string { return getenv('ROLLO_APNS') ?: __DIR__ . '/../../datos'; }
+function hayApple(): bool { return is_file(carpetaApple() . '/apns.json') && is_file(carpetaApple() . '/apns.p8'); }
+function credencialApple(): string {
+    // Apple rechaza a quien firma una nueva a cada rato: la misma sirve hasta una hora.
+    $guardada = carpetaApple() . '/apns.jwt';
+    if (is_file($guardada) && filemtime($guardada) > time() - 2400) return file_get_contents($guardada);
+    $de = json_decode(file_get_contents(carpetaApple() . '/apns.json'), true);
+    $llave = openssl_pkey_get_private(file_get_contents(carpetaApple() . '/apns.p8'));
+    if (!$llave) throw new RuntimeException('La llave de Apple no se puede leer');
+    $jwt = firmar(b64(json_encode(['alg' => 'ES256', 'kid' => $de['llave']])) . '.' . b64(json_encode(['iss' => $de['equipo'], 'iat' => time()])), $llave);
+    $temporal = $guardada . bin2hex(random_bytes(4));
+    file_put_contents($temporal, $jwt);
+    chmod($temporal, 0600);
+    rename($temporal, $guardada);
+    return $jwt;
+}
+// El texto que se ve si el teléfono no llega a completarlo con el pasaje (ios/Avisos).
+function paraApple(array $a): array {
+    $texto = $a['texto'] ?? 'Tienes un mensaje nuevo';
+    if (isset($a['dia'])) [$titulo, $texto] = ['Pasaje de hoy', 'Ya está el de hoy'];
+    elseif (isset($a['ref'])) $texto = rtrim($texto, ':') . (isset($a['dice']) ? "\n{$a['dice']}" : '');
+    elseif (isset($a['dice'])) $texto = isset($a['solo']) ? $a['dice'] : "$texto: {$a['dice']}";
+    $hilo = match (true) { isset($a['dia']) => 'dia', isset($a['eco']) => 'eco', isset($a['hoy']) => "hoy-{$a['hoy']}", isset($a['con']) => "chat-{$a['con']}", default => 'rollo' };
+    $aps = ['alert' => ['title' => $titulo ?? $a['titulo'] ?? 'Rollo Biblia', 'body' => $texto], 'sound' => 'default', 'thread-id' => $hilo];
+    if (isset($a['nuevos'])) $aps['badge'] = $a['nuevos'];
+    if (isset($a['dia']) || isset($a['ref'])) $aps['mutable-content'] = 1;
+    return ['aps' => $aps, 'rollo' => $a];
+}
+// Devuelve el estado como lo daría un navegador: 410 si el aparato ya no existe.
+function empujarApple(string $destino, array $aviso, int $dura): int {
+    if (!hayApple()) return 0;
+    preg_match(DE_APPLE, $destino, $m);
+    $prueba = getenv('ROLLO_APNS_PRUEBA');
+    $c = curl_init(($prueba ?: 'https://api.' . ($m[1] ? 'sandbox.' : '') . 'push.apple.com') . "/3/device/$m[2]");
+    curl_setopt_array($c, [
+        CURLOPT_HTTP_VERSION => $prueba ? CURL_HTTP_VERSION_1_1 : CURL_HTTP_VERSION_2TLS, // Apple solo habla HTTP/2
+        CURLOPT_POSTFIELDS => json_encode(paraApple($aviso), JSON_UNESCAPED_UNICODE),
+        CURLOPT_HTTPHEADER => ['authorization: bearer ' . credencialApple(), 'apns-topic: com.rollobiblia.app', 'apns-push-type: alert', 'apns-priority: 10', 'apns-expiration: ' . (time() + $dura), 'content-type: application/json'],
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6,
+    ]);
+    $razon = json_decode((string) curl_exec($c), true)['reason'] ?? curl_error($c);
+    $estado = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+    if ($razon) error_log("Aviso de Apple: $estado $razon");
+    if ($razon === 'ExpiredProviderToken') @unlink(carpetaApple() . '/apns.jwt');
+    return $razon === 'BadDeviceToken' ? 410 : $estado;
 }
 
 function destinoValido(string $d): bool {
@@ -327,8 +380,13 @@ function notificar(int $para, array $aviso): void {
 function empujar(array $aparatos, array $aviso, int $dura = 259200): void {
     $llave = llaveAvisos();
     foreach ($aparatos as $a) {
-        $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
+        $suyo = $a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]);
+        $texto = json_encode($suyo, JSON_UNESCAPED_UNICODE);
         try {
+            if (preg_match(DE_APPLE, $a['destino'])) {
+                if (empujarApple($a['destino'], $suyo, $dura) === 410) correr('DELETE FROM avisos WHERE destino = ?', [$a['destino']]);
+                continue;
+            }
             @file_get_contents($a['destino'], false, stream_context_create(['http' => [
                 'method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0,
                 'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
@@ -601,10 +659,11 @@ function atender(array $e, string $ip): array {
             } catch (Throwable $x) { bd()->exec('ROLLBACK'); throw $x; }
             return ['activas' => $activas, 'notas' => $filas];
         case 'llaveAvisos':
-            return ['llave' => b64(punto(llaveAvisos()))];
+            return ['llave' => b64(punto(llaveAvisos())), 'apple' => hayApple()];
         case 'recibirAvisos':
             [$destino, $publica, $secreto] = [campo($e, 'destino', 1000), campo($e, 'publica', 100), campo($e, 'secreto', 40)];
-            if (!destinoValido($destino) || strlen(deB64($publica)) !== 65 || strlen(deB64($secreto)) !== 16) fallar(400, 'Este navegador no puede recibir avisos');
+            if (preg_match(DE_APPLE, $destino)) [$publica, $secreto] = ['', '']; // Apple no los usa
+            elseif (!destinoValido($destino) || strlen(deB64($publica)) !== 65 || strlen(deB64($secreto)) !== 16) fallar(400, 'Este navegador no puede recibir avisos');
             limitar("avisos|$id", 60, 3600);
             $version = campo($e, 'version', 10) ?: null;
             $suyo = fila('SELECT s.usuario_id FROM avisos a JOIN sesiones s ON s.hash = a.sesion WHERE a.destino = ?', [$destino]);

@@ -6,9 +6,9 @@ import { PLANES } from '../src/datos/planes.js'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { promisify } from 'node:util'
-import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto'
+import { createDecipheriv, createECDH, createPublicKey, generateKeyPairSync, hkdfSync, randomBytes, verify } from 'node:crypto'
 import { spawn, execFile, execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { CITA } from '../src/datos/citas.js'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -39,12 +39,12 @@ const alta = async (usuario) => (await api('registro', { usuario, nombre: usuari
 const avisos = []
 const empuje = createServer((q, r) => {
   const partes = []
-  q.on('data', (d) => partes.push(d)).on('end', () => { avisos.push({ url: q.url, h: q.headers, cuerpo: Buffer.concat(partes) }); r.writeHead(q.url === '/baja' ? 410 : 201).end() })
+  q.on('data', (d) => partes.push(d)).on('end', () => { avisos.push({ url: q.url, h: q.headers, cuerpo: Buffer.concat(partes) }); r.writeHead(q.url === '/baja' || q.url.endsWith('de'.repeat(32)) ? 410 : 201).end() })
 })
 before(async () => {
   empuje.listen(PUERTO + 2)
   brevo.listen(PUERTO + 1)
-  php = spawn('php', ['-S', `127.0.0.1:${PUERTO}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_ORIGENES: 'http://prueba', ROLLO_BREVO: 'llave', ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_AVISOS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}/`, ROLLO_BREVO_URL: `http://127.0.0.1:${PUERTO + 1}/` }, stdio: 'ignore' })
+  php = spawn('php', ['-S', `127.0.0.1:${PUERTO}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_ORIGENES: 'http://prueba', ROLLO_BREVO: 'llave', ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_AVISOS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}/`, ROLLO_APNS: dir, ROLLO_APNS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}`, ROLLO_BREVO_URL: `http://127.0.0.1:${PUERTO + 1}/` }, stdio: 'ignore' })
   for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PUERTO}/`); return } catch { await new Promise((r) => setTimeout(r, 100)) } }
 })
 after(() => { php.kill(); brevo.close(); empuje.close(); rmSync(dir, { recursive: true }) })
@@ -246,6 +246,40 @@ test('avisa a quien recibe, cifrado', async () => {
   await api('salir', { token: juan })
   await api('enviar', { token: ines, con: 'juan', texto: 'otro' })
   assert.equal(avisos.length, 0, 'sin sesión no hay avisos')
+})
+
+test('los avisos de la app de iPhone van por Apple', async () => {
+  const febe = await alta('febe'); const apolo = await alta('apolo')
+  const aparato = 'ab'.repeat(32)
+  assert.equal((await api('llaveAvisos', { token: febe })).apple, false, 'sin la llave de Apple no se ofrecen')
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  writeFileSync(join(dir, 'apns.p8'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
+  writeFileSync(join(dir, 'apns.json'), JSON.stringify({ equipo: 'EQUIPO', llave: 'LLAVE' }))
+  assert.equal((await api('llaveAvisos', { token: febe })).apple, true)
+  for (const malo of ['apns:zz', `apns:${aparato}/../x`, `otro:${aparato}`]) assert.equal((await api('recibirAvisos', { token: febe, destino: malo })).estado, 400, malo)
+  assert.equal((await api('recibirAvisos', { token: febe, destino: `apns:${aparato}` })).estado, 200)
+  await api('enviar', { token: apolo, con: 'febe', ref: 'PSA.23.1' }); await api('aceptar', { token: febe, con: 'apolo' }); avisos.length = 0
+
+  await api('enviar', { token: apolo, con: 'febe', texto: 'hola' }); await api('enviar', { token: apolo, con: 'febe', texto: 'mira', ref: 'PSA.23.1' })
+  assert.equal(avisos.length, 2)
+  const [uno, dos] = avisos.map((a) => JSON.parse(a.cuerpo))
+  assert.equal(avisos[0].url, `/3/device/${aparato}`)
+  assert.equal(avisos[0].h['apns-topic'], 'com.rollobiblia.app')
+  assert.deepEqual([uno.aps.alert, uno.aps['thread-id'], uno.aps['mutable-content'], uno.rollo.con], [{ title: 'APOLO', body: 'hola' }, 'chat-apolo', undefined, 'apolo'])
+  assert.deepEqual([dos.aps.alert.body, dos.aps['mutable-content'], dos.rollo.ref], ['Te envió\nmira', 1, 'PSA.23.1'])
+  assert.equal(avisos[0].h.authorization, avisos[1].h.authorization, 'la credencial se reusa')
+  const [c, d, firma] = avisos[0].h.authorization.replace('bearer ', '').split('.')
+  assert.ok(verify('sha256', Buffer.from(`${c}.${d}`), { key: publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(firma, 'base64url')))
+  assert.deepEqual([JSON.parse(Buffer.from(c, 'base64url')).kid, JSON.parse(Buffer.from(d, 'base64url')).iss], ['LLAVE', 'EQUIPO'])
+  // Sin permiso para mostrarlo, lo escrito tampoco viaja a Apple.
+  await api('preferirAvisos', { token: febe, detalle: false, hora: null }); avisos.length = 0
+  await api('enviar', { token: apolo, con: 'febe', texto: 'secreto' })
+  assert.ok(!avisos[0].cuerpo.toString().includes('secreto'))
+  // Un aparato dado de baja se olvida.
+  const viejo = 'de'.repeat(32)
+  await api('preferirAvisos', { token: febe, detalle: true, hora: null }); await api('recibirAvisos', { token: febe, destino: `apns-dev:${viejo}` }); avisos.length = 0
+  await api('enviar', { token: apolo, con: 'febe', texto: 'a' }); await api('enviar', { token: apolo, con: 'febe', texto: 'b' })
+  assert.equal(avisos.filter((a) => a.url.endsWith(viejo)).length, 1)
 })
 
 test('responder a un mensaje y ponerle un corazón', async () => {

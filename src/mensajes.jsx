@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useCuenta, pedir, charlas, salida, acceder, cambiarCorreo, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
-import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
+import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, oirAvisos } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, burbujaDe } from './lib/aspecto.js'
@@ -796,15 +796,15 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       if (abierto) t = setTimeout(vuelta, Date.now() - movido.current < 120000 ? 2000 : 6000)
     }
     // El aviso al teléfono llega antes que la próxima vuelta: trae el mensaje en ese momento.
-    const alAviso = (e) => { if (e.data?.refrescar) vuelta() }
+    const alAviso = (a) => { if (a.refrescar) vuelta() }
     vuelta()
     document.addEventListener('visibilitychange', vuelta)
-    navigator.serviceWorker?.addEventListener('message', alAviso)
+    const callar = oirAvisos(alAviso)
     return () => {
       abierto = false
       clearTimeout(t)
       document.removeEventListener('visibilitychange', vuelta)
-      navigator.serviceWorker?.removeEventListener('message', alAviso)
+      callar()
     }
   }, [traer])
   useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones, frases, hayMas }) }, [persona, mensajes, estado, orados, corazones, frases, hayMas, bloqueado])
