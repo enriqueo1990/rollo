@@ -3,8 +3,11 @@ import '@fontsource/alegreya-sans/latin-500.css'
 import '@fontsource/alegreya-sans/latin-700.css'
 import '@fontsource/alegreya-sans/latin-800.css'
 import './estilos.css'
+import { iniciarActualizacion } from './lib/actualizar.js'
 import App from './App.jsx'
 import { Falla } from './falla.jsx'
+
+iniciarActualizacion()
 
 // Solo existe en iOS, y es true al abrirla desde la pantalla de inicio.
 if (navigator.standalone) document.documentElement.classList.add('instalada')

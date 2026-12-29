@@ -69,3 +69,22 @@ self.addEventListener('notificationclick', (e) => {
     v.postMessage({ con, hoy, dia, mia, eco })
   })())
 })
+
+// Las versiones anteriores a src/lib/actualizar.js no saben recargarse solas: la primera vez se hace desde aquí.
+// La marca queda en el teléfono, y desde entonces cada página elige su momento.
+const SOLA = 'rollo-se-actualiza'
+let reemplaza = false
+self.addEventListener('install', () => { reemplaza = !!self.registration.active })
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  if (await caches.has(SOLA)) return
+  await caches.open(SOLA)
+  if (!reemplaza) return
+  await self.clients.claim()
+  const base = new URL(self.registration.scope).pathname
+  for (const v of await self.clients.matchAll({ type: 'window' })) {
+    const u = new URL(v.url)
+    if (u.pathname !== base && u.pathname !== `${base}index.html`) continue
+    // Sin esperarla: la página nueva no carga hasta que esto termine. «?nueva» obliga a recargar aunque haya un #.
+    v.navigate(`${base}?nueva${u.hash}`).catch(() => {})
+  }
+})()))
