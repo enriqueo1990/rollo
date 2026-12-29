@@ -180,6 +180,8 @@ legend { font-weight: 800; font-size: 20px; padding: 6px 0 2px; }
 .nav i, .chats i { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #d3203f; color: #fff; font: 800 13px/20px 'Alegreya Sans', sans-serif; text-align: center; }
 .nav i { position: absolute; top: 4px; left: calc(50% + 6px); }
 input:not([type=radio], [type=checkbox]) { font: inherit; font-size: 19px; color: inherit; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid #6f7d8c; border-radius: 12px; background: #fff; }
+/* Al escribir ya se ve el cursor: alcanza con oscurecer el borde, sin un segundo marco. */
+textarea:focus-visible, input:not([type=radio], [type=checkbox], [type=range]):focus-visible { outline: none; border-color: var(--boton); border-radius: 12px; }
 .formulario { display: grid; gap: 12px; justify-items: start; max-width: 440px; }
 .hoja .formulario { max-width: none; }
 .formulario label { width: 100%; font-weight: 700; }
@@ -386,7 +388,7 @@ details .formatos { margin: 4px 0 12px; }
 .enviado { min-height: 52px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .historia form { display: flex; gap: 8px; width: 100%; }
 .historia form input { flex: 1; min-width: 0; border-radius: 24px; border-color: #ffffff70; background: transparent; color: #fff; }
-.historia form input:focus-visible { outline: none; border-color: #fff; }
+.historia form input:focus-visible { border-color: #fff; border-radius: 24px; }
 .historia form input::placeholder { color: #ffffffb8; }
 .historia form .icono { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--hondo); }
 .historia form .icono:disabled { opacity: .4; }
