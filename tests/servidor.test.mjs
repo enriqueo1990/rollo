@@ -820,3 +820,38 @@ test('el color de la cuenta: se elige, no se pierde y lo ven solo los amigos', a
   assert.equal((await api('chats', { token: amiga })).chats[0].color, 0)
   assert.equal((await api('perfilDe', { token: amiga, con: 'celeste' })).persona.color, 0)
 })
+
+test('visto, escribiendo y mensajes que no se repiten', async () => {
+  const eva = await alta('eva.visto'); const gus = await alta('gus.visto')
+  await amistar(eva, 'eva.visto', gus, 'gus.visto')
+  const chat = (token, con) => api('chat', { token, con })
+  const clave = 'aaaaaaaa-0000-4000-8000-000000000001'
+  const a = await api('enviar', { token: eva, con: 'gus.visto', texto: 'hola', clave })
+  const b = await api('enviar', { token: eva, con: 'gus.visto', texto: 'hola', clave })
+  assert.equal(a.id, b.id)
+  assert.equal((await api('enviar', { token: eva, con: 'gus.visto', texto: 'x', clave: 'corta' })).estado, 400)
+  let c = await chat(eva, 'gus.visto')
+  assert.deepEqual(c.mensajes.filter((m) => m.texto === 'hola').map((m) => m.clave), [clave])
+  assert.ok(c.visto < a.id)
+  assert.equal((await chat(gus, 'eva.visto')).mensajes.at(-1).clave, undefined, 'la clave es de quien lo mandó')
+  assert.equal((await chat(eva, 'gus.visto')).visto, a.id)
+
+  await api('escribiendo', { token: gus, con: 'eva.visto' })
+  assert.equal((await chat(eva, 'gus.visto')).escribe, true)
+  await api('enviar', { token: gus, con: 'eva.visto', texto: 'listo' })
+  assert.equal((await chat(eva, 'gus.visto')).escribe, false, 'al llegar el mensaje ya no escribe')
+
+  // Quien lo apaga no muestra ni ve; y lo leído mientras tanto no aparece después.
+  assert.equal((await api('mostrarVisto', { token: gus, si: false })).yo.visto, false)
+  const d = await api('enviar', { token: eva, con: 'gus.visto', texto: 'otra' })
+  await api('escribiendo', { token: gus, con: 'eva.visto' }); await api('escribiendo', { token: eva, con: 'gus.visto' })
+  const deGus = await chat(gus, 'eva.visto'); c = await chat(eva, 'gus.visto')
+  assert.deepEqual([deGus.visto, deGus.escribe, c.visto, c.escribe], [0, false, 0, false])
+  await api('mostrarVisto', { token: gus, si: true })
+  assert.equal((await chat(eva, 'gus.visto')).visto, a.id)
+  assert.ok(d.id > a.id)
+  await api('bloquear', { token: gus, con: 'eva.visto', valor: true })
+  await api('escribiendo', { token: gus, con: 'eva.visto' })
+  c = await chat(eva, 'gus.visto')
+  assert.deepEqual([c.visto, c.escribe], [0, false])
+})

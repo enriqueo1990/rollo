@@ -1062,10 +1062,13 @@ a.boton { text-align: center; text-decoration: none; }
 .hilo li.espera { max-width: none; align-self: stretch; }
 .espera[data-forma=globos] i { height: 48px; border-radius: 6px 20px 20px; }
 .espera[data-forma=globos] i:nth-of-type(even) { justify-self: end; border-radius: 20px 6px 20px 20px; }
-.globo[data-saliendo=enviando], .globo[data-saliendo=revisando] { opacity: .72; }
+.globo[data-saliendo=enviando], .globo[data-saliendo=espera] { opacity: .72; }
 .globo[data-saliendo] { transition: opacity .2s; }
 .no-salio { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin-top: 6px; }
 .no-salio p { width: 100%; color: #b3172f; font-size: 16px; font-weight: 700; text-align: right; }
+.hilo .visto { align-self: flex-end; padding-right: 6px; color: var(--tenue); font-size: 14px; }
+.chat .escribiendo { color: var(--texto); }
+.ofrece-avisos { margin-bottom: 8px; }
 .no-salio .enlace { margin: 4px 0 0 8px; }
 
 /* ── Lo que entra ── Sin desvanecer las listas: la pantalla nunca queda en blanco. */

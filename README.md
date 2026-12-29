@@ -32,6 +32,7 @@ npm test
 | `vite.config.js` | Arma `biblia/<versión>/temas.json`, con el texto de los pasajes de los temas en un solo archivo |
 | `src/juego.jsx`, `src/lib/juego.js`, `src/lib/juego-dibujo.js` | Camino a casa, el juego de Explorar: toques y carteles, reglas y dibujo. Los diez caminos, con sus pasajes, están en `src/datos/niveles.js`. Al cambiar las reglas o un camino, `tests/juego.test.mjs` los juega enteros para comprobar que se puedan pasar |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
+| `src/lib/salida.js` | Lo que se manda por el chat: queda anotado en el dispositivo y, sin conexión, sale solo al volver. Cada mensaje lleva una clave para que el servidor no lo repita, así que el servidor se sube antes que la app |
 | `src/lib/sincronia.js` | Lleva los guardados a la cuenta y los trae a cada dispositivo |
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
 | `src/datos/temas.js` | Temas y sus pasajes |
