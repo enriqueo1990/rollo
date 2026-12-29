@@ -2,7 +2,7 @@
 import { arte } from './arte.js'
 import { CITA } from '../datos/citas.js'
 import { LIBRO } from '../datos/libros.js'
-import { VERSIONES } from './biblia.js'
+import { rotuloDe } from './biblia.js'
 import { leerRef, nombreRef } from './ref.js'
 import { dibujarAdorno, imagenDe, ladoDe } from './adornos.js'
 
@@ -11,7 +11,7 @@ export function rotulos(ref, version) {
   const cita = CITA[ref]
   return {
     pregunta: cita?.pregunta, titulo: cita?.autor ?? nombreRef(ref),
-    subtitulo: cita?.detalle ?? VERSIONES[version].nombre, sello: cita ? null : LIBRO[leerRef(ref).libro].abrev,
+    subtitulo: cita?.detalle ?? rotuloDe(version), sello: cita ? null : LIBRO[leerRef(ref).libro].abrev,
   }
 }
 

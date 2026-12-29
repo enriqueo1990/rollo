@@ -11,7 +11,7 @@ import { CITA, CITAS } from '../src/datos/citas.js'
 import { LIBRO } from '../src/datos/libros.js'
 import { leerRef, nombreRef } from '../src/lib/ref.js'
 import { CON_PAGINA, rutaDe } from '../src/lib/enlace.js'
-import { cortar, VERSIONES } from '../src/lib/biblia.js'
+import { cortar, LOCALES, VERSIONES } from '../src/lib/biblia.js'
 import { aspectoDe } from '../src/lib/aspecto.js'
 import { arte } from '../src/lib/arte.js'
 
@@ -107,7 +107,8 @@ function pagina(ref, texto, version, ruta) {
 <meta name="twitter:card" content="summary_large_image">
 <script>
 var de = /[?&]de=([a-z0-9._]{3,20})(&|$)/.exec(location.search)
-location.replace('/' + ${destino} + (de ? '&de=' + de[1] : ''))
+var v = /[?&]v=([a-z0-9]{2,10})(&|$)/.exec(location.search)
+location.replace('/' + (v ? ${destino}.replace(/v=.*/, 'v=' + v[1]) : ${destino}) + (de ? '&de=' + de[1] : ''))
 </script>
 </head>
 <body>
@@ -139,7 +140,7 @@ const textoCrudo = (v, ref) => {
 
 const refs = [...CON_PAGINA]
 let trabajos = [
-  ...refs.flatMap((ref) => Object.keys(VERSIONES).map((version) => ({ ref, version, texto: textoDe(version, ref) }))),
+  ...refs.flatMap((ref) => LOCALES.map((version) => ({ ref, version, texto: textoDe(version, ref) }))),
   ...CITAS.map((c) => ({ ref: c.id, version: 'rv1909', texto: c.texto })),
 ]
 if (process.env.PAGINAS) trabajos = trabajos.filter((_, i) => i % Math.ceil(trabajos.length / process.env.PAGINAS) === 0)

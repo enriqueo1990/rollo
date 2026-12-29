@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { arte } from './lib/arte.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
-import { VERSIONES } from './lib/biblia.js'
+import { VERSIONES, esRemota, rotuloDe } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
 import { useCuenta } from './lib/api.js'
 import { Reaccionar } from './reaccionar.jsx'
@@ -82,7 +82,7 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
         {!cita && <span className="sello" aria-hidden="true">{LIBRO[leerRef(ref).libro].abrev}</span>}
         <span>
           <strong>{cita ? unidad.autor : nombreRef(ref)}</strong>
-          <small>{cita ? unidad.detalle : VERSIONES[version].nombre}</small>
+          <small>{cita ? unidad.detalle : esRemota(version) ? <a href={VERSIONES[version].enlace} target="_blank" rel="noreferrer">{rotuloDe(version)}</a> : VERSIONES[version].nombre}</small>
           {unidad.deHoy && <small className="de">Pasaje de hoy, el mismo para todos</small>}
           {unidad.amigo && <small className="de">Historia de {primerNombre(unidad.amigo.nombre)}</small>}
           {unidad.sigue && <small className="de">Sigues leyendo {LIBRO[leerRef(ref).libro].nombre}</small>}
@@ -118,7 +118,7 @@ function Pausa({ unidad, acciones }) {
       <div className="pausa">
         <h2>¿Cómo prefieres leerla?</h2>
         {unidad.muestras.map((m) => <button key={m.id} className="muestra" onClick={() => acciones.version(m.id)}><strong>{m.nombre}</strong><span>{m.texto}</span></button>)}
-        <p>Puedes cambiarla cuando quieras en Ajustes.</p>
+        <p>En Ajustes puedes cambiarla, o elegir la NVI, la NTV o la NBLA.</p>
       </div>
     )
   }
