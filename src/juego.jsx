@@ -240,7 +240,9 @@ function Cartel({ titulo, children }) {
 const P = PAISAJES[3]
 // En pantallas anchas se ve más hacia la izquierda: el paisaje se repite para ese lado.
 const seguido = (d) => [-800, -400, 0].map((x) => `<g transform="translate(${x})">${d}</g>`).join('')
-const PORTADA = seguido(`<g fill="${P.tinta}">${[[248, 22], [292, 48], [318, 16], [372, 34], [226, 50]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.6 : 2.4}"/>`).join('')}</g>`)
+// Las estrellas esquivan el texto; las de la izquierda salen solo donde sobra lugar.
+const ESTRELLAS = `<g fill="${P.tinta}">${[[292, 22], [320, 13], [372, 32], [262, 52], [336, 50]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 1.6 : 2.4}"/>`).join('')}</g>`
+const PORTADA = `<g class="lejanas" transform="translate(-400)">${ESTRELLAS}</g>${ESTRELLAS}`
   + seguido(`<path d="M-1 132V72L38 88 74 96 118 66 160 92 204 70 250 98 300 72 344 88 400 72V132Z" fill="${P.lejos}"/>`)
   + `<g fill="${P.sol}"><circle cx="352" cy="88" r="42" opacity=".2"/><circle cx="352" cy="88" r="28" opacity=".28"/></g>`
   + seguido(`<path d="M-1 132V98Q60 88 130 106T270 104 400 98V132Z" fill="${P.medio}"/>`)

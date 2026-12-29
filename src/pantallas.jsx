@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { TEMAS } from './datos/temas.js'
 import { LIBROS } from './datos/libros.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
@@ -18,7 +18,13 @@ import { EntradaJuego } from './juego.jsx'
 
 const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
 
+// El paisaje de la tarjeta de hoy se arma tan ancho como ella. Si solo se agrandara, en una pantalla ancha el suelo taparía el título.
+const ANCHOS = [['(min-width: 700px)', 2900], ['(min-width: 520px)', 2000]].map(([q, W]) => [matchMedia(q), W])
+const anchoHoy = () => ANCHOS.find(([m]) => m.matches)?.[1] ?? 1240
+const alCambiarAncho = (f) => { ANCHOS.forEach(([m]) => m.addEventListener('change', f)); return () => ANCHOS.forEach(([m]) => m.removeEventListener('change', f)) }
+
 export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, abrir, abrirPasaje, leerDesde, abrirHoja }) {
+  const W = useSyncExternalStore(alCambiarAncho, anchoHoy)
   const hoy = pasajeDelDia()
   const p = PALETAS[hash(hoy) % PALETAS.length]
   return (
@@ -27,7 +33,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, ab
       <Buscador valor={busca} cambiar={buscar} />
       {busca.trim() ? <Resultados texto={busca} abrirTema={abrir} abrirPasaje={abrirPasaje} leerDesde={leerDesde} /> : <>
       <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={{ background: p.campo, color: p.tinta }}>
-        <svg viewBox="0 -90 1240 450" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), 1240) }} />
+        <svg viewBox={`0 -90 ${W} 450`} preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), W) }} />
         <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
       </button>
       <EntradaJuego abrir={() => abrirHoja({ tipo: 'juego' })} />

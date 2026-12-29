@@ -52,6 +52,8 @@
 .tarjeta-juego { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; width: 100%; height: 132px; margin-top: 12px; padding: 14px 18px; border-radius: 18px; overflow: hidden; text-align: left; }
 .tarjeta-juego:active:not(:disabled) { scale: .98; }
 .tarjeta-juego svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tarjeta-juego .lejanas { display: none; }
+@media (min-width: 760px) { .tarjeta-juego .lejanas { display: inline; } }
 .tarjeta-juego span, .tarjeta-juego strong { position: relative; }
 .tarjeta-juego span { font-weight: 700; }
 .tarjeta-juego strong { font-size: 27px; font-weight: 800; line-height: 1.05; }
