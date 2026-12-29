@@ -5,7 +5,7 @@ import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
-import { aReceta, paletaDe } from './lib/aspecto.js'
+import { aReceta } from './lib/aspecto.js'
 import { Hoja, Contacto } from './hojas.jsx'
 import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
@@ -719,7 +719,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const alerta = pideAyuda(texto) || mensajes.slice(-6).some((m) => pideAyuda(m.texto))
 
   return (
-    <main className="pantalla chat" style={{ '--mio': paletaDe(yo?.usuario).hondo }}>
+    <main className="pantalla chat">
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
         <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={40} /></button>

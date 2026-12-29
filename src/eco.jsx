@@ -81,7 +81,7 @@ export function HojaEco({ cerrar, verPersona, escribir, invitar, verCapitulo }) 
             )}
             {d.mio.gestos.length > 0 && <p className="eco-gestos">{d.mio.gestos.map((g) => <span key={g.usuario}>{g.gesto} {primerNombre(g.nombre)}</span>)}</p>}
             <div className="eco-acciones">
-              <button className="pastilla" onClick={() => setCambia(true)}><Lapiz />Cambiar</button>
+              <button className="pastilla" data-solo aria-label="Cambiar mi respuesta" onClick={() => setCambia(true)}><Lapiz /></button>
               <ComoNota refe={p.ref} mio={d.mio} />
             </div>
           </div>
@@ -208,7 +208,7 @@ function Eco({ h, p, otra, verPersona, escribir }) {
           <button className="pastilla" data-solo aria-expanded={elige} aria-label={mia ? `Reaccionaste ${mia}. Cambiar` : `Reaccionar a lo de ${nombre}`} onClick={() => setElige(!elige)}>{mia ? <span className="eco-mia" key={mia}>{mia}</span> : <Corazon />}</button>
           {elige
             ? <div className="eco-reacciones" role="group" aria-label={`Reaccionar a lo de ${h.nombre}`}>{REACCIONES.map((r) => <button key={r} aria-pressed={mia === r} aria-label={`Reaccionar con ${r}`} onClick={() => mandar(r)}>{r}</button>)}</div>
-            : <button className="pastilla" onClick={() => escribir({ con: h.usuario, nombre: h.nombre }, h.marca)}><Mensaje />Escribirle</button>}
+            : <button className="pastilla" data-solo aria-label={`Escribirle a ${nombre}`} onClick={() => escribir({ con: h.usuario, nombre: h.nombre }, h.marca)}><Mensaje /></button>}
         </div>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
