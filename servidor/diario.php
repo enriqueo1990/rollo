@@ -16,4 +16,9 @@ foreach (correr('SELECT a.*, s.usuario_id FROM avisos a JOIN sesiones s ON s.has
     empujar([$a], ['dia' => true, 'version' => $a['version']], 6 * 3600);
     $n++;
 }
+// Denuncias: insiste con los correos que no salieron y borra las de más de 90 días.
+foreach (correr('SELECT * FROM denuncias WHERE avisada = 0 AND t < ?', [time() - 60])->fetchAll() as $d) {
+    try { avisarDenuncia($d); } catch (Throwable $x) { error_log("Denuncia {$d['id']} sin avisar: {$x->getMessage()}"); }
+}
+correr('DELETE FROM denuncias WHERE t < ?', [time() - 90 * 86400]);
 if ($n) echo date('c', $ahora), " $n\n";

@@ -9,8 +9,9 @@ import { spawn, execFile, execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 
-const PUERTO = 5297
+const PUERTO = Number(process.env.PUERTO_PRUEBAS) || 5297 // y los tres siguientes
 const dir = mkdtempSync(join(tmpdir(), 'rollo-'))
 let php
 const enviados = []
@@ -550,4 +551,41 @@ test('mensajes anteriores: de a 200, con sus corazones y sin repetir', async () 
   // Lo que se quitó de la lista no vuelve por aquí.
   assert.equal((await api('ocultar', { token: a, con: 'memo1' })).estado, 200)
   assert.equal((await api('chat', { token: a, con: 'memo1', antes: uno.mensajes[0].id })).mensajes.length, 0)
+})
+
+test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () => {
+  const php = (guion, ...args) => execFileSync('php', [`servidor/${guion}.php`, ...args], { encoding: 'utf8', env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_API_PHP: `${process.cwd()}/servidor/publico/index.php` } })
+  const xime = await alta('xime'); const malo = await alta('malo')
+  await amistar(malo, 'malo', xime, 'xime')
+  await api('enviar', { token: malo, con: 'xime', texto: 'MENSAJE FEO' })
+  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'inventado' })).estado, 400)
+  assert.equal((await api('denunciar', { con: 'malo', motivo: 'acoso' })).estado, 401)
+  const antes = enviados.length
+  brevoFalla = false
+  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'acoso', detalle: 'DETALLE PRIVADO' })).estado, 200)
+  await new Promise((r) => setTimeout(r, 300))
+  const correo = enviados[antes]
+  assert.equal(correo.to[0].email, 'hola@rollobiblia.com')
+  assert.ok(!/FEO|PRIVADO/.test(JSON.stringify(correo)), 'el correo no lleva lo que se escribieron')
+  assert.equal((await api('chats', { token: xime })).chats.length, 0, 'queda bloqueado')
+
+  // Si el correo falla, la denuncia entra igual y queda pendiente de avisar.
+  brevoFalla = true
+  assert.equal((await api('denunciar', { token: xime, con: 'malo', motivo: 'sexual' })).estado, 200)
+  await new Promise((r) => setTimeout(r, 300))
+  brevoFalla = false
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  assert.deepEqual(bd.prepare('SELECT avisada FROM denuncias ORDER BY id').all().map((d) => d.avisada), [1, 0])
+  bd.close()
+
+  assert.match(php('denuncias'), /acoso  @xime contra @malo/)
+  assert.match(php('denuncias', 'ver', '1'), /DETALLE PRIVADO[^]*@malo: MENSAJE FEO/)
+  assert.match(php('denuncias', 'suspender', '@malo'), /Listo/)
+  assert.equal((await api('chats', { token: malo })).estado, 401)
+  assert.match((await api('entrar', { usuario: 'malo', clave })).error, /suspendida/)
+  php('denuncias', 'habilitar', 'malo')
+  const otra = (await api('entrar', { usuario: 'malo', clave })).token
+  assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
+  assert.match(php('denuncias', 'ver', '1'), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
+  assert.match(php('denuncias', 'resolver', '1'), /revisada/)
 })
