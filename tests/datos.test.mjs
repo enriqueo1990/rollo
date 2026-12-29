@@ -361,3 +361,10 @@ test('la racha cuenta días seguidos, perdona uno por semana y no castiga el de 
   assert.deepEqual(conDia(e, hoy), {}); assert.deepEqual(mezclarDias(e, [], undefined), {})
   const c = cambiarDueño({ corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, dias: d(1), dueño: 'ana' }, null); assert.deepEqual(c.dias, {}, 'los días de otra persona no pasan')
 })
+
+test('los stickers de Rulo se reconocen por su código y tienen su gesto dibujado', async () => {
+  const { STICKERS, stickerDe, codigoDe, nombreDe } = await import('../src/datos/stickers.js')
+  const { GESTOS } = await import('../src/lib/rulo-vivo.js')
+  for (const [g, n] of STICKERS) { assert.ok(GESTOS.includes(g), g); assert.equal(stickerDe(codigoDe(g)), g); assert.equal(nombreDe(g), n) }
+  assert.equal(stickerDe('hola :rulo-ora:'), null); assert.equal(stickerDe(':rulo-nada:'), null); assert.equal(stickerDe(''), null); assert.equal(stickerDe(undefined), null)
+})

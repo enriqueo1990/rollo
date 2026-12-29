@@ -194,6 +194,10 @@ test('avisa a quien recibe, cifrado', async () => {
   const alTel = avisos.filter((a) => a.url === '/tel')
   assert.equal(alTel.length, 12)
   assert.equal(avisos.filter((a) => a.url === '/baja').length, 1, 'el aparato dado de baja se olvida')
+  // Un sticker de Rulo: el aviso no muestra su código.
+  await api('enviar', { token: ines, con: 'juan', texto: ':rulo-celebra:' })
+  const deSticker = descifrar(avisos.filter((a) => a.url === '/tel').pop().cuerpo, ecdh, secreto)
+  assert.equal(deSticker.texto, 'Te mandó un sticker'); assert.equal(deSticker.dice, undefined)
   assert.deepEqual(descifrar(alTel[0].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te escribió', dice: 'secreto', solo: true, nuevos: 1 })
   assert.deepEqual(descifrar(alTel[1].cuerpo, ecdh, secreto), { con: 'ines', titulo: 'INES', texto: 'Te envió', ref: 'PSA.23.1', version: null, dice: 'secreto', nuevos: 2 })
   const p = Buffer.from(llave, 'base64url')
@@ -215,7 +219,7 @@ test('avisa a quien recibe, cifrado', async () => {
   // La historia se avisa una vez por día; reaccionar muestra el emoji.
   await api('ponerHoy', { token: ines, ref: 'JHN.3.16', vista: '3.mar.1.vbl' }); await api('ponerHoy', { token: ines, ref: 'PSA.1.1' })
   assert.equal(avisos.length, 1)
-  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Subió a su historia', ref: 'JHN.3.16', version: 'vbl', nuevos: 14 })
+  assert.deepEqual(descifrar(avisos.pop().cuerpo, ecdh, secreto), { hoy: 'ines', titulo: 'INES', texto: 'Subió a su historia', ref: 'JHN.3.16', version: 'vbl', nuevos: 15 })
   await api('ponerHoy', { token: juan, ref: 'PSA.1.1' }); await api('responderHoy', { token: ines, con: 'juan', texto: '🙏' })
   assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).texto, 'Reaccionó 🙏 a tu historia:')
 

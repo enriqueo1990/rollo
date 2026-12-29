@@ -1,5 +1,7 @@
 /* Hecho por scripts/rulo-vivo.mjs a partir de diseno/rulo-simple.html. No se edita a mano. */
 .rulo-vivo { display: block; flex: none; overflow: visible; }
+.rulo-vivo.sticker { overflow: hidden; }
+.rulo-vivo.pausa, .rulo-vivo.pausa * { animation-play-state: paused !important; }
 .rulo-vivo .rv-todo, .rulo-vivo .rv-cuerpo, .rulo-vivo .rv-cabeza, .rulo-vivo .rv-copete, .rulo-vivo .rv-espiral, .rulo-vivo .ojo, .rulo-vivo .rv-oreja-i, .rulo-vivo .rv-oreja-d, .rulo-vivo .rv-brazo-i, .rulo-vivo .rv-brazo-d, .rulo-vivo .rv-sombra, .rulo-vivo .rv-zzz text, .rulo-vivo .rv-papelitos > * { transform-box: fill-box; }
 .rulo-vivo .rv-todo { transform-origin: 50% 100%; }
 .rulo-vivo .rv-cuerpo { transform-origin: 50% 100%; animation: rv-respira 3.2s ease-in-out infinite; }
@@ -54,7 +56,12 @@
 .rulo-vivo.duerme .rv-cabeza { animation: rv-duerme 4.6s ease-in-out infinite; }
 .rulo-vivo.duerme .rv-oreja-i { animation: none; transform: rotate(-14deg); }
 .rulo-vivo.duerme .rv-oreja-d { transform: rotate(14deg); }
-.rulo-vivo.duerme .rv-zzz { opacity: 1; }
+.rulo-vivo.duerme .rv-zzz { opacity: 1; transform: translate(-128px, 118px); }
+.rulo-vivo.duerme .rv-echada { display: block; }
+.rulo-vivo.duerme .rv-brazo-i, .rulo-vivo.duerme .rv-brazo-d, .rulo-vivo.duerme .rv-patas { display: none; }
+.rulo-vivo.duerme .rv-pose-cabeza { transform: translate(236px, 316px) scale(.9) translate(-200px, -172px); }
+.rulo-vivo.duerme .rv-pose-cuerpo { transform: translate(142px, 352px) scale(.86, .58) translate(-200px, -300px); }
+.rulo-vivo.duerme .rv-sombra { transform: translate(-8px, 0) scale(1.75, 1); }
 .rulo-vivo.duerme .rv-zzz text { animation: rv-zeta 3s linear infinite; }
 .rulo-vivo.duerme .rv-zzz text:nth-child(2) { animation-delay: 1s; }
 .rulo-vivo.duerme .rv-zzz text:nth-child(3) { animation-delay: 2s; }
@@ -71,7 +78,7 @@
 @keyframes rv-festeja-d { from { transform: rotate(-125deg); } to { transform: rotate(-150deg); } }
 @keyframes rv-gira { to { transform: rotate(360deg); } }
 @keyframes rv-papelito { 0% { transform: translateY(-40px) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(330px) rotate(300deg); opacity: 0; } }
-.rulo-vivo .rv-cachetes, .rulo-vivo .rv-charco, .rulo-vivo .rv-cejas-triste, .rulo-vivo .rv-cejas-enojo, .rulo-vivo .rv-boca-triste, .rulo-vivo .rv-boca-enojo, .rulo-vivo .rv-boca-picara, .rulo-vivo .rv-guino, .rulo-vivo .rv-lagrimas, .rulo-vivo .rv-marca-enojo, .rulo-vivo .rv-destello, .rulo-vivo .parpado { display: none; }
+.rulo-vivo .rv-echada, .rulo-vivo .rv-gloria, .rulo-vivo .rv-alegria, .rulo-vivo .rv-lema-gracias, .rulo-vivo .rv-cartel-animo, .rulo-vivo .rv-cartel-amen, .rulo-vivo .rv-abrazo, .rulo-vivo .rv-manos, .rulo-vivo .rv-luz, .rulo-vivo .rv-cachetes, .rulo-vivo .rv-charco, .rulo-vivo .rv-cejas-triste, .rulo-vivo .rv-cejas-enojo, .rulo-vivo .rv-boca-triste, .rulo-vivo .rv-boca-enojo, .rulo-vivo .rv-boca-picara, .rulo-vivo .rv-guino, .rulo-vivo .rv-lagrimas, .rulo-vivo .rv-marca-enojo, .rulo-vivo .rv-destello, .rulo-vivo .parpado { display: none; }
 .rulo-vivo .rv-destello { transform-box: fill-box; }
 .rulo-vivo.triste .rv-cejas-triste, .rulo-vivo.triste .rv-boca-triste, .rulo-vivo.triste .rv-lagrimas, .rulo-vivo.enojada .rv-cejas-enojo, .rulo-vivo.enojada .rv-boca-enojo, .rulo-vivo.enojada .rv-marca-enojo, .rulo-vivo.enojada .rv-cachetes, .rulo-vivo.triste .rv-charco, .rulo-vivo.triste .rv-ojos-fuerza, .rulo-vivo.picara .rv-destello, .rulo-vivo.picara .rv-boca-picara, .rulo-vivo.guina .rv-guino, .rulo-vivo.guina .rv-destello { display: block; }
 .rulo-vivo.triste .rv-ojos-normal { display: none; }
@@ -116,4 +123,52 @@
 @keyframes rv-pataleo { 0%, 24%, 48%, 100% { transform: translateY(0) scale(1.03, .97); } 12%, 36% { transform: translateY(-9px) scale(1, 1); } 60% { transform: translateY(0) scale(1, 1); } }
 @keyframes rv-humo { 0% { transform: translateY(6px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-30px) scale(1.2); opacity: 0; } }
 @keyframes rv-guina { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(8deg) translateY(-3px); } }
+.rulo-vivo.ora .rv-manos, .rulo-vivo.ora .rv-luz, .rulo-vivo.ora .rv-ojos-dormida, .rulo-vivo.abraza .rv-abrazo, .rulo-vivo.abraza .rv-ojos-feliz { display: block; }
+.rulo-vivo.ora .rv-ojos-normal, .rulo-vivo.abraza .rv-ojos-normal, .rulo-vivo.ora .rv-brazo-i, .rulo-vivo.ora .rv-brazo-d { display: none; }
+.rulo-vivo.ora .rv-manos { transform-box: fill-box; transform-origin: 50% 100%; animation: rv-ruega 4s ease-in-out infinite; }
+@keyframes rv-ruega { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+.rulo-vivo.ora .rv-cabeza { animation: rv-inclina 4s ease-in-out infinite; }
+.rulo-vivo.ora .rv-cuerpo { animation-duration: 4.6s; }
+.rulo-vivo.ora .rv-luz path { transform-box: fill-box; transform-origin: 50% 100%; animation: rv-luz 2.4s ease-in-out infinite; }
+.rulo-vivo.ora .rv-luz path:nth-child(2) { animation-delay: .3s; }
+.rulo-vivo.ora .rv-luz path:nth-child(3) { animation-delay: .6s; }
+@keyframes rv-inclina { 0%, 100% { transform: translateY(5px) rotate(-2deg); } 50% { transform: translateY(9px) rotate(-2deg); } }
+@keyframes rv-luz { 0%, 100% { opacity: .25; transform: scaleY(.6); } 50% { opacity: 1; transform: scaleY(1); } }
+.rulo-vivo.abraza .rv-brazo-i { animation: rv-aprieta-i 1.1s ease-in-out infinite alternate; }
+.rulo-vivo.abraza .rv-brazo-d { animation: rv-aprieta-d 1.1s ease-in-out infinite alternate; }
+.rulo-vivo.abraza .rv-abrazo path { transform-box: fill-box; transform-origin: 50% 60%; animation: rv-late 1.1s ease-in-out infinite alternate; }
+.rulo-vivo.abraza .rv-cabeza { animation: rv-ladea 1.6s ease-in-out infinite alternate; }
+@keyframes rv-aprieta-i { from { transform: rotate(-46deg); } to { transform: rotate(-56deg); } }
+@keyframes rv-aprieta-d { from { transform: rotate(46deg); } to { transform: rotate(56deg); } }
+@keyframes rv-late { from { scale: .94; } to { scale: 1.08; } }
+.rulo-vivo.animo .rv-cartel-animo, .rulo-vivo.amen .rv-cartel-amen, .rulo-vivo.animo .rv-ojos-feliz, .rulo-vivo.amen .rv-ojos-feliz, .rulo-vivo.animo .rv-boca-abierta { display: block; }
+.rulo-vivo.animo .rv-ojos-normal, .rulo-vivo.amen .rv-ojos-normal, .rulo-vivo.animo .rv-boca { display: none; }
+.rulo-vivo.animo .rv-brazo-i, .rulo-vivo.amen .rv-brazo-i { transform: rotate(26deg); }
+.rulo-vivo.animo .rv-brazo-d, .rulo-vivo.amen .rv-brazo-d { transform: rotate(-26deg); }
+.rulo-vivo .rv-cartel-animo, .rulo-vivo .rv-cartel-amen { transform-origin: 200px 318px; }
+.rulo-vivo.animo .rv-cartel-animo { animation: rv-cartel .5s ease-in-out infinite alternate; }
+.rulo-vivo.amen .rv-cartel-amen { animation: rv-cartel 1.6s ease-in-out infinite alternate; }
+@keyframes rv-cartel { from { transform: rotate(-4deg); } to { transform: rotate(3deg); } }
+.rulo-vivo .chispa { animation: rv-titila 1s ease-in-out infinite alternate; }
+@keyframes rv-titila { from { opacity: .35; } to { opacity: 1; } }
+.rulo-vivo.animo .rv-todo { animation: rv-anima .5s ease-in-out infinite alternate; }
+.rulo-vivo.animo .rv-cabeza { animation: rv-ladea 1s ease-in-out infinite alternate; }
+.rulo-vivo.amen .rv-cabeza { animation: rv-asiente 1.6s ease-in-out infinite; }
+@keyframes rv-anima { from { transform: translateY(0) scale(1, 1); } to { transform: translateY(-10px) scale(.98, 1.03); } }
+@keyframes rv-asiente { 0%, 55%, 100% { transform: translateY(0); } 25% { transform: translateY(9px); } 40% { transform: translateY(2px); } }
+.rulo-vivo.gracias .rv-gloria, .rulo-vivo.gracias .rv-alegria, .rulo-vivo.gracias .rv-lema-gracias, .rulo-vivo.gracias .rv-ojos-feliz, .rulo-vivo.gracias .rv-boca-abierta { display: block; }
+.rulo-vivo.gracias .rv-ojos-normal, .rulo-vivo.gracias .rv-boca { display: none; }
+.rulo-vivo.gracias .rv-gloria { transform-origin: 200px -40px; animation: rv-gloria 2.4s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-gloria path:nth-child(even) { animation: rv-titila 1.2s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-brazo-i { animation: rv-alaba-i .6s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-brazo-d { animation: rv-alaba-d .6s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-cabeza { animation: rv-mira-arriba 1.2s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-todo { animation: rv-anima .6s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-lema-gracias { transform-origin: 200px 400px; animation: rv-cartel 1.2s ease-in-out infinite alternate; }
+.rulo-vivo.gracias .rv-alegria path { transform-box: fill-box; animation: rv-gotita 1.2s ease-in infinite; }
+@keyframes rv-gloria { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes rv-alaba-i { from { transform: rotate(150deg); } to { transform: rotate(164deg); } }
+@keyframes rv-alaba-d { from { transform: rotate(-150deg); } to { transform: rotate(-164deg); } }
+@keyframes rv-mira-arriba { from { transform: translateY(-8px) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
+@keyframes rv-gotita { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rulo-vivo, .rulo-vivo * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }

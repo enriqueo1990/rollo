@@ -292,6 +292,9 @@ function destinoValido(string $d): bool {
     return strlen($d) < 1000 && (bool) preg_match('#^https://(?:fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)/[\x21-\x7e]+$#D', $d);
 }
 
+// Un sticker de Rulo viaja como texto (src/datos/stickers.js); en el aviso no se muestra su código.
+function esSticker(string $texto): bool { return (bool) preg_match('/^:rulo-[a-z]+:$/D', $texto); }
+
 // Corre después de responder: quien envía no espera a Apple ni a Google.
 // Lo que se escribe libremente va en 'dice', y solo a los aparatos que aceptaron mostrarlo.
 function notificar(int $para, array $aviso): void {
@@ -740,7 +743,8 @@ function atender(array $e, string $ip): array {
             $GLOBALS['despues'] = fn () => notificar($o['id'], match (true) {
                 $solicitud => ['titulo' => 'Quieren conectar contigo', 'texto' => 'Te comparten', 'ref' => $ref, 'version' => versionDe($vista)],
                 $oracion => $de + ['texto' => '🙏 Te pide que ores por algo'],
-                (bool) $ref => $de + ['texto' => 'Te envió', 'ref' => $ref, 'version' => versionDe($vista)] + ($texto === '' ? [] : ['dice' => $texto]),
+                (bool) $ref => $de + ['texto' => 'Te envió', 'ref' => $ref, 'version' => versionDe($vista)] + ($texto === '' || esSticker($texto) ? [] : ['dice' => $texto]),
+                esSticker($texto) => $de + ['texto' => 'Te mandó un sticker'],
                 default => $de + ['texto' => 'Te escribió', 'dice' => $texto, 'solo' => true],
             });
             return ['id' => $nuevo];
@@ -899,7 +903,7 @@ function atender(array $e, string $ip): array {
             correr('INSERT INTO mensajes (de, para, texto, ref, vista, t, hoy, historia) VALUES (?, ?, ?, ?, ?, ?, 1, ?)', [$id, $o['id'], $texto, $h['ref'], $h['vista'], time(), $h['t']]);
             $n = (int) bd()->lastInsertId();
             $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'mia' => $h['t'], 'titulo' => $yo['nombre']] + ($esReaccion ? ['texto' => "Reaccionó $texto a tu historia:", 'ref' => $h['ref'], 'version' => versionDe($h['vista'])]
-                : ['texto' => 'Respondió a tu historia', 'dice' => $texto]));
+                : (esSticker($texto) ? ['texto' => 'Respondió a tu historia con un sticker'] : ['texto' => 'Respondió a tu historia', 'dice' => $texto])));
             return ['id' => $n];
         case 'leerJuntos':
             $o = otro($e, $yo);

@@ -13,7 +13,9 @@ import { FilaHoy } from './hoy.jsx'
 import { esReaccion, primerNombre } from './datos/reacciones.js'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
-import { RuloVivo } from './rulo-vivo.jsx'
+import { RuloVivo, Sticker } from './rulo-vivo.jsx'
+import { Rulo } from './rulo.jsx'
+import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas } from './iconos.jsx'
 
 const LARGO = 1000
@@ -361,6 +363,7 @@ function resumen(m, lista) {
   if (m.oracion > 0) return tu ? '🙏 Pediste oración' : '🙏 Pide que ores por algo'
   if (m.lectura) return m.avance ? `${tu ? 'Leíste' : 'Leyó'} un capítulo de ${PLANES[m.lectura.plan]?.nombre ?? 'lo que leen juntos'}` : tu ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'
   if ((m.hoy === true || m.deHoy) && esReaccion(m.texto)) return tu ? `Reaccionaste ${m.texto}` : `Reaccionó ${m.texto} a tu historia`
+  if (stickerDe(m.texto)) return `${lista && tu ? 'Tú: ' : ''}Sticker: ${nombreDe(stickerDe(m.texto))}`
   return `${lista && tu ? 'Tú: ' : ''}${m.texto || (refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')}`
 }
 
@@ -479,7 +482,7 @@ const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, verOpcio
   return (
     <li id={`m${m.id}`} data-mio={m.mio || undefined} data-amor={!!amor || undefined}>
       <span className="flecha-responder" aria-hidden="true"><Responder /></span>
-      <div ref={el} className="globo" data-captura={refValida(m.ref) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
+      <div ref={el} className="globo" data-sticker={(!refValida(m.ref) && !m.oracion && stickerDe(m.texto)) || undefined} data-captura={refValida(m.ref) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
         onContextMenu={(e) => { if (e.nativeEvent.pointerType !== 'mouse' && matchMedia('(hover: none)').matches) e.preventDefault() }}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
         {m.responde && (
@@ -496,7 +499,8 @@ const Globo = memo(function Globo({ m, quien, amor, orado, frase, orar, verOpcio
         )}
         {frase && <p className="dejo">{frase}</p>}
         {m.oracion > 0 && <strong className="titulo-oracion"><span aria-hidden="true">🙏</span> {m.mio ? 'Pediste oración' : `${primerNombre(quien)} te pide que ores por esto`}</strong>}
-        {m.texto && <p className={m.hoy && esReaccion(m.texto) ? 'reaccion' : undefined}>{m.texto}</p>}
+        {stickerDe(m.texto) ? <Sticker gesto={stickerDe(m.texto)} nombre={nombreDe(stickerDe(m.texto))} />
+          : m.texto && <p className={m.hoy && esReaccion(m.texto) ? 'reaccion' : undefined}>{m.texto}</p>}
         {m.oracion > 0 && (orado ? <span className="orando"><span aria-hidden="true">🙏</span> {m.mio ? `${primerNombre(quien)} está orando por ti` : 'Estás orando por esto'}</span>
           : m.mio ? <span className="orando">Le llegó como pedido de oración</span>
             : <button className="ore" onClick={() => orar(m.id)}><span aria-hidden="true">🙏</span> Estoy orando</button>)}
@@ -526,6 +530,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const [frase] = useState(borrador)
   const [texto, setTexto] = useState(frase?.frase ? `«${frase.frase.replace(/[\s,;:.]+$/, '')}» ` : '')
   const [mas, setMas] = useState(false)
+  const [stickers, setStickers] = useState(false)
   const [orados, setOrados] = useState(previa?.orados ?? [])
   const [ocupado, setOcupado] = useState(false)
   const ultimo = useRef(mensajes.at(-1)?.id ?? 0)
@@ -766,8 +771,14 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           <button type="button" className="icono suave" aria-label="Leer juntos o pedir oración" onClick={() => setMas(true)}><Mas /></button>
           <textarea ref={campo} rows="1" maxLength={LARGO} aria-label="Mensaje" placeholder="Mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit() } }} />
-          <button className="icono" aria-label="Enviar mensaje" disabled={!texto.trim() || ocupado}><Compartir /></button>
+          {texto.trim() ? <button className="icono" aria-label="Enviar mensaje" disabled={ocupado}><Compartir /></button>
+            : <button type="button" className="icono suave con-rulo-boton" aria-label="Stickers de Rulo" onClick={() => setStickers(true)}><Rulo medida={34} /></button>}
         </form>
+      )}
+      {stickers && (
+        <Hoja titulo="Stickers de Rulo" cerrar={() => setStickers(false)}>
+          <ul className="stickers">{STICKERS.map(([g, n]) => <li key={g}><button disabled={ocupado} onClick={() => { setStickers(false); mandar(codigoDe(g), aQuien) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>)}</ul>
+        </Hoja>
       )}
       {mas && <HojaMas con={con} nombre={persona.nombre} cerrar={() => setMas(false)} listo={() => { setMas(false); traer() }} leerJuntos={() => { setMas(false); abrirHoja({ tipo: 'planes', con, nombre: persona.nombre }) }} />}
       {apretado && (
