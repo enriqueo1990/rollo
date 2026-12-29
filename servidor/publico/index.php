@@ -208,6 +208,15 @@ function limpio(string ...$textos): void {
     foreach ($textos as $t) if (fea($t)) fallar(400, 'En Rollo Biblia no se usan insultos ni palabras sexuales. Cámbialo y prueba de nuevo');
 }
 
+// Para entrar o recuperar la contraseña sirve el usuario o el correo.
+function usuarioOCorreo(array $e): string {
+    $t = mb_strtolower(campo($e, 'usuario', 254));
+    return strpos($t, '@') > 0 ? $t : nombreUsuario($e, 'usuario');
+}
+// El correo no es único: varias cuentas pueden tener el mismo.
+function cuentasDe(string $quien): array {
+    return correr('SELECT * FROM usuarios WHERE ' . (str_contains($quien, '@') ? 'lower(correo)' : 'usuario') . ' = ? ORDER BY id LIMIT 5', [$quien])->fetchAll();
+}
 function correo(array $e): ?string {
     $c = campo($e, 'correo', 254);
     if ($c !== '' && !filter_var($c, FILTER_VALIDATE_EMAIL)) fallar(400, 'Revisa el correo: no parece completo');
@@ -453,13 +462,15 @@ function atender(array $e, string $ip): array {
         return abrirSesion(fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]));
     }
     if ($accion === 'entrar') {
-        $usuario = nombreUsuario($e, 'usuario');
+        $usuario = usuarioOCorreo($e);
         limitar("entrar|$ip", 60, 900);
         limitar("entrar|$usuario", 10, 900);
-        $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
+        $clave = is_string($e['clave'] ?? null) ? $e['clave'] : '';
         // Se verifica siempre algo, para que el tiempo no diga si el usuario existe.
-        $bien = password_verify(is_string($e['clave'] ?? null) ? $e['clave'] : '', $u['clave'] ?? '$2y$12$abcdefghijklmnopqrstuuWm9Zp0Zt0oZr8Qe0o1mX8p5m1Q0n9lK');
-        if (!$u || !$bien) fallar(403, 'El usuario o la contraseña no coinciden');
+        $nadie = ['clave' => '$2y$12$abcdefghijklmnopqrstuuWm9Zp0Zt0oZr8Qe0o1mX8p5m1Q0n9lK'];
+        $u = null;
+        foreach (cuentasDe($usuario) ?: [$nadie] as $c) if (password_verify($clave, $c['clave']) && isset($c['id'])) { $u = $c; break; }
+        if (!$u) fallar(403, 'El usuario o la contraseña no coinciden');
         if ($u['suspendido']) fallar(403, 'Esta cuenta está suspendida. Escribe a hola@rollobiblia.com');
         correr('DELETE FROM intentos WHERE clave = ?', ["entrar|$usuario"]);
         // Entrar bien no cuenta: solo suman los intentos fallidos.
@@ -468,11 +479,11 @@ function atender(array $e, string $ip): array {
     }
 
     if ($accion === 'recuperar') {
-        $usuario = nombreUsuario($e, 'usuario');
+        $usuario = usuarioOCorreo($e);
         limitar("recuperar|$ip", 10, 3600);
         limitar("recuperar|$usuario", 3, 3600);
-        $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
-        if ($u && $u['correo']) {
+        foreach (cuentasDe($usuario) as $u) {
+            if (!$u['correo']) continue;
             $codigo = bin2hex(random_bytes(32));
             correr('DELETE FROM recuperos WHERE usuario_id = ? OR vence < ?', [$u['id'], time()]);
             correr('INSERT INTO recuperos VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3600]);

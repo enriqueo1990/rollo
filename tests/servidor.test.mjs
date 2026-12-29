@@ -139,6 +139,22 @@ test('recuperar y cambiar la contraseña', async () => {
   assert.equal((await api('recuperar', { usuario: 'gabi' })).estado, 502)
 })
 
+test('se entra y se recupera la contraseña también con el correo', async () => {
+  brevoFalla = false
+  const correo = 'Un.Correo.Bastante.Largo@prueba.test'
+  await api('registro', { usuario: 'correo1', nombre: 'Uno', clave, edad: true, correo })
+  await api('registro', { usuario: 'correo2', nombre: 'Dos', clave: 'otra-clave-distinta', edad: true, correo })
+  assert.equal((await api('entrar', { usuario: correo.toLowerCase(), clave })).yo.usuario, 'correo1')
+  assert.equal((await api('entrar', { usuario: ` ${correo} `, clave: 'otra-clave-distinta' })).yo.usuario, 'correo2', 'entra a la cuenta de esa contraseña')
+  assert.equal((await api('entrar', { usuario: correo, clave: 'mala' })).estado, 403)
+  assert.equal((await api('entrar', { usuario: 'nadie@prueba.test', clave })).estado, 403)
+  const antes = enviados.length
+  assert.deepEqual(await api('recuperar', { usuario: 'nadie@prueba.test' }), { estado: 200 })
+  assert.equal(enviados.length, antes)
+  assert.deepEqual(await api('recuperar', { usuario: correo }), { estado: 200 })
+  assert.deepEqual(enviados.slice(antes).map((m) => m.textContent.match(/@(correo\d)/)[1]), ['correo1', 'correo2'])
+})
+
 // Lo que hace el navegador al recibir un aviso (RFC 8291).
 function descifrar(cuerpo, ecdh, secreto) {
   const sal = cuerpo.subarray(0, 16)
