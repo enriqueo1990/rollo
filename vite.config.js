@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -67,7 +68,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        importScripts: ['avisos.js'],
+        // Con su huella, para que el teléfono no use el de la versión anterior que tenga guardado.
+        importScripts: [`avisos.js?${createHash('sha256').update(readFileSync(new URL('public/avisos.js', import.meta.url))).digest('hex').slice(0, 8)}`],
         globIgnores: ['avisos.js', 'icono-*512.png'], // los íconos grandes solo se usan al instalar
         // Las páginas de vista previa son del servidor: la app guardada no debe responder por ellas.
         navigateFallbackDenylist: [/^\/p\//, /\.html$/],

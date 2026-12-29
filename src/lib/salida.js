@@ -34,6 +34,8 @@ export function crearSalida(pedir) {
 
   return {
     de,
+    // Algo que todavía no llegó, o que falló y se puede reintentar: solo está en memoria.
+    pendiente: () => [...chats.values()].some((l) => l.some((s) => s.estado !== 'enviado')),
     oir: (o) => { oyentes.add(o); return () => oyentes.delete(o) },
     // tras: el último mensaje que se había visto. Lo que llegue después con este texto es este mismo.
     mandar(con, { texto, a = null, tras }) {

@@ -44,7 +44,18 @@ function poner(cambio) {
 export const cuenta = () => estado
 export const useCuenta = () => useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, () => estado)
 
+// Estos se repiten solos: cortarlos no pierde nada.
+const SE_REPITE = ['chats', 'chat', 'sincronizar', 'sincronizarNotas']
+let enCurso = 0
+export const enviando = () => enCurso > 0 || salida.pendiente()
+
 export async function pedir(accion, datos) {
+  if (SE_REPITE.includes(accion)) return hacerPedido(accion, datos)
+  enCurso++
+  try { return await hacerPedido(accion, datos) } finally { enCurso-- }
+}
+
+async function hacerPedido(accion, datos) {
   const { token } = estado
   let r
   try {

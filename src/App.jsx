@@ -11,7 +11,8 @@ import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
 import { Lampara, textoRacha } from './lampara.jsx'
 import { Rulo } from './rulo.jsx'
-import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar } from './lib/api.js'
+import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar, enviando } from './lib/api.js'
+import { antesDeRecargar, dondeEstaba } from './lib/actualizar.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
 import { ruloNuevo } from './datos/novedades.js'
@@ -102,6 +103,10 @@ function desdeAviso() {
 }
 const avisoInicial = desdeAviso()
 
+// Se recargó sola para ponerse al día: sigue donde estaba, salvo que un enlace o un aviso pida otra cosa.
+const estaba = dondeEstaba()
+const sigue = llegada && !llegada.vuelve || codigoInicial || conInicial || avisoInicial ? null : estaba
+
 const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['hoy', 'temas', 'libros', 'lecturas']
 
@@ -120,13 +125,13 @@ function Tostada({ aviso }) {
 export default function App() {
   const { chats, yo, historias, eco } = useCuenta()
   const miRacha = racha(useGuardado().dias)
-  const [con, setCon] = useState(conInicial)
+  const [con, setCon] = useState(conInicial ?? sigue?.con ?? null)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
   const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
-  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
-  const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
-  const [seccion, setSeccion] = useState('hoy')
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : sigue?.vista ?? 'inicio')
+  const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : sigue?.origen ?? deEnlace(llegada))
+  const [seccion, setSeccion] = useState(sigue?.seccion ?? 'hoy')
   const [busca, setBusca] = useState('')
   const [buscando, setBuscando] = useState(false)
   const [cargada, setCargada] = useState(null) // la fuente que ya mostró su primera tarjeta
@@ -370,6 +375,17 @@ export default function App() {
     setOrigen((o) => (o.tipo === 'leer' ? { ...o, ...(o.juntos && (ref || libro) ? aqui() : leer().lugar) } : { ...o, de: undefined, invita: undefined, deHoy: undefined, responde: undefined, ref: tipo === 'verso' ? ref : undefined }))
   }
   const leerPlan = ({ dias, ...j }) => { guardar({ juntos: j }); abrir({ tipo: 'leer', libro: j.libro, cap: j.cap, ver: 1, juntos: true, dias }) }
+  useEffect(() => antesDeRecargar({
+    enviando,
+    lugar: () => {
+      const { tipo, ref, libro, cap } = actual.current?.unidad ?? {}
+      const r = tipo === 'verso' && leerRef(ref)
+      const o = origen.tipo === 'parati' ? { tipo: 'parati', ref: ['verso', 'cita'].includes(tipo) ? ref : undefined }
+        : origen.tipo !== 'leer' ? origen
+          : { ...origen, ...(!origen.juntos ? leer().lugar : r ? { libro: r.libro, cap: r.cap, ver: r.desde } : libro && { libro, cap, ver: 1 }) }
+      return { vista, con, seccion, origen: o }
+    },
+  }))
   const pestaña = (tipo) => abrir(tipo === 'leer' ? { tipo, ...leer().lugar } : { tipo })
   const enInicio = vista === 'inicio'
   const fuera = origen.tipo === 'tema' ? TEMA[origen.id].nombre : origen.tipo === 'historia' ? HISTORIA[origen.id].titulo : null
