@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { crear, paso, pasos, COSAS } from '../src/lib/juego.js'
 import { NIVELES } from '../src/datos/niveles.js'
+import { avanceDe, CAMINO, invitacionDe, juegoDe } from '../src/datos/juegos.js'
 import { PAISAJES, METAS } from '../src/lib/juego-dibujo.js'
 import { leerRef } from '../src/lib/ref.js'
 import { LOCALES } from '../src/lib/biblia.js'
@@ -108,4 +109,17 @@ test('los diez caminos tienen paisajes, metas y cosas que existen, y texto en la
       for (const v of LOCALES) assert.ok(texto(v, t.ref), `${v} ${t.ref}`)
     }
   }
+})
+
+test('la invitación cuenta hasta dónde llegó quien invita', () => {
+  const nuevo = { mejor: 0, llego: 0, caminos: {} }
+  assert.equal(invitacionDe(nuevo), CAMINO)
+  assert.equal(avanceDe(CAMINO), null)
+  assert.equal(invitacionDe({ mejor: 90, llego: 1 }), ':juego-camino-1:', 'lo de cuando había un solo camino')
+  const tres = invitacionDe({ ...nuevo, caminos: { pastor: { llego: 1 }, perdida: { llego: 1 }, montes: { llego: 1 }, mar: { mejor: 40, llego: 0 } } })
+  assert.equal(avanceDe(tres), 'Llegué al final del camino 3, «Hacia los montes». ¿Me alcanzas?')
+  assert.match(avanceDe(':juego-camino-10:'), /los diez caminos/)
+  for (const t of [CAMINO, tres, ':juego-camino-42:']) assert.equal(juegoDe(t), 'Camino a casa')
+  assert.equal(avanceDe(':juego-camino-42:'), null)
+  for (const t of ['hola', '', null, undefined, ':juego-camino-0:', 'x:juego-camino:']) assert.equal(juegoDe(t), null)
 })

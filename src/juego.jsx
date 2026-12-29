@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NIVELES } from './datos/niveles.js'
+import { NIVELES, marcaDe } from './datos/niveles.js'
 import { COSAS, crear, paso, pasos } from './lib/juego.js'
 import { crearDibujo, METAS, PAISAJES } from './lib/juego-dibujo.js'
 import { cabeza, C, N } from './lib/oveja.js'
@@ -18,8 +18,6 @@ const BUSCA = 'LUK.15.5'
 const numero = (n) => n.toLocaleString('es')
 const cuentaPasos = (n) => `${numero(n)} ${n === 1 ? 'paso' : 'pasos'}`
 
-// Lo que lleva en cada camino. Antes había uno solo, el del Salmo 23, y su marca se guardaba suelta.
-const marcaDe = (juego, id) => juego.caminos?.[id] ?? (id === NIVELES[0].id ? { mejor: juego.mejor, llego: juego.llego } : { mejor: 0, llego: 0 })
 // Un camino se abre al llegar al final del anterior.
 // Para probarlos en desarrollo: con ?caminos en la dirección están todos abiertos.
 const TODOS = import.meta.env.DEV && location.search.includes('caminos')
@@ -307,7 +305,7 @@ export function EntradaJuego({ abrir }) {
   return (
     <button className="tarjeta-juego" onClick={abrir} style={{ background: P.cielo, color: P.tinta }}>
       <svg viewBox="-440 0 840 132" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PORTADA }} />
-      <span>{va ? `Llegaste en ${va} de ${NIVELES.length} caminos` : 'Un juego con diez pasajes'}</span><strong>Camino a casa</strong>
+      <span>{va ? `Cruzaste ${va} de ${NIVELES.length} caminos` : 'Un juego con diez pasajes'}</span><strong>Camino a casa</strong>
     </button>
   )
 }

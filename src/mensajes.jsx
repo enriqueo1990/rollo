@@ -18,7 +18,7 @@ import { useGuardado, guardar, leer } from './lib/guardado.js'
 import { RuloVivo, Sticker } from './rulo-vivo.jsx'
 import { Rulo } from './rulo.jsx'
 import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
-import { CAMINO, juegoDe } from './datos/juegos.js'
+import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos } from './iconos.jsx'
 
@@ -476,7 +476,7 @@ function cuando(t) {
 function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
   const [pide, setPide] = useState(false)
   const pedido = useEnvio(async ({ texto }) => { await pedir('enviar', { con, texto, oracion: true }); listo() })
-  const juego = useEnvio(async () => { await pedir('enviar', { con, texto: CAMINO }); listo() })
+  const juego = useEnvio(async () => { await pedir('enviar', { con, texto: invitacionDe(leer().juego) }); listo() })
   return (
     <Hoja titulo={pide ? 'Pedir oración' : `Con ${nombre}`} cerrar={cerrar}>
       <form id="invitar-juego" onSubmit={juego.enviar} hidden />
@@ -601,7 +601,7 @@ const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado,
         )}
         {juegoDe(m.texto) && (
           <button className="invitacion" onClick={abrirJuego}>
-            <span>{m.mio ? 'Invitaste a jugar' : 'Te invita a jugar'}</span><strong>{juegoDe(m.texto)}</strong><u>Jugar</u>
+            <span>{m.mio ? 'Invitaste a jugar' : 'Te invita a jugar'}</span><strong>{juegoDe(m.texto)}</strong>{avanceDe(m.texto) && <em>{avanceDe(m.texto)}</em>}<u>Jugar</u>
           </button>
         )}
         {frase && <p className="dejo">{frase}</p>}
@@ -1089,13 +1089,14 @@ export function EnviarAmigo({ refe, vista, irAMensajes, aHistoria, avisar, cerra
 // Desde el juego: a qué amigos invitar.
 export function HojaInvitarJuego({ avisar, cerrar }) {
   const { chats } = useCuenta()
+  const avance = avanceDe(invitacionDe(useGuardado().juego))
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const [elegidos, setElegidos] = useState([])
   const envio = useEnvio(async () => {
     const faltan = []
     let error
     for (const con of elegidos) {
-      try { await pedir('enviar', { con, texto: CAMINO }) } catch (x) { faltan.push(con); error = x }
+      try { await pedir('enviar', { con, texto: invitacionDe(leer().juego) }) } catch (x) { faltan.push(con); error = x }
     }
     // Lo que ya salió no se repite si hay que volver a intentar.
     setElegidos(faltan)
@@ -1108,7 +1109,8 @@ export function HojaInvitarJuego({ avisar, cerrar }) {
   return (
     <Hoja titulo="Invitar a jugar" cerrar={cerrar}>
       <form className="formulario" onSubmit={envio.enviar}>
-        <p>Le llega Camino a casa al chat, con un botón para jugar.</p>
+        <p>Le llega Camino a casa al chat, con un botón para jugar{avance ? ' y tu avance:' : '.'}</p>
+        {avance && <p><strong>{avance}</strong></p>}
         <div className="caras" role="group" aria-label="Invitar a">
           {amigos.map((c) => (
             <button type="button" key={c.usuario} aria-pressed={elegidos.includes(c.usuario)} onClick={() => alternar(c.usuario)}>
