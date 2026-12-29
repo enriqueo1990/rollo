@@ -5,17 +5,26 @@ import { pronto } from './lib/sincronia.js'
 import { VERSIONES, cargarCapitulo, esRemota, textoDe, unir } from './lib/biblia.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
-import { Cerrar } from './iconos.jsx'
+import { Cerrar, Invitar } from './iconos.jsx'
 import { useBajar } from './lib/bajar.js'
 
 export function Hoja({ titulo, cerrar, children }) {
   const el = useRef(null)
   useEffect(() => { el.current.showModal(); el.current.querySelector('h2').focus() }, [])
   useBajar(el)
+  // Se va por donde vino.
+  const salir = () => {
+    const d = el.current
+    if (d.dataset.sale) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return d.close()
+    d.dataset.sale = ''
+    const ancha = matchMedia('(min-width: 700px)').matches
+    d.animate([{ transform: 'none', opacity: 1 }, ancha ? { transform: 'translateY(24px)', opacity: 0 } : { transform: 'translateY(100%)', opacity: 1 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { if (d.isConnected) d.close() }
+  }
   return (
-    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onClick={(e) => e.target === el.current && el.current.close()}>
+    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onClick={(e) => e.target === el.current && salir()}>
       <div className="hoja-cuerpo">
-        <header><h2 tabIndex="-1">{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button></header>
+        <header><h2 tabIndex="-1">{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={salir}><Cerrar /></button></header>
         {children}
       </div>
     </dialog>
@@ -137,7 +146,7 @@ export function Contacto() {
   )
 }
 
-export function HojaAjustes({ cerrar, seguirAqui }) {
+export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
   const g = useGuardado()
   return (
     <Hoja titulo="Ajustes" cerrar={cerrar}>
@@ -158,6 +167,7 @@ export function HojaAjustes({ cerrar, seguirAqui }) {
       ]} />
       <Opciones titulo="Tamaño de letra" nombre="letra" valor={g.letra} cambiar={(letra) => guardar({ letra })}
         opciones={[[0.8, 'Normal'], [1, 'Grande'], [1.2, 'Muy grande']]} />
+      <button className="boton claro" onClick={invitar}><Invitar />Invitar a un amigo</button>
       <Contacto />
     </Hoja>
   )

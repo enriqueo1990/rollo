@@ -12,6 +12,7 @@ import { nombreRef } from './lib/ref.js'
 import { useGuardado, seguirTema } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
 import { Buscador, Resultados } from './buscar.jsx'
+import { Invitar } from './iconos.jsx'
 
 const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
 
@@ -20,7 +21,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, ab
   const p = PALETAS[hash(hoy) % PALETAS.length]
   return (
     <main className="pantalla">
-      <h1>Explorar</h1>
+      <div className="titular"><h1>Explorar</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div>
       <Buscador valor={busca} cambiar={buscar} />
       {busca.trim() ? <Resultados texto={busca} abrirTema={abrir} abrirPasaje={abrirPasaje} leerDesde={leerDesde} /> : <>
       <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={{ background: p.campo, color: p.tinta }}>
@@ -28,7 +29,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, ab
         <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
       </button>
       <div className="secciones">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
-      {seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}
+      <div className="seccion">{seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}</div>
       </>}
     </main>
   )

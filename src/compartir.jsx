@@ -10,7 +10,7 @@ import { enlaceA } from './lib/enlace.js'
 // En iPhone, sumarle texto a una imagen hace que algunas apps manden solo una de las dos cosas:
 // ahí va la imagen sola, que ya lleva la dirección escrita.
 const esApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
-function conImagen(archivo, text) {
+export function conImagen(archivo, text) {
   const todo = { files: [archivo], text }
   return !esApple && navigator.canShare(todo) ? todo : { files: [archivo] }
 }

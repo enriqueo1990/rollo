@@ -1,3 +1,4 @@
+import { destino, alcanza } from '../src/lib/lados.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -317,4 +318,23 @@ test('aprender de memoria: esconde de a poco, siempre igual, y nunca pierde text
     for (let n = 1; n <= PASOS; n++) assert.ok(quedan(n) <= quedan(n - 1))
     assert.equal(quedan(PASOS), 0)
   }
+})
+
+test('invitar: con cuenta el enlace dice quién; sin cuenta es la portada', () => {
+  assert.equal(invitacionDe('ana', 'https://x'), 'https://x/#de=ana')
+  assert.equal(invitacionDe(undefined, 'https://x'), 'https://x/')
+})
+
+test('de lado: del chat se vuelve, y Explorar recorre sus secciones antes de cambiar de pestaña', () => {
+  const V = ['inicio', 'explorar', 'mensajes', 'perfil'], S = ['temas', 'libros', 'lecturas']
+  const a = (e, n) => { const d = destino(e, n, V, S); return d && (d.id ?? d.tipo) }
+  assert.equal(a({ vista: 'mensajes', con: 'ana' }, -1), 'chat')
+  assert.equal(a({ vista: 'mensajes', con: 'ana' }, 1), null)
+  assert.equal(a({ vista: 'mensajes' }, -1), 'explorar')
+  assert.equal(a({ vista: 'explorar', seccion: 'temas' }, 1), 'libros')
+  assert.equal(a({ vista: 'explorar', seccion: 'temas' }, -1), 'inicio')
+  assert.equal(a({ vista: 'explorar', seccion: 'lecturas' }, 1), 'mensajes')
+  assert.equal(a({ vista: 'explorar', seccion: 'temas', buscando: true }, 1), 'mensajes')
+  assert.equal(a({ vista: 'perfil' }, 1), null)
+  assert.ok(alcanza(40, 375, 80) && alcanza(150, 375, 900) && !alcanza(60, 375, 600))
 })

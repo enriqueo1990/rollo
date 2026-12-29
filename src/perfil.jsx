@@ -60,8 +60,8 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         {yo && <p className="usuario">@{yo.usuario}</p>}
         {yo ? yo.bio && <p className="bio">{yo.bio}</p>
           : <p className="bio">Con una cuenta tienes tu perfil, lees con tus amigos y ves lo que guardas en todos tus dispositivos.</p>}
-        {yo ? <button className="boton" onClick={() => abrirHoja({ tipo: 'enlace' })}>Sumar a un amigo</button>
-          : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
+        {!yo && <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
+        <button className={yo ? 'boton' : 'boton claro'} onClick={() => abrirHoja({ tipo: 'enlace' })}>Invitar a un amigo</button>
       </header>
       {yo && (
         <section className="fijados">

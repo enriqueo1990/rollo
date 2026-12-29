@@ -17,12 +17,16 @@ import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas } from './iconos.jsx
 
 const LARGO = 1000
 
-export function PantallaMensajes({ con, borrador, usarBorrador, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
+export function PantallaMensajes({ con, volver, borrador, usarBorrador, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const { yo } = useCuenta()
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
   if (!yo) return <main className="pantalla"><Entrada luego={luego} mirar={irAPasajes} /></main>
-  if (con) return <Chat key={con} con={con} borrador={borrador?.con === con ? borrador : null} usarBorrador={usarBorrador} volver={() => abrirChat(null)} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }} />
-  return <main className="pantalla"><Lista abrirChat={abrirChat} abrirHoja={abrirHoja} /></main>
+  return (
+    <>
+      <main className={con ? 'pantalla tras-chat' : 'pantalla'} inert={!!con} aria-hidden={!!con}><Lista activa={!con} abrirChat={abrirChat} abrirHoja={abrirHoja} /></main>
+      {con && <Chat key={con} con={con} borrador={borrador?.con === con ? borrador : null} usarBorrador={usarBorrador} volver={volver} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }} />}
+    </>
+  )
 }
 
 // Un formulario que muestra su error y no se envía dos veces.
@@ -125,9 +129,9 @@ function Entrada({ luego, mirar }) {
   )
 }
 
-function Lista({ abrirChat, abrirHoja }) {
+function Lista({ activa, abrirChat, abrirHoja }) {
   const { yo, chats } = useCuenta()
-  useEffect(() => { refrescar() }, [])
+  useEffect(() => { if (activa) refrescar() }, [activa])
   const solicitudes = chats?.filter((c) => c.estado === 'recibida') ?? []
   const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto)
   const { avisosNo } = useGuardado()
@@ -136,7 +140,7 @@ function Lista({ abrirChat, abrirHoja }) {
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
   return (
     <>
-      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Sumar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Mas /></button></div>
+      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Mas /></button></div>
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
       {solicitudes.length > 0 && (
