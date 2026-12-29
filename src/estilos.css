@@ -728,7 +728,7 @@ a.boton { text-align: center; text-decoration: none; }
 .racha-linea { display: flex; align-items: baseline; gap: 10px; font-weight: 800; }
 .racha-linea b { display: inline-block; font-size: clamp(60px, 18vw, 92px); line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; transform-origin: 50% 80%; }
 .tarjeta:not([inert]) .festejo .racha-linea { animation: subir-texto .45s cubic-bezier(.2, .8, .3, 1) .45s backwards; }
-.tarjeta:not([inert]) .festejo .racha-linea b[data-subio] { animation: contar .55s cubic-bezier(.2, .9, .3, 1.5); color: #ffc64a; text-shadow: 0 2px 0 rgba(20, 32, 46, .35); }
+.tarjeta:not([inert]) .festejo .racha-linea b[data-subio] { animation: contar .55s cubic-bezier(.2, .9, .3, 1.5); }
 @keyframes contar { 0% { transform: translateY(-.5em) scale(.4); opacity: 0; } 55% { transform: translateY(0) scale(1.35) rotate(-6deg); opacity: 1; } 100% { transform: scale(1); } }
 .semana { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .semana li { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid currentColor; font-size: 14px; font-weight: 800; opacity: .45; }
