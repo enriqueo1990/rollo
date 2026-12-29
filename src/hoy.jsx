@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import { Hoja } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura, adelantar } from './captura.jsx'
-import { Brillo, Cerrar, Compartir, Puntos } from './iconos.jsx'
+import { Brillo, Cerrar, Compartir, Libro, Marcador, Puntos } from './iconos.jsx'
 import { useCuenta, pedir, refrescar, sinVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
@@ -11,7 +11,7 @@ import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { textoDe } from './lib/biblia.js'
 import { CITA } from './datos/citas.js'
-import { useGuardado, guardar, guardarTarjeta, leer, vioHistoria } from './lib/guardado.js'
+import { useGuardado, guardar, guardarTarjeta, alternarCorazon, leer, vioHistoria } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
 export function Caritas({ personas, abrir }) {
@@ -268,9 +268,53 @@ function Publicar({ nueva, cerrar, avisar, personalizar }) {
   )
 }
 
+// Contestar una historia con otro versículo: el de hoy o uno guardado, con unas palabras si quiere.
+function ConVersiculo({ persona, volver, avisar }) {
+  const { corazones, vistas } = useGuardado()
+  const [ref, setRef] = useState(null)
+  const [frase, setFrase] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const quien = primerNombre(persona.nombre)
+  const refs = [...new Set([pasajeDelDia(), ...Object.keys(corazones).filter(refValida).sort((a, b) => corazones[b] - corazones[a])])].slice(0, 18)
+  const enviar = async (e) => {
+    e.preventDefault()
+    setOcupado(true)
+    try {
+      await pedir('enviar', { con: persona.usuario, ref, vista: vistas[ref] ?? aReceta(ref, aspectoDe(ref, ''), leer().version), texto: frase.trim() || 'Por tu historia' })
+      refrescar()
+      avisar(`Le llegó a ${quien}`)
+      volver()
+    } catch (x) { avisar(x.message); setOcupado(false) }
+  }
+  if (ref) {
+    return (
+      <Hoja key="previa" titulo={`Para ${quien}`} cerrar={volver}>
+        <form className="formulario" onSubmit={enviar}>
+          <div className="previa"><Captura refe={ref} receta={vistas[ref]} formato="historia" /></div>
+          <label>Di algo, si quieres<input value={frase} maxLength="200" onChange={(e) => setFrase(e.target.value)} placeholder="Por tu historia" autoComplete="off" /></label>
+          <div className="botones"><button className="boton" disabled={ocupado}>Enviar a {quien}</button><button type="button" className="boton claro" disabled={ocupado} onClick={() => setRef(null)}>Elegir otro</button></div>
+        </form>
+      </Hoja>
+    )
+  }
+  return (
+    <Hoja key="elegir" titulo="Responder con un versículo" cerrar={volver}>
+      <p>Elige uno. Le llega a {quien} como mensaje.</p>
+      <ul className="publicar">
+        {refs.map((r, i) => <li key={r}><Captura refe={r} receta={vistas[r]} abrir={() => setRef(r)} /><span>{i ? tituloDe(r) : 'Pasaje de hoy'}</span></li>)}
+      </ul>
+      {refs.length < 2 && <p className="menor">Aquí aparecen también los versículos que guardes.</p>}
+    </Hoja>
+  )
+}
+
 export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar, avisar, abrirPasaje, verPersona }) {
   const { yo, chats, historias: mias } = useCuenta()
-  const { version } = useGuardado()
+  const { version, corazones } = useGuardado()
+  const [conVerso, setConVerso] = useState(false)
+  // Un aviso corto dentro de la historia: el de la app queda tapado por ella.
+  const [nota, setNota] = useState(null)
+  useEffect(() => { if (!nota) return; const r = setTimeout(() => setNota(null), 1800); return () => clearTimeout(r) }, [nota])
   const de = (q) => (q ? chats?.find((c) => c.usuario === q)?.historias : mias) ?? []
   // Se empieza por la primera sin ver. En las propias, por la que tiene respuestas nuevas.
   const inicio = (q) => (q ? sinVer({ usuario: q, historias: de(q) }, leer().historias)[0] : mias.find((h) => respuestasNuevas(h, leer().respuestasVistas)))?.t ?? de(q)[0]?.t
@@ -340,6 +384,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
     )
   }
 
+  if (conVerso && persona) return <ConVersiculo persona={persona} volver={() => setConVerso(false)} avisar={avisar} />
   if (!h) return <Hoja titulo="Historia" cerrar={cerrar}><p>Esta historia ya no se ve. Duran un día.</p></Hoja>
   const mandar = async (que) => {
     if (!que.trim() || ocupado) return
@@ -357,8 +402,9 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
   }
   return (
     <Historia persona={persona} subtitulo={hace(h.t)} {...comun} auto pausa={responde || ocupado || !!texto} arriba={() => { setResponde(true); campo.current?.focus() }} verPersona={() => verPersona(persona)}
-      opciones={[{ texto: 'Leer deslizando', accion: () => abrirPasaje(h.ref, persona.nombre) }, { texto: 'Subir a mi historia', accion: () => subir(h.ref, h.vista) }, { texto: `Ver el perfil de ${primerNombre(persona.nombre)}`, accion: () => verPersona(persona) }]}>
+      opciones={[{ texto: 'Responder con un versículo', accion: () => { setResponde(false); setConVerso(true) } }, { texto: 'Leer deslizando', accion: () => abrirPasaje(h.ref, persona.nombre) }, { texto: 'Subir a mi historia', accion: () => subir(h.ref, h.vista) }, { texto: `Ver el perfil de ${primerNombre(persona.nombre)}`, accion: () => verPersona(persona) }]}>
       {vuela && <Lluvia key={vuela.id} r={vuela.r} />}
+      {nota && <p key={nota.id} className="nota-historia" role="status">{nota.t}</p>}
       {enviado && !esReaccion(enviado) ? <p role="status" className="enviado">Le llegó a {primerNombre(persona.nombre)}</p> : responde && (
         <div className="reacciones" role="group" aria-label="Reaccionar">
           {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
@@ -366,6 +412,8 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
       )}
       <form onSubmit={(e) => { e.preventDefault(); mandar(texto) }}>
         <input ref={campo} value={texto} maxLength="1000" enterKeyHint="send" onFocus={() => setResponde(true)} onChange={(e) => setTexto(e.target.value)} aria-label={`Responderle a ${persona.nombre}`} placeholder={`Responderle a ${primerNombre(persona.nombre)}`} />
+        {(responde || texto) && !texto.trim() && <button type="button" className="lado" aria-label="Responder con un versículo" onClick={() => { setResponde(false); setConVerso(true) }}><Libro /></button>}
+        {!responde && !texto && <button type="button" className="lado" aria-pressed={!!corazones[h.ref]} aria-label={corazones[h.ref] ? 'Quitar de mis guardados' : 'Guardar este versículo'} onClick={() => { if (corazones[h.ref]) { alternarCorazon(h.ref, false); setNota({ t: 'Lo quitaste de tus guardados', id: Date.now() }) } else { guardarTarjeta(h.ref, h.vista ?? aReceta(h.ref, aspectoDe(h.ref, ''), version)); setNota({ t: 'Guardado en Mi perfil', id: Date.now() }); navigator.vibrate?.(10) } }}><Marcador lleno={!!corazones[h.ref]} /></button>}
         {responde || texto ? <button className="icono" aria-label="Enviar respuesta" disabled={!texto.trim() || ocupado}><Compartir /></button>
           : <button type="button" key={vuela?.id ?? 0} className="rapida" data-recien={!!vuela || undefined} aria-pressed={esReaccion(enviado ?? h.mia ?? '')} disabled={ocupado} onClick={() => mandar(REACCIONES[0])} aria-label={`Reaccionar con ${REACCIONES[0]}`}>{esReaccion(enviado ?? h.mia ?? '') ? enviado ?? h.mia : REACCIONES[0]}</button>}
       </form>

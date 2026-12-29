@@ -87,11 +87,11 @@ function conversacion() {
 }
 const conInicial = conversacion()
 
-// …/#dia y …/#hoy=usuario vienen de tocar el aviso del pasaje de hoy o de la historia de un amigo.
+// …/#dia, …/#hoy=usuario y …/#mia=cuál vienen de tocar el aviso del pasaje de hoy, de la historia de un amigo o de una respuesta a la mía.
 function desdeAviso() {
-  const m = location.hash.match(/^#(?:(dia)|hoy=([a-z0-9._]{3,20}))$/)
+  const m = location.hash.match(/^#(?:(dia)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
   if (m) history.replaceState(null, '', location.pathname + location.search)
-  return m && (m[1] ? { dia: true } : { hoy: m[2] })
+  return m && (m[1] ? { dia: true } : m[3] ? { mia: Number(m[3]) } : { hoy: m[2] })
 }
 const avisoInicial = desdeAviso()
 
@@ -104,13 +104,13 @@ export default function App() {
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
   const [seccion, setSeccion] = useState('temas')
   const [busca, setBusca] = useState('')
   const [cargada, setCargada] = useState(null) // la fuente que ya mostró su primera tarjeta
   const [paleta, setPaleta] = useState(PALETAS[0])
-  const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : null)
+  const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : avisoInicial?.mia ? { tipo: 'hoy', t: avisoInicial.mia } : null)
   // Lo que se quería hacer antes de pedir la cuenta: se retoma al entrar.
   const [borrador, setBorrador] = useState(null)
   const [pistaLado, setPistaLado] = useState(false)
@@ -287,8 +287,9 @@ export default function App() {
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
     const oir = (e) => {
-      const { con: quien, hoy, dia } = e.data ?? {}
+      const { con: quien, hoy, dia, mia } = e.data ?? {}
       if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
+      else if (mia) { setCon(null); setVista('mensajes'); refrescar().then(() => setHoja({ tipo: 'hoy', t: mia })) }
       else if (hoy) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: hoy }) } else if (quien) irAChat(quien)
       refrescar()
     }
@@ -302,7 +303,7 @@ export default function App() {
       if (c) { setCodigo(c); setVista('mensajes'); return }
       const aviso = desdeAviso()
       if (aviso?.dia) { abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true }); return }
-      if (aviso) { setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: aviso.hoy }); return }
+      if (aviso) { setVista('mensajes'); setHoja(aviso.mia ? { tipo: 'hoy', t: aviso.mia } : { tipo: 'hoy', usuario: aviso.hoy }); return }
       const quien = conversacion()
       if (quien) { irAChat(quien); return }
       const e = enlazado()

@@ -369,6 +369,9 @@ details .formatos { margin: 4px 0 12px; }
 .historia .rapida { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 30px; line-height: 1; }
 .historia .rapida[aria-pressed=true] { background: #ffffff2e; }
 .historia .pie[hidden] { display: none; }
+.historia form .lado { flex: none; width: 44px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.nota-historia { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 150px); z-index: 2; translate: -50%; padding: 9px 20px; border-radius: 24px; background: #fff; color: #14202e; font-weight: 700; white-space: nowrap; pointer-events: none; animation: trepar .2s cubic-bezier(.2, .85, .25, 1); }
+.historia form .lado svg { width: 28px; height: 28px; }
 .historia[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 560px); justify-content: center; gap: 10px; }
 .historia header { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
 .historia header .quien { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.2; text-align: left; cursor: pointer; }
