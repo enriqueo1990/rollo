@@ -2,12 +2,14 @@
 import { useSyncExternalStore } from 'react'
 import { quitarSuscripcion } from './avisos.js'
 import { fechaDe, pasajeDelDia } from './dia.js'
+import { anotarColores } from './paletas.js'
 
 const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
 let estado = { token: null, yo: null, eco: null, chats: null, hoy: null, historias: [], lecturas: [] }
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
+anotarColores(estado.yo)
 const oyentes = new Set()
 // Las conversaciones abiertas en esta visita, para volver a ellas sin esperar. Solo en memoria, y se van con la cuenta.
 export const charlas = new Map()
@@ -31,6 +33,7 @@ export async function pedir(accion, datos) {
   const salida = await r.json().catch(() => ({ error: 'Algo falló en el servidor. Prueba en un momento' }))
   if (r.status === 401 && token === estado.token) poner({ token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] })
   if (!r.ok) throw new Error(salida.error)
+  anotarColores(salida)
   return salida
 }
 

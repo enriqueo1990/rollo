@@ -407,3 +407,14 @@ test('la letra blanca se lee sobre las burbujas de cualquier cuenta', async () =
   assert.equal(colores.size, 10)
   for (const c of colores) assert.ok(1.05 / (luz(c) + .05) >= 7, c)
 })
+
+test('el color elegido manda sobre el del usuario, y sin elegir vuelve el de siempre', async () => {
+  const { colorDe } = await import('../src/lib/aspecto.js')
+  const { anotarColores, NOMBRES_COLOR, PALETAS } = await import('../src/lib/paletas.js')
+  const suyo = colorDe('ana'), otro = (suyo + 1) % 10
+  assert.equal(NOMBRES_COLOR.length, PALETAS.length)
+  assert.match(readFileSync(new URL('../servidor/publico/index.php', import.meta.url), 'utf8'), new RegExp(`const COLORES = ${PALETAS.length};`))
+  anotarColores({ chats: [{ usuario: 'ana', color: otro }] }); assert.equal(colorDe('ana'), otro)
+  anotarColores({ usuario: 'ana', nombre: 'Ana' }); assert.equal(colorDe('ana'), otro, 'sin el dato no se borra')
+  anotarColores({ yo: { usuario: 'ana', color: null } }); assert.equal(colorDe('ana'), suyo)
+})

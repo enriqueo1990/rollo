@@ -60,7 +60,7 @@ test('cuentas, mensajes, bloqueo y borrado', async () => {
   assert.ok((await api('entrar', { usuario: '@Ana', clave })).token)
   for (const a of ['chats', 'enviar', 'chat', 'buscar', 'borrarCuenta']) assert.equal((await api(a, { con: 'ana', token: 'falso' })).estado, 401)
 
-  assert.deepEqual((await api('buscar', { token: ana, con: 'beto' })).persona, { usuario: 'beto', nombre: 'BETO', bio: '', foto: null, portada: null, fijados: [] })
+  assert.deepEqual((await api('buscar', { token: ana, con: 'beto' })).persona, { usuario: 'beto', nombre: 'BETO', bio: '', foto: null, portada: null, color: null, fijados: [] })
   assert.equal((await api('buscar', { token: ana, con: 'bet' })).estado, 404)
   assert.equal((await api('enviar', { token: ana, con: 'ana', texto: 'yo' })).estado, 404)
   assert.equal((await api('enviar', { token: ana, con: 'beto', texto: ' ' })).estado, 400)
@@ -106,7 +106,7 @@ test('recuperar y cambiar la contraseña', async () => {
   const alta2 = await api('registro', { usuario: 'fede', nombre: 'Fede', clave, edad: true, correo: 'fede@prueba.test' })
   assert.equal(alta2.yo.correo, 'fede@prueba.test')
   const gabi = await alta('gabi')
-  assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede', bio: '', foto: null, portada: null, fijados: [] }, 'el correo no se muestra a otros')
+  assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede', bio: '', foto: null, portada: null, color: null, fijados: [] }, 'el correo no se muestra a otros')
   assert.equal((await api('registro', { usuario: 'hugo', nombre: 'x', clave, edad: true, correo: 'mal' })).estado, 400)
 
   // Igual respuesta exista o no la cuenta, y solo sale un correo si hay a dónde.
@@ -356,7 +356,7 @@ test('perfil: foto, nombre y bio', async () => {
   assert.deepEqual([...new Uint8Array(await r.arrayBuffer())].slice(0, 4), [...Buffer.from('RIFF')])
 
   const { persona } = await api('buscar', { token: sol, con: 'rita' })
-  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: '', foto: null, portada: null, fijados: [] }, 'foto y bio son para los amigos')
+  assert.deepEqual(persona, { usuario: 'rita', nombre: 'Rita', bio: '', foto: null, portada: null, color: null, fijados: [] }, 'foto y bio son para los amigos')
   await amistar(token, 'rita', sol, 'sol')
   assert.equal((await api('buscar', { token: sol, con: 'rita' })).persona.bio, yo.bio)
   const c = await api('chats', { token: sol })
@@ -536,9 +536,9 @@ test('el pasaje de hoy con amigos: primero respondo, después veo', async () => 
   assert.deepEqual((await api('eco', { token: eva, ...p, marca: 'No temas', frase: ' Lo   necesitaba ' })).mio, { marca: 'No temas', frase: 'Lo necesitaba', gestos: [] })
   // Leo todavía no respondió: sabe que Eva sí, no qué.
   const antes = await api('ecos', { token: leo, ...p })
-  assert.deepEqual(antes.ecos.map((h) => Object.keys(h).sort()), [['foto', 'nombre', 't', 'usuario']])
+  assert.deepEqual(antes.ecos.map((h) => Object.keys(h).sort()), [['color', 'foto', 'nombre', 't', 'usuario']])
   assert.equal((await api('gesto', { token: leo, ...p, con: 'eva.eco', texto: '🙏' })).estado, 404)
-  assert.deepEqual((await api('chats', { token: leo, ...p })).eco, { mio: false, quienes: [{ usuario: 'eva.eco', nombre: 'EVA.ECO', foto: null }] })
+  assert.deepEqual((await api('chats', { token: leo, ...p })).eco, { mio: false, quienes: [{ usuario: 'eva.eco', nombre: 'EVA.ECO', foto: null, color: null }] })
   assert.equal((await api('chats', { token: leo })).eco, null)
   assert.equal((await api('chats', { token: leo, ...p, dia: 'ayer' })).estado, 200)
   const { ecos: [de] } = await api('eco', { token: leo, ...p, marca: 'yo estoy contigo' })
@@ -782,4 +782,19 @@ test('país, edad y género: optativos, propios, y en el panel solo totales desd
     const l = php.match(new RegExp(`'${k}' => \\[([^\\]]*)\\]`))[1].match(/\w+/g)
     assert.deepEqual([...l].sort(), Object.keys(o).sort())
   }
+})
+
+test('el color de la cuenta: se elige, no se pierde y lo ven solo los amigos', async () => {
+  const token = await alta('celeste'); const amiga = await alta('violeta')
+  const editar = (datos) => api('editarPerfil', { token, nombre: 'Celeste', bio: '', ...datos })
+  assert.equal((await editar({})).yo.color, null)
+  assert.equal((await editar({ color: 6 })).yo.color, 6)
+  assert.equal((await editar({ bio: 'hola' })).yo.color, 6, 'editar otra cosa no lo toca')
+  for (const color of [-1, 10, '3', 1.5, [1]]) assert.equal((await editar({ color })).estado, 400)
+  assert.equal((await editar({ color: 0 })).yo.color, 0)
+  assert.equal((await api('buscar', { token: amiga, con: 'celeste' })).persona.color, null, 'todavía no se aceptaron')
+  await amistar(token, 'celeste', amiga, 'violeta')
+  await api('enviar', { token, con: 'violeta', texto: 'hola' })
+  assert.equal((await api('chats', { token: amiga })).chats[0].color, 0)
+  assert.equal((await api('perfilDe', { token: amiga, con: 'celeste' })).persona.color, 0)
 })
