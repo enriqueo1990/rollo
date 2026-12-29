@@ -7,6 +7,13 @@ export function leerRef(ref) {
   return { libro, cap: Number(cap), desde, hasta }
 }
 
+// Dónde quedó leyendo. Las citas, las pausas y las preguntas no son un lugar de la Biblia.
+export function lugarDe({ tipo, ref }) {
+  if (tipo !== 'verso') return null
+  const { libro, cap, desde } = leerRef(ref)
+  return { libro, cap, ver: desde }
+}
+
 export function nombreRef(ref) {
   const { libro, cap, desde, hasta } = leerRef(ref)
   return `${LIBRO[libro].nombre} ${cap}:${desde}${hasta > desde ? `-${hasta}` : ''}`

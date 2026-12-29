@@ -511,6 +511,8 @@ details .formatos { margin: 4px 0 12px; }
 .reaccionar [aria-pressed=true] span { display: block; animation: brotar .3s cubic-bezier(.2, 1.4, .4, 1); }
 .reaccionar .palabras { width: 100%; height: 40px; font-size: 17px; font-weight: 700; color: var(--boton); }
 @media (max-height: 700px) { .reaccionar { bottom: 80px; } }
+/* En los teléfonos más angostos, los cinco emojis siguen en una sola fila. */
+@media (max-width: 341px) { .reaccionar { padding-inline: 4px; } .reaccionar button { width: min(44px, 20%); height: 44px; } }
 .historia .captura { animation: asomar .22s cubic-bezier(.2, .85, .25, 1); }
 @keyframes asomar { from { scale: .94; opacity: 0; } }
 .lluvia { position: fixed; left: 50%; bottom: 13%; z-index: 2; pointer-events: none; }
