@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
-import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
+import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { racha, conDia, METAS } from './lib/racha.js'
 import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
@@ -103,12 +103,12 @@ const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['temas', 'libros', 'lecturas']
 
 export default function App() {
-  const { chats, yo, historias } = useCuenta()
-  const nuevos = sinLeer(chats)
+  const { chats, yo, historias, eco } = useCuenta()
   const miRacha = racha(useGuardado().dias)
   const [con, setCon] = useState(conInicial)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
+  const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
   const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
   const [seccion, setSeccion] = useState('temas')
@@ -387,7 +387,7 @@ export default function App() {
           <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null); setLuego(null) }}>
             <Icono lleno={vista === id} />{nombre}
             {id === 'mensajes' && (nuevos > 0 ? <i aria-label={`${nuevos} sin leer`}>{nuevos}</i>
-              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas))) && <i className="punto" aria-label="Novedades de tus amigos" />)}
+              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas && !r.leido))) && <i className="punto" aria-label="Novedades de tus amigos" />)}
           </button>
         ))}
       </nav>

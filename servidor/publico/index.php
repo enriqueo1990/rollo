@@ -646,7 +646,7 @@ function atender(array $e, string $ip): array {
             $ayer = time() - 86400;
             $mias = correr('SELECT ref, vista, t, frase FROM historias WHERE usuario = ? AND t > ? ORDER BY t', [$id, $ayer])->fetchAll();
             foreach ($mias as &$h) {
-                $h['respuestas'] = correr('SELECT m.id, m.texto, u.usuario, u.nombre, u.foto FROM mensajes m JOIN usuarios u ON u.id = m.de
+                $h['respuestas'] = correr('SELECT m.id, m.texto, m.leido, u.usuario, u.nombre, u.foto FROM mensajes m JOIN usuarios u ON u.id = m.de
                     WHERE m.para = :yo AND m.hoy = 1 AND m.historia = :t AND EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = m.de) ORDER BY m.id DESC LIMIT 50',
                     ['yo' => $id, 't' => $h['t']])->fetchAll();
             }
@@ -686,6 +686,7 @@ function atender(array $e, string $ip): array {
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo) AS hablo,
                     EXISTS (SELECT 1 FROM ocultos WHERE de = :yo AND a = u.id AND hasta >= m.id) AS oculto,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1 AND r.t > :mes) AS pide,
+                    (SELECT MAX(r.t) FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1) AS pideT,
                     EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = u.id) AS mia, EXISTS (SELECT 1 FROM aceptados WHERE de = u.id AND a = :yo) AS suya,
                     (SELECT COUNT(*) FROM mensajes n WHERE n.de = u.id AND n.para = :yo AND n.leido = 0) AS nuevos
                 FROM (SELECT MAX(id) id FROM mensajes WHERE de = :yo OR para = :yo GROUP BY CASE WHEN de = :yo THEN para ELSE de END) x

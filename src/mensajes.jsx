@@ -1,5 +1,6 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar, mostrarGuardados } from './lib/api.js'
+import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
@@ -10,11 +11,12 @@ import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
 import { FilaHoy } from './hoy.jsx'
+import { FilaPasaje } from './eco.jsx'
 import { esReaccion, primerNombre } from './datos/reacciones.js'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
 import { RuloVivo } from './rulo-vivo.jsx'
-import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas } from './iconos.jsx'
+import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar } from './iconos.jsx'
 
 const LARGO = 1000
 
@@ -138,15 +140,14 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const { yo, chats } = useCuenta()
   useEffect(() => { if (activa) refrescar() }, [activa])
   const solicitudes = chats?.filter((c) => c.estado === 'recibida') ?? []
-  // Un pedido de oración sin responder no se pierde entre las demás.
-  const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).sort((a, b) => b.pide - a.pide)
+  const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).sort((a, b) => urge(b) - urge(a))
   const { avisosNo } = useGuardado()
   const hayAmigos = chats?.some((c) => c.estado === 'amigos')
   const [error, setError] = useState(null)
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
   return (
     <>
-      <div className="titular"><h1>Mensajes</h1><button className="boton claro" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}>Invitar</button></div>
+      <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div>
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
       {solicitudes.length > 0 && (
@@ -167,11 +168,12 @@ function Lista({ activa, abrirChat, abrirHoja }) {
           <p className="menor">Acepta solo a quien conoces. Si no sabes quién es, tócalo para ver más.</p>
         </section>
       )}
-      {charlas?.length ? (
+      {charlas?.length || hayAmigos ? (
         <ul className="chats">
+          {hayAmigos && <FilaPasaje abrirHoja={abrirHoja} />}
           {charlas.map((c) => (
             <li key={c.usuario}>
-              <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || c.pide || undefined}>
+              <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || urge(c) || undefined}>
                 <Retrato persona={c} medida={48} />
                 <strong>{c.nombre}</strong>
                 <time>{dia(c.t)}</time>

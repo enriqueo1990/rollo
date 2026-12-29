@@ -8,7 +8,7 @@ import { leerRef, refValida } from '../src/lib/ref.js'
 import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
 import { PASOS, repartir } from '../src/lib/memoria.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
-import { DEL_DIA, fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
+import { DEL_DIA, ecosNuevos, urge, fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
 import { PLANES } from '../src/datos/planes.js'
 import { cambiarDueño, activarNotas } from '../src/lib/guardado.js'
@@ -374,4 +374,21 @@ test('las partes para elegir son ideas completas', () => {
     for (const x of p.slice(0, -1)) assert.match(x, /[.,;:!?…][”’»)]*$/, `${ref}: «${x}»`)
     assert.ok(p.every((x) => x.length <= 300), `${ref} entra en el servidor`)
   }
+})
+
+test('el pasaje de hoy solo suma en Mensajes a quien ya respondió', () => {
+  const ana = { usuario: 'ana' }
+  const eco = { dia: fechaDe(), mio: true, quienes: [{}, {}] }
+  assert.equal(ecosNuevos(eco, ana, null), 2)
+  assert.equal(ecosNuevos(eco, ana, { clave: `ana|${eco.dia}`, n: 1 }), 1)
+  assert.equal(ecosNuevos(eco, ana, { clave: `beto|${eco.dia}`, n: 2 }), 2, 'lo que vio otra cuenta no cuenta')
+  assert.equal(ecosNuevos({ ...eco, mio: false }, ana, null), 0)
+  assert.equal(ecosNuevos({ ...eco, dia: '2020-01-01' }, ana, null), 0)
+  assert.equal(ecosNuevos(null, ana, null), 0)
+})
+
+test('un pedido de oración va primero solo tres días', () => {
+  assert.equal(urge({ pide: true, pideT: 1000 }, 1000 + 2 * 86400), true)
+  assert.equal(urge({ pide: true, pideT: 1000 }, 1000 + 4 * 86400), false)
+  assert.equal(urge({ pide: false, pideT: 1000 }, 1001), false)
 })

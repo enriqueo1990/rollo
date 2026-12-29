@@ -4,9 +4,9 @@ import { Retrato } from './perfil.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { textoDe } from './lib/biblia.js'
 import { ideas, PREGUNTA_HOY } from './lib/trozos.js'
-import { fechaDe, pasajeDelDia } from './lib/dia.js'
-import { leerRef, nombreRef } from './lib/ref.js'
-import { LIBRO } from './datos/libros.js'
+import { ecosNuevos, fechaDe, pasajeDelDia } from './lib/dia.js'
+import { nombreRef } from './lib/ref.js'
+import { Libro } from './iconos.jsx'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
 import { aReceta, aspectoDe } from './lib/aspecto.js'
@@ -163,23 +163,21 @@ function Eco({ h, p, eligio, verPersona, escribir }) {
   )
 }
 
-// En Mensajes, la primera de la fila de hoy: un cuadrado, para no confundirla con una persona.
-export function PasajeHoy({ abrirHoja }) {
+// En Mensajes, la primera conversación: las caras de quienes respondieron y qué falta.
+export function FilaPasaje({ abrirHoja }) {
   const { yo, eco } = useCuenta()
   const { ecoVisto } = useGuardado()
   if (!eco || eco.dia !== fechaDe()) return null
-  const ref = pasajeDelDia()
-  const { libro, cap, desde } = leerRef(ref)
-  const { paleta } = aspectoDe(ref, '')
-  const n = eco.quienes.length
-  const nuevas = Math.max(0, n - (ecoVisto?.clave === `${yo.usuario}|${eco.dia}` ? ecoVisto.n : 0))
+  const { mio, quienes } = eco
+  const nuevas = ecosNuevos(eco, yo, ecoVisto)
+  const respondieron = quienes.length > 0 && `${nombrar(quienes)} ${quienes.length > 1 ? 'respondieron' : 'respondió'}`
   return (
-    <li>
-      <button className="pasaje-hoy" data-falta={!eco.mio || undefined} onClick={() => abrirHoja({ tipo: 'eco' })}
-        aria-label={`Pasaje de hoy, ${nombreRef(ref)}.${n ? ` ${nombrar(eco.quienes)} ${n > 1 ? 'respondieron' : 'respondió'}.` : ''}${eco.mio ? '' : ' Falta tu respuesta.'}`}>
-        <span className="cuadro" style={{ background: paleta.campo, color: paleta.tinta }}><strong>{LIBRO[libro].abrev}</strong>{cap}:{desde}</span>
-        <span>Pasaje de hoy</span>
-        {nuevas > 0 && <i aria-hidden="true">{nuevas}</i>}
+    <li className="pasaje-hoy">
+      <button data-nuevo={!mio || nuevas > 0 || undefined} onClick={() => abrirHoja({ tipo: 'eco' })}>
+        <span className="retrato caras-eco" aria-hidden="true">{quienes.length ? quienes.slice(0, 2).map((h) => <Retrato key={h.usuario} persona={h} medida={quienes.length > 1 ? 32 : 48} />) : <Libro />}</span>
+        <strong>Pasaje de hoy</strong>
+        <span>{mio ? respondieron || 'Por ahora, solo tú' : respondieron ? `${respondieron}. ¿Y\u00a0tú?` : PREGUNTA_HOY}</span>
+        {nuevas > 0 && <i aria-label={`${nuevas} ${nuevas > 1 ? 'respuestas nuevas' : 'respuesta nueva'}`}>{nuevas}</i>}
       </button>
     </li>
   )

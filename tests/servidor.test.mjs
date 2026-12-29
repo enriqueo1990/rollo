@@ -489,6 +489,7 @@ test('pedirle oración a un amigo', async () => {
   assert.deepEqual([c.mensajes.at(-1).oracion, c.orados], [1, []])
   await api('enviar', { token: leo, con: 'kim', texto: 'hola' })
   assert.equal((await api('chats', { token: leo })).chats[0].pide, true, 'sigue a la vista aunque se hable de otra cosa')
+  assert.ok((await api('chats', { token: leo })).chats[0].pideT > Date.now() / 1000 - 60, 'y dice de cuándo es')
   await api('orar', { token: leo, id }); await api('orar', { token: leo, id })
   assert.equal((await api('chats', { token: leo })).chats[0].pide, false)
   c = await api('chat', { token: kim, con: 'leo', desde: id })

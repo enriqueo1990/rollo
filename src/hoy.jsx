@@ -11,7 +11,6 @@ import { pasajeDelDia } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { textoDe } from './lib/biblia.js'
 import { CITA } from './datos/citas.js'
-import { PasajeHoy } from './eco.jsx'
 import { useGuardado, guardar, guardarTarjeta, alternarCorazon, leer, vioHistoria } from './lib/guardado.js'
 
 // En Inicio, arriba: los amigos con algo nuevo.
@@ -28,7 +27,8 @@ const conHistorias = (chats, vistas) => {
   const falta = (c) => sinVer(c, vistas).length > 0
   return (chats?.filter((c) => c.historias?.length) ?? []).sort((a, b) => falta(b) - falta(a) || b.hoy.t - a.hoy.t)
 }
-const respuestasNuevas = (h, desde) => h.respuestas.filter((r) => r.id > desde).length
+// También llegan como mensajes: las que ya leyó en el chat no se cuentan otra vez.
+const respuestasNuevas = (h, desde) => h.respuestas.filter((r) => r.id > desde && !r.leido).length
 
 // Un tramo por historia; en color, las que faltan ver.
 function Aro({ total, faltan }) {
@@ -40,7 +40,7 @@ function Aro({ total, faltan }) {
   )
 }
 
-// Lo de hoy, arriba de los mensajes: el pasaje y las historias. Mañana es otro.
+// Las historias de cada amigo, arriba de los mensajes. Duran un día.
 export function FilaHoy({ abrirHoja }) {
   const { yo, chats, historias: mias } = useCuenta()
   const { historias, respuestasVistas, version } = useGuardado()
@@ -50,8 +50,7 @@ export function FilaHoy({ abrirHoja }) {
   useEffect(() => { if (sigue) adelantar(sigue.ref, sigue.vista, version, 'historia') }, [sigue?.ref, sigue?.vista, version])
   if (!chats?.some((c) => c.estado === 'amigos')) return null
   return (
-    <ul className="caras fila-hoy" aria-label="Hoy">
-      <PasajeHoy abrirHoja={abrirHoja} />
+    <ul className="caras fila-hoy" aria-label="Historias">
       <li>
         <button onClick={() => abrirHoja({ tipo: 'hoy' })} data-hoy={mias.length ? 'visto' : undefined}>
           {mias.length > 0 && <Aro total={mias.length} faltan={0} />}

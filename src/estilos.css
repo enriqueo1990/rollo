@@ -712,11 +712,12 @@ a.boton { text-align: center; text-decoration: none; }
 .eco-esperan > span { display: flex; flex: none; }
 .eco-esperan .retrato + .retrato { margin-left: -10px; }
 .eco-esperan .retrato { box-shadow: 0 0 0 2px #fff; }
-.fila-hoy .pasaje-hoy { width: 96px; }
-.pasaje-hoy .cuadro { width: 62px; height: 62px; display: grid; align-content: center; justify-items: center; border-radius: 18px; font-size: 16px; font-weight: 700; line-height: 1.1; outline: 2px solid #8795a3; outline-offset: 4px; }
-.pasaje-hoy .cuadro strong { font-size: 20px; font-weight: 800; }
-.pasaje-hoy[data-falta] .cuadro { outline: 3.5px solid #c8421e; outline-offset: 3px; }
-.fila-hoy .pasaje-hoy i { right: 12px; }
+.chats .caras-eco { position: relative; width: 48px; height: 48px; place-content: center; border-radius: 0; outline: 0; background: none; overflow: visible; }
+.chats .caras-eco:has(svg) { border-radius: 50%; background: var(--suave); }
+.caras-eco .retrato { grid-area: 1 / 1; }
+.caras-eco .retrato:first-child:not(:last-child) { translate: -8px -8px; }
+.caras-eco .retrato:last-child:not(:first-child) { translate: 8px 8px; box-shadow: 0 0 0 2px #fff; }
+.chats .pasaje-hoy span:not(.retrato) { white-space: normal; grid-column: 2; }
 .fila-hoy { margin-bottom: 14px; scrollbar-width: none; }
 .fila-hoy::-webkit-scrollbar { display: none; }
 .chats time { grid-area: 1 / 3; align-self: end; color: var(--tenue); font-size: 15px; }
