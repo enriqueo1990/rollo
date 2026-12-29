@@ -11,10 +11,19 @@ export function Hoja({ titulo, cerrar, children }) {
   const el = useRef(null)
   useEffect(() => { el.current.showModal(); el.current.querySelector('h2').focus() }, [])
   useBajar(el)
+  // Se va por donde vino.
+  const salir = () => {
+    const d = el.current
+    if (d.dataset.sale) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return d.close()
+    d.dataset.sale = ''
+    const ancha = matchMedia('(min-width: 700px)').matches
+    d.animate([{ transform: 'none', opacity: 1 }, ancha ? { transform: 'translateY(24px)', opacity: 0 } : { transform: 'translateY(100%)', opacity: 1 }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { if (d.isConnected) d.close() }
+  }
   return (
-    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onClick={(e) => e.target === el.current && el.current.close()}>
+    <dialog ref={el} className="hoja" aria-label={titulo} onClose={cerrar} onClick={(e) => e.target === el.current && salir()}>
       <div className="hoja-cuerpo">
-        <header><h2 tabIndex="-1">{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={() => el.current.close()}><Cerrar /></button></header>
+        <header><h2 tabIndex="-1">{titulo}</h2><button className="icono" aria-label="Cerrar" onClick={salir}><Cerrar /></button></header>
         {children}
       </div>
     </dialog>

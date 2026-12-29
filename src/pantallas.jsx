@@ -29,7 +29,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, ab
         <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
       </button>
       <div className="secciones">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
-      {seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}
+      <div className="seccion">{seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}</div>
       </>}
     </main>
   )

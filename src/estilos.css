@@ -584,3 +584,15 @@ details .formatos { margin: 4px 0 12px; }
 .elegir-version .muestra span { font-size: 18px; }
 .elegir-version p { font-size: 17px; line-height: 1.2; }
 a.boton { text-align: center; text-decoration: none; }
+
+/* ── Moverse de lado (lib/lados.js) ── */
+.app { overflow: hidden; background: #fff; }
+.capa { grid-area: 1 / 1; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; z-index: 1; background: #fff; }
+.capa, .capa .pantalla, .hilo { touch-action: pan-y pinch-zoom; }
+.pantalla:not(.chat) { overflow-x: hidden; }
+.escena[data-oculta] { opacity: 0; }
+.chat { z-index: 2; box-shadow: -8px 0 24px rgb(6 20 32 / .14); animation: entrar-chat .28s cubic-bezier(.2, .85, .25, 1); }
+@keyframes entrar-chat { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .chat { animation: none; } }
+.hoja::backdrop { transition: opacity .19s; }
+.hoja[data-sale]::backdrop { opacity: 0; }

@@ -1,3 +1,4 @@
+import { useLados } from './lib/lados.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
@@ -93,6 +94,9 @@ function desdeAviso() {
 }
 const avisoInicial = desdeAviso()
 
+const VISTAS = NAV.map(([id]) => id)
+const SECCIONES = ['temas', 'libros', 'lecturas']
+
 export default function App() {
   const { chats, yo, hoy } = useCuenta()
   const nuevos = sinLeer(chats)
@@ -114,7 +118,12 @@ export default function App() {
   const [luego, setLuego] = useState(invitado && leer().invita && !cuenta().yo ? { tipo: 'conectar' } : null)
   const [aviso, setAviso] = useState(pasoANbv ? 'Ahora lees la Nueva Biblia Viva. En Ajustes puedes volver a la Reina Valera' : null)
   const [latido, setLatido] = useState(null)
-  const P = usePantallas(vista !== 'inicio' || !!hoja)
+  const { app, vecina, volver, gestos } = useLados({
+    vistas: VISTAS, secciones: SECCIONES, estado: { vista, con: yo && !codigo && con, seccion, buscando: !!busca.trim() },
+    ir: (a) => { if (a.tipo === 'chat') setCon(null); else if (a.tipo === 'seccion') setSeccion(a.id); else { setVista(a.id); setCon(null); setLuego(null) } },
+  })
+  const seVe = (id) => vista === id || vecina === id
+  const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina)
   const rollo = useRef(null)
   const actual = useRef(null)
 
@@ -317,8 +326,8 @@ export default function App() {
   const enInicio = vista === 'inicio'
 
   return (
-    <div className="app" style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
-      <main className="escena" inert={!enInicio} aria-hidden={!enInicio}>
+    <div ref={app} className="app" {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
+      <main className="escena" data-vista="inicio" data-oculta={!seVe('inicio') || undefined} inert={!enInicio} aria-hidden={!enInicio}>
         <h1 className="solo-lector">Rollo: desliza la Palabra</h1>
         <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
         <div className="cabecera">
@@ -344,9 +353,9 @@ export default function App() {
         {latido && <span key={latido.id} className="latido" style={{ left: latido.x, top: latido.y }} onAnimationEnd={() => setLatido(null)}><Corazon lleno /></span>}
       </main>
 
-      {P && vista === 'explorar' && <P.PantallaExplorar seccion={seccion} cambiar={setSeccion} busca={busca} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} />}
-      {P && vista === 'mensajes' && <P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} />}
-      {P && vista === 'perfil' && <P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} />}
+      {P && seVe('explorar') && <div key="explorar" className="capa" data-vista="explorar" inert={vista !== 'explorar'}><P.PantallaExplorar seccion={seccion} cambiar={setSeccion} busca={busca} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} /></div>}
+      {P && seVe('mensajes') && <div key="mensajes" className="capa" data-vista="mensajes" inert={vista !== 'mensajes'}><P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} volver={volver} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} /></div>}
+      {P && seVe('perfil') && <div key="perfil" className="capa" data-vista="perfil" inert={vista !== 'perfil'}><P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} /></div>}
 
       <nav className="nav" data-claro={!enInicio || undefined} aria-label="Principal">
         {NAV.map(([id, nombre, Icono]) => (
