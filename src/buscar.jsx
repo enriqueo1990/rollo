@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LIBROS, LIBRO } from './datos/libros.js'
-import { cargarLibro, cortar } from './lib/biblia.js'
+import { cargarLibro, cortar, unir } from './lib/biblia.js'
 import { buscarTexto, leerCita, llano, marcar, temasDe } from './lib/buscar.js'
 import { useGuardado } from './lib/guardado.js'
 import { leerRef, nombreRef } from './lib/ref.js'
@@ -17,7 +17,7 @@ function cargarTodo(version) {
     r.forEach((x, i) => {
       if (x.status !== 'fulfilled') return
       libros[LIBROS[i].codigo] = x.value
-      llanos[LIBROS[i].codigo] = x.value.map((c) => c.map(llano))
+      llanos[LIBROS[i].codigo] = x.value.map((c) => c.map((v) => v && llano(v)))
     })
     const faltan = r.filter((x) => x.status !== 'fulfilled').length
     if (faltan) todo = null // la próxima vez se intenta con los que faltaron
@@ -57,8 +57,10 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
       const hay = l[cita.cap - 1].length
       if (!vale) return
       if (cita.desde > hay) { setVerso({ no: hay }); return }
-      const hasta = Math.min(cita.hasta ?? cita.desde, hay)
-      const ref = `${cita.libro}.${cita.cap}.${cita.desde}${hasta > cita.desde ? `-${hasta}` : ''}`
+      const pedido = [cita.desde, Math.min(cita.hasta ?? cita.desde, hay)]
+      const unidos = unir(l[cita.cap - 1], ...pedido)
+      const [desde, hasta] = unidos[1] - unidos[0] <= 5 ? unidos : pedido
+      const ref = `${cita.libro}.${cita.cap}.${desde}${hasta > desde ? `-${hasta}` : ''}`
       setVerso({ ref, texto: cortar(l, leerRef(ref)) })
     }, () => vale && setVerso({ error: true }))
     return () => { vale = false }
@@ -94,7 +96,7 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
             {!hallado ? 'Buscando en toda la Biblia…'
               : hallado.faltan === LIBROS.length ? 'No se pudo buscar. Revisa tu conexión.'
                 : n ? `${n} ${n === 1 ? 'versículo' : 'versículos'} con «${hallado.consulta}»`
-                  : `Ningún versículo dice «${hallado.consulta}». La Reina Valera 1909 usa palabras antiguas: prueba con otra parecida.`}
+                  : `Ningún versículo dice «${hallado.consulta}». ${version === 'rv1909' ? 'La Reina Valera 1909 usa palabras antiguas: prueba' : 'Prueba'} con otra parecida.`}
             {hallado?.faltan > 0 && hallado.faltan < LIBROS.length && ` Faltó buscar en ${hallado.faltan} libros que no se pudieron bajar.`}
             {hallado?.faltan > 0 && <> {otraVez}</>}
           </p>

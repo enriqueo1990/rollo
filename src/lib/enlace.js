@@ -1,6 +1,6 @@
 // Los enlaces que se comparten.
-//   /p/PSA.23.1/vbl/?de=ana   pasajes de los temas, muy conocidos y citas: tienen página propia con vista previa (scripts/paginas.mjs)
-//   /#p=GEN.5.1&v=vbl&de=ana  cualquier otro versículo
+//   /p/PSA.23.1/nbv/?de=ana   pasajes de los temas, muy conocidos y citas: tienen página propia con vista previa (scripts/paginas.mjs)
+//   /#p=GEN.5.1&v=nbv&de=ana  cualquier otro versículo
 //   /#de=ana                  invitación
 // "de" solo dice quién lo comparte: no da ningún permiso, y cualquiera podría escribirlo a mano.
 import { refValida } from './ref.js'

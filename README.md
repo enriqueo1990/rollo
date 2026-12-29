@@ -42,7 +42,8 @@ npm test
 ## Textos
 
 - **Reina Valera 1909**, dominio público. Cambios solo ortográficos: se quitó la tilde de monosílabos (á, fué, dió…), las capitulares pasaron a mayúscula normal y los títulos de los Salmos van aparte.
-- La app ofrece por ahora solo la Reina Valera 1909. Para sumar otra versión, ver `VERSIONES` en `src/lib/biblia.js`.
+- **Nueva Biblia Viva** (la inicial). Biblica® Open Nueva Biblia Viva™ Copyright © 2006, 2008 by Biblica, Inc. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La obra original está gratis en www.biblica.com y open.bible. Edición de [eBible](https://ebible.org/details.php?id=spaonbv) convertida a JSON, que se ofrece con la misma licencia. Cambios, solo de presentación: sin notas al pie ni subtítulos, las tablas de Números van en una línea, y se quitó la comilla » que se repite al empezar algunos párrafos. Donde la traducción une versículos («3-5»), el texto está en el primero y los demás llevan 0.
+- Para sumar otra versión, ver `VERSIONES` en `src/lib/biblia.js`.
 - **Versión Biblia Libre** (guardada, sin ofrecerse), © 2025 Jonathan Gallagher; traducción de Jonathan Gallagher y Shelly Barrios de Avila, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Edición oficial de [eBible](https://ebible.org/details.php?id=spavbl) del 25 de diciembre de 2026, convertida a JSON. En las dos versiones se corrigieron unas pocas erratas de letras, listadas en `ERRATAS` de `scripts/importar-biblia.mjs`; la redacción no se tocó.
 - **Citas**: catecismos de Heidelberg y de Spurgeon, y frases de Spurgeon, Ryle y Calvino. Originales de dominio público, en la traducción propia de Lee Tu Biblia.
 - Tipografía: Alegreya Sans, de Juan Pablo del Peral (OFL).

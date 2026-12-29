@@ -34,8 +34,8 @@ test('«Sigues leyendo» solo le aparece a quien leyó, y no mueve su lugar', as
 })
 
 test('el texto no trae marcas ni restos de la importación', () => {
-  for (const v of ['vbl', 'rv1909']) for (const l of ['GEN', 'PSA', 'JHN', 'GAL', 'REV']) {
-    for (const t of JSON.parse(leerArchivo(`biblia/${v}/${l}.json`)).flat()) assert.doesNotMatch(t, /[\\|<>*]|&\w+;| {2}|^\s|\s$/)
+  for (const v of ['nbv', 'vbl', 'rv1909']) for (const l of ['GEN', 'PSA', 'JHN', 'GAL', 'REV']) {
+    for (const t of JSON.parse(leerArchivo(`biblia/${v}/${l}.json`)).flat().filter(Boolean)) assert.doesNotMatch(t, /[\\|<>*]|&\w+;| {2}|^\s|\s$/)
   }
   assert.ok(!TEMAS.find((t) => t.id === 'ansiedad').refs.includes('ISA.35.4'))
 })
@@ -50,4 +50,10 @@ test('la primera visita empieza con pasajes fáciles y sin citas', async () => {
   assert.equal(new Set(versos).size, versos.length, 'sin repetir')
   guardar({ vistos: Object.fromEntries(TEMAS.flatMap((t) => t.refs).slice(0, 30).map((r) => [r, '2020-01-01'])) })
   assert.ok((await abrir(false)).some((u) => u.tipo === 'cita'), 'después sí aparecen')
+})
+
+test('leer desde un versículo unido abre la tarjeta que lo contiene', async () => {
+  const { unidades, en } = await crearFuente({ tipo: 'leer', libro: 'GEN', cap: 1, ver: 12 }, { version: 'nbv' }).inicio()
+  assert.equal(unidades[en].ref, 'GEN.1.11-12')
+  assert.equal(unidades[en + 1].ref, 'GEN.1.13')
 })

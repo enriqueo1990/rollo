@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
-import { VERSIONES, cargarLibro, tituloSalmo, textoDe } from './lib/biblia.js'
+import { VERSIONES, cargarLibro, tituloSalmo, textoDe, unir } from './lib/biblia.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { Cerrar } from './iconos.jsx'
@@ -57,11 +57,15 @@ export function HojaCapitulo({ refe, cerrar, leerDesde }) {
       <div className="capitulo" tabIndex="0">
         {datos?.error && <p>No se pudo cargar el capítulo. Revisa tu conexión y vuelve a abrirlo.</p>}
         {datos?.titulo && <p className="menor">{datos.titulo}</p>}
-        {datos?.versos.map((t, i) => t && (
-          <p key={i} ref={i + 1 === desde ? marca : undefined} data-marca={(i + 1 >= desde && i + 1 <= hasta) || undefined}>
-            <sup>{i + 1}</sup> {t}
-          </p>
-        ))}
+        {datos?.versos.map((t, i) => {
+          if (!t) return null
+          const [, fin] = unir(datos.versos, i + 1)
+          return (
+            <p key={i} ref={i + 1 <= desde && fin >= desde ? marca : undefined} data-marca={(fin >= desde && i + 1 <= hasta) || undefined}>
+              <sup>{i + 1}{fin > i + 1 && `-${fin}`}</sup> {t}
+            </p>
+          )
+        })}
       </div>
       <button className="boton" onClick={() => leerDesde(refe)}>Seguir leyendo desde aquí</button>
     </Hoja>
@@ -96,6 +100,7 @@ export function HojaAjustes({ cerrar, seguirAqui }) {
       ]} />
       {Object.keys(VERSIONES).length > 1 && <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
         opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />}
+      {VERSIONES[g.version].credito && <p className="menor">{VERSIONES[g.version].credito} <a href={VERSIONES[g.version].licencia} target="_blank" rel="noreferrer">Licencia CC BY-SA 4.0</a>. Original gratis en biblica.com y open.bible.</p>}
       <Opciones titulo="Citas" nombre="citas" valor={g.citas} cambiar={(citas) => seguirAqui({ citas })} opciones={[
         [true, 'Biblia y citas breves', 'Cada cinco pasajes, una de un catecismo o de un autor cristiano clásico.'],
         [false, 'Solo Biblia'],

@@ -6,7 +6,7 @@ import { conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { useCuenta, cuenta, sinLeer, porVer, pedir, refrescar } from './lib/api.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
-import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido } from './lib/guardado.js'
+import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, conLeido, pasoANbv } from './lib/guardado.js'
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
@@ -112,7 +112,7 @@ export default function App() {
   const pasos = useRef(0)
   const leidos = useRef(0)
   const [luego, setLuego] = useState(invitado && leer().invita && !cuenta().yo ? { tipo: 'conectar' } : null)
-  const [aviso, setAviso] = useState(null)
+  const [aviso, setAviso] = useState(pasoANbv ? 'Ahora lees la Nueva Biblia Viva. En Ajustes puedes volver a la Reina Valera' : null)
   const [latido, setLatido] = useState(null)
   const P = usePantallas(vista !== 'inicio' || !!hoja)
   const rollo = useRef(null)
@@ -131,7 +131,7 @@ export default function App() {
 
   useEffect(() => {
     if (!aviso) return
-    const t = setTimeout(() => setAviso(null), 2200)
+    const t = setTimeout(() => setAviso(null), Math.max(2200, aviso.length * 65))
     return () => clearTimeout(t)
   }, [aviso])
 

@@ -2,9 +2,11 @@ import { leerRef } from './ref.js'
 import { TEMAS, PRIMERO } from '../datos/temas.js'
 import { CONOCIDOS } from '../datos/conocidos.js'
 
-// Por ahora, una sola. Para sumar otra: su texto en public/biblia/<id>/ y una línea aquí; vuelven solas la
-// elección del comienzo y la de Ajustes. La Versión Biblia Libre (vbl) sigue en public/, sin ofrecerse.
+// La primera es la inicial. Para sumar otra: su texto en public/biblia/<id>/ y una línea aquí; aparece sola en la
+// elección del comienzo y en Ajustes. La Versión Biblia Libre (vbl) sigue en public/, sin ofrecerse.
 export const VERSIONES = {
+  nbv: { nombre: 'Nueva Biblia Viva', nota: 'En palabras de hoy, fácil de entender.',
+    credito: 'Biblica® Open Nueva Biblia Viva™. Copyright © 2006, 2008 by Biblica, Inc.', licencia: 'https://creativecommons.org/licenses/by-sa/4.0/deed.es' },
   rv1909: { nombre: 'Reina Valera 1909', nota: 'La clásica, de dominio público.' },
 }
 
@@ -28,7 +30,22 @@ export async function tituloSalmo(version, libro, cap) {
   return libro === 'PSA' ? (await pedir(`${version}/titulos`))[cap] : undefined
 }
 
-export const cortar = (libro, { cap, desde, hasta }) => libro[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')
+// Algunas traducciones unen versículos: el texto va en el primero y los demás llevan 0.
+export function unir(versos, desde, hasta = desde) {
+  while (versos[desde - 1] === 0) desde--
+  while (versos[hasta] === 0) hasta++
+  return [desde, hasta]
+}
+// La referencia de una tarjeta. Una lista de nombres muy larga se nombra por su primer versículo.
+export function refUnida(versos, libro, cap, v) {
+  const [desde, hasta] = unir(versos, v)
+  return `${libro}.${cap}.${desde}${hasta > desde && hasta - desde <= 5 ? `-${hasta}` : ''}`
+}
+
+export const cortar = (libro, { cap, desde, hasta }) => {
+  const versos = libro[cap - 1]
+  return versos.slice(unir(versos, desde)[0] - 1, hasta).filter(Boolean).join(' ')
+}
 
 // Los pasajes de los temas y los más conocidos van juntos en un archivo chico que arma vite.config.js:
 // así una tarjeta no espera libros enteros.

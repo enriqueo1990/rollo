@@ -22,18 +22,19 @@ import { arte, motivoDe, NOMBRES_MOTIVO } from '../src/lib/arte.js'
 import { NUEVA } from '../src/lib/capas.js'
 import { createHash } from 'node:crypto'
 import { ESCENAS, escenaDe } from '../src/datos/escenas.js'
-import { EN_TEMAS } from '../src/lib/biblia.js'
+import { EN_TEMAS, cortar, refUnida, unir } from '../src/lib/biblia.js'
 import { buscarTexto, leerCita, llano, marcar, temasDe } from '../src/lib/buscar.js'
 
 const libro = (v, c) => JSON.parse(readFileSync(new URL(`../public/biblia/${v}/${c}.json`, import.meta.url)))
-const VERSIONES = ['rv1909', 'vbl']
+const VERSIONES = ['nbv', 'rv1909', 'vbl']
 
-test('cada referencia de los temas existe en las dos versiones', () => {
+test('cada referencia de los temas existe en todas las versiones', () => {
   for (const v of VERSIONES) for (const r of [PRIMERO, ...TEMAS.flatMap((t) => t.refs)]) {
     const { libro: l, cap, desde, hasta } = leerRef(r)
     assert.ok(hasta - desde <= 2, `${r} es demasiado largo`)
     const vs = libro(v, l)[cap - 1]?.slice(desde - 1, hasta)
-    assert.equal(vs?.filter(Boolean).length, hasta - desde + 1, `${v} ${r}`)
+    assert.equal(vs?.filter((t) => t || t === 0).length, hasta - desde + 1, `${v} ${r}`)
+    assert.ok(cortar(libro(v, l), leerRef(r)), `${v} ${r}`)
   }
 })
 
@@ -42,7 +43,7 @@ test('ningún tema repite una referencia', () => {
 })
 
 test('las frases conservan el texto completo de toda la Biblia', () => {
-  for (const v of VERSIONES) for (const { codigo } of LIBROS) for (const t of libro(v, codigo).flat()) {
+  for (const v of VERSIONES) for (const { codigo } of LIBROS) for (const t of libro(v, codigo).flat().filter(Boolean)) {
     const p = trozos(t)
     assert.equal(p.flat().join(' '), t)
     for (const f of p) assert.ok(f.length <= 11, `${codigo}: ${f.join(' ')}`)
@@ -288,4 +289,20 @@ test('lo que se pega en una tarjeta viaja en la receta y vuelve igual', async ()
   const receta = aReceta('JHN.3.16', vista, 'rv1909')
   assert.ok(receta.length <= 160)
   assert.equal(aReceta('JHN.3.16', deReceta('JHN.3.16', receta, ''), 'rv1909'), receta)
+})
+
+test('los versículos que una traducción une salen juntos, desde cualquiera de ellos', () => {
+  const gen = libro('nbv', 'GEN')
+  assert.equal(gen[0][11], 0)
+  assert.deepEqual(unir(gen[0], 12), [11, 12])
+  assert.equal(refUnida(gen[0], 'GEN', 1, 11), 'GEN.1.11-12')
+  assert.equal(refUnida(gen[0], 'GEN', 1, 10), 'GEN.1.10')
+  assert.equal(cortar(gen, leerRef('GEN.1.12')), gen[0][10])
+  assert.equal(cortar(gen, leerRef('GEN.1.11-12')), gen[0][10])
+  // Toda referencia que arma la app se puede abrir, y ningún versículo queda sin texto.
+  for (const { codigo } of LIBROS) libro('nbv', codigo).forEach((versos, c) => versos.forEach((t, i) => {
+    assert.ok(t || t === 0, `${codigo}.${c + 1}.${i + 1}`)
+    assert.ok(refValida(refUnida(versos, codigo, c + 1, i + 1)))
+    assert.ok(cortar({ [c]: versos }, { cap: c + 1, desde: i + 1, hasta: i + 1 }))
+  }))
 })
