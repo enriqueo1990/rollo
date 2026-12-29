@@ -1,6 +1,10 @@
 // Cuentas de ejemplo para desarrollar: amigos con historias de hoy, una lectura a medias y un pedido de oración.
 // Solo habla con el servidor local. Con `npm run api` andando: npm run ejemplo. Se puede repetir: renueva lo de hoy.
 // Entra como "ana", "beto", "lucy" o "caro" (que espera que ana la acepte), clave "ejemplo-local".
+import { readFileSync } from 'node:fs'
+import { fechaDe, pasajeDelDia } from '../src/lib/dia.js'
+import { leerRef } from '../src/lib/ref.js'
+import { trozos } from '../src/lib/trozos.js'
 const clave = 'ejemplo-local'
 const api = async (accion, datos = {}) => {
   const r = await fetch(process.env.ROLLO_API ?? 'http://localhost:5198/', { method: 'POST', body: JSON.stringify({ accion, ...datos }) })
@@ -34,6 +38,12 @@ try {
   await api('ponerHoy', { token: lucy, ref: 'PHP.4.6-7', vista: '4.mar.77.vbl' })
   await api('ponerHoy', { token: ana, ref: 'PSA.119.105', vista: '7.lampara.42.rv1909' })
   await api('responderHoy', { token: beto, con: 'ana', texto: '🔥' })
+  // Lo que les quedó del pasaje de hoy.
+  const pasaje = { dia: fechaDe(), ref: pasajeDelDia() }
+  const { libro, cap, desde, hasta } = leerRef(pasaje.ref)
+  const frases = trozos(JSON.parse(readFileSync(new URL(`../public/biblia/nbv/${libro}.json`, import.meta.url)))[cap - 1].slice(desde - 1, hasta).filter(Boolean).join(' ')).map((f) => f.join(' ').replace(/[\s,;:]+$/, ''))
+  await api('eco', { token: beto, ...pasaje, marca: frases[0], frase: 'Hoy necesitaba leer esto antes del examen' })
+  await api('eco', { token: lucy, ...pasaje, marca: frases.at(-1) })
   const { id } = await api('leerJuntos', { token: ana, con: 'beto', plan: 'rut' })
   await api('avance', { token: beto, id, dia: 0, frase: 'Rut no se va cuando podía irse' })
   await api('enviar', { token: lucy, con: 'ana', texto: 'Mañana rindo el último examen y no doy más', oracion: true })

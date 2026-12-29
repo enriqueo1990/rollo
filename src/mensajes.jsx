@@ -1,3 +1,4 @@
+import { FilaEco } from './eco.jsx'
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar, mostrarGuardados } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
@@ -147,6 +148,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
     <>
       <div className="titular"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Mas /></button></div>
       <FilaHoy abrirHoja={abrirHoja} />
+      <FilaEco abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
       {solicitudes.length > 0 && (
         <section className="solicitudes">
@@ -544,6 +546,8 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   })
   const citado = frase && mensajes.find((m) => m.id === frase.id)
   useEffect(() => { if (citado) { setAQuien(citado); seguir(); usarBorrador() } }, [!!citado])
+  // Viene del pasaje de hoy: no cita un mensaje, solo deja la frase puesta. Se usa una vez.
+  useEffect(() => { if (puede && borrador && !borrador.id) { seguir(); usarBorrador() } }, [puede])
 
   const primero = useRef(mensajes[0]?.id)
   const [hayMas, setHayMas] = useState(previa?.hayMas ?? false)

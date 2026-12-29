@@ -701,6 +701,30 @@ a.boton { text-align: center; text-decoration: none; }
 .invita-sobre .boton { background: #fff; }
 .invita-sobre .enlace { margin: 0; }
 
+/* El pasaje de hoy con amigos: se marca con resaltador, como en una Biblia de papel. */
+.conectar.eco { display: grid; justify-items: center; align-content: center; gap: 2px; }
+.conectar.eco small { font-size: 15px; font-weight: 500; color: var(--tenue); }
+.eco-texto { display: flex; flex-wrap: wrap; gap: 8px; font-size: 23px; font-weight: 700; line-height: 1.2; }
+.eco-texto button { min-height: 46px; padding: 8px 14px; border-radius: 12px; background: var(--suave); font: inherit; color: inherit; text-align: left; transition: background-color .15s, scale .15s; }
+.eco-texto button:active { scale: .97; }
+.eco-texto [aria-pressed=true], .eco-marca mark { background: #ffe07a; color: #1b2430; }
+.eco-esperan { display: flex; align-items: center; gap: 10px; line-height: 1.25; }
+.eco-esperan > span { display: flex; flex: none; }
+.eco-esperan .retrato + .retrato { margin-left: -10px; }
+.eco-esperan .retrato { box-shadow: 0 0 0 2px #fff; }
+.lectura-viva.del-dia { width: 100%; margin: 0 0 14px; }
+.ecos { display: grid; gap: 22px; margin: 4px 0 18px; }
+.ecos > li { display: grid; gap: 6px; justify-items: start; line-height: 1.35; overflow-wrap: anywhere; }
+.ecos > li + li { padding-top: 20px; border-top: 1px solid #d5dde5; }
+button.eco-quien { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+.eco-marca { font-size: 24px; font-weight: 700; line-height: 1.4; }
+.eco-marca mark { padding: 2px 6px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.eco-gestos { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 700; }
+.eco-reacciones { display: flex; gap: 6px; margin-left: -8px; }
+.eco-reacciones button { width: 46px; height: 46px; border-radius: 50%; font-size: 26px; line-height: 1; }
+.eco-reacciones [aria-pressed=true] { background: #fbd9cf; }
+.eco-reacciones [aria-pressed=true] span { display: block; animation: brotar .3s cubic-bezier(.2, 1.4, .4, 1); }
+
 /* La racha: festejo al terminar un capítulo y la lámpara. */
 .lampara { flex: none; color: currentColor; overflow: visible; }
 .lampara .llama { transform-origin: 45px 26px; animation: titilar 1.6s ease-in-out infinite alternate; }

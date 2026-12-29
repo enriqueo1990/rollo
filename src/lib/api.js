@@ -1,18 +1,19 @@
 // Cuenta y mensajes. El servidor es servidor/publico/index.php.
 import { useSyncExternalStore } from 'react'
 import { quitarSuscripcion } from './avisos.js'
+import { fechaDe, pasajeDelDia } from './dia.js'
 
 const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
-let estado = { token: null, yo: null, chats: null, hoy: null, historias: [], lecturas: [] }
+let estado = { token: null, yo: null, eco: null, chats: null, hoy: null, historias: [], lecturas: [] }
 try { estado = { ...estado, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { /* sin sesión */ }
 const oyentes = new Set()
 // Las conversaciones abiertas en esta visita, para volver a ellas sin esperar. Solo en memoria, y se van con la cuenta.
 export const charlas = new Map()
 
 function poner(cambio) {
-  if ('token' in cambio) charlas.clear()
+  if ('token' in cambio) { charlas.clear(); cambio = { eco: null, ...cambio } }
   estado = { ...estado, ...cambio }
   try { localStorage.setItem(CLAVE, JSON.stringify({ token: estado.token, yo: estado.yo })) } catch { /* vive en memoria */ }
   oyentes.forEach((o) => o())
@@ -51,9 +52,11 @@ export async function refrescar() {
   const { token } = estado
   if (!token || document.hidden) return
   try {
-    const { chats, yo, hoy, historias = [], lecturas = [] } = await pedir('chats')
+    const dia = fechaDe()
+    const { chats, yo, hoy, historias = [], lecturas = [], eco: de } = await pedir('chats', { dia, ref: pasajeDelDia(dia) })
+    const eco = de ? { ...de, dia } : null
     // `yo` también viene: el perfil pudo cambiar en otro dispositivo.
-    if (token === estado.token && JSON.stringify([chats, yo, hoy, historias, lecturas]) !== JSON.stringify([estado.chats, estado.yo, estado.hoy, estado.historias, estado.lecturas])) poner({ chats, yo, hoy, historias, lecturas })
+    if (token === estado.token && JSON.stringify([chats, yo, hoy, historias, lecturas, eco]) !== JSON.stringify([estado.chats, estado.yo, estado.hoy, estado.historias, estado.lecturas, estado.eco])) poner({ chats, yo, hoy, historias, lecturas, eco })
   } catch { /* se reintenta en la próxima vuelta */ }
 }
 setInterval(refrescar, 45000)

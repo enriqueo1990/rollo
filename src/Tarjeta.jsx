@@ -11,7 +11,8 @@ import { VERSIONES } from './lib/biblia.js'
 import { useGuardado } from './lib/guardado.js'
 import { useCuenta } from './lib/api.js'
 import { Reaccionar } from './reaccionar.jsx'
-import { primerNombre } from './datos/reacciones.js'
+import { nombrar, primerNombre } from './datos/reacciones.js'
+import { fechaDe, pasajeDelDia } from './lib/dia.js'
 import { ANIMOS } from './datos/animos.js'
 import { Corazon, Nota, Libro, Compartir, Abre } from './iconos.jsx'
 
@@ -111,8 +112,21 @@ function Verso({ unidad, s, modo, version, texto, acciones, vista }) {
       </div>
       {unidad.amigo && <Reaccionar amigo={unidad.amigo} responder={() => acciones.historia(unidad.amigo.usuario, unidad.amigo.t)} />}
       {unidad.responde && <button className="conectar" onClick={() => acciones.frase(unidad.responde, modo === 'revelar' ? frases[s].join(' ') : '')}>{modo === 'revelar' ? 'Responder a esta frase' : `Responder a ${unidad.responde.nombre}`}</button>}
+      {unidad.deHoy && !unidad.invita && !unidad.responde && tope === frases.length - 1 && ref === pasajeDelDia() && <BotonEco abrir={acciones.eco} />}
       {unidad.invita && <button className="conectar" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
     </>
+  )
+}
+
+// En el pasaje de hoy, cuando ya se leyó entero.
+function BotonEco({ abrir }) {
+  const { eco } = useCuenta()
+  const { mio, quienes = [] } = eco?.dia === fechaDe() ? eco : {}
+  return (
+    <button className="conectar eco" onClick={abrir}>
+      {mio ? (quienes.length ? 'Ver qué les quedó' : 'Ver lo que te quedó') : '¿Qué te quedó?'}
+      {quienes.length > 0 && <small>{nombrar(quienes)} {quienes.length > 1 ? 'respondieron' : 'respondió'}</small>}
+    </button>
   )
 }
 
