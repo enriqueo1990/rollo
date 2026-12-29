@@ -129,23 +129,11 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .pantalla section h2 { font-size: 24px; margin: 30px 0 8px; }
 .entrada { color: var(--tenue); font-size: 19px; max-width: 46ch; margin-bottom: 20px; }
 .boton { display: inline-block; min-height: 48px; padding: 10px 24px; border-radius: 24px; background: var(--boton); color: #fff; font-weight: 700; }
-.temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 700px) { .temas { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
-.temas li { position: relative; height: 216px; border-radius: 14px; overflow: hidden; }
-.temas svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: auto; }
-.tema { position: absolute; inset: 0; padding: 14px; text-align: left; display: flex; align-items: flex-start; font-weight: 800; font-size: clamp(21px, 6.4vw, 25px); line-height: 1.02; }
-.tema:focus-visible { outline-offset: -6px; }
-.seguir { position: absolute; left: 12px; bottom: 12px; min-height: 40px; padding: 4px 16px; border-radius: 20px; font-weight: 700; font-size: 16px; }
-@media (min-width: 700px) { .libros { columns: 2; column-gap: 40px; } }
-.libros li { break-inside: avoid; border-bottom: 1px solid #dbe2e9; }
-.libro { width: 100%; min-height: 50px; display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 700; }
-.libro small { color: var(--tenue); font-weight: 500; font-size: 16px; }
+.versiculos .fila { align-items: center; margin: 0 0 8px -10px; }
+.hoja .versiculos h3 { margin: 0; padding: 0; border: 0; outline: none; }
+.versiculos .menor { margin: 12px 0 6px; }
 .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 4px 0 16px; }
 .caps button { height: 46px; border-radius: 10px; background: var(--suave); font-weight: 700; }
-.versiculos { scroll-margin-top: 70px; }
-.versiculos .fila { align-items: center; margin: 4px 0 8px; }
-.versiculos h3 { margin: 0; }
-.versiculos .menor { margin: 12px 0 6px; }
 .caps [data-leido] { background: var(--boton); color: #fff; }
 .fila { display: flex; margin: 8px 0 0 -10px; }
 
@@ -570,19 +558,70 @@ details .formatos { margin: 4px 0 12px; }
 .rapidas .fuerte { background: #3b2a06; color: #fff; box-shadow: none; }
 
 /* ── Explorar ── */
-.tarjeta-hoy { position: relative; display: grid; align-content: start; justify-items: start; gap: 3px; width: 100%; height: 178px; padding: 17px 18px; border-radius: 18px; overflow: hidden; text-align: left; transition: scale .12s; }
-.tarjeta-hoy:active { scale: .98; }
-.tarjeta-hoy svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 64%; }
-.tarjeta-hoy span { font-weight: 700; }
-.tarjeta-hoy strong { font-size: 31px; font-weight: 800; line-height: 1.05; }
-.secciones { position: relative; display: flex; margin: 18px 0 16px; border-radius: 23px; background: var(--suave); }
-.secciones::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(100% / 3); border-radius: 23px; background: var(--boton); transform: translateX(calc(var(--va) * 100%)); transition: transform .28s cubic-bezier(.2, .85, .25, 1); }
-.secciones button { position: relative; flex: 1; min-height: 46px; border-radius: 23px; font-weight: 700; transition: color .2s, scale .14s ease-out; }
+.explorar { padding-top: 0; }
+/* Buscar y cambiar de sección quedan siempre a mano. Detrás de la barra de estado no asoma lo que pasa por debajo. */
+[data-vista=explorar]::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top); background: #fff; }
+.explorar .titular { padding-top: calc(env(safe-area-inset-top) + 20px); }
+.explorar h1 { font-size: 36px; margin: 0; }
+.explorar section h2 { font-size: 22px; margin: 24px 0 10px; }
+.explorar .entrada { font-size: 17px; margin: 0; }
+.tapa { position: sticky; z-index: 1; top: env(safe-area-inset-top); margin: 0 -18px; padding: 8px 18px 14px; background: #fff; }
+.busca { display: flex; align-items: center; gap: 10px; }
+.busca .buscador { flex: 1; min-width: 0; margin: 0; }
+.cancelar { min-height: 44px; font-weight: 700; color: var(--boton); }
+.explorar .pruebas h2 { margin-top: 6px; }
+.pruebas > div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.de-hoy { display: block; width: 100%; border-radius: 18px; overflow: hidden; text-align: left; }
+.de-hoy > span { display: grid; gap: 8px; padding: 16px 18px 6px; }
+.de-hoy small { font-size: 16px; font-weight: 700; }
+.de-hoy strong { min-height: 3.42em; font-size: clamp(22px, 6vw, 27px); font-weight: 800; line-height: 1.14; letter-spacing: -.01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+.de-hoy b { font-weight: 700; }
+.de-hoy svg { display: block; width: 100%; height: 86px; }
+.animos { display: flex; flex-wrap: wrap; gap: 8px; }
+.animos button { min-height: 44px; padding: 6px 15px; border-radius: 22px; font-size: 17px; font-weight: 700; }
+.avance { height: 4px; border-radius: 2px; background: linear-gradient(currentColor, currentColor) 0 0 / calc(var(--va) * 100%) 100% no-repeat, color-mix(in srgb, currentColor 24%, transparent); }
+.seguimos { display: grid; gap: 10px; }
+.seguimos button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; width: 100%; height: 100%; padding: 12px 16px 14px; border-radius: 16px; background: var(--suave); text-align: left; line-height: 1.2; }
+.seguimos strong { display: block; font-size: 20px; font-weight: 800; }
+.seguimos small { font-size: 16px; color: var(--tenue); }
+.seguimos em { font-style: normal; font-weight: 700; }
+.seguimos .avance { grid-column: 1 / -1; color: var(--boton); }
+
+.temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.temas button { position: relative; display: block; width: 100%; height: 136px; border-radius: 14px; overflow: hidden; text-align: left; }
+.temas button > svg { position: absolute; left: 0; top: 32px; width: 100%; height: auto; overflow: visible; }
+.temas strong { position: absolute; inset: 11px 40px auto 14px; font-size: 21px; font-weight: 800; line-height: 1.02; }
+.temas button:focus-visible, .estante button:focus-visible { outline-offset: -5px; }
+.sigues { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.portada { position: relative; flex: none; height: 118px; padding: 12px 16px; border-radius: 16px; overflow: hidden; font-weight: 700; }
+.portada svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 72%; }
+.portada span { position: relative; }
+
+.parte { display: flex; gap: 20px; border-bottom: 1px solid #dbe2e9; }
+.parte button { min-height: 44px; font-weight: 700; color: var(--tenue); }
+.parte [aria-pressed=true] { color: var(--texto); box-shadow: inset 0 -3px var(--boton); }
+.estante { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.estante button { position: relative; width: 100%; height: 52px; padding: 0 10px; border-radius: 10px; font-size: 16px; font-weight: 700; line-height: 1.05; text-align: left; }
+.estante button:has(.avance) { padding-bottom: 8px; }
+.estante .avance { position: absolute; inset: auto 10px 7px; }
+
+.lecturas { display: grid; gap: 10px; margin: 14px 0; }
+.lecturas button { display: grid; gap: 2px; width: 100%; padding: 13px 18px 14px; border-radius: 16px; text-align: left; line-height: 1.25; }
+.lecturas strong { font-size: 23px; font-weight: 800; line-height: 1.1; }
+.lecturas em { font-style: normal; font-weight: 700; font-size: 16px; }
+.tramos-plan { display: flex; gap: 4px; margin: 9px 0 5px; }
+.tramos-plan i { flex: 1; height: 5px; border-radius: 3px; background: currentColor; opacity: .28; }
+.tramos-plan [data-hecho] { opacity: 1; }
+@media (min-width: 700px) {
+  .temas { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .seguimos, .lecturas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .de-hoy strong { min-height: 2.28em; }
+}
+.secciones { position: relative; display: flex; margin-top: 10px; border-radius: 23px; background: var(--suave); }
+.secciones::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 25%; border-radius: 23px; background: var(--boton); transform: translateX(calc(var(--va) * 100%)); transition: transform .28s cubic-bezier(.2, .85, .25, 1); }
+.secciones button { position: relative; flex: 1; min-height: 46px; font-size: 17px; border-radius: 23px; font-weight: 700; transition: color .2s, scale .14s ease-out; }
 .secciones [aria-pressed=true] { color: #fff; }
-.planes { display: grid; gap: 10px; margin-bottom: 12px; }
-.planes button { width: 100%; display: grid; gap: 2px; padding: 15px 18px; border-radius: 16px; text-align: left; line-height: 1.25; }
-.planes strong { font-size: 24px; font-weight: 800; }
-.planes em { font-style: normal; font-weight: 700; margin-top: 5px; }
 .siluetas { margin-bottom: 14px; }
 .quien-ve { margin: -4px 0 12px; }
 .mis-amigos { margin-bottom: 22px; }
@@ -1017,12 +1056,12 @@ a.boton { text-align: center; text-decoration: none; }
 .no-salio .enlace { margin: 4px 0 0 8px; }
 
 /* ── Lo que entra ── Sin desvanecer las listas: la pantalla nunca queda en blanco. */
-.seccion :is(.temas, .planes) > li { animation: acomodarse .34s cubic-bezier(.2, .85, .25, 1) backwards; }
-.seccion :is(.temas, .planes) > li:nth-child(2) { animation-delay: 30ms; }
-.seccion :is(.temas, .planes) > li:nth-child(3) { animation-delay: 60ms; }
-.seccion :is(.temas, .planes) > li:nth-child(n + 4) { animation-delay: 90ms; }
+.seccion :is(.temas, .lecturas) > li { animation: acomodarse .34s cubic-bezier(.2, .85, .25, 1) backwards; }
+.seccion :is(.temas, .lecturas) > li:nth-child(2) { animation-delay: 30ms; }
+.seccion :is(.temas, .lecturas) > li:nth-child(3) { animation-delay: 60ms; }
+.seccion :is(.temas, .lecturas) > li:nth-child(n + 4) { animation-delay: 90ms; }
 @keyframes acomodarse { from { transform: translateY(26px); } }
-.libros :is(.caps, .versiculos) { animation: desplegar .22s cubic-bezier(.2, .85, .25, 1); }
+.versiculos { animation: desplegar .22s cubic-bezier(.2, .85, .25, 1); }
 @keyframes desplegar { from { transform: translateY(-10px); opacity: 0; } }
 .hilo li[data-llega] { transform-origin: 0 100%; animation: llegar-globo .28s cubic-bezier(.2, .85, .25, 1); }
 .hilo li[data-llega][data-mio] { transform-origin: 100% 100%; }
@@ -1032,7 +1071,7 @@ a.boton { text-align: center; text-decoration: none; }
 
 /* Al final, para ganarles a las reglas de arriba. */
 @media (prefers-reduced-motion: reduce) {
-  .reaccionar [aria-pressed=true] span, .eco-reacciones, .eco-mia, .nota-historia, .tostada span, .memoria, .lampara .llama, .nav [aria-current] > svg, .seccion li, .libros .caps, .libros .versiculos, .hilo li[data-llega], .respondiendo, .rapidas { animation: none !important; }
+  .reaccionar [aria-pressed=true] span, .eco-reacciones, .eco-mia, .nota-historia, .tostada span, .memoria, .lampara .llama, .nav [aria-current] > svg, .seccion li, .versiculos, .hilo li[data-llega], .respondiendo, .rapidas { animation: none !important; }
   .pestañas button::after, .secciones::before { transition: none; }
   .espera, .espera i { animation: none; }
   .tostada span[data-sale] { translate: none; }

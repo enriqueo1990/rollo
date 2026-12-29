@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { TEMAS } from './datos/temas.js'
-import { LIBROS } from './datos/libros.js'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { TEMAS, TEMA } from './datos/temas.js'
+import { ANIMOS } from './datos/animos.js'
+import { LIBROS, LIBRO } from './datos/libros.js'
+import { GRUPOS, ESTANTES } from './datos/explorar.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { useCuenta } from './lib/api.js'
 import { PLANES } from './datos/planes.js'
@@ -9,136 +11,194 @@ import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
-import { cargarLibro, esRemota, LOCALES } from './lib/biblia.js'
+import { cargarLibro, esRemota, LOCALES, textoDe } from './lib/biblia.js'
 import { useGuardado, seguirTema } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
 import { Buscador, Resultados } from './buscar.jsx'
-import { Flecha, Invitar } from './iconos.jsx'
+import { Hoja } from './hojas.jsx'
+import { Flecha, Invitar, Listo } from './iconos.jsx'
 import { EntradaJuego } from './juego.jsx'
 
-const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
+const SECCIONES = [['hoy', 'Hoy'], ['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
+const PRUEBAS = ['Juan 3:16', 'Salmos 23', 'paz', 'perdón', 'buen pastor']
+const colores = (p) => ({ background: p.campo, color: p.tinta })
 
-// El paisaje de la tarjeta de hoy se arma tan ancho como ella. Si solo se agrandara, en una pantalla ancha el suelo taparía el título.
+// El paisaje de la tarjeta de hoy se arma tan ancho como ella: si solo se agrandara, en una pantalla ancha se vería apenas el suelo.
 const ANCHOS = [['(min-width: 700px)', 2900], ['(min-width: 520px)', 2000]].map(([q, W]) => [matchMedia(q), W])
 const anchoHoy = () => ANCHOS.find(([m]) => m.matches)?.[1] ?? 1240
 const alCambiarAncho = (f) => { ANCHOS.forEach(([m]) => m.addEventListener('change', f)); return () => ANCHOS.forEach(([m]) => m.removeEventListener('change', f)) }
 
-export function PantallaExplorar({ seccion, cambiar, busca, buscar, abrirHoy, abrir, abrirPasaje, leerDesde, abrirHoja }) {
-  const W = useSyncExternalStore(alCambiarAncho, anchoHoy)
-  const hoy = pasajeDelDia()
-  const p = PALETAS[hash(hoy) % PALETAS.length]
+const Arte = ({ motivo, p, semilla, W = 420, caja }) => (
+  <svg viewBox={caja} preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, hash(semilla), W) }} />
+)
+const Avance = ({ van, de }) => <i className="avance" style={{ '--va': van / de }} />
+
+// El texto en la versión de la persona. null mientras llega; '' si no se pudo.
+function useTexto(ref) {
+  const { version } = useGuardado()
+  const [texto, setTexto] = useState(null)
+  useEffect(() => {
+    let vale = true
+    setTexto(null)
+    textoDe(version, ref).then((t) => vale && setTexto(t), () => vale && setTexto(''))
+    return () => { vale = false }
+  }, [version, ref])
+  return texto
+}
+
+export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, setBuscando, abrirHoy, abrir, abrirPasaje, leerDesde, abrirHoja }) {
+  const pantalla = useRef(null)
+  // La sección nueva empieza por arriba; si el título ya se había ido, sigue escondido.
+  useLayoutEffect(() => {
+    const el = pantalla.current
+    el.scrollTop = Math.min(el.scrollTop, el.querySelector('.tapa').previousElementSibling.offsetHeight)
+  }, [seccion])
+  const activo = buscando || !!busca
+  const cancelar = () => { document.activeElement?.blur(); buscar(''); setBuscando(false) }
   return (
-    <main className="pantalla">
+    <main className="pantalla explorar" ref={pantalla}>
       <div className="titular"><h1>Explorar</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div>
-      <Buscador valor={busca} cambiar={buscar} />
-      {busca.trim() ? <Resultados texto={busca} abrirTema={abrir} abrirPasaje={abrirPasaje} leerDesde={leerDesde} /> : <>
-      <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={{ background: p.campo, color: p.tinta }}>
-        <svg viewBox={`0 -90 ${W} 450`} preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length], p, hash(hoy), W) }} />
-        <span>Pasaje de hoy</span><strong>{nombreRef(hoy)}</strong>
-      </button>
-      <EntradaJuego abrir={() => abrirHoja({ tipo: 'juego' })} />
-      <div className="secciones" style={{ '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>
-      <div className="seccion">{seccion === 'temas' ? <Temas abrir={abrir} /> : seccion === 'libros' ? <Libros leerDesde={leerDesde} /> : <Lecturas abrirHoja={abrirHoja} />}</div>
-      </>}
+      <div className="tapa">
+        <div className="busca" onFocus={(e) => e.target.matches('input') && setBuscando(true)} onKeyDown={(e) => e.key === 'Escape' && cancelar()}>
+          <Buscador valor={busca} cambiar={buscar} />
+          {activo && <button className="cancelar" onClick={cancelar}>Cancelar</button>}
+        </div>
+        {!activo && <div className="secciones" style={{ '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>}
+      </div>
+      {busca.trim() ? <Resultados texto={busca} abrirTema={(id) => abrirHoja({ tipo: 'tema', id })} abrirPasaje={abrirPasaje} leerDesde={leerDesde} />
+        : activo ? <section className="pruebas"><h2>Prueba con</h2><div>{PRUEBAS.map((t) => <button key={t} className="pastilla" onClick={() => buscar(t)}>{t}</button>)}</div></section>
+          : (
+            <div className="seccion">
+              {seccion === 'hoy' ? <Hoy abrirHoy={abrirHoy} abrir={abrir} leerDesde={leerDesde} abrirHoja={abrirHoja} />
+                : seccion === 'temas' ? <Temas abrirHoja={abrirHoja} />
+                  : seccion === 'libros' ? <Libros abrirHoja={abrirHoja} /> : <Lecturas abrirHoja={abrirHoja} />}
+            </div>
+          )}
     </main>
   )
 }
 
-// Las mismas que se leen de a dos, para hacerlas a solas. Arriba, las que están a medias con un amigo.
-function Lecturas({ abrirHoja }) {
-  const { planes } = useGuardado()
+function Hoy({ abrirHoy, abrir, leerDesde, abrirHoja }) {
+  const W = useSyncExternalStore(alCambiarAncho, anchoHoy)
+  const { lugar, leyo, planes, capitulos } = useGuardado()
   const { lecturas } = useCuenta()
+  const hoy = pasajeDelDia()
+  const texto = useTexto(hoy)
+  const p = PALETAS[hash(hoy) % PALETAS.length]
+  const libro = LIBRO[lugar.libro]
+  const aMedias = Object.keys(PLANES).filter((id) => planes[id]?.length && planes[id].length < PLANES[id].dias.length)
   return (
     <>
-      {lecturas.length > 0 && (
-        <section><h2>Con tus amigos</h2>
-          <ul className="planes">{lecturas.map((l) => <Plan key={l.id} id={l.plan} van={l.mias} detalle={`Con ${primerNombre(l.nombre)}, que va por ${l.suyas} de ${l.total}`} abrir={() => abrirHoja({ tipo: 'lectura', id: l.id })} />)}</ul>
-        </section>
-      )}
-      <section><h2>{lecturas.length ? 'A tu ritmo' : 'Lee un libro corto'}</h2>
-        <ul className="planes">{Object.entries(PLANES).map(([id, x]) => <Plan key={id} id={id} van={planes[id]?.length ?? 0} detalle={x.detalle} abrir={() => abrirHoja({ tipo: 'leccion', plan: id })} />)}</ul>
-        <p className="menor">Para leer uno con un amigo, abre su chat y toca el botón +.</p>
-      </section>
-    </>
-  )
-}
-
-function Plan({ id, van, detalle, abrir }) {
-  const plan = PLANES[id]
-  const p = PALETAS[hash(id) % PALETAS.length]
-  return (
-    <li><button onClick={abrir} style={{ background: p.campo, color: p.tinta }}>
-      <strong>{plan.nombre}</strong><span>{detalle}</span>
-      <em>{van ? `Vas por ${van} de ${plan.dias.length}` : `${plan.dias.length} capítulos`}</em>
-    </button></li>
-  )
-}
-
-function Temas({ abrir }) {
-  const { temas } = useGuardado()
-  const seguir = (id) => { seguirTema(id); pronto() }
-  return (
-    <>
-      <p className="entrada">{temas.length ? 'Para ti se arma con los temas que sigues.' : 'Sigue los que te interesan y Para ti se armará con ellos.'}</p>
-      <ul className="temas">
-        {TEMAS.map((t) => {
-          const p = PALETAS[t.color]
-          const sigue = temas.includes(t.id)
-          return (
-            <li key={t.id} style={{ background: p.campo, color: p.tinta }}>
-              <svg viewBox="0 -70 420 430" preserveAspectRatio="xMidYMax meet" aria-hidden="true"
-                dangerouslySetInnerHTML={{ __html: arte(t.motivo, p, hash(t.id), 420) }} />
-              <button className="tema" onClick={() => abrir(t.id)}>{t.nombre}</button>
-              <button className="seguir" aria-pressed={sigue} aria-label={`${sigue ? 'Dejar de seguir' : 'Seguir'} ${t.nombre}`}
-                style={sigue ? { background: p.hondo, color: '#fff' } : { background: p.tinta, color: p.campo }}
-                onClick={() => seguir(t.id)}>{sigue ? 'Siguiendo' : 'Seguir'}</button>
-            </li>
-          )
-        })}
-      </ul>
-    </>
-  )
-}
-
-function Libros({ leerDesde }) {
-  const { capitulos, lugar } = useGuardado()
-  const [abierto, setAbierto] = useState(null)
-  const [cap, setCap] = useState(null)
-  const leidos = (l) => Array.from({ length: l.capitulos }, (_, i) => capitulos[`${l.codigo}.${i + 1}`]).filter(Boolean).length
-  return (
-    <>
-      <button className="boton" onClick={() => leerDesde(`${lugar.libro}.${lugar.cap}.${lugar.ver}`)}>
-        Seguir en {nombreRef(`${lugar.libro}.${lugar.cap}.${lugar.ver}`)}
+      <button className="de-hoy" onClick={() => abrirHoy(hoy)} style={colores(p)}>
+        <span><small>Pasaje de hoy</small>{texto !== '' && <strong>{texto}</strong>}<b>{nombreRef(hoy)}</b></span>
+        <Arte motivo={NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length]} p={p} semilla={hoy} W={W} caja={`0 60 ${W} 300`} />
       </button>
-      {[['NT', 'Nuevo Testamento'], ['AT', 'Antiguo Testamento']].map(([id, nombre]) => (
-        <section key={id}>
-          <h2>{nombre}</h2>
-          <ul className="libros">
-            {LIBROS.filter((l) => l.testamento === id).map((l) => {
-              const n = leidos(l)
-              const esta = abierto === l.codigo
-              return (
-                <li key={l.codigo}>
-                  <button className="libro" aria-expanded={esta} onClick={() => { setAbierto(esta ? null : l.codigo); setCap(null) }}>
-                    <span>{l.nombre}</span>
-                    <small>{n ? `${n} de ${l.capitulos}` : l.capitulos}</small>
-                  </button>
-                  {esta && cap && <Versiculos key={cap} libro={l} cap={cap} volver={() => setCap(null)} leerDesde={leerDesde} />}
-                  {esta && !cap && (
-                    <div className="caps">
-                      {Array.from({ length: l.capitulos }, (_, i) => (
-                        <button key={i} data-leido={capitulos[`${l.codigo}.${i + 1}`]} aria-label={`Capítulo ${i + 1}${capitulos[`${l.codigo}.${i + 1}`] ? ', leído' : ''}`}
-                          onClick={() => setCap(i + 1)}>{i + 1}</button>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+      <section><h2>¿Cómo llegas hoy?</h2>
+        <div className="animos">{ANIMOS.map(([frase, id]) => <button key={id} style={colores(PALETAS[TEMA[id].color])} onClick={() => abrir(id)}>{frase}</button>)}</div>
+      </section>
+      <section><h2>{leyo || aMedias.length || lecturas.length ? 'Sigue donde quedaste' : 'Empieza a leer'}</h2>
+        <ul className="seguimos">
+          <Sigue nombre={`${libro.nombre} ${lugar.cap}`} detalle="La Biblia en orden" van={leidosDe(libro, capitulos)} de={libro.capitulos} abrir={() => leerDesde(`${lugar.libro}.${lugar.cap}.${lugar.ver}`)} />
+          {lecturas.map((l) => <Sigue key={l.id} nombre={PLANES[l.plan].nombre} detalle={`Con ${primerNombre(l.nombre)}, que va por ${l.suyas}`} van={l.mias} de={l.total} abrir={() => abrirHoja({ tipo: 'lectura', id: l.id })} />)}
+          {aMedias.map((id) => <Sigue key={id} nombre={PLANES[id].nombre} detalle={PLANES[id].detalle} van={planes[id].length} de={PLANES[id].dias.length} abrir={() => abrirHoja({ tipo: 'leccion', plan: id })} />)}
+        </ul>
+      </section>
+      <EntradaJuego abrir={() => abrirHoja({ tipo: 'juego' })} />
+    </>
+  )
+}
+const Sigue = ({ nombre, detalle, van, de, abrir }) => (
+  <li><button onClick={abrir}><span><strong>{nombre}</strong><small>{detalle}</small></span>{van > 0 && <><em>{van} de {de}</em><Avance van={van} de={de} /></>}</button></li>
+)
+
+function Temas({ abrirHoja }) {
+  const { temas } = useGuardado()
+  const sigue = TEMAS.filter((t) => temas.includes(t.id)).map((t) => t.nombre)
+  return (
+    <>
+      <p className="entrada">{!sigue.length ? 'Toca uno para ver qué trae. Con los que sigas se arma Para ti.' : sigue.length < 4 ? `Sigues ${new Intl.ListFormat('es').format(sigue)}. Con eso se arma Para ti.` : `Sigues ${sigue.length} temas. Con ellos se arma Para ti.`}</p>
+      {GRUPOS.map(([nombre, ids]) => (
+        <section key={nombre}><h2>{nombre}</h2>
+          <ul className="temas">{ids.map((id) => {
+            const t = TEMA[id], p = PALETAS[t.color]
+            return (
+              <li key={id}><button style={colores(p)} onClick={() => abrirHoja({ tipo: 'tema', id })}>
+                <Arte motivo={t.motivo} p={p} semilla={id} caja="0 0 420 360" />
+                <strong>{t.nombre}</strong>
+                {temas.includes(id) && <span className="sigues" style={{ background: p.tinta, color: p.campo }}><Listo /><span className="solo-lector">Lo sigues</span></span>}
+              </button></li>
+            )
+          })}</ul>
         </section>
       ))}
     </>
+  )
+}
+
+// Qué trae un tema, antes de abrirlo o de seguirlo.
+export function HojaTema({ id, cerrar, abrir }) {
+  const { temas } = useGuardado()
+  const t = TEMA[id], p = PALETAS[t.color], sigue = temas.includes(id)
+  return (
+    <Hoja titulo={t.nombre} cerrar={cerrar}>
+      <div className="portada" style={colores(p)}><Arte motivo={t.motivo} p={p} semilla={id} W={1240} caja="0 60 1240 300" /><span>{t.refs.length} pasajes</span></div>
+      <div className="botones">
+        <button className="boton" onClick={() => abrir(id)}>Empezar a deslizar</button>
+        <button className="pastilla" aria-pressed={sigue} onClick={() => { seguirTema(id); pronto() }}>{sigue && <Listo />}{sigue ? 'Siguiendo' : 'Seguir'}</button>
+      </div>
+      <ul className="hallados">{t.refs.slice(0, 3).map((ref) => <Muestra key={ref} refe={ref} abrir={() => abrir(id, ref)} />)}</ul>
+    </Hoja>
+  )
+}
+function Muestra({ refe, abrir }) {
+  const texto = useTexto(refe)
+  return <li><button onClick={abrir}><strong>{nombreRef(refe)}</strong><span>{texto ?? '…'}</span></button></li>
+}
+
+const leidosDe = (l, capitulos) => Array.from({ length: l.capitulos }, (_, i) => capitulos[`${l.codigo}.${i + 1}`]).filter(Boolean).length
+
+function Libros({ abrirHoja }) {
+  const { capitulos, lugar } = useGuardado()
+  const [parte, setParte] = useState(LIBRO[lugar.libro].testamento)
+  return (
+    <>
+      <div className="parte" role="group" aria-label="Qué parte de la Biblia">
+        {[['NT', 'Nuevo Testamento'], ['AT', 'Antiguo Testamento']].map(([id, n]) => <button key={id} aria-pressed={parte === id} onClick={() => setParte(id)}>{n}</button>)}
+      </div>
+      {ESTANTES[parte].map(({ nombre, desde, hasta, color }) => (
+        <section key={nombre}><h2>{nombre}</h2>
+          <ul className="estante">{LIBROS.slice(LIBROS.indexOf(LIBRO[desde]), LIBROS.indexOf(LIBRO[hasta]) + 1).map((l) => {
+            const n = leidosDe(l, capitulos)
+            return (
+              <li key={l.codigo}><button style={colores(PALETAS[color])} onClick={() => abrirHoja({ tipo: 'libro', id: l.codigo })} aria-label={n ? `${l.nombre}, ${n} de ${l.capitulos} leídos` : l.nombre}>
+                {l.nombre}{n > 0 && <Avance van={n} de={l.capitulos} />}
+              </button></li>
+            )
+          })}</ul>
+        </section>
+      ))}
+    </>
+  )
+}
+
+export function HojaLibro({ id, cerrar, leerDesde }) {
+  const { capitulos } = useGuardado()
+  const [cap, setCap] = useState(null)
+  const l = LIBRO[id]
+  const caps = Array.from({ length: l.capitulos }, (_, i) => i + 1)
+  const leido = (c) => capitulos[`${id}.${c}`]
+  const n = leidosDe(l, capitulos)
+  const aMedias = n > 0 && n < l.capitulos
+  return (
+    <Hoja titulo={l.nombre} cerrar={cerrar}>
+      {cap ? <Versiculos libro={l} cap={cap} volver={() => setCap(null)} leerDesde={leerDesde} /> : (
+        <>
+          <p className="menor">{n ? `Leíste ${n} de ${l.capitulos}` : l.capitulos === 1 ? 'Un capítulo' : `${l.capitulos} capítulos`}</p>
+          <button className="boton" onClick={() => leerDesde(`${id}.${aMedias ? caps.find((c) => !leido(c)) : 1}.1`)}>{aMedias ? `Seguir en el capítulo ${caps.find((c) => !leido(c))}` : 'Leer desde el principio'}</button>
+          <div className="caps">{caps.map((c) => <button key={c} data-leido={leido(c)} aria-label={`Capítulo ${c}${leido(c) ? ', leído' : ''}`} onClick={() => setCap(c)}>{c}</button>)}</div>
+        </>
+      )}
+    </Hoja>
   )
 }
 
@@ -148,7 +208,7 @@ function Versiculos({ libro, cap, volver, leerDesde }) {
   const [cuantos, setCuantos] = useState(0)
   const [error, setError] = useState(false)
   const el = useRef(null)
-  useEffect(() => { el.current.scrollIntoView({ block: 'nearest' }) }, [cuantos])
+  useEffect(() => { el.current.closest('.hoja-cuerpo').scrollTop = 0; el.current.querySelector('h3').focus({ preventScroll: true }) }, [])
   useEffect(() => {
     let activo = true
     cargarLibro(esRemota(version) ? LOCALES[0] : version, libro.codigo).then((l) => activo && setCuantos(l[cap - 1].length), () => activo && setError(true))
@@ -157,10 +217,43 @@ function Versiculos({ libro, cap, volver, leerDesde }) {
   const ir = (v) => leerDesde(`${libro.codigo}.${cap}.${v}`)
   return (
     <div className="versiculos" ref={el}>
-      <div className="fila"><button className="icono atras" aria-label="Volver a los capítulos" onClick={volver}><Flecha arriba /></button><h3>{libro.nombre} {cap}</h3></div>
+      <div className="fila"><button className="icono atras" aria-label="Volver a los capítulos" onClick={volver}><Flecha arriba /></button><h3 tabIndex="-1">Capítulo {cap}</h3></div>
       <button className="boton" onClick={() => ir(1)}>Leer desde el principio</button>
       {error ? <p className="menor">No se pudieron cargar los versículos. Revisa tu conexión.</p> : <p className="menor">O elige un versículo:</p>}
       <div className="caps">{Array.from({ length: cuantos }, (_, i) => <button key={i} aria-label={`Versículo ${i + 1}`} onClick={() => ir(i + 1)}>{i + 1}</button>)}</div>
     </div>
+  )
+}
+
+// Las mismas que se leen de a dos, para hacerlas a solas. Arriba, las que están a medias con un amigo.
+function Lecturas({ abrirHoja }) {
+  const { planes } = useGuardado()
+  const { lecturas, yo, chats } = useCuenta()
+  const orden = (id) => { const n = planes[id]?.length ?? 0; return n === PLANES[id].dias.length ? 2 : n ? 0 : 1 } // a medias, sin empezar, terminadas
+  const conAmigos = yo && chats?.some((c) => c.estado === 'amigos')
+  return (
+    <>
+      <p className="entrada">Libros cortos, un capítulo por vez. A solas o con un amigo.</p>
+      {lecturas.length > 0 && (
+        <section><h2>Con tus amigos</h2>
+          <ul className="lecturas">{lecturas.map((l) => <Plan key={l.id} id={l.plan} van={l.mias} detalle={`Con ${primerNombre(l.nombre)}, que va por ${l.suyas} de ${l.total}`} abrir={() => abrirHoja({ tipo: 'lectura', id: l.id })} />)}</ul>
+        </section>
+      )}
+      <section>{lecturas.length > 0 && <h2>A tu ritmo</h2>}
+        <ul className="lecturas">{Object.keys(PLANES).sort((a, b) => orden(a) - orden(b)).map((id) => <Plan key={id} id={id} van={planes[id]?.length ?? 0} detalle={PLANES[id].detalle} abrir={() => abrirHoja({ tipo: 'leccion', plan: id })} />)}</ul>
+      </section>
+      <button className="pastilla" onClick={() => abrirHoja({ tipo: conAmigos ? 'leerCon' : 'enlace' })}><Invitar />{conAmigos ? 'Leer con un amigo' : 'Invita a un amigo para leer juntos'}</button>
+    </>
+  )
+}
+
+function Plan({ id, van, detalle, abrir }) {
+  const plan = PLANES[id], total = plan.dias.length
+  return (
+    <li><button onClick={abrir} style={colores(PALETAS[hash(id) % PALETAS.length])}>
+      <strong>{plan.nombre}</strong><span>{detalle}</span>
+      <span className="tramos-plan" aria-hidden="true">{plan.dias.map((_, i) => <i key={i} data-hecho={i < van || undefined} />)}</span>
+      <em>{van === total ? 'Terminada' : van ? `Vas por ${van} de ${total}` : `${total} capítulos`}</em>
+    </button></li>
   )
 }

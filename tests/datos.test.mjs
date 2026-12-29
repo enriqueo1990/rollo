@@ -343,13 +343,14 @@ test('invitar: con cuenta el enlace dice quién; sin cuenta es la portada', () =
 })
 
 test('de lado: del chat se vuelve, y Explorar recorre sus secciones antes de cambiar de pestaña', () => {
-  const V = ['inicio', 'explorar', 'mensajes', 'perfil'], S = ['temas', 'libros', 'lecturas']
+  const V = ['inicio', 'explorar', 'mensajes', 'perfil'], S = ['hoy', 'temas', 'libros', 'lecturas']
   const a = (e, n) => { const d = destino(e, n, V, S); return d && (d.id ?? d.tipo) }
   assert.equal(a({ vista: 'mensajes', con: 'ana' }, -1), 'chat')
   assert.equal(a({ vista: 'mensajes', con: 'ana' }, 1), null)
   assert.equal(a({ vista: 'mensajes' }, -1), 'explorar')
   assert.equal(a({ vista: 'explorar', seccion: 'temas' }, 1), 'libros')
-  assert.equal(a({ vista: 'explorar', seccion: 'temas' }, -1), 'inicio')
+  assert.equal(a({ vista: 'explorar', seccion: 'temas' }, -1), 'hoy')
+  assert.equal(a({ vista: 'explorar', seccion: 'hoy' }, -1), 'inicio')
   assert.equal(a({ vista: 'explorar', seccion: 'lecturas' }, 1), 'mensajes')
   assert.equal(a({ vista: 'explorar', seccion: 'temas', buscando: true }, 1), 'mensajes')
   assert.equal(a({ vista: 'perfil' }, 1), null)
@@ -465,4 +466,13 @@ test('Rulo: quien ya estaba ve todas las novedades, quien llega solo la bienveni
     assert.ok(ruloNuevo(leido, mas))
     assert.equal(deRulo(leido, mas).at(-1).texto, 'Otra')
   }
+})
+
+test('Explorar: cada tema y cada libro está una vez, en su orden', async () => {
+  const { GRUPOS, ESTANTES } = await import('../src/datos/explorar.js')
+  const { TEMAS } = await import('../src/datos/temas.js')
+  const { LIBROS } = await import('../src/datos/libros.js')
+  assert.deepEqual(GRUPOS.flatMap(([, ids]) => ids).sort(), TEMAS.map((t) => t.id).sort())
+  const cual = (c) => LIBROS.findIndex((l) => l.codigo === c)
+  for (const t of ['NT', 'AT']) assert.deepEqual(ESTANTES[t].flatMap((e) => LIBROS.slice(cual(e.desde), cual(e.hasta) + 1)), LIBROS.filter((l) => l.testamento === t))
 })

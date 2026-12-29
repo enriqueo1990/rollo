@@ -4,11 +4,25 @@ import { pedir } from './lib/api.js'
 import { PLANES, preguntaDe } from './datos/planes.js'
 import { LIBRO } from './datos/libros.js'
 import { useGuardado, guardar } from './lib/guardado.js'
-import { refrescar } from './lib/api.js'
+import { refrescar, useCuenta } from './lib/api.js'
+import { Retrato } from './perfil.jsx'
 import { primerNombre } from './datos/reacciones.js'
 import { paletaDe } from './lib/aspecto.js'
 
 const nombreDe = ({ libro, cap }) => `${libro === 'PSA' ? 'Salmo' : LIBRO[libro].nombre} ${cap}`
+
+// Desde Explorar: primero con quién.
+export function HojaLeerCon({ cerrar, elegir }) {
+  const { chats } = useCuenta()
+  return (
+    <Hoja titulo="Leer con un amigo" cerrar={cerrar}>
+      <p>¿Con quién?</p>
+      <div className="caras">
+        {chats?.filter((c) => c.estado === 'amigos').map((c) => <button key={c.usuario} onClick={() => elegir(c)}><Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span></button>)}
+      </div>
+    </Hoja>
+  )
+}
 
 // Elegir qué leer con un amigo.
 export function HojaPlanes({ con, nombre, cerrar, abrirLectura }) {

@@ -101,7 +101,7 @@ function desdeAviso() {
 const avisoInicial = desdeAviso()
 
 const VISTAS = NAV.map(([id]) => id)
-const SECCIONES = ['temas', 'libros', 'lecturas']
+const SECCIONES = ['hoy', 'temas', 'libros', 'lecturas']
 
 // Guarda el último aviso mientras se va, para que no se corte de golpe.
 function Tostada({ aviso }) {
@@ -124,8 +124,9 @@ export default function App() {
   const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
   const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : 'inicio')
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : deEnlace(llegada))
-  const [seccion, setSeccion] = useState('temas')
+  const [seccion, setSeccion] = useState('hoy')
   const [busca, setBusca] = useState('')
+  const [buscando, setBuscando] = useState(false)
   const [cargada, setCargada] = useState(null) // la fuente que ya mostró su primera tarjeta
   const [paleta, setPaleta] = useState(PALETAS[0])
   const [hoja, setHoja] = useState(invitado && leer().invita && cuenta().yo ? { tipo: 'conectar' } : avisoInicial?.hoy ? { tipo: 'hoy', usuario: avisoInicial.hoy } : avisoInicial?.mia ? { tipo: 'hoy', t: avisoInicial.mia } : avisoInicial?.eco ? { tipo: 'eco' } : null)
@@ -141,7 +142,7 @@ export default function App() {
   const [luegoTerminos, setLuegoTerminos] = useState(false)
   const faltanTerminos = yo?.terminos === false && !luegoTerminos
   const { app, vecina, volver, gestos } = useLados({
-    vistas: VISTAS, secciones: SECCIONES, estado: { vista, con: yo && !codigo && con, seccion, buscando: !!busca.trim() },
+    vistas: VISTAS, secciones: SECCIONES, estado: { vista, con: yo && !codigo && con, seccion, buscando: buscando || !!busca },
     ir: (a) => { if (a.tipo === 'chat') setCon(null); else if (a.tipo === 'seccion') setSeccion(a.id); else { setVista(a.id); setCon(null); setLuego(null) } },
   })
   const seVe = (id) => vista === id || vecina === id
@@ -234,7 +235,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -395,7 +396,7 @@ export default function App() {
         {latido && <span key={latido.id} className="latido" style={{ left: latido.x, top: latido.y }} onAnimationEnd={() => setLatido(null)}><Corazon lleno /></span>}
       </main>
 
-      {P && seVe('explorar') && <div key="explorar" className="capa" data-vista="explorar" inert={vista !== 'explorar'}><P.PantallaExplorar seccion={seccion} cambiar={setSeccion} busca={busca} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} /></div>}
+      {P && seVe('explorar') && <div key="explorar" className="capa" data-vista="explorar" inert={vista !== 'explorar'}><P.PantallaExplorar seccion={seccion} cambiar={setSeccion} {...{ busca, buscando, setBuscando }} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} leerDesde={leerDesde} abrirHoja={setHoja} /></div>}
       {P && seVe('mensajes') && <div key="mensajes" className="capa" data-vista="mensajes" inert={vista !== 'mensajes'}><P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} volver={volver} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} /></div>}
       {P && seVe('perfil') && <div key="perfil" className="capa" data-vista="perfil" inert={vista !== 'perfil'}><P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} /></div>}
 
@@ -443,6 +444,9 @@ export default function App() {
           verPersona={(persona) => { if (persona) setHoja({ tipo: 'persona', persona }); else { setHoja(null); setVista('perfil') } }} />
       )}
       {P && hoja?.tipo === 'eco' && yo && <P.HojaEco cerrar={() => setHoja(null)} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} escribir={acciones.frase} invitar={() => setHoja({ tipo: 'enlace' })} verCapitulo={(ref) => setHoja({ tipo: 'capitulo', ref, volver: { tipo: 'eco' } })} />}
+      {P && hoja?.tipo === 'tema' && <P.HojaTema key={hoja.id} id={hoja.id} cerrar={() => setHoja(null)} abrir={(id, ref) => abrir({ tipo: 'tema', id, ref })} />}
+      {P && hoja?.tipo === 'libro' && <P.HojaLibro key={hoja.id} id={hoja.id} cerrar={() => setHoja(null)} leerDesde={leerDesde} />}
+      {P && hoja?.tipo === 'leerCon' && yo && <P.HojaLeerCon cerrar={() => setHoja(null)} elegir={(c) => setHoja({ tipo: 'planes', con: c.usuario, nombre: c.nombre })} />}
       {P && hoja?.tipo === 'planes' && yo && <P.HojaPlanes con={hoja.con} nombre={hoja.nombre} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })} />}
       {P && hoja?.tipo === 'lectura' && yo && (
         <P.HojaLectura key={hoja.id} id={hoja.id} cerrar={() => setHoja(null)} abrirLectura={(id) => setHoja({ tipo: 'lectura', id })}

@@ -31,6 +31,7 @@ export const Lapiz = () => <Svg><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8.5 18
 export const Tuerca = () => <Svg><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></Svg>
 export const Marcador = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M6.5 4h11v16.5L12 16.2l-5.5 4.3Z" /></Svg>
 export const Puntos = () => <Svg><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></Svg>
+export const Listo = () => <Svg width="18" height="18" strokeWidth="3.2"><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
 export const Mas = () => <Svg><path d="M12 5v14M5 12h14" /></Svg>
 export const Perfil = ({ lleno }) => <Svg><circle cx="12" cy="8" r="4" fill={relleno(lleno)} /><path fill={relleno(lleno)} d="M4 20.5c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5H4Z" /></Svg>
 export const Mensaje = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 5h16v11.5h-8.5L7 20.5v-4H4V5Z" /></Svg>
