@@ -5,7 +5,7 @@ import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarA
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, paletaDe } from './lib/aspecto.js'
-import { Hoja } from './hojas.jsx'
+import { Hoja, Contacto } from './hojas.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
 import { FilaHoy } from './hoy.jsx'
@@ -50,6 +50,7 @@ const Clave = ({ children, name = 'clave', nueva }) => (
 const Usuario = (props) => (
   <label>Usuario<input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
 )
+const Terminos = () => <a href={`${import.meta.env.BASE_URL}terminos.html`} target="_blank" rel="noopener">términos de uso</a>
 const Privacidad = () => <a href={`${import.meta.env.BASE_URL}privacidad.html`} target="_blank" rel="noopener">aviso de privacidad</a>
 
 // Llega desde el enlace del correo.
@@ -117,7 +118,7 @@ function Entrada({ luego, mirar }) {
         {nueva && <p className="menor">Al menos 8 caracteres.</p>}
         {nueva && <label>Correo, si quieres<input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
         {nueva && <p className="menor">Solo para recuperar tu contraseña. Nadie más lo ve.</p>}
-        {nueva && <label className="acepto"><input name="edad" type="checkbox" required /><span>Tengo 13 años o más y leí el <Privacidad /></span></label>}
+        {nueva && <label className="acepto"><input name="edad" type="checkbox" required /><span>Tengo 13 años o más y acepto los <Terminos /> y el <Privacidad /></span></label>}
         {error}
         <button className="boton" disabled={ocupado}>{nueva ? 'Crear cuenta' : 'Entrar'}</button>
       </form>
@@ -190,7 +191,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
 // En Mi perfil: datos de la cuenta y avisos.
 export function HojaCuenta({ cerrar }) {
   const { yo } = useCuenta()
-  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Notas /><Cuenta yo={yo} /></Hoja>
+  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Notas /><Cuenta yo={yo} /><Contacto /></Hoja>
 }
 
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
@@ -295,7 +296,7 @@ function Cuenta({ yo }) {
           <button className="enlace" onClick={() => abrir('bloqueados')}>Personas bloqueadas</button>
           <button className="enlace" disabled={saliendo} onClick={irse}>Salir</button>
           <button className="enlace" onClick={() => abrir('borrar')}>Borrar mi cuenta</button>
-          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos. '}Lee el <Privacidad />.</p>
+          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos.'}</p>
         </>
       )}
       {abierto === 'correo' && (

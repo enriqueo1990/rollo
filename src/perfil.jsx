@@ -95,7 +95,7 @@ export function HojaElegir({ cerrar, avisar }) {
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const fijados = yo?.fijados ?? []
-  const refs = [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])].filter((r) => !esCita(r) && !fijados.some((f) => f.ref === r))
+  const refs = [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])].filter((r) => (!esCita(r) || CITA[r]) && !fijados.some((f) => f.ref === r))
   const poner = async (ref, vista) => {
     if (ocupado) return
     setOcupado(true)
@@ -188,7 +188,7 @@ export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
       <div className="botones">
         <button className="boton" onClick={leer}>Leer deslizando</button>
         {!cita && <button className="boton claro" disabled={!texto} onClick={() => acciones.memoria(refe, texto, vista)}>Aprender de memoria</button>}
-        {yo && !cita && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
+        {yo && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
       </div>
     </Hoja>
   )

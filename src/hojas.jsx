@@ -110,6 +110,19 @@ function Opciones({ titulo, nombre, valor, opciones, cambiar }) {
 }
 
 export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
+// Cómo llegar a quien administra Rollo, con o sin cuenta.
+export function Contacto() {
+  const pagina = (p) => `${import.meta.env.BASE_URL}${p}.html`
+  return (
+    <section className="cuenta">
+      <h3>Contacto</h3>
+      <p>¿Una duda o un problema? Escríbenos a <a href="mailto:hola@rollobiblia.com">hola@rollobiblia.com</a>.</p>
+      <p className="menor">Lee los <a href={pagina('terminos')} target="_blank" rel="noopener">términos de uso</a> y el <a href={pagina('privacidad')} target="_blank" rel="noopener">aviso de privacidad</a>.</p>
+    </section>
+  )
+}
+
+export function HojaAjustes({ cerrar, seguirAqui }) {
   const g = useGuardado()
   return (
     <Hoja titulo="Ajustes" cerrar={cerrar}>
@@ -131,6 +144,7 @@ export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
       <Opciones titulo="Tamaño de letra" nombre="letra" valor={g.letra} cambiar={(letra) => guardar({ letra })}
         opciones={[[0.8, 'Normal'], [1, 'Grande'], [1.2, 'Muy grande']]} />
       <button className="boton claro" onClick={invitar}><Invitar />Invitar a un amigo</button>
+      <Contacto />
     </Hoja>
   )
 }

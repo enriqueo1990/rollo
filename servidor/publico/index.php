@@ -147,6 +147,22 @@ function claveNueva(array $e, string $k): string {
     if (!is_string($clave) || strlen($clave) < 8 || strlen($clave) > 72) fallar(400, 'La contraseña lleva al menos 8 caracteres');
     return password_hash($clave, PASSWORD_BCRYPT);
 }
+// Insultos fuertes, acoso y pedidos sexuales. Quedan afuera a propósito las palabras que también están en la Biblia
+// o significan otra cosa en algún país, y las que alguien usaría para contar que está mal.
+const FEAS = '/(?<!\p{L})(?:put(?:a|o|as|os|ita|itas|azo)|(?:hij[oa]?|hijue|jue)puta|hdp|ctm|maricon(?:es|azo)?|trolos?|sudacas?|mogolic[oa]s?|retrasad[oa] mental|culiad[oa]s?|culead[oa]s?|qliaos?|mamahuevos?|conch[ae]tumadre|concha (?:de )?(?:tu|su) (?:madre|hermana)|la concha de|chupamela|chupame (?:la|el)|negr[oa]s? de mierda|(?:eres|sos) una? (?:mierda|zorra|perra)|pedazo de mierda|come mierda|matate|suicidate|ojala (?:que )?te mueras|te voy a (?:matar|violar)|(?:manda|pasa|envia)(?:me|nos)? (?:tus? |unas? )?(?:nudes?|pack|fotos? (?:desnud|intim|hot)\p{L}*)|nudes?|fuck\p{L}*|bitch(?:es)?|cunts?|sluts?|whores?|pussy|nigg(?:er|a)s?|fagg?ots?)(?!\p{L})/u';
+function fea(string $texto): bool {
+    $t = strtr(mb_strtolower($texto), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
+    $t = preg_replace('/[\p{Mn}\p{Cf}]/u', '', $t);
+    // Trucos comunes: put4, p.u.t.a, puuuta.
+    $t = preg_replace_callback('/[\p{L}\d@$]*\p{L}[\p{L}\d@$]*/u', fn ($m) => strtr($m[0], ['0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '@' => 'a', '$' => 's']), $t);
+    $t = preg_replace_callback('/(?<!\p{L})\p{L}(?:[\s._*-]+\p{L}(?!\p{L})){2,}/u', fn ($m) => preg_replace('/[^\p{L}]/u', '', $m[0]), $t);
+    $t = preg_replace('/\s+/u', ' ', $t);
+    return preg_match(FEAS, $t) || preg_match(FEAS, preg_replace('/(\p{L})\1+/u', '$1', $t));
+}
+function limpio(string ...$textos): void {
+    foreach ($textos as $t) if (fea($t)) fallar(400, 'En Rollo no se usan insultos ni palabras sexuales. Cámbialo y prueba de nuevo');
+}
+
 function correo(array $e): ?string {
     $c = campo($e, 'correo', 254);
     if ($c !== '' && !filter_var($c, FILTER_VALIDATE_EMAIL)) fallar(400, 'Revisa el correo: no parece completo');
@@ -357,7 +373,8 @@ function atender(array $e, string $ip): array {
         $nombre = campo($e, 'nombre', 40);
         if (!preg_match('/^[a-z0-9._]{3,20}$/D', $usuario)) fallar(400, 'El usuario lleva de 3 a 20 letras sin tilde, números, puntos o guiones bajos');
         if ($nombre === '') fallar(400, 'Escribe tu nombre');
-        if (empty($e['edad'])) fallar(400, 'Para tener cuenta hay que tener 13 años o más y aceptar el aviso de privacidad');
+        limpio($usuario, $nombre);
+        if (empty($e['edad'])) fallar(400, 'Para tener cuenta hay que tener 13 años o más y aceptar los términos y el aviso de privacidad');
         $correo = correo($e);
         // Una iglesia o un colegio salen todos por la misma dirección: el tope es para robots, no para un grupo.
         // Un usuario ya ocupado gasta de otra cuenta, así equivocarse de nombre no deja afuera a los demás.
@@ -497,6 +514,7 @@ function atender(array $e, string $ip): array {
             $nombre = campo($e, 'nombre', 40);
             if ($nombre === '') fallar(400, 'Escribe tu nombre');
             $bio = preg_replace('/\s*\R\s*/u', "\n", campo($e, 'bio', 140));
+            limpio($nombre, $bio);
             limitar("perfil|$id", 40, 3600);
             $cambiaFoto = array_key_exists('foto', $e);
             $foto = $cambiaFoto && is_string($e['foto']) ? fotoLimpia($e['foto']) : null;
@@ -628,6 +646,7 @@ function atender(array $e, string $ip): array {
             $texto = campo($e, 'texto', TEXTO);
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
+            limpio($texto);
             if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
             $vista = $ref ? (campo($e, 'vista', 160) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
@@ -725,6 +744,7 @@ function atender(array $e, string $ip): array {
             // Reaccionar o contestar: llega como un mensaje, citando el versículo que tenía puesto.
             $o = otro($e, $yo);
             $texto = campo($e, 'texto', TEXTO);
+            limpio($texto);
             if ($texto === '') fallar(400, 'Escribe un mensaje');
             if (!acepta($id, $o['id']) || !acepta($o['id'], $id)) fallar(403, 'Primero hay que aceptar la conversación');
             $h = fila('SELECT ref, vista, t FROM hoy WHERE usuario = ? AND t > ?', [$o['id'], time() - 86400]);
@@ -765,6 +785,7 @@ function atender(array $e, string $ip): array {
             $dia = $e['dia'] ?? null;
             if (!is_int($dia) || $dia < 0 || $dia >= PLANES[$l['plan']]) fallar(400, 'Ese capítulo no está en la lectura');
             $frase = campo($e, 'frase', 280);
+            limpio($frase);
             limitar("avance|$id", 60, 3600);
             $primera = !fila('SELECT 1 FROM avances WHERE lectura = ? AND usuario = ? AND dia = ?', [$l['id'], $id, $dia]);
             correr('INSERT OR REPLACE INTO avances VALUES (?, ?, ?, ?, ?)', [$l['id'], $id, $dia, $frase, time()]);
