@@ -46,7 +46,7 @@ function dibujo(refe, receta, propia, formato) {
     const p = (async () => {
       const texto = CITA[refe]?.texto ?? await textoDe(version, refe)
       if (!texto) throw new Error('Sin texto')
-      const pintar = () => dibujarLamina({ texto, ...rotulos(refe, version), ...deReceta(refe, receta, texto) }, formato, escalaDe(formato))
+      const pintar = () => dibujarLamina({ texto, ...rotulos(refe, version), ...deReceta(refe, receta, texto), marca: false }, formato, escalaDe(formato))
       const d = { texto, url: URL.createObjectURL(await enTurno(clave, pintar)) }
       listos.set(clave, d)
       return d
