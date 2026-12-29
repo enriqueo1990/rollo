@@ -136,19 +136,19 @@ function Confeti({ n }) {
 }
 
 // El número sube delante de los ojos: muestra el de ayer y salta al de hoy.
-function Cuenta({ n, f }) {
+function Cuenta({ n, t, sube }) {
   const [visto, setVisto] = useState(n)
   useEffect(() => {
-    if (!f?.subio || n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) { setVisto(n); return }
+    if (!sube || n < 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) { setVisto(n); return }
     setVisto(n - 1)
-    const r = setTimeout(() => setVisto(n), Math.max(0, f.t + SUBE_A * 1000 - Date.now()))
+    const r = setTimeout(() => setVisto(n), Math.max(0, t + SUBE_A * 1000 - Date.now()))
     return () => clearTimeout(r)
-  }, [n, f?.t, f?.subio])
-  return <b key={visto} data-subio={visto === n && f?.subio || undefined}>{visto}</b>
+  }, [n, t, sube])
+  return <b key={visto} data-subio={visto === n && sube || undefined}>{visto}</b>
 }
 
 function Pausa({ unidad, acciones }) {
-  const { juntos, dias, festejo } = useGuardado()
+  const { juntos, dias, festejo, capitulos } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
       <div className="pausa elegir-version">
@@ -169,14 +169,18 @@ function Pausa({ unidad, acciones }) {
     )
   }
   if (unidad.tipo === 'fin') {
+    const leidos = Object.keys(capitulos).length
     const r = racha(dias), f = festejo?.c === `${unidad.libro}.${unidad.cap}` ? festejo : null
     const deDos = juntos && (unidad.dia !== undefined || (juntos.libro === unidad.libro && juntos.cap === unidad.cap)) && juntos
     return (
       <div className="pausa festejo" data-sube={f?.subio || undefined} data-meta={f?.meta || undefined}>
         {f && (f.subio || f.meta) && <Confeti key={f.t} n={f.meta ? 44 : 20} />}
-        <div className="festeja"><span className="rayos" /><Rulo medida={96} /><Lampara encendida={r.n > 0} medida={68} /></div>
+        <div className="festeja"><span className="rayos" /><Rulo medida={96} /></div>
         <h2>{f?.entero ? `Terminaste todo ${LIBRO[unidad.libro].nombre}` : `Terminaste ${LIBRO[unidad.libro].nombre} ${unidad.cap}`}</h2>
-        {r.n > 0 && <p className="racha-linea"><Cuenta n={r.n} f={f} />{r.n === 1 ? 'día leyendo' : 'días seguidos'}</p>}
+        <dl className="logros">
+          <div data-racha><dd><Lampara encendida={r.n > 0} medida={30} /><Cuenta n={r.n} t={f?.t} sube={f?.subio} /></dd><dt>{r.n === 1 ? 'día seguido' : 'días seguidos'}</dt></div>
+          <div><dd><Cuenta n={leidos} t={f?.t} sube={f?.nuevo} /></dd><dt>{leidos === 1 ? 'capítulo leído' : 'capítulos leídos'}</dt></div>
+        </dl>
         <Semana dias={dias} />
         <p>{f?.volvio ? 'Volviste. Eso es lo que cuenta.' : 'Háblalo con Dios un minuto, con tus palabras.'}</p>
         {deDos?.solo ? <button className="boton" onClick={() => acciones.leccion(deDos.plan)}>Seguir con {deDos.nombre}</button>

@@ -777,3 +777,17 @@ a.boton { text-align: center; text-decoration: none; }
 .festejo .semana { justify-content: center; padding: 12px 14px; border-radius: 20px; background: rgba(255, 255, 255, .08); }
 .festejo > p:not(.racha-linea) { max-width: 26ch; font-size: 18px; opacity: .85; }
 .festejo .boton { background: #ffc64a; color: #0c2238; min-width: 220px; }
+
+/* Los dos logros del festejo: días seguidos y capítulos leídos. */
+.festeja .rulo { width: 150px; }
+.rayos { margin: -150px 0 0 -150px; }
+.logros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(100%, 340px); margin: 4px 0; }
+.logros > div { display: grid; justify-items: center; gap: 4px; padding: 16px 8px 14px; border-radius: 22px; background: rgba(255, 255, 255, .09); }
+.logros dd { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; min-height: 68px; }
+.logros dd b { display: inline-block; font-size: clamp(52px, 15vw, 68px); line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.logros [data-racha] dd b { color: #ffc64a; text-shadow: 0 4px 0 #c8421e; }
+.logros [data-racha] .lampara { color: #ffc64a; }
+.logros dt { font-size: 16px; font-weight: 700; opacity: .9; }
+.tarjeta:not([inert]) .festejo .logros > div { animation: subir-texto .45s cubic-bezier(.2, .8, .3, 1) .45s backwards; }
+.tarjeta:not([inert]) .festejo .logros > div + div { animation-delay: .55s; }
+.tarjeta:not([inert]) .festejo .logros b[data-subio] { animation: contar .55s cubic-bezier(.2, .9, .3, 1.5); }
