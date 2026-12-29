@@ -21,6 +21,7 @@ import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
 import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos } from './iconos.jsx'
+import { sinSoltar, useTeclado } from './lib/teclado.js'
 
 const LARGO = 1000
 
@@ -666,6 +667,8 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const llegados = useRef(new Set()) // los que aparecen con el chat abierto entran con movimiento; los demás ya estaban
   const lista = useRef(null)
   const campo = useRef(null)
+  const pantalla = useRef(null)
+  useTeclado(pantalla)
   const { gestos } = useGuardado()
   const [corazones, setCorazones] = useState(previa?.corazones ?? {})
   const [frases, setFrases] = useState(previa?.frases ?? {})
@@ -848,7 +851,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const alerta = pideAyuda(texto) || mensajes.slice(-6).some((m) => pideAyuda(m.texto))
 
   return (
-    <main className="pantalla chat" style={{ '--mio': burbujaDe(yo?.usuario) }}>
+    <main ref={pantalla} className="pantalla chat" style={{ '--mio': burbujaDe(yo?.usuario) }}>
       <div className="cima">
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
@@ -903,20 +906,20 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
         <div className="umbral"><p>La primera vez se empieza con un pasaje. Elige uno, toca Compartir y escribe @{con}.</p><button className="boton" onClick={irAPasajes}>Elegir un pasaje</button></div>
       )}
       {pedido && (
-        <div className="rapidas" role="group" aria-label="Responder al pedido de oración">
+        <div className="rapidas" role="group" onMouseDown={sinSoltar} aria-label="Responder al pedido de oración">
           {!oro && pedido !== final && <button className="fuerte" onClick={() => orar(pedido.id)}>🙏 Estoy orando</button>}
           {['¿Quieres hablar?', 'Cuenta conmigo'].map((t) => <button key={t} onClick={() => { if (!oro) orar(pedido.id); mandar(t, pedido) }}>{t}</button>)}
         </div>
       )}
       {sugerir && (
-        <div className="rapidas" role="group" aria-label="Respuestas rápidas">
+        <div className="rapidas" role="group" onMouseDown={sinSoltar} aria-label="Respuestas rápidas">
           {RAPIDAS.map(([t, inicio]) => <button key={t} onClick={() => { if (!inicio) mandar(t, final); else { setAQuien(final); setTexto(inicio); seguir() } }}>{t}</button>)}
         </div>
       )}
       {puede && aQuien && (
         <div className="respondiendo">
           <p><strong>Respondes a {aQuien.mio ? 'tu mensaje' : persona.nombre}</strong><span>{resumen(aQuien)}</span></p>
-          <button className="icono" aria-label="No responder a este mensaje" onClick={() => setAQuien(null)}><Cerrar /></button>
+          <button className="icono" aria-label="No responder a este mensaje" onMouseDown={sinSoltar} onClick={() => setAQuien(null)}><Cerrar /></button>
         </div>
       )}
       {puede && (
@@ -924,7 +927,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           <button type="button" className="icono" aria-label="Leer juntos o pedir oración" onClick={() => setMas(true)}><Mas /></button>
           <textarea ref={campo} rows="1" maxLength={LARGO} aria-label="Mensaje" placeholder="Mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); e.target.form.requestSubmit() } }} />
-          {texto.trim() ? <button className="icono" aria-label="Enviar mensaje"><Compartir /></button>
+          {texto.trim() ? <button className="icono" aria-label="Enviar mensaje" onMouseDown={sinSoltar}><Compartir /></button>
             : <button type="button" className="icono con-rulo-boton" aria-label="Stickers de Rulo" onClick={() => setStickers(true)}><Rulo medida={34} /></button>}
         </form>
       )}
