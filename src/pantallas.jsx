@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TEMAS } from './datos/temas.js'
 import { LIBROS } from './datos/libros.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
@@ -9,10 +9,11 @@ import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
 import { PALETAS } from './lib/paletas.js'
 import { nombreRef } from './lib/ref.js'
+import { cargarLibro, esRemota, LOCALES } from './lib/biblia.js'
 import { useGuardado, seguirTema } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
 import { Buscador, Resultados } from './buscar.jsx'
-import { Invitar } from './iconos.jsx'
+import { Flecha, Invitar } from './iconos.jsx'
 
 const SECCIONES = [['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
 
@@ -94,6 +95,7 @@ function Temas({ abrir }) {
 function Libros({ leerDesde }) {
   const { capitulos, lugar } = useGuardado()
   const [abierto, setAbierto] = useState(null)
+  const [cap, setCap] = useState(null)
   const leidos = (l) => Array.from({ length: l.capitulos }, (_, i) => capitulos[`${l.codigo}.${i + 1}`]).filter(Boolean).length
   return (
     <>
@@ -109,15 +111,16 @@ function Libros({ leerDesde }) {
               const esta = abierto === l.codigo
               return (
                 <li key={l.codigo}>
-                  <button className="libro" aria-expanded={esta} onClick={() => setAbierto(esta ? null : l.codigo)}>
+                  <button className="libro" aria-expanded={esta} onClick={() => { setAbierto(esta ? null : l.codigo); setCap(null) }}>
                     <span>{l.nombre}</span>
                     <small>{n ? `${n} de ${l.capitulos}` : l.capitulos}</small>
                   </button>
-                  {esta && (
+                  {esta && cap && <Versiculos key={cap} libro={l} cap={cap} volver={() => setCap(null)} leerDesde={leerDesde} />}
+                  {esta && !cap && (
                     <div className="caps">
                       {Array.from({ length: l.capitulos }, (_, i) => (
                         <button key={i} data-leido={capitulos[`${l.codigo}.${i + 1}`]} aria-label={`Capítulo ${i + 1}${capitulos[`${l.codigo}.${i + 1}`] ? ', leído' : ''}`}
-                          onClick={() => leerDesde(`${l.codigo}.${i + 1}.1`)}>{i + 1}</button>
+                          onClick={() => setCap(i + 1)}>{i + 1}</button>
                       ))}
                     </div>
                   )}
@@ -128,5 +131,28 @@ function Libros({ leerDesde }) {
         </section>
       ))}
     </>
+  )
+}
+
+// Del capítulo al versículo. Cuántos hay se mira en una Biblia que está en la app, aunque se lea en otra.
+function Versiculos({ libro, cap, volver, leerDesde }) {
+  const { version } = useGuardado()
+  const [cuantos, setCuantos] = useState(0)
+  const [error, setError] = useState(false)
+  const el = useRef(null)
+  useEffect(() => { el.current.scrollIntoView({ block: 'nearest' }) }, [cuantos])
+  useEffect(() => {
+    let activo = true
+    cargarLibro(esRemota(version) ? LOCALES[0] : version, libro.codigo).then((l) => activo && setCuantos(l[cap - 1].length), () => activo && setError(true))
+    return () => { activo = false }
+  }, [version, libro, cap])
+  const ir = (v) => leerDesde(`${libro.codigo}.${cap}.${v}`)
+  return (
+    <div className="versiculos" ref={el}>
+      <div className="fila"><button className="icono atras" aria-label="Volver a los capítulos" onClick={volver}><Flecha arriba /></button><h3>{libro.nombre} {cap}</h3></div>
+      <button className="boton" onClick={() => ir(1)}>Leer desde el principio</button>
+      {error ? <p className="menor">No se pudieron cargar los versículos. Revisa tu conexión.</p> : <p className="menor">O elige un versículo:</p>}
+      <div className="caps">{Array.from({ length: cuantos }, (_, i) => <button key={i} aria-label={`Versículo ${i + 1}`} onClick={() => ir(i + 1)}>{i + 1}</button>)}</div>
+    </div>
   )
 }

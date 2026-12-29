@@ -128,6 +128,10 @@ h1, h2 { font-weight: 800; line-height: 1.05; text-wrap: balance; }
 .libro small { color: var(--tenue); font-weight: 500; font-size: 16px; }
 .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 4px 0 16px; }
 .caps button { height: 46px; border-radius: 10px; background: var(--suave); font-weight: 700; }
+.versiculos { scroll-margin-top: 70px; }
+.versiculos .fila { align-items: center; margin: 4px 0 8px; }
+.versiculos h3 { margin: 0; }
+.versiculos .menor { margin: 12px 0 6px; }
 .caps [data-leido] { background: var(--boton); color: #fff; }
 .fila { display: flex; margin: 8px 0 0 -10px; }
 
