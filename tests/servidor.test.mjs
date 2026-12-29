@@ -468,6 +468,24 @@ test('pedirle oración a un amigo', async () => {
   assert.deepEqual(c.orados, [id], 'quien pidió se entera aunque el mensaje sea viejo')
 })
 
+test('el perfil de un amigo: sus guardados, solo para amigos y si no lo apagó', async () => {
+  const ema = await alta('ema9'); const tom = await alta('tobi'); const zoe = await alta('zoe9')
+  await api('sincronizar', { token: ema, cambios: [{ ref: 'PSA.23.1', t: 1000, si: true }, { ref: 'JHN.3.16', t: 2000, si: true }, { ref: 'GEN.1.1', t: 3000, si: false }] })
+  assert.equal((await api('perfilDe', { token: tom, con: 'ema9' })).estado, 403, 'sin amistad no se ve')
+  await amistar(ema, 'ema9', tom, 'tobi')
+  const p = await api('perfilDe', { token: tom, con: 'ema9' })
+  assert.deepEqual(p.guardados, ['JHN.3.16', 'PSA.23.1'], 'lo más nuevo primero, sin lo que quitó')
+  assert.equal(p.persona.usuario, 'ema9')
+  assert.equal('correo' in p.persona, false)
+  assert.equal((await api('perfilDe', { token: zoe, con: 'ema9' })).estado, 403)
+  assert.equal((await api('chats', { token: ema })).yo.abierto, true)
+  assert.equal((await api('mostrarGuardados', { token: ema, si: false })).yo.abierto, false)
+  assert.equal((await api('perfilDe', { token: tom, con: 'ema9' })).guardados, null, 'apagado: no se muestra')
+  await api('mostrarGuardados', { token: ema, si: true })
+  await api('bloquear', { token: ema, con: 'tobi' })
+  assert.notEqual((await api('perfilDe', { token: tom, con: 'ema9' })).estado, undefined, 'bloqueado: no se ve')
+})
+
 test('versículos fijados: hasta tres, y solo para amigos', async () => {
   const mia = await alta('mia'); const nil = await alta('nil')
   const f = (ref) => ({ ref, vista: '1.mar.5.vbl' })

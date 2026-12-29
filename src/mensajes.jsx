@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar } from './lib/api.js'
+import { useCuenta, pedir, charlas, acceder, cambiarCorreo, refrescar, mostrarGuardados } from './lib/api.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
@@ -192,7 +192,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
 // En Mi perfil: datos de la cuenta y avisos.
 export function HojaCuenta({ cerrar }) {
   const { yo } = useCuenta()
-  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Notas /><Cuenta yo={yo} /><Contacto /></Hoja>
+  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Visibles /><Notas /><Cuenta yo={yo} /><Contacto /></Hoja>
 }
 
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
@@ -247,6 +247,25 @@ function Notas() {
     <section className="cuenta">
       <h3>Notas</h3>
       <label className="opcion"><input type="checkbox" checked={notasCuenta} disabled={ocupado} onChange={cambiar} /><span>Guardar mis notas en mi cuenta<small>Las verás en todos tus dispositivos. Tus amigos no las ven, pero quien administra el servidor podría leerlas. Si lo apagas, se borran de la cuenta y siguen en este dispositivo.</small></span></label>
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  )
+}
+
+function Visibles() {
+  const { yo } = useCuenta()
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const cambiar = async (e) => {
+    setError(null)
+    setOcupado(true)
+    try { await mostrarGuardados(e.target.checked) } catch (x) { setError(x.message) }
+    setOcupado(false)
+  }
+  return (
+    <section className="cuenta">
+      <h3>Guardados</h3>
+      <label className="opcion"><input type="checkbox" checked={!!yo.abierto} disabled={ocupado} onChange={cambiar} /><span>Mis amigos ven mis guardados<small>Los ven en tu perfil las personas con las que se aceptaron. Tus notas no las ve nadie. Si lo apagas, solo los ves tú.</small></span></label>
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   )

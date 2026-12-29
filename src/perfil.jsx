@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Hoja } from './hojas.jsx'
-import { useCuenta, editarPerfil, urlFoto, fijar } from './lib/api.js'
+import { useCuenta, editarPerfil, urlFoto, fijar, perfilDe } from './lib/api.js'
 import { Captura } from './captura.jsx'
 import { sePuedeInstalar } from './lib/instalacion.js'
 import { aReceta } from './lib/aspecto.js'
@@ -80,6 +80,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         </section>
       )}
       <h2>Guardados</h2>
+      {yo && <p className="menor quien-ve">{yo.abierto ? 'Los ven tus amigos en tu perfil. Tus notas no.' : 'Solo los ves tú.'} <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Cambiar</button></p>}
       <Guardados key={dueño} abrirHoja={abrirHoja} />
       {Object.keys(notas).length > 0 && <p className="pie-ayuda">{notasCuenta ? 'Tus notas están en tu cuenta.' : 'Tus notas viven solo en este dispositivo.'} {yo && !notasCuenta && <><button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta' })}>Llevarlas a mi cuenta</button>{' '}</>}<button className="enlace" onClick={() => guardarNotas(notas)}>Guardar una copia</button></p>}
       {sePuedeInstalar() && <p className="pie-ayuda"><button className="enlace" onClick={() => abrirHoja({ tipo: 'instalar' })}>Poner Rollo Biblia en mi pantalla de inicio</button></p>}
@@ -164,6 +165,22 @@ function Ficha({ refe, abrir }) {
   )
 }
 
+// Lo que guardó un amigo: el versículo con su paisaje de siempre, sin notas ni adornos de quien lo guardó.
+function FichaAjena({ refe, abrir }) {
+  const texto = useTexto(refe)
+  const vista = deReceta(refe, undefined, texto)
+  const { paleta: p, motivo, semilla } = vista
+  return (
+    <li>
+      <button onClick={() => abrir(refe, null)} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>
+        <strong>{tituloDe(refe)}</strong>
+        <span>{CITA[refe]?.pregunta ?? texto}</span>
+        <svg viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, semilla, 780) }} />
+      </button>
+    </li>
+  )
+}
+
 // Una tarjeta guardada, abierta desde la cuadrícula.
 export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
   const { corazones, notas, vistas } = useGuardado()
@@ -207,6 +224,18 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
   const { chats } = useCuenta()
   const chat = chats?.find((c) => c.usuario === persona.usuario)
   const amigo = chat?.estado === 'amigos'
+  // Lo que se sabía de la persona se muestra enseguida; su perfil al día llega después.
+  const [perfil, setPerfil] = useState(null)
+  const [fallo, setFallo] = useState(false)
+  useEffect(() => {
+    if (!amigo) return
+    let activo = true
+    perfilDe(persona.usuario).then((p) => activo && setPerfil(p), () => activo && setFallo(true))
+    return () => { activo = false }
+  }, [amigo, persona.usuario])
+  const quien = primerNombre(persona.nombre)
+  const guardados = perfil?.guardados?.filter((r) => !esCita(r) || CITA[r])
+  persona = perfil?.persona ?? persona
   return (
     <Hoja titulo={persona.nombre} cerrar={cerrar}>
       <div className="persona con-papel"><Papel persona={persona} /><Retrato persona={persona} medida={112} /><p className="usuario">@{persona.usuario}</p>{persona.bio && <p className="bio">{persona.bio}</p>}</div>
@@ -218,6 +247,16 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
         </div>
       )}
       {persona.fijados?.length > 0 && <section className="fijados"><h3>Sus versículos</h3><Fijados lista={persona.fijados} abrir={abrirPasaje} /></section>}
+      {amigo && (
+        <section className="de-amigo" aria-busy={!perfil && !fallo}>
+          <h3>Guardados{guardados?.length ? ` · ${guardados.length}` : ''}</h3>
+          {fallo ? <p className="menor">No se pudieron cargar. Revisa tu conexión y vuelve a abrir su perfil.</p>
+            : !perfil ? <ul className="cuadricula siluetas" aria-hidden="true">{[2, 5, 8].map((i) => <li key={i} style={{ background: PALETAS[i].campo }} />)}</ul>
+            : !guardados ? <p className="menor">{quien} prefiere no mostrar lo que guarda.</p>
+            : !guardados.length ? <p className="menor">{quien} todavía no guardó ningún versículo.</p>
+            : <ul className="cuadricula">{guardados.map((r) => <FichaAjena key={r} refe={r} abrir={abrirPasaje} />)}</ul>}
+        </section>
+      )}
     </Hoja>
   )
 }

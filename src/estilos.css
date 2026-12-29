@@ -489,6 +489,10 @@ details .formatos { margin: 4px 0 12px; }
 .planes strong { font-size: 24px; font-weight: 800; }
 .planes em { font-style: normal; font-weight: 700; margin-top: 5px; }
 .siluetas { margin-bottom: 14px; }
+.quien-ve { margin: -4px 0 12px; }
+.de-amigo { margin-top: 22px; }
+.de-amigo h3 { margin-bottom: 10px; }
+.hoja .de-amigo .cuadricula { margin: 0; }
 .siluetas li { aspect-ratio: 4 / 5; border-radius: 8px; opacity: .55; }
 .cierre { display: grid; gap: 10px; }
 .lomas { position: relative; height: 74px; border-radius: 14px; overflow: hidden; background: var(--suave); }

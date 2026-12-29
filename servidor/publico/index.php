@@ -96,6 +96,8 @@ function actualizar(PDO $bd): void {
     if (!in_array('hoy', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN hoy INTEGER NOT NULL DEFAULT 0');
     // Pedido de oración: 1 pedido, 2 ya oraron.
     if (!in_array('oracion', $columnas('mensajes'), true)) $bd->exec('ALTER TABLE mensajes ADD COLUMN oracion INTEGER NOT NULL DEFAULT 0');
+    // Sus amigos ven lo que guarda, salvo que lo apague. Las notas nunca.
+    if (!in_array('abierto', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN abierto INTEGER NOT NULL DEFAULT 1');
     if (!in_array('terminos', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN terminos INTEGER NOT NULL DEFAULT 0');
     if (!in_array('suspendido', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN suspendido INTEGER NOT NULL DEFAULT 0');
     // Se da a mano en el servidor: ningún pedido puede cambiarlo.
@@ -148,7 +150,7 @@ const SOBRE = [
     'genero' => ['m', 'h'],
 ];
 const MINIMO = 5; // con menos respuestas, un total ya señala a alguien
-function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
+function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'abierto' => (bool) $u['abierto'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 // En WebP pesa cerca de la mitad que en JPEG; si pasa del tope, baja la calidad.
@@ -795,6 +797,17 @@ function atender(array $e, string $ip): array {
                 $GLOBALS['despues'] = fn () => notificar($m['de'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Está orando por ti']);
             }
             return [];
+        case 'perfilDe':
+            // El perfil de un amigo: sus versículos y, si no lo apagó, lo que guardó. Nunca sus notas.
+            limitar("perfilDe|$id", 120, 600);
+            $o = otro($e, $yo);
+            if (!acepta($id, $o['id']) || !acepta($o['id'], $id) || bloqueado($id, $o['id']) || bloqueado($o['id'], $id)) fallar(403, 'Solo puedes ver el perfil de tus amigos');
+            return ['persona' => visto($o, 'amigos'), 'guardados' => $o['abierto']
+                ? correr('SELECT ref FROM guardados WHERE usuario = ? AND si = 1 ORDER BY t DESC LIMIT 300', [$o['id']])->fetchAll(PDO::FETCH_COLUMN) : null];
+        case 'mostrarGuardados':
+            limitar("perfil|$id", 40, 3600);
+            correr('UPDATE usuarios SET abierto = ? WHERE id = ?', [(int) !empty($e['si']), $id]);
+            return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'fijar':
             $lista = $e['fijados'] ?? null;
             if (!is_array($lista) || count($lista) > 3) fallar(400, 'Puedes fijar hasta tres versículos');
