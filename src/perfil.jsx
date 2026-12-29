@@ -13,9 +13,10 @@ import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { PALETAS } from './lib/paletas.js'
 import { CITA, esCita } from './datos/citas.js'
-import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca } from './iconos.jsx'
+import { Corazon, Nota, Libro, Compartir, Perfil, Lapiz, Tuerca, Mas } from './iconos.jsx'
 
 const BIO = 140
+const MAX_FIJADOS = 3
 
 // La foto, o la inicial sobre un color que siempre es el mismo para esa persona.
 export function Retrato({ persona, medida = 48 }) {
@@ -62,10 +63,11 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
         {yo ? <button className="boton" onClick={() => abrirHoja({ tipo: 'enlace' })}>Sumar a un amigo</button>
           : <button className="boton" onClick={irAMensajes}>Crear cuenta o entrar</button>}
       </header>
-      {yo?.fijados?.length > 0 && (
+      {yo && (
         <section className="fijados">
           <h2>Mis versículos</h2>
-          <Fijados lista={yo.fijados} abrir={(ref) => abrirHoja({ tipo: 'guardado', ref })} />
+          <Fijados lista={yo.fijados ?? []} abrir={(ref) => abrirHoja({ tipo: 'guardado', ref })} elegir={() => abrirHoja({ tipo: 'elegir' })} />
+          {!yo.fijados?.length && <p className="menor">Elige hasta tres. Los ven tus amigos en tu perfil.</p>}
         </section>
       )}
       <h2>Guardados</h2>
@@ -77,8 +79,36 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
 }
 
 // Hasta tres, los que dicen algo de quien los elige. Los ven sus amigos.
-function Fijados({ lista, abrir }) {
-  return <ul>{lista.map((f) => <li key={f.ref}><Captura refe={f.ref} receta={f.vista} abrir={() => abrir(f.ref, f.vista)} /></li>)}</ul>
+function Fijados({ lista, abrir, elegir }) {
+  return (
+    <ul>
+      {lista.map((f) => <li key={f.ref}><Captura refe={f.ref} receta={f.vista} abrir={() => abrir(f.ref, f.vista)} /></li>)}
+      {elegir && Array.from({ length: MAX_FIJADOS - lista.length }, (_, i) => <li key={i}><button className="hueco" aria-label="Elegir un versículo para mi perfil" onClick={elegir}><Mas /></button></li>)}
+    </ul>
+  )
+}
+
+// Un espacio vacío del perfil se llena con algo ya guardado.
+export function HojaElegir({ cerrar, avisar }) {
+  const { yo } = useCuenta()
+  const { corazones, notas, version } = useGuardado()
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const fijados = yo?.fijados ?? []
+  const refs = [...new Set([...Object.keys(corazones).sort((a, b) => corazones[b] - corazones[a]), ...Object.keys(notas)])].filter((r) => !esCita(r) && !fijados.some((f) => f.ref === r))
+  const poner = async (ref, vista) => {
+    if (ocupado) return
+    setOcupado(true)
+    setError(null)
+    try { await fijar([...fijados, { ref, vista: aReceta(ref, vista, vista.version ?? version) }]); avisar('Ya está en tu perfil'); cerrar() } catch (x) { setError(x.message); setOcupado(false) }
+  }
+  return (
+    <Hoja titulo="Elige un versículo" cerrar={cerrar}>
+      {error && <p className="error" role="alert">{error}</p>}
+      {refs.length ? <ul className="cuadricula">{refs.map((r) => <Ficha key={r} refe={r} abrir={(vista) => poner(r, vista)} />)}</ul>
+        : <p>Primero guarda alguno: toca el corazón de un versículo mientras deslizas y aparecerá aquí.</p>}
+    </Hoja>
+  )
 }
 
 function Guardados({ abrirHoja }) {
@@ -110,11 +140,12 @@ function useTexto(refe) {
 function Ficha({ refe, abrir }) {
   const { corazones, notas, vistas } = useGuardado()
   const texto = useTexto(refe)
-  const { paleta: p, motivo, semilla, adornos } = deReceta(refe, vistas[refe], texto)
-  if (adornos?.length) return <li className="armada" data-suelta={!corazones[refe] && !notas[refe] || undefined}><Captura refe={refe} receta={vistas[refe]} abrir={abrir} />{notas[refe] && <i role="img" aria-label="Con nota" style={{ background: p.hondo }}><Nota lleno /></i>}</li>
+  const vista = deReceta(refe, vistas[refe], texto)
+  const { paleta: p, motivo, semilla, adornos } = vista
+  if (adornos?.length) return <li className="armada" data-suelta={!corazones[refe] && !notas[refe] || undefined}><Captura refe={refe} receta={vistas[refe]} abrir={() => abrir(vista)} />{notas[refe] && <i role="img" aria-label="Con nota" style={{ background: p.hondo }}><Nota lleno /></i>}</li>
   return (
     <li data-suelta={!corazones[refe] && !notas[refe] || undefined}>
-      <button onClick={abrir} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>
+      <button onClick={() => abrir(vista)} data-cita={!!CITA[refe] || undefined} style={{ background: p.campo, color: p.tinta }}>
         <strong>{tituloDe(refe)}</strong>
         <span>{CITA[refe]?.pregunta ?? texto}</span>
         <svg viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, semilla, 780) }} />
@@ -138,7 +169,7 @@ export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
   const fijo = fijados.some((f) => f.ref === refe)
   const alternarFijo = async () => {
     setError(null)
-    if (!fijo && fijados.length >= 3) { setError('Ya tienes tres. Quita uno de tu perfil para poner este.'); return }
+    if (!fijo && fijados.length >= MAX_FIJADOS) { setError('Ya tienes tres. Quita uno de tu perfil para poner este.'); return }
     try { await fijar(fijo ? fijados.filter((f) => f.ref !== refe) : [...fijados, { ref: refe, vista: aReceta(refe, vista, version) }]) } catch (x) { setError(x.message) }
   }
   return (
@@ -156,7 +187,7 @@ export function HojaGuardado({ refe, acciones, leer, ver, cerrar }) {
       {error && <p className="error" role="alert">{error}</p>}
       <div className="botones">
         <button className="boton" onClick={leer}>Leer deslizando</button>
-        {yo && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
+        {yo && !cita && <button className="boton claro" onClick={alternarFijo}>{fijo ? 'Quitar de mi perfil' : 'Poner en mi perfil'}</button>}
       </div>
     </Hoja>
   )

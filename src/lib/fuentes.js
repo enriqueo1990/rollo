@@ -2,7 +2,7 @@
 // cualquier { tipo, ref?, texto? }: versículos, citas breves y pausas.
 import { LIBROS, LIBRO } from '../datos/libros.js'
 import { TEMAS, TEMA, PRIMERO, COMIENZO } from '../datos/temas.js'
-import { cargarLibro, guardarLibros, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
+import { cargarVersos, guardarLibros, LOCALES, esRemota, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
 import { leer } from './guardado.js'
 import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
 import { barajar } from './azar.js'
@@ -21,7 +21,7 @@ function lectura({ libro, cap, ver, dias }, version) {
   const enPlan = (i, c) => dias?.findIndex((d) => d.libro === LIBROS[i].codigo && d.cap === c)
   const capitulo = async (i, c) => {
     const { codigo } = LIBROS[i]
-    const versos = (await cargarLibro(version, codigo))[c - 1]
+    const versos = await cargarVersos(version, codigo, c)
     const unidades = versos.flatMap((texto, v) => (texto ? [{ tipo: 'verso', ref: refUnida(versos, codigo, c, v + 1), texto }] : []))
     return [...unidades, { tipo: 'fin', libro: codigo, cap: c, dia: enPlan(i, c) }]
   }
@@ -41,7 +41,7 @@ function lectura({ libro, cap, ver, dias }, version) {
   return {
     async inicio() {
       const unidades = await capitulo(...actual)
-      const versos = (await cargarLibro(version, libro))[cap - 1]
+      const versos = await cargarVersos(version, libro, cap)
       const en = unidades.findIndex((u) => u.ref === refUnida(versos, libro, cap, unir(versos, ver)[0]))
       return { unidades, en: Math.max(0, en) }
     },
@@ -98,7 +98,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
   const deLeer = async () => {
     let { libro, cap, ver } = cursor ?? leer().asoma ?? leer().lugar
     if (cursor || ver > 1) ver++
-    const capitulo = async () => (await cargarLibro(version, libro))[cap - 1]
+    const capitulo = () => cargarVersos(version, libro, cap)
     let versos = await capitulo()
     if (ver > versos.length) {
       const i = LIBROS.indexOf(LIBRO[libro])
@@ -123,7 +123,10 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       if (elegidas.includes(r)) { if (refs.length <= CADA) break; continue }
       elegidas.push(r)
     }
-    const llegan = await Promise.allSettled(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await textoDe(version, ref) })))
+    // Cada pasaje de una versión con derechos es un pedido: uno lento no frena a los demás.
+    const tarda = esRemota(version) && new Promise((_, no) => setTimeout(no, primera ? 1500 : 4000, new Error('tarda')))
+    if (tarda) tarda.catch(() => {})
+    const llegan = await Promise.allSettled(elegidas.map(async (ref) => (CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto: await (tarda && ref !== elegidas[0] ? Promise.race([textoDe(version, ref), tarda]) : textoDe(version, ref)) })))
     // Sin conexión, sigue con los libros que ya están en el dispositivo. El pasaje pedido sí es imprescindible.
     const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
@@ -159,7 +162,7 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       if (suelto && (primeraVez || (deHoy && hace(leer().animoVisto, 7)))) unidades.splice(1, 0, { tipo: 'animo' })
       // Recién llegado: ve el mismo versículo en cada versión y elige cómo leer.
       if (suelto && primeraVez) {
-        const ids = Object.keys(VERSIONES)
+        const ids = LOCALES // las demás están en Ajustes
         const [primera, ...resto] = unidades
         if (ids.length < 2) { siguen = Promise.resolve(resto); return { unidades: [primera], en: 0 } }
         siguen = Promise.all(ids.map((v) => textoDe(v, PRIMERO))).then((textos) => [

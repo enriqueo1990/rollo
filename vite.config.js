@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { EN_TEMAS, VERSIONES, cortar } from './src/lib/biblia.js'
+import { EN_TEMAS, LOCALES, cortar } from './src/lib/biblia.js'
 import { leerRef } from './src/lib/ref.js'
 
 // biblia/<versión>/temas.json: el texto de todos los pasajes de los temas (unos 23 KB comprimido).
@@ -18,13 +18,13 @@ function pasajesDeTemas() {
     configureServer({ middlewares }) {
       middlewares.use((pedido, respuesta, seguir) => {
         const version = pedido.url.match(/\/biblia\/(\w+)\/temas\.json/)?.[1]
-        if (!Object.hasOwn(VERSIONES, version ?? '')) return seguir()
+        if (!LOCALES.includes(version)) return seguir()
         respuesta.setHeader('Content-Type', 'application/json')
         respuesta.end(armar(version))
       })
     },
     generateBundle() {
-      for (const version of Object.keys(VERSIONES)) this.emitFile({ type: 'asset', fileName: `biblia/${version}/temas.json`, source: armar(version) })
+      for (const version of LOCALES) this.emitFile({ type: 'asset', fileName: `biblia/${version}/temas.json`, source: armar(version) })
     },
   }
 }
@@ -78,6 +78,10 @@ export default defineConfig({
           handler: 'StaleWhileRevalidate',
           options: { cacheName: 'biblia' },
         }, {
+          // Capítulos de las versiones con derechos: como mucho una semana en el teléfono.
+          urlPattern: ({ url }) => url.pathname.endsWith('/biblia.php'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'biblia-remota', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 7 }, cacheableResponse: { statuses: [200] } },        }, {
           // Fotos de perfil: cada foto nueva tiene otra dirección, así que la guardada nunca queda vieja.
           urlPattern: ({ url }) => /^[0-9a-f]{32}$/.test(url.searchParams.get('foto') ?? ''),
           handler: 'CacheFirst',

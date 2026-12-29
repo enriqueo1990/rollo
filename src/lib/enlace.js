@@ -4,6 +4,7 @@
 //   /#de=ana                  invitación
 // "de" solo dice quién lo comparte: no da ningún permiso, y cualquiera podría escribirlo a mano.
 import { refValida } from './ref.js'
+import { esRemota } from './biblia.js'
 import { TEMAS, PRIMERO } from '../datos/temas.js'
 import { CITA } from '../datos/citas.js'
 import { CONOCIDOS } from '../datos/conocidos.js'
@@ -17,8 +18,10 @@ export function rutaDe(ref, version) {
 }
 
 export function enlaceA(ref, version, de, base = location.origin, paginas = !import.meta.env?.DEV) {
-  const ruta = paginas && rutaDe(ref, version)
-  if (ruta) return `${base}/${ruta}${de ? `?de=${de}` : ''}`
+  // Las versiones con derechos no tienen página propia: la vista previa muestra la inicial y el enlace abre en la que se envió.
+  const ruta = paginas && rutaDe(ref, esRemota(version) ? 'nbv' : version)
+  const datos = [ruta && esRemota(version) && !Object.hasOwn(CITA, ref) && `v=${version}`, de && `de=${de}`].filter(Boolean)
+  if (ruta) return `${base}/${ruta}${datos.length ? `?${datos.join('&')}` : ''}`
   return `${base}/#p=${ref}&v=${version}${de ? `&de=${de}` : ''}`
 }
 

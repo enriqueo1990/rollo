@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LIBROS, LIBRO } from './datos/libros.js'
-import { cargarLibro, cortar, unir } from './lib/biblia.js'
+import { cargarLibro, cargarVersos, cortar, cortarVersos, esRemota, unir, VERSIONES } from './lib/biblia.js'
 import { buscarTexto, leerCita, llano, marcar, temasDe } from './lib/buscar.js'
 import { useGuardado } from './lib/guardado.js'
 import { leerRef, nombreRef } from './lib/ref.js'
@@ -47,21 +47,22 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
   const [hallado, setHallado] = useState(null)
   const [cuantos, setCuantos] = useState(DE_A)
   const [intento, setIntento] = useState(0)
+  const donde = esRemota(version) ? 'nbv' : version // buscar palabras necesita toda la Biblia en el dispositivo
   const porPalabra = !cita?.cap && llano(consulta).replace(/[^a-z0-9]/g, '').length > 2
 
   useEffect(() => {
     setVerso(null)
     if (!cita?.desde) return
     let vale = true
-    cargarLibro(version, cita.libro).then((l) => {
-      const hay = l[cita.cap - 1].length
+    cargarVersos(version, cita.libro, cita.cap).then((versos) => {
+      const hay = versos.length
       if (!vale) return
       if (cita.desde > hay) { setVerso({ no: hay }); return }
       const pedido = [cita.desde, Math.min(cita.hasta ?? cita.desde, hay)]
-      const unidos = unir(l[cita.cap - 1], ...pedido)
+      const unidos = unir(versos, ...pedido)
       const [desde, hasta] = unidos[1] - unidos[0] <= 5 ? unidos : pedido
       const ref = `${cita.libro}.${cita.cap}.${desde}${hasta > desde ? `-${hasta}` : ''}`
-      setVerso({ ref, texto: cortar(l, leerRef(ref)) })
+      setVerso({ ref, texto: cortarVersos(versos, leerRef(ref)) })
     }, () => vale && setVerso({ error: true }))
     return () => { vale = false }
   }, [cita, version, intento])
@@ -71,7 +72,7 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
     if (!porPalabra) { setHallado(null); return }
     let vale = true
     const t = setTimeout(async () => {
-      const { libros, llanos, faltan } = await cargarTodo(version)
+      const { libros, llanos, faltan } = await cargarTodo(donde)
       if (vale) setHallado({ consulta, libros, faltan, refs: buscarTexto(llanos, consulta) })
     }, 250)
     return () => { vale = false; clearTimeout(t) }
@@ -99,6 +100,7 @@ export function Resultados({ texto, abrirTema, abrirPasaje, leerDesde }) {
                   : `Ningún versículo dice «${hallado.consulta}». ${version === 'rv1909' ? 'La Reina Valera 1909 usa palabras antiguas: prueba' : 'Prueba'} con otra parecida.`}
             {hallado?.faltan > 0 && hallado.faltan < LIBROS.length && ` Faltó buscar en ${hallado.faltan} libros que no se pudieron bajar.`}
             {hallado?.faltan > 0 && <> {otraVez}</>}
+            {donde !== version && n > 0 && `. Las palabras se buscan en la ${VERSIONES[donde].nombre}; al abrir uno, lo lees en tu versión.`}
           </p>
           {n > 0 && (
             <ul className="hallados">

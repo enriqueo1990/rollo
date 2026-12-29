@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGuardado, guardar, guardarNota, leer } from './lib/guardado.js'
 import { pronto } from './lib/sincronia.js'
-import { VERSIONES, cargarLibro, tituloSalmo, textoDe, unir } from './lib/biblia.js'
+import { VERSIONES, cargarCapitulo, esRemota, textoDe, unir } from './lib/biblia.js'
 import { LIBRO } from './datos/libros.js'
 import { leerRef, nombreRef } from './lib/ref.js'
 import { Cerrar } from './iconos.jsx'
@@ -48,8 +48,7 @@ export function HojaCapitulo({ refe, cerrar, leerDesde }) {
   const [datos, setDatos] = useState(null)
   const marca = useRef(null)
   useEffect(() => {
-    Promise.all([cargarLibro(version, libro), tituloSalmo(version, libro, cap)])
-      .then(([l, titulo]) => setDatos({ versos: l[cap - 1], titulo }), () => setDatos({ versos: [], error: true }))
+    cargarCapitulo(version, libro, cap).then(setDatos, () => setDatos({ versos: [], error: true }))
   }, [version, libro, cap])
   useEffect(() => { marca.current?.scrollIntoView({ block: 'center' }) }, [datos])
   return (
@@ -66,10 +65,25 @@ export function HojaCapitulo({ refe, cerrar, leerDesde }) {
             </p>
           )
         })}
+        {Object.keys(datos?.notas ?? {}).length > 0 && (
+          <details className="notas-pie">
+            <summary>Notas de la traducción</summary>
+            {Object.entries(datos.notas).map(([v, l]) => <p key={v} className="menor"><sup>{v}</sup> {l.join(' ')}</p>)}
+          </details>
+        )}
+        {esRemota(version) && !!datos?.versos.length && <Credito version={version} />}
       </div>
       <button className="boton" onClick={() => leerDesde(refe)}>Seguir leyendo desde aquí</button>
     </Hoja>
   )
+}
+
+function Credito({ version }) {
+  const { credito, rotulo, enlace, licencia, remota } = VERSIONES[version]
+  if (!remota && !credito) return null
+  return remota
+    ? <p className="menor">{credito || rotulo} <a href={enlace} target="_blank" rel="noreferrer">{new URL(enlace).hostname.replace('www.', '')}</a>. Texto provisto por <a href="https://api.bible" target="_blank" rel="noreferrer">API.Bible</a>.</p>
+    : <p className="menor">{credito} <a href={licencia} target="_blank" rel="noreferrer">Licencia CC BY-SA 4.0</a>. Original gratis en biblica.com y open.bible.</p>
 }
 
 function Opciones({ titulo, nombre, valor, opciones, cambiar }) {
@@ -100,7 +114,7 @@ export function HojaAjustes({ cerrar, seguirAqui }) {
       ]} />
       {Object.keys(VERSIONES).length > 1 && <Opciones titulo="Versión de la Biblia" nombre="version" valor={g.version} cambiar={(version) => seguirAqui({ version })}
         opciones={Object.entries(VERSIONES).map(([id, v]) => [id, v.nombre, v.nota])} />}
-      {VERSIONES[g.version].credito && <p className="menor">{VERSIONES[g.version].credito} <a href={VERSIONES[g.version].licencia} target="_blank" rel="noreferrer">Licencia CC BY-SA 4.0</a>. Original gratis en biblica.com y open.bible.</p>}
+      <Credito version={g.version} />
       <Opciones titulo="Citas" nombre="citas" valor={g.citas} cambiar={(citas) => seguirAqui({ citas })} opciones={[
         [true, 'Biblia y citas breves', 'Cada cinco pasajes, una de un catecismo o de un autor cristiano clásico.'],
         [false, 'Solo Biblia'],
