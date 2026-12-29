@@ -5,7 +5,7 @@ import { TEMAS, TEMA, PRIMERO, COMIENZO } from '../datos/temas.js'
 import { CONOCIDOS } from '../datos/conocidos.js'
 import { TEMPORADAS, temporadaDe } from '../datos/fechas.js'
 import { cargarVersos, guardarLibros, esRemota, refUnida, textoDe, unir, VERSIONES } from './biblia.js'
-import { leer } from './guardado.js'
+import { guardar, leer } from './guardado.js'
 import { fechaDe, hace, ordenar, pasajeDelDia } from './dia.js'
 import { barajar } from './azar.js'
 import { leerRef, refValida } from './ref.js'
@@ -167,8 +167,6 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     const unidades = llegan.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!unidades.length || (primera && llegan[0].status === 'rejected')) throw llegan.find((l) => l.status === 'rejected').reason
     guardarLibros(version, unidades.flatMap((u) => (u.tipo === 'verso' ? [u.ref] : [])))
-    if (primera && origen.de) unidades[0].de = origen.de
-    if (primera && origen.responde) unidades[0].responde = origen.responde
     for (const u of unidades) if (rotulos.has(u.ref)) u.fecha = rotulos.get(u.ref)
     const yaCitas = citas && (deTema || Object.keys(leer().vistos).length >= ANTES_DE_CITAS)
     const conCitas = unidades.flatMap((u, i) => {
@@ -188,35 +186,33 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
     const pasaron = unidades.filter((u) => u.tipo === 'verso')
     return [...conCitas, { tipo: 'pausa', refs: pasaron.map((u) => u.ref), textos: Object.fromEntries(pasaron.map((u) => [u.ref, u.texto])) }]
   }
+  // La versión que se pide al servidor deja bajado con qué va a abrir la próxima vez, y el pasaje de mañana.
+  const preparar = async () => {
+    const m = new Date()
+    m.setDate(m.getDate() + 1)
+    const ref = sacar(refs)
+    await Promise.allSettled([textoDe(version, pasajeDelDia(fechaDe(m))), ref && textoDe(version, ref).then(() => guardar({ preparada: { version, ref } }))])
+  }
+  const preparada = () => {
+    const { preparada: p, vistos } = leer()
+    return p?.version === version && refs.includes(p.ref) && hace(vistos[p.ref], DESCANSO) ? p.ref : sacar(refs)
+  }
   return {
     async inicio() {
-      // Una vez por día, Para ti empieza con el pasaje de hoy y pregunta cómo llegas.
       const suelto = origen.tipo === 'parati' && !origen.ref
       const deHoy = suelto && !primeraVez && leer().diaVisto !== fechaDe()
-      // Un versículo que esta versión deja en las notas (Mateo 17:21) abre en el anterior.
-      const unidades = await tanda(origen.ref ?? (suelto && primeraVez ? PRIMERO : deHoy ? pasajeDelDia() : undefined)).catch((e) => {
-        if (!origen.ref || !/^Sin texto/.test(e.message)) throw e
-        const { libro, cap, desde } = leerRef(origen.ref)
-        return tanda(`${libro}.${cap}.${desde > 1 ? desde - 1 : 2}`)
-      })
-      if (deHoy || origen.deHoy) unidades[0].deHoy = true
-      if (origen.invita) Object.assign(unidades[0], { invita: origen.invita, suelta: !origen.ref })
-      const recuerdo = deHoy && await recordar(version)
-      if (recuerdo) unidades.splice(2, 0, recuerdo)
-      if (suelto && (primeraVez || (deHoy && hace(leer().animoVisto, 7)))) unidades.splice(1, 0, { tipo: 'animo' })
-      // Recién llegado: ve un mismo versículo en cada versión y elige cómo leer.
-      if (suelto && primeraVez) {
-        const ids = ['nbv', 'ntv', 'nvi'] // las más claras; las demás, en cada tarjeta
-        const [primera, ...resto] = unidades
-        const espera = new Promise((_, no) => setTimeout(no, 4000, new Error('tarda')))
-        siguen = Promise.allSettled(ids.map((v) => Promise.race([textoDe(v, MUESTRA), espera]))).then((textos) => {
-          const muestras = ids.flatMap((id, i) => (textos[i].status === 'fulfilled' ? [{ id, nombre: VERSIONES[id].rotulo ?? VERSIONES[id].nombre, texto: textos[i].value }] : []))
-          return muestras.length > 1 ? [{ tipo: 'version', muestras }, ...resto] : resto
-        })
-        espera.catch(() => {})
-        return { unidades: [primera], en: 0 }
-      }
-      return { unidades, en: 0 }
+      if (!esRemota(version) || primeraVez) return completo(suelto, deHoy)
+      // Cada pasaje es un pedido: la primera tarjeta sale apenas llega la suya, y las demás entran detrás.
+      const ref = origen.ref ?? (deHoy ? pasajeDelDia() : preparada())
+      if (!ref) return completo(suelto, deHoy)
+      const llega = CITA[ref] ? '' : textoDe(version, ref).catch(() => null) // antes que los demás pedidos
+      const todo = completo(suelto, deHoy, ref)
+      todo.then(() => paraTi && preparar()).catch(() => {})
+      const texto = await llega
+      if (texto === null) return todo
+      siguen = todo.then(({ unidades }) => unidades.slice(1))
+      siguen.catch(() => {})
+      return { unidades: [marcar(CITA[ref] ? { tipo: 'cita', ref, ...CITA[ref] } : { tipo: 'verso', ref, texto }, deHoy)], en: 0 }
     },
     despues() {
       const listas = siguen ?? tanda()
@@ -224,6 +220,42 @@ function mezcla(origen, version, seguidos, citas, primeraVez) {
       return listas
     },
     antes: async () => [],
+  }
+
+  function marcar(u, deHoy) {
+    if (origen.de) u.de = origen.de
+    if (origen.responde) u.responde = origen.responde
+    if (deHoy || origen.deHoy) u.deHoy = true
+    if (origen.invita) Object.assign(u, { invita: origen.invita, suelta: !origen.ref })
+    return u
+  }
+
+  async function completo(suelto, deHoy, abre) {
+    // Una vez por día, Para ti empieza con el pasaje de hoy y pregunta cómo llegas.
+    // Un versículo que esta versión deja en las notas (Mateo 17:21) abre en el anterior.
+    const unidades = await tanda(origen.ref ?? (suelto && primeraVez ? PRIMERO : deHoy ? pasajeDelDia() : abre)).catch((e) => {
+      if (!origen.ref && !deHoy && abre) return tanda() // sin conexión: con lo que haya en el teléfono
+      if (!origen.ref || !/^Sin texto/.test(e.message)) throw e
+      const { libro, cap, desde } = leerRef(origen.ref)
+      return tanda(`${libro}.${cap}.${desde > 1 ? desde - 1 : 2}`)
+    })
+    marcar(unidades[0], deHoy)
+    const recuerdo = deHoy && await recordar(version)
+    if (recuerdo) unidades.splice(2, 0, recuerdo)
+    if (suelto && (primeraVez || (deHoy && hace(leer().animoVisto, 7)))) unidades.splice(1, 0, { tipo: 'animo' })
+    // Recién llegado: ve un mismo versículo en cada versión y elige cómo leer.
+    if (suelto && primeraVez) {
+      const ids = ['nbv', 'ntv', 'nvi'] // las más claras; las demás, en cada tarjeta
+      const [primera, ...resto] = unidades
+      const espera = new Promise((_, no) => setTimeout(no, 4000, new Error('tarda')))
+      siguen = Promise.allSettled(ids.map((v) => Promise.race([textoDe(v, MUESTRA), espera]))).then((textos) => {
+        const muestras = ids.flatMap((id, i) => (textos[i].status === 'fulfilled' ? [{ id, nombre: VERSIONES[id].rotulo ?? VERSIONES[id].nombre, texto: textos[i].value }] : []))
+        return muestras.length > 1 ? [{ tipo: 'version', muestras }, ...resto] : resto
+      })
+      espera.catch(() => {})
+      return { unidades: [primera], en: 0 }
+    }
+    return { unidades, en: 0 }
   }
 }
 

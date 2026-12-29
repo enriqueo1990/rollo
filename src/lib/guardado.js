@@ -40,6 +40,7 @@ const INICIAL = {
   aprendio: false,
   historias: {}, // usuario → t de la última historia que se le vio
   vistos: {}, // ref → último día que salió en Para ti
+  preparada: null, // { version, ref }: con qué abre Para ti la próxima vez; su texto ya está bajado
   citasVistas: {}, // id → último día que salió
   aparte: {}, // historias, oraciones y repasos de Para ti: clase o «clase:cuál» → último día que salió
   historiasLeidas: {}, // id de la historia de la Biblia → día en que llegó al final
