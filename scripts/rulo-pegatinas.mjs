@@ -44,7 +44,7 @@ const salida = await Promise.all(GESTOS.map(async ([gesto, nombre, ms], i) => {
     const margen = 10, lado = Math.max(c.width, c.height) + margen * 2, k = 100 / lado
     const tx = 50 - (c.x + c.width / 2) * k, ty = 50 - (c.y + c.height / 2) * k
     // El borde blanco de sticker: la silueta engordada y de esquinas redondas, por debajo.
-    const filtro = `<filter id="rb${i}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="${n(4.2 / k)}"/><feComponentTransfer><feFuncA type="linear" slope="26" intercept="-2.6"/></feComponentTransfer><feComposite in2="SourceAlpha" operator="over" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
+    const filtro = `<filter id="rb${i}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="${n(4.2 / k)}"/><feComponentTransfer><feFuncA type="linear" slope="26" intercept="-2.6"/></feComponentTransfer><feComposite in2="SourceAlpha" operator="over" result="gordo"/><feMorphology in="SourceAlpha" operator="dilate" radius="${n(2.6 / k)}"/><feGaussianBlur stdDeviation="${n(1.1 / k)}"/><feComponentTransfer><feFuncA type="linear" slope="14" intercept="-5"/></feComponentTransfer><feComposite in2="gordo" operator="over" result="d"/><feFlood flood-color="#fff"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
     return `${filtro}<g filter="url(#rb${i})" transform="translate(${n(tx)} ${n(ty)}) scale(${+k.toFixed(4)})">${dibujo}</g>`
   }, i)
   await p.close()

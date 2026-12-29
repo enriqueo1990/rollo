@@ -11,6 +11,11 @@ import { abrirFoto } from './lib/foto.js'
 const SECCIONES = [['stickers', 'Stickers'], ['emojis', 'Emojis'], ['palabras', 'Palabras'], ['color', 'Color'], ['paisaje', 'Paisaje'], ['foto', 'Foto']]
 const { W, H } = FORMATOS.historia
 const entre = (n, a, b) => Math.min(b, Math.max(a, n))
+// El centro de un sticker no pasa de aquí: siempre queda a la vista y se puede volver a tomar.
+const ORILLA = { x: [0.07, 0.93], y: [0.04, 0.955] }
+const dentro = (x, y) => ({ x: entre(x, ...ORILLA.x), y: entre(y, ...ORILLA.y) })
+const AYUDA = { color: 'Elige un color para la tarjeta.', paisaje: 'Toca un paisaje. Si lo tocas otra vez, cambia el dibujo.', foto: '' }
+const mayuscula = (t) => t[0].toUpperCase() + t.slice(1)
 const NOMBRES = { vid: 'Uvas', lampara: 'Lámpara' }
 const COLORES = ['Azul', 'Vino', 'Amarillo', 'Oliva', 'Noche', 'Durazno', 'Cielo', 'Violeta', 'Bosque', 'Lila']
 
@@ -53,6 +58,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   const [saliendo, setSaliendo] = useState(false)
   const [aviso, setAviso] = useState(null)
   const [fondo, setFondo] = useState(null)
+  const finTexto = useRef(0.5)
   const archivo = useRef(null)
   const dedos = useRef(new Map())
   const gesto = useRef(null)
@@ -65,7 +71,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   useEffect(() => {
     let activo = true
     let url
-    dibujarLamina({ texto, ...rotulos(refe, leer().version), paleta, motivo, semilla, foto, marca: false }, 'historia', 0.6).then((b) => {
+    dibujarLamina({ texto, ...rotulos(refe, leer().version), paleta, motivo, semilla, foto, marca: false, alMedir: (y) => { finTexto.current = y } }, 'historia', 0.6).then((b) => {
       if (!activo) return
       url = URL.createObjectURL(b)
       setFondo(url)
@@ -73,9 +79,12 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
     return () => { activo = false; if (url) setTimeout(() => URL.revokeObjectURL(url), 2000) }
   }, [refe, texto, paleta, motivo, semilla, foto])
 
+  // Los avisos se van solos: no tapan los botones del sticker elegido.
+  useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 2600); return () => clearTimeout(t) }, [aviso])
+
   const recordar = () => { const x = vivo.current; setAntes((l) => [...l.slice(-40), x]); setSaliendo(false); setAviso(null) }
   const cambiar = (c) => { recordar(); setE((x) => ({ ...x, ...c })) }
-  const deshacer = () => { setE(antes.at(-1)); setAntes((l) => l.slice(0, -1)); setElegido(null) }
+  const deshacer = () => { setE(antes.at(-1)); setAntes((l) => l.slice(0, -1)); setElegido(null); setAviso(null) }
   const tocarUno = (k, f) => setE((x) => ({ ...x, adornos: x.adornos.map((a) => (a.k === k ? { ...a, ...f(a) } : a)) }))
   const ajustar = (f) => { recordar(); tocarUno(elegido, f) }
   const agregar = (id) => {
@@ -83,10 +92,15 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
     const k = ++cuenta.current
     const n = e.adornos.length
     recordar()
-    setE((x) => ({ ...x, adornos: [...x.adornos, { k, id, x: [0.5, 0.26, 0.74][n % 3], y: [0.6, 0.7, 0.66, 0.8][n % 4], t: 9, g: [0, -10, 10][n % 3] }] }))
+    // Cae debajo del texto, y Rulo un poco más grande: así se le ve la cara.
+    const base = entre(finTexto.current + 0.1, 0.6, 0.78)
+    const rulo = queEs(id).nombre.startsWith('Rulo: ')
+    setE((x) => ({ ...x, adornos: [...x.adornos, { k, id, x: [0.5, 0.26, 0.74][n % 3], y: base + [0, 0.1, 0.05, 0.14][n % 4], t: rulo ? 15 : 11, g: [0, -10, 10][n % 3] }] }))
     setElegido(k)
   }
-  const quitar = () => { cambiar({ adornos: e.adornos.filter((a) => a.k !== elegido) }); setElegido(null) }
+  const quitar = () => { const quedan = e.adornos.filter((a) => a.k !== elegido); cambiar({ adornos: quedan }); setElegido(quedan.at(-1)?.k ?? null) }
+  // Lo que quedó tapado se alcanza mandando atrás lo que lo tapa.
+  const atras = () => cambiar({ adornos: [...e.adornos.filter((a) => a.k === elegido), ...e.adornos.filter((a) => a.k !== elegido)] })
 
   // Un dedo mueve; con dos se agranda y se gira, aunque el segundo caiga fuera del sticker.
   const empezar = (k) => {
@@ -120,7 +134,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
     const r = hoja.current.getBoundingClientRect()
     const medio = (a, b) => (b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a)
     const [m0, m1] = [medio(s.p, s.q), medio(p, s.q && q)]
-    const nuevo = { x: entre(s.a.x + (m1.x - m0.x) / r.width, 0, 1), y: entre(s.a.y + (m1.y - m0.y) / r.height, 0, 1) }
+    const nuevo = dentro(s.a.x + (m1.x - m0.x) / r.width, s.a.y + (m1.y - m0.y) / r.height)
     if (s.q && q) {
       nuevo.t = entre((ladoDe(s.a.t) * Math.hypot(q.x - p.x, q.y - p.y) / Math.max(20, s.d) - 90) / 16, 0, 35)
       nuevo.g = s.a.g + ((Math.atan2(q.y - p.y, q.x - p.x) - s.giro) * 180) / Math.PI
@@ -134,7 +148,8 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   }
   const tecla = (ev) => {
     const paso = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.012], ArrowDown: [0, 0.012] }[ev.key]
-    if (paso) { ev.preventDefault(); ajustar((a) => ({ x: entre(a.x + paso[0], 0, 1), y: entre(a.y + paso[1], 0, 1) })) }
+    if (paso) { ev.preventDefault(); ajustar((a) => dentro(a.x + paso[0], a.y + paso[1])) }
+    if (ev.key === '+' || ev.key === '-') { ev.preventDefault(); ajustar((a) => ({ t: entre(a.t + (ev.key === '+' ? 3 : -3), 0, 35) })) }
     if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); quitar() }
   }
 
@@ -148,7 +163,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
   const terminar = () => listo({ paleta, motivo, semilla, foto, adornos: deTexto(aTexto(e.adornos)) })
   const paletas = paletasDe(refe)
   const miniaturas = useMemo(() => seccion === 'paisaje' && Object.keys(CAPAS).map((m) => [m, arte(m, paleta, marcar(7), 420)]), [seccion, paleta])
-  const uno = elegido !== null && e.adornos.some((a) => a.k === elegido)
+  const uno = e.adornos.find((a) => a.k === elegido)
 
   return (
     <dialog ref={el} className="historia editor" aria-label="Personalizar la tarjeta" onCancel={(ev) => { ev.preventDefault(); salir() }}
@@ -162,6 +177,8 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         <div ref={hoja} className="lienzo" style={{ background: paleta.campo }} onPointerDown={abajo} onPointerMove={mover} onPointerUp={arriba} onPointerCancel={arriba} onContextMenu={(ev) => ev.preventDefault()}>
           {fondo && <img className="base" src={fondo} alt={texto} draggable="false" />}
           {e.adornos.map((a) => <Pegado key={a.k} a={a} elegido={a.k === elegido} elegir={() => setElegido(a.k)} tecla={tecla} />)}
+          {/* Lo que la imagen lleva escrito al salir de la app, para no pegarle nada encima. */}
+          <span className="marca-al-salir" aria-hidden="true">rollobiblia.com</span>
         </div>
       </div>
       <footer>
@@ -169,13 +186,14 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
           {aviso ? <span>{aviso}</span>
               : uno ? (
                 <>
-                  <button aria-label="Más chico" onClick={() => ajustar((a) => ({ t: entre(a.t - 3, 0, 35) }))}>−</button>
-                  <button aria-label="Más grande" onClick={() => ajustar((a) => ({ t: entre(a.t + 3, 0, 35) }))}>+</button>
-                  <button aria-label="Girar a la izquierda" onClick={() => ajustar((a) => ({ g: a.g - 10 }))}>↺</button>
-                  <button aria-label="Girar a la derecha" onClick={() => ajustar((a) => ({ g: a.g + 10 }))}>↻</button>
+                  <button aria-label="Más chico" disabled={uno.t <= 0} onClick={() => ajustar((a) => ({ t: entre(a.t - 3, 0, 35) }))}>−</button>
+                  <button aria-label="Más grande" disabled={uno.t >= 35} onClick={() => ajustar((a) => ({ t: entre(a.t + 3, 0, 35) }))}>+</button>
+                  <button aria-label="Girar a la izquierda" onClick={() => ajustar((a) => ({ g: a.g - 15 }))}>↺</button>
+                  <button aria-label="Girar a la derecha" onClick={() => ajustar((a) => ({ g: a.g + 15 }))}>↻</button>
+                  {e.adornos.length > 1 && <button aria-label="Mandar atrás de los demás" disabled={e.adornos[0].k === elegido} onClick={atras}>Atrás</button>}
                   <button onClick={quitar}>Quitar</button>
                 </>
-              ) : <span>{e.adornos.length ? 'Mueve con un dedo. Con dos, agranda y gira.' : 'Toca un sticker para pegarlo.'}</span>}
+              ) : <span>{AYUDA[seccion] ?? (e.adornos.length ? 'Mueve con un dedo. Con dos, agranda y gira.' : 'Toca uno para pegarlo en la tarjeta.')}</span>}
         </div>
         <div className="solapas" role="group" aria-label="Qué agregar">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={(ev) => { setSeccion(id); ev.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }}>{n}</button>)}</div>
         <div className="tira" data-que={seccion} key={seccion}>
@@ -184,7 +202,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
           {seccion === 'palabras' && PALABRAS.map(([t, c], i) => <button key={t} style={{ background: c }} aria-label={`Pegar ${t}`} onClick={() => agregar(idPalabra(i))}>{t}</button>)}
           {seccion === 'color' && paletas.map((p, i) => <button key={i} aria-label={`Color ${paletas.length === COLORES.length ? COLORES[i] : i + 1}`} aria-pressed={p === paleta} style={{ background: `linear-gradient(${p.campo} 58%, ${p.a} 58% 80%, ${p.hondo} 80%)` }} onClick={() => cambiar({ paleta: p, foto: undefined })} />)}
           {seccion === 'paisaje' && miniaturas.map(([m, svg]) => (
-            <button key={m} aria-label={`Paisaje: ${NOMBRES[m] ?? m}`} aria-pressed={m === motivo && !foto} style={{ background: paleta.campo }} onClick={() => cambiar({ motivo: m, semilla: marcar(Math.floor(Math.random() * 2 ** 32)), foto: undefined })}>
+            <button key={m} aria-label={`Paisaje: ${NOMBRES[m] ?? mayuscula(m)}`} aria-pressed={m === motivo && !foto} style={{ background: paleta.campo }} onClick={() => cambiar({ motivo: m, semilla: marcar(Math.floor(Math.random() * 2 ** 32)), foto: undefined })}>
               <svg viewBox="0 0 420 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
             </button>
           ))}
@@ -192,7 +210,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
             <div className="con-foto">
               <button className="boton claro" onClick={() => archivo.current.click()}>{foto ? 'Cambiar foto' : 'Elegir una foto'}</button>
               {foto && <button className="enlace" onClick={() => cambiar({ foto: undefined })}>Quitarla</button>}
-              <p>Se queda en tu teléfono. Con foto se comparte fuera de Rollo Biblia; para tu historia, usa un paisaje.</p>
+              <p>La foto se queda en tu teléfono. Con foto, la tarjeta solo se comparte fuera de la app.</p>
             </div>
           )}
         </div>
@@ -202,8 +220,8 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         <div className="opciones" onClick={(ev) => ev.target === ev.currentTarget && setSaliendo(false)}>
           <div role="alertdialog" aria-label="¿Salir sin guardar?">
             <p>¿Salir sin guardar? Se pierde lo que cambiaste en la tarjeta.</p>
-            <button className="peligro" autoFocus onClick={cerrar}>Salir sin guardar</button>
-            <button onClick={() => setSaliendo(false)}>Seguir editando</button>
+            <button className="peligro" onClick={cerrar}>Salir sin guardar</button>
+            <button autoFocus onClick={() => setSaliendo(false)}>Seguir editando</button>
           </div>
         </div>
       )}
