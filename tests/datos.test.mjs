@@ -5,6 +5,7 @@ import { TEMAS, PRIMERO } from '../src/datos/temas.js'
 import { LIBROS } from '../src/datos/libros.js'
 import { leerRef, refValida } from '../src/lib/ref.js'
 import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
+import { PASOS, repartir } from '../src/lib/memoria.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
 import { fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
 import { ANIMOS } from '../src/datos/animos.js'
@@ -305,4 +306,15 @@ test('los versículos que una traducción une salen juntos, desde cualquiera de 
     assert.ok(refValida(refUnida(versos, codigo, c + 1, i + 1)))
     assert.ok(cortar({ [c]: versos }, { cap: c + 1, desde: i + 1, hasta: i + 1 }))
   }))
+})
+
+test('aprender de memoria: esconde de a poco, siempre igual, y nunca pierde texto', () => {
+  for (const t of ['«El Señor es mi pastor; nada me falta.»', 'Jesús lloró.', '— ¿Quién? —dijo él—. Yo, el 1 de ellos.']) {
+    const w = repartir(t, 'PSA.23.1')
+    assert.deepEqual(w, repartir(t, 'PSA.23.1'))
+    assert.equal(w.map((x) => x.antes + x.medio + x.despues).join(' '), t)
+    const quedan = (n) => w.filter((x) => x.medio && x.paso > n).length
+    for (let n = 1; n <= PASOS; n++) assert.ok(quedan(n) <= quedan(n - 1))
+    assert.equal(quedan(PASOS), 0)
+  }
 })

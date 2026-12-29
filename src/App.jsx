@@ -226,6 +226,8 @@ export default function App() {
     },
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
     ayuda: () => setHoja({ tipo: 'ayuda' }),
+    versiones: (ref) => setHoja({ tipo: 'versiones', ref }),
+    memoria: (ref, texto, vista) => setHoja((h) => ({ tipo: 'memoria', ref, texto, vista: vista && { ...vista, foto: undefined }, volver: h })),
     subir: async (ref) => {
       try { await pedir('ponerHoy', { ref, vista: aReceta(ref, aspectoDe(ref, ''), leer().version) }); refrescar(); setAviso('Está en tu historia'); return true } catch (x) { setAviso(x.message) }
     },
@@ -400,6 +402,8 @@ export default function App() {
         }} />}
       {P && hoja?.tipo === 'guardado' && <P.HojaGuardado key={hoja.ref} refe={hoja.ref} ver={() => setHoja({ tipo: 'ver', ref: hoja.ref, vista: g.vistas[hoja.ref], persona: yo ?? { usuario: '', nombre: 'Tu tarjeta' }, subtitulo: 'Guardada en Mi perfil', volver: hoja })} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
       {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'versiones' && <P.HojaVersiones refe={hoja.ref} elegir={(version) => { setHoja(null); seguirAqui({ version }) }} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'memoria' && <P.HojaMemoria refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} version={g.version} cerrar={() => setHoja(hoja.volver ?? null)} />}
       {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
   )
