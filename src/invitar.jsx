@@ -233,6 +233,7 @@ export function HojaConectar({ invita, alInvitar, cerrar, avisar, irAChat }) {
       despedir(cerrar)
     } catch (x) { setError(x.message); setOcupado(false) }
   }
+  const recibida = !directo && !mirando && chat?.estado === 'recibida'
   const ya = chat?.estado === 'amigos' || (chat?.estado === 'enviada' && !directo && !mirando)
   return (
     <Hoja titulo={`@${de}`} cerrar={cerrar}>
@@ -241,11 +242,20 @@ export function HojaConectar({ invita, alInvitar, cerrar, avisar, irAChat }) {
           <p>{chat.estado === 'amigos' ? `Tú y @${de} ya pueden escribirse.` : `Ya le enviaste una invitación a @${de}. Podrán escribirse cuando te acepte.`}</p>
           <button className="boton" onClick={() => irAChat(de)}>Abrir el chat</button>
         </>
+      ) : recibida ? (
+        <>
+          {(vencio || invita.vencio) && <p role="status">El código que escaneaste ya venció.</p>}
+          <Invitacion grande de={de} color={chat.color} cara={<Retrato persona={chat} medida={84} />} titulo={chat.nombre} bajo={`@${de} te invita a conectar`} nota={chat.nota}>
+            <button className="boton" disabled={ocupado} onClick={() => conectar()}>Aceptar</button>
+            <button className="boton claro" onClick={cerrar}>Ahora no</button>
+          </Invitacion>
+          <p className="menor">Acepta solo si conoces a esta persona.</p>
+          {error && <p className="error" role="alert">{error}</p>}
+        </>
       ) : (
         <>
           {(vencio || invita.vencio) && <p role="status">El código que escaneaste ya venció.</p>}
           <p>¿Quieres conectar con @{de}? {directo || mirando ? 'Podrán escribirse enseguida.' : chat ? 'Ya te envió una invitación: si aceptas, podrán escribirse.' : 'Le llegará una invitación y, cuando te acepte, podrán escribirse.'}</p>
-          {!directo && !mirando && chat?.nota && <p className="nota">«{chat.nota}»</p>}
           <p className="menor">Hazlo solo si conoces a esta persona.</p>
           {error && <p className="error" role="alert">{error}</p>}
           {directo || mirando || chat

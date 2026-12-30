@@ -553,7 +553,6 @@ details .formatos { margin: 4px 0 12px; }
 .titular { display: flex; align-items: center; justify-content: space-between; }
 .titular .icono { border-radius: 50%; background: var(--suave); }
 .chats li > .boton { display: block; width: auto; min-height: 44px; flex: none; padding: 8px 18px; border: 0; }
-.chats li > .icono { display: grid; grid-template-columns: none; place-items: center; width: 44px; min-height: 44px; flex: none; padding: 0; border: 0; color: var(--tenue); }
 .presentarse label { display: block; font-weight: 700; }
 .presentarse input { display: block; margin: 6px 0 10px; font-weight: 500; }
 .presentarse .botones { margin: 0; }
@@ -1161,13 +1160,13 @@ a.boton { text-align: center; text-decoration: none; }
 .pie > .sin-mas textarea { padding-left: 14px; }
 .invitado h3 { margin: 18px 0 2px; font-size: 20px; font-weight: 800; }
 
-/* Invitaciones: quien invita trae su color y su paisaje, y se le contesta sobre el suelo. */
+/* Invitaciones: cada una sobre el color de quien invita. */
 .tarjetas-invitacion { display: grid; }
 .tarjetas-invitacion[data-varias] { display: flex; gap: 12px; margin: 0 -18px; padding: 0 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 18px; scrollbar-width: none; }
 .tarjetas-invitacion::-webkit-scrollbar { display: none; }
 .tarjetas-invitacion[data-varias] > li { flex: none; width: min(86%, 340px); scroll-snap-align: start; }
 .tarjetas-invitacion:not([data-varias]) > li { max-width: 440px; }
-.convite { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; overflow: hidden; background: linear-gradient(var(--hondo), var(--hondo)) bottom / 100% 20px no-repeat var(--campo); color: var(--tinta); }
+.convite { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; overflow: hidden; background: var(--campo); color: var(--tinta); }
 .convite .cabeza { display: flex; align-items: center; gap: 14px; padding: 18px 18px 0; text-align: left; }
 .convite .cabeza:focus-visible { outline-offset: -5px; border-radius: 22px; }
 .convite .retrato { box-shadow: 0 0 0 3px #fff; }
@@ -1175,11 +1174,11 @@ a.boton { text-align: center; text-decoration: none; }
 .quien-invita strong { font-size: 23px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .quien-invita > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .convite .dice { padding: 14px 18px 0; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: pretty; overflow-wrap: anywhere; }
-.convite .paisaje { flex: none; width: 100%; aspect-ratio: 780 / 350; margin-top: auto; display: block; }
-.convite .suelo { display: flex; gap: 8px; margin-top: -4px; padding: 10px 12px 12px; background: var(--hondo); position: relative; }
-.convite .suelo .boton { flex: 1; padding: 10px 12px; background: #fff; color: var(--hondo); }
-.convite .suelo .boton.claro { background: rgb(255 255 255 / .16); color: #fff; }
-.convite .suelo :focus-visible { outline-color: #fff; border-radius: 24px; }
+.convite .responde { display: flex; gap: 8px; margin-top: auto; padding: 20px 14px 14px; }
+.convite .responde .boton { flex: 1; padding: 10px 12px; background: var(--tinta); color: var(--campo); }
+.convite .responde .boton.claro { background: color-mix(in srgb, var(--tinta) 16%, transparent); color: var(--tinta); }
+.convite[data-grande]:not(:has(.responde)) { padding-bottom: 26px; }
+.convite[data-grande] .responde { padding-top: 26px; }
 .convite[data-grande] { width: 100%; max-width: 440px; margin: 0 auto; }
 .convite[data-grande] .cabeza { flex-direction: column; gap: 12px; padding-top: 26px; text-align: center; }
 .convite[data-grande] .retrato { box-shadow: 0 0 0 4px #fff; }
