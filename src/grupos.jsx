@@ -2,12 +2,13 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCuenta, pedir, charlas, salida, refrescar } from './lib/api.js'
 import { limpiarAviso } from './lib/avisos.js'
-import { burbujaDe } from './lib/aspecto.js'
+import { burbujaDe, paletaDe } from './lib/aspecto.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { primerNombre } from './datos/reacciones.js'
 import { STICKERS, codigoDe } from './datos/stickers.js'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
 import { Hoja, Espera, despedir } from './hojas.jsx'
+import { Invitacion } from './invitacion.jsx'
 import { Retrato } from './perfil.jsx'
 import { Sticker } from './rulo-vivo.jsx'
 import { Rulo } from './rulo.jsx'
@@ -18,7 +19,10 @@ import { FormDenuncia, Globo, HojaMensaje, LARGO, Saliente, cuando, pausa, resum
 export const claveDe = (id) => `#${id}`
 const ENTRAN = 30
 
-export const CaraGrupo = ({ medida }) => <span className="retrato cara-grupo" style={{ '--medida': `${medida}px` }} aria-hidden="true"><Grupo /></span>
+export function CaraGrupo({ id, medida }) {
+  const p = paletaDe(claveDe(id))
+  return <span className="retrato" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }} aria-hidden="true"><Grupo /></span>
+}
 export const loUltimoDe = ({ ultimo: u }) => (u ? `${u.mio ? 'Tú' : primerNombre(u.quien)}: ${resumen(u)}` : 'Todavía no hay mensajes')
 
 function ElegirAmigos({ amigos, elegidos, setElegidos, tope }) {
@@ -373,14 +377,14 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
       <div className="cima">
         <header>
           <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
-          <CaraGrupo medida={36} />
-          <h1>{info?.nombre ?? 'Grupo'}<small>{info && (dentro ? `${cuantos} ${cuantos === 1 ? 'persona' : 'personas'}${info.silencio ? ' · Silenciado' : ''}` : 'Invitación a un grupo')}</small></h1>
+          {dentro && <CaraGrupo id={id} medida={36} />}
+          <h1>{!info ? 'Grupo' : dentro ? info.nombre : 'Invitación a un grupo'}{dentro && <small>{`${cuantos} ${cuantos === 1 ? 'persona' : 'personas'}${info.silencio ? ' · Silenciado' : ''}`}</small>}</h1>
           {dentro && <button className="icono" aria-label="Quiénes están y opciones" aria-haspopup="dialog" onClick={() => { traerInfo(); setHoja('grupo') }}><Puntos /></button>}
         </header>
       </div>
       {info && !dentro && (
         <div className="invitado">
-          <p><strong>{creador?.nombre}</strong> te invita a este grupo. Mira quiénes están antes de decidir.</p>
+          <Invitacion grande de={clave} cara={<CaraGrupo id={id} medida={84} />} titulo={info.nombre} bajo={`Te invita ${creador?.nombre}`} />
           <Personas info={info} traer={traerInfo} />
           <p className="menor">Si aceptas, todos ven tu nombre, tu usuario y lo que escribas en el grupo, aunque no sean tus amigos. Tu foto y tu perfil, no.</p>
         </div>
@@ -413,10 +417,10 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
         {error && <p className="error" role="alert">{error}</p>}
         {alerta && <p className="alerta con-boton"><span>Si alguien está en peligro, no lo lleven solos.</span><button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
         {info && !dentro && (
-          <div className="umbral">
-            <div className="botones"><button className="boton" disabled={ocupado} onClick={() => contestar(true)}>Entrar</button><button className="boton claro" disabled={ocupado} onClick={() => contestar(false)}>Rechazar</button><button className="boton claro" onClick={() => setHoja('denunciar')}>Denunciar</button></div>
-            <p className="menor">Si rechazas, no se entera nadie.</p>
-          </div>
+          <>
+            <div className="botones"><button className="boton" disabled={ocupado} onClick={() => contestar(true)}>Entrar</button><button className="boton claro" disabled={ocupado} onClick={() => contestar(false)}>Rechazar</button></div>
+            <div className="bajo-invitacion"><p className="menor">Si rechazas, no se entera nadie.</p><button className="suave" onClick={() => setHoja('denunciar')}>Denunciar</button></div>
+          </>
         )}
         {dentro && aQuien && (
           <div className="respondiendo">

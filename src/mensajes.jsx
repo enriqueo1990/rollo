@@ -21,6 +21,7 @@ import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
 import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo } from './iconos.jsx'
+import { Invitacion } from './invitacion.jsx'
 import { CaraGrupo, ChatGrupo, claveDe, loUltimoDe } from './grupos.jsx'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
 
@@ -184,28 +185,17 @@ function Lista({ activa, abrirChat, abrirHoja }) {
       {invitaciones.length + aGrupos.length > 0 && (
         <section className="invitaciones">
           <h2>Invitaciones</h2>
-          <ul className="chats">
-            {aGrupos.map((g) => (
-              <li key={g.id}>
-                <button onClick={() => abrirChat(claveDe(g.id))} data-nuevo={g.nuevos > 0 || undefined}>
-                  <CaraGrupo medida={48} />
-                  <strong>{g.nombre}</strong>
-                  <span>Grupo. Te invita {g.de.nombre}</span>
-                </button>
-                <button className="boton" aria-label={`Ver quiénes están en ${g.nombre}`} onClick={() => abrirChat(claveDe(g.id))}>Ver</button>
-              </li>
-            ))}
+          <ul className="tarjetas-invitacion" data-varias={invitaciones.length + aGrupos.length > 1 || undefined}>
             {invitaciones.map((c) => (
-              <li key={c.usuario}>
-                <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || undefined}>
-                  <Retrato persona={c} medida={48} />
-                  <strong>@{c.usuario}</strong>
-                  <span>{c.nombre}</span>
-                </button>
+              <Invitacion key={c.usuario} forma="li" de={c.usuario} color={c.color} cara={<Retrato persona={c} medida={56} />} titulo={c.nombre} bajo={`@${c.usuario}`} nota={c.nota} abrir={() => abrirChat(c.usuario)}>
                 <button className="boton" aria-label={`Aceptar a @${c.usuario}`} onClick={() => aceptar(c.usuario)}>Aceptar</button>
-                <button className="icono" aria-label={`Rechazar a @${c.usuario}`} onClick={() => rechazar(c.usuario)}><Cerrar /></button>
-                {c.nota && <p className="nota">«{c.nota}»</p>}
-              </li>
+                <button className="boton claro" aria-label={`Rechazar a @${c.usuario}`} onClick={() => rechazar(c.usuario)}>Rechazar</button>
+              </Invitacion>
+            ))}
+            {aGrupos.map((g) => (
+              <Invitacion key={g.id} forma="li" de={claveDe(g.id)} cara={<CaraGrupo id={g.id} medida={56} />} titulo={g.nombre} bajo={`Grupo de ${g.de.nombre}`} abrir={() => abrirChat(claveDe(g.id))}>
+                <button className="boton" aria-label={`Ver quiénes están en ${g.nombre}`} onClick={() => abrirChat(claveDe(g.id))}>Ver quiénes están</button>
+              </Invitacion>
             ))}
           </ul>
           {invitaciones.length > 0 && <p className="menor">Acepta solo a quien conoces. Si rechazas, no se entera.</p>}
@@ -219,7 +209,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
             {i === antesDeRulo && <FilaRulo m={dijo} nuevo={ruloNuevo(rulo)} abrir={() => abrirChat(RULO)} />}
             <li>
               <button onClick={() => abrirChat(c.usuario ?? claveDe(c.id))} data-nuevo={(c.nuevos > 0 && !c.silencio) || urge(c) || undefined}>
-                {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraGrupo medida={56} />}
+                {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraGrupo id={c.id} medida={56} />}
                 <strong>{c.nombre}</strong>
                 <span className="ultimo"><span>{c.usuario ? loUltimo(c) : loUltimoDe(c)}</span><time>{hace(c.t)}</time></span>
                 {c.nuevos > 0 && <i data-calla={c.silencio || undefined} aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
@@ -1059,15 +1049,16 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       {alerta && <p className="alerta con-boton"><span>Si tú o tu amigo están en peligro, no lo lleven solos.</span><button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
       {bloqueado && <div className="umbral"><p>Bloqueaste a esta persona.</p><button className="boton claro" onClick={hacer('bloquear', { valor: false })}>Desbloquear</button></div>}
       {!bloqueado && estado === 'recibida' && (
-        <div className="umbral">
-          {nota && <p className="nota">«{nota}»</p>}
-          <p><strong>¿Conoces a @{con}?</strong> Si aceptas, podrán escribirse y verá tu foto y tu bio. Si rechazas, no se entera.</p>
-          <div className="botones">
+        <>
+          <Invitacion grande de={con} color={persona.color} cara={<Retrato persona={persona} medida={84} />} titulo={persona.nombre} bajo={`@${con} te invita a conectar`} nota={nota}>
             <button className="boton" onClick={hacer('aceptar')}>Aceptar</button>
             <button className="boton claro" onClick={hacer('ocultar', {}, true)}>Rechazar</button>
-            <button className="boton claro" onClick={hacer('bloquear', { valor: true }, true)}>Bloquear</button>
+          </Invitacion>
+          <div className="bajo-invitacion">
+            <p className="menor">Acepta solo si conoces a esta persona: podrán escribirse y verá tu foto y tu bio. Si rechazas, no se entera.</p>
+            <button className="suave" onClick={hacer('bloquear', { valor: true }, true)}>Bloquear</button>
           </div>
-        </div>
+        </>
       )}
       {!bloqueado && estado === 'enviada' && (
         <div className="umbral">
@@ -1259,7 +1250,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avis
         <div className="caras" role="group" aria-label="Enviar a">
           {destinos.map((c) => (
             <button type="button" key={c.usuario} aria-pressed={elegidos.includes(c.usuario)} onClick={() => alternar(c.usuario)}>
-              {c.grupo ? <CaraGrupo medida={62} /> : <Retrato persona={c} medida={62} />}<span>{c.grupo ? c.nombre : primerNombre(c.nombre)}</span>
+              {c.grupo ? <CaraGrupo id={c.id} medida={62} /> : <Retrato persona={c} medida={62} />}<span>{c.grupo ? c.nombre : primerNombre(c.nombre)}</span>
             </button>
           ))}
           <button type="button" onClick={invitar}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Invitar</span></button>

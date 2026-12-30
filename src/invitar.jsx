@@ -7,8 +7,7 @@ import { invitacionDe, codigoDe } from './lib/enlace.js'
 import { abrirCodigo, conPase } from './lib/conectar.js'
 import { leer } from './lib/guardado.js'
 import { paletaDe } from './lib/aspecto.js'
-import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
-import { hash } from './lib/azar.js'
+import { Invitacion, Paisaje } from './invitacion.jsx'
 import { Retrato } from './perfil.jsx'
 import { OfrecerAvisos, Presentarse, useOferta } from './mensajes.jsx'
 import { primerNombre } from './datos/reacciones.js'
@@ -32,15 +31,22 @@ function Encontrado({ persona, estado, nota, otraVez, bloqueado, irAChat }) {
     } catch (x) { setError(x.message) }
     setOcupado(false)
   }
+  if (como === 'recibida' && !bloqueado) return (
+    <div role="status">
+      <Invitacion grande de={persona.usuario} color={persona.color} cara={<Retrato persona={persona} medida={84} />} titulo={persona.nombre} bajo={`@${persona.usuario} te invita a conectar`} nota={nota}>
+        <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>Aceptar</button>
+      </Invitacion>
+      <p className="menor">Acepta solo si conoces a esta persona.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
   return (
     <div className="encontrado" role="status">
       <Retrato persona={persona} medida={48} />
       <p><strong>{persona.nombre}</strong><span>@{persona.usuario}</span></p>
       {como === 'amigos' || bloqueado ? <button className="boton" onClick={() => irAChat(persona.usuario)}>Abrir el chat</button>
-        : como === 'enviada' ? <span className="enviada">Enviada</span>
-          : como === 'recibida' && <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>Aceptar</button>}
-      {como === 'recibida' && nota && !bloqueado && <p className="nota">«{nota}»</p>}
-      <p className="menor">{bloqueado ? 'Bloqueaste a esta persona.' : como === 'amigos' ? 'Ya pueden escribirse.' : como === 'enviada' ? `Le enviaste una invitación. Podrán escribirse cuando te acepte.${otra ? ' Puedes enviársela una vez más.' : ''}` : como === 'recibida' ? 'Te envió una invitación. Acepta solo si conoces a esta persona.' : 'Invita solo a quien conoces.'}</p>
+        : como === 'enviada' && <span className="enviada">Enviada</span>}
+      <p className="menor">{bloqueado ? 'Bloqueaste a esta persona.' : como === 'amigos' ? 'Ya pueden escribirse.' : como === 'enviada' ? `Le enviaste una invitación. Podrán escribirse cuando te acepte.${otra ? ' Puedes enviársela una vez más.' : ''}` : 'Invita solo a quien conoces.'}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {!bloqueado && (como === 'nueva' || (como === 'enviada' && otra)) && <Presentarse key={como} ocupado={ocupado} boton={otra ? 'Enviar otra vez' : 'Invitar'} invitar={(n) => hacer('invitar', { nota: n })()} />}
       {como === 'enviada' && !bloqueado && (
@@ -100,7 +106,6 @@ function EnPersona({ yo, irAChat }) {
   const codigo = useCodigo(yo?.usuario)
   const semilla = yo?.usuario ?? 'rollo'
   const p = paletaDe(semilla)
-  const n = hash(semilla)
   const url = yo && codigo ? codigoDe(yo.usuario, codigo) : invitacionDe(yo?.usuario)
   const [qr, setQr] = useState(null)
   useEffect(() => {
@@ -133,7 +138,7 @@ function EnPersona({ yo, irAChat }) {
       <p>Que escanee este código con la cámara de su teléfono. {!yo ? '' : codigo ? 'Quedan conectados enseguida, sin que tengas que aceptar. Cambia cada pocos minutos: muéstralo solo en persona.' : 'Te llegará su invitación.'}</p>
       <div role="status">{nuevos.map((c) => <div key={c.usuario} className="conectado"><Retrato persona={c} medida={40} /><p><strong>{c.nombre}</strong> se conectó contigo</p><button className="enlace" onClick={() => irAChat(c.usuario)}>Escribirle</button></div>)}</div>
       <div className="qr" style={{ background: p.campo, color: p.tinta }}>
-        <svg className="fondo" viewBox="0 -30 780 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[n % NOMBRES_MOTIVO.length], p, n, 780) }} />
+        <Paisaje de={yo?.usuario} color={yo?.color} clase="fondo" />
         {yo ? <><Retrato persona={yo} medida={64} /><strong>{yo.nombre}</strong><p>@{yo.usuario}</p></> : <strong>Rollo Biblia</strong>}
         {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={yo ? `Código QR de @${yo.usuario}` : 'Código QR de Rollo Biblia'} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
       </div>

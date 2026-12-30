@@ -363,7 +363,8 @@ button.pastilla:active, .enlace:active { scale: .95; }
 
 /* ── Seguridad y ayuda ── */
 .invitaciones { margin: 6px 0 22px; }
-.pantalla .invitaciones h2 { font-size: 20px; margin: 14px 0 4px; }
+.pantalla .invitaciones h2 { font-size: 20px; margin: 14px 0 10px; }
+.invitaciones > .menor { margin-top: 8px; }
 .umbral { display: grid; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
 .umbral .boton.claro { background: #fff; }
 .umbral > .boton { justify-self: start; }
@@ -551,14 +552,8 @@ details .formatos { margin: 4px 0 12px; }
 .fila-hoy b { position: absolute; top: 42px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--boton); color: #fff; font-size: 20px; line-height: 23px; box-shadow: 0 0 0 2px #fff; }
 .titular { display: flex; align-items: center; justify-content: space-between; }
 .titular .icono { border-radius: 50%; background: var(--suave); }
-.invitaciones li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #dbe2e9; }
-.invitaciones li > button:first-child { flex: 1; min-width: 0; border: 0; }
 .chats li > .boton { display: block; width: auto; min-height: 44px; flex: none; padding: 8px 18px; border: 0; }
 .chats li > .icono { display: grid; grid-template-columns: none; place-items: center; width: 44px; min-height: 44px; flex: none; padding: 0; border: 0; color: var(--tenue); }
-/* Lo que escribió quien invita: es de otra persona, y se tiene que notar. */
-.nota { font-style: italic; overflow-wrap: anywhere; }
-.chats li:has(> .nota) { flex-wrap: wrap; }
-.chats li > .nota { flex-basis: 100%; margin: -8px 0 12px 58px; line-height: 1.3; }
 .presentarse label { display: block; font-weight: 700; }
 .presentarse input { display: block; margin: 6px 0 10px; font-weight: 500; }
 .presentarse .botones { margin: 0; }
@@ -571,7 +566,7 @@ details .formatos { margin: 4px 0 12px; }
 .encontrado strong, .encontrado p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .encontrado .boton { padding: 10px 18px; }
 .encontrado .enviada { color: var(--tenue); font-weight: 700; }
-.encontrado > .nota, .encontrado > .presentarse, .encontrado > .menor, .encontrado > .error, .encontrado > .botones, .encontrado > .umbral { grid-column: 1 / -1; }
+.encontrado > .presentarse, .encontrado > .menor, .encontrado > .error, .encontrado > .botones, .encontrado > .umbral { grid-column: 1 / -1; }
 .encontrado .botones { margin: 8px 0 0; }
 .encontrado .boton.claro { background: #fff; }
 .encontrado > .umbral { padding: 12px 0 0; }
@@ -1152,8 +1147,6 @@ a.boton { text-align: center; text-decoration: none; }
 
 /* Grupos */
 .titular .iconos { display: flex; gap: 8px; }
-.cara-grupo { background: var(--suave); color: var(--boton); }
-.cara-grupo svg { width: 58%; height: 58%; }
 .chats i[data-calla] { background: #6f7d8c; }
 .autor { display: block; margin-bottom: 1px; font-size: 15px; line-height: 1.2; color: var(--boton); }
 .globo[data-suelto] > .autor, .globo[data-sticker] > .autor { padding: 0 4px 4px; }
@@ -1167,3 +1160,43 @@ a.boton { text-align: center; text-decoration: none; }
 .invitado { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 6px; }
 .pie > .sin-mas textarea { padding-left: 14px; }
 .invitado h3 { margin: 18px 0 2px; font-size: 20px; font-weight: 800; }
+
+/* Invitaciones: quien invita trae su color y su paisaje, y se le contesta sobre el suelo. */
+.tarjetas-invitacion { display: grid; }
+.tarjetas-invitacion[data-varias] { display: flex; gap: 12px; margin: 0 -18px; padding: 0 18px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 18px; scrollbar-width: none; }
+.tarjetas-invitacion::-webkit-scrollbar { display: none; }
+.tarjetas-invitacion[data-varias] > li { flex: none; width: min(86%, 340px); scroll-snap-align: start; }
+.tarjetas-invitacion:not([data-varias]) > li { max-width: 440px; }
+.invitacion { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; overflow: hidden; background: linear-gradient(var(--hondo), var(--hondo)) bottom / 100% 20px no-repeat var(--campo); color: var(--tinta); }
+.invitacion .cabeza { display: flex; align-items: center; gap: 14px; padding: 18px 18px 0; text-align: left; }
+.invitacion .cabeza:focus-visible { outline-offset: -5px; border-radius: 22px; }
+.invitacion .retrato { box-shadow: 0 0 0 3px #fff; }
+.quien-invita { min-width: 0; display: grid; gap: 2px; line-height: 1.15; }
+.quien-invita strong { font-size: 23px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.quien-invita > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invitacion .dice { padding: 14px 18px 0; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: pretty; overflow-wrap: anywhere; }
+.invitacion .paisaje { flex: none; width: 100%; aspect-ratio: 780 / 350; margin-top: auto; display: block; }
+.invitacion .suelo { display: flex; gap: 8px; margin-top: -4px; padding: 10px 12px 12px; background: var(--hondo); position: relative; }
+.invitacion .suelo .boton { flex: 1; padding: 10px 12px; background: #fff; color: var(--hondo); }
+.invitacion .suelo .boton.claro { background: rgb(255 255 255 / .16); color: #fff; }
+.invitacion .suelo :focus-visible { outline-color: #fff; border-radius: 24px; }
+.invitacion[data-grande] { width: 100%; max-width: 440px; margin: 0 auto; }
+.invitacion[data-grande] .cabeza { flex-direction: column; gap: 12px; padding-top: 26px; text-align: center; }
+.invitacion[data-grande] .retrato { box-shadow: 0 0 0 4px #fff; }
+.invitacion[data-grande] strong { font-size: 30px; line-height: 1.05; }
+.invitacion[data-grande] .dice { font-size: 23px; text-align: center; padding-top: 18px; }
+.pie:has(> .invitacion) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.pie > .botones { max-width: 440px; margin: 0 auto; padding: 8px 6px 0; }
+.bajo-invitacion { max-width: 440px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 6px 0; }
+.bajo-invitacion .suave { flex: none; min-height: 44px; padding: 0 6px; color: #b3172f; font-weight: 700; }
+/* Con mouse no se desliza: se ven todas. */
+@media (min-width: 860px) {
+  .tarjetas-invitacion[data-varias] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .tarjetas-invitacion[data-varias] > li { width: auto; }
+}
+@media (max-height: 640px) {
+  .invitacion[data-grande] .cabeza { padding-top: 16px; gap: 8px; }
+  .invitacion[data-grande] .retrato { --medida: 60px !important; }
+  .invitacion[data-grande] strong { font-size: 25px; }
+  .invitacion[data-grande] .dice { font-size: 19px; padding-top: 10px; }
+}
