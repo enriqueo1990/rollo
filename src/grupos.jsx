@@ -45,7 +45,7 @@ export const loUltimoDe = ({ ultimo: u }) => (u ? `${u.mio ? 'Tú' : primerNombr
 function ElegirAmigos({ amigos, elegidos, setElegidos, tope }) {
   const alternar = (u) => setElegidos((l) => (l.includes(u) ? l.filter((x) => x !== u) : l.length < tope ? [...l, u] : l))
   return (
-    <div className="caras" role="group" aria-label="Invitar a">
+    <div className="caras elegir-amigos" role="group" aria-label="Invitar a">
       {amigos.map((c) => (
         <button type="button" key={c.usuario} aria-pressed={elegidos.includes(c.usuario)} onClick={() => alternar(c.usuario)}>
           <Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span>
@@ -74,8 +74,7 @@ export function HojaCrearGrupo({ cerrar, irAChat }) {
           <ElegirAmigos {...{ amigos, elegidos, setElegidos }} tope={ENTRAN - 1} />
         </div>
         <p className="menor">Cada uno ve quiénes están y decide si entra. Todos ven el nombre y el usuario de los demás.</p>
-        {envio.error}
-        <button className="boton" disabled={envio.ocupado || !elegidos.length}>{envio.ocupado ? 'Creando' : 'Crear grupo'}</button>
+        <div className="al-pie">{envio.error}<button className="boton" disabled={envio.ocupado || !elegidos.length}>{envio.ocupado ? 'Creando' : elegidos.length ? `Crear grupo con ${elegidos.length}` : 'Crear grupo'}</button></div>
       </form>
     </Hoja>
   )
