@@ -35,5 +35,5 @@ export function conVisto(vistos, ref, fecha = fechaDe()) {
 // Respuestas al pasaje de hoy que no vi. Solo cuentan si ya respondí: a quien no, no se lo apura con un número.
 export const ecosNuevos = (eco, yo, visto) => (eco?.mio && eco.dia === fechaDe() ? Math.max(0, eco.quienes.length - (visto?.clave === `${yo?.usuario}|${eco.dia}` ? visto.n : 0)) : 0)
 const TRES_DIAS = 3 * 86400
-// Un pedido de oración va primero unos días; después vuelve a su lugar, con su aviso a la vista.
+// Un pedido de oración sin abrir va primero unos días (`pideT` es de cuándo es). Después vuelve a su lugar, con su 🙏 a la vista.
 export const urge = (c, ahora = Date.now() / 1000) => !!c.pide && (c.pideT ?? 0) > ahora - TRES_DIAS

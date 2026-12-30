@@ -108,6 +108,8 @@ function actualizar(PDO $bd): void {
     }
     // Quién es, dicho por quien invita. Se ve mientras está pendiente.
     if (!in_array('nota', $columnas('invitaciones'), true)) $bd->exec("ALTER TABLE invitaciones ADD COLUMN nota TEXT NOT NULL DEFAULT ''");
+    // La aceptaron y quien la mandó todavía no abrió el chat.
+    if (!in_array('aceptada', $columnas('invitaciones'), true)) $bd->exec('ALTER TABLE invitaciones ADD COLUMN aceptada INTEGER NOT NULL DEFAULT 0');
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
     if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
@@ -408,7 +410,7 @@ function hacerseAmigos(array $yo, array $o): void {
     if (!$faltaba || !acepta($o['id'], $yo['id'])) return;
     juntarse($yo['id'], $o['id']);
     correr('DELETE FROM ocultos WHERE (de = :yo AND a = :otro) OR (de = :otro AND a = :yo AND hasta = 0)', ['yo' => $yo['id'], 'otro' => $o['id']]);
-    correr('UPDATE invitaciones SET t = ? WHERE de = ? AND a = ?', [time(), $o['id'], $yo['id']]);
+    correr('UPDATE invitaciones SET t = ?, aceptada = 1 WHERE de = ? AND a = ?', [time(), $o['id'], $yo['id']]);
     $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Te aceptó. Ya pueden escribirse']);
 }
 const ESPERA = 30 * 86400; // entre una invitación y la segunda, y desde que la rechazaron
@@ -956,12 +958,13 @@ function atender(array $e, string $ip): array {
                 if ($c['estado'] === 'recibida') $c['oculto'] = $c['rechazada'];
                 $c['nota'] = $c['estado'] === 'recibida' && $c['nota'] ? $c['nota'] : null;
                 $c['otraVez'] = $c['estado'] === 'enviada' && $c['otraVez'];
+                $c['acepto'] = $c['estado'] === 'amigos' && $c['acepto'];
                 if ($c['estado'] !== 'amigos') $c['foto'] = $c['color'] = null;
                 $c['historias'] = $c['estado'] === 'amigos' ? $suyas[$c['usuario']] ?? [] : [];
                 $c['hoy'] = end($c['historias']) ?: null; // la última: la usan las versiones de la app que mostraban una sola
                 foreach (['oculto', 'hablo', 'deHoy', 'pide'] as $k) $c[$k] = (bool) $c[$k];
                 // Todavía no hay mensajes, solo la invitación. El texto es lo que muestra la lista, también en las versiones anteriores de la app.
-                if ($c['texto'] === null) $c = ['texto' => $c['estado'] === 'amigos' ? 'Ya pueden escribirse' : '', 'oracion' => 0, 'mio' => $c['estado'] === 'enviada'] + $c;
+                if ($c['texto'] === null) $c = ['texto' => $c['acepto'] ? 'Te aceptó. Escríbele' : ($c['estado'] === 'amigos' ? 'Ya pueden escribirse' : ''), 'oracion' => 0, 'mio' => $c['estado'] === 'enviada'] + $c;
                 $c['mio'] = (bool) $c['mio'];
                 $c['lectura'] = $c['lectura'] ? ['id' => $c['lectura'], 'plan' => $c['plan']] : null;
                 unset($c['mia'], $c['suya'], $c['plan'], $c['rechazada']);
@@ -974,8 +977,9 @@ function atender(array $e, string $ip): array {
                     EXISTS (SELECT 1 FROM invitaciones i WHERE i.de = u.id AND i.a = :yo AND ' . rechazada() . ') AS rechazada,
                     (SELECT nota FROM invitaciones WHERE de = u.id AND a = :yo) AS nota,
                     EXISTS (SELECT 1 FROM invitaciones WHERE de = :yo AND a = u.id AND segunda = 0 AND t <= :espera) AS otraVez,
+                    EXISTS (SELECT 1 FROM invitaciones WHERE de = :yo AND a = u.id AND aceptada = 1) AS acepto,
                     EXISTS (SELECT 1 FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1 AND r.t > :mes) AS pide,
-                    (SELECT MAX(r.t) FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1) AS pideT,
+                    (SELECT MAX(r.t) FROM mensajes r WHERE r.de = u.id AND r.para = :yo AND r.oracion = 1 AND r.leido = 0) AS pideT, -- sin abrir: hasta entonces va primero
                     EXISTS (SELECT 1 FROM aceptados WHERE de = :yo AND a = u.id) AS mia, EXISTS (SELECT 1 FROM aceptados WHERE de = u.id AND a = :yo) AS suya,
                     (SELECT COUNT(*) FROM mensajes n WHERE n.de = u.id AND n.para = :yo AND n.leido = 0)
                         + EXISTS (SELECT 1 FROM invitaciones i JOIN aceptados x ON x.de = i.de AND x.a = i.a WHERE i.de = u.id AND i.a = :yo AND i.leida = 0) AS nuevos
@@ -1013,6 +1017,7 @@ function atender(array $e, string $ip): array {
                 WHERE m.id >= :tramo AND ((m.de = :yo AND m.para = :otro) OR (m.de = :otro AND m.para = :yo)) ORDER BY c.mensaje DESC LIMIT ' . 2 * $tope, ['yo' => $id, 'otro' => $o['id'], 'tramo' => $tramo])->fetchAll();
             correr('UPDATE mensajes SET leido = 1, visto = ? WHERE de = ? AND para = ? AND leido = 0 AND id <= ?', [$yo['visto'] ? time() : null, $o['id'], $id, $ms[0]['id'] ?? 0]);
             correr('UPDATE invitaciones SET leida = 1 WHERE de = ? AND a = ? AND leida = 0', [$o['id'], $id]);
+            correr('UPDATE invitaciones SET aceptada = 0 WHERE de = ? AND a = ? AND aceptada = 1', [$id, $o['id']]);
             // «Visto» y «escribiendo» son de ida y vuelta: quien lo apaga tampoco ve lo de los demás.
             $seMuestran = $estado === 'amigos' && $yo['visto'] && $o['visto'] && !bloqueado($o['id'], $id) && !bloqueado($id, $o['id']);
             return ['persona' => visto($o, bloqueado($o['id'], $id) ? 'nueva' : $estado), 'estado' => $estado, 'nota' => notaPara($o['id'], $id), 'otraVez' => otraVez($id, $o['id']), 'bloqueado' => bloqueado($id, $o['id']), 'hayMas' => $hayMas,

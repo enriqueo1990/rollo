@@ -20,7 +20,7 @@ import { Rulo } from './rulo.jsx'
 import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
 import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
-import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo } from './iconos.jsx'
+import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo, Callado } from './iconos.jsx'
 import { Invitacion } from './invitacion.jsx'
 import { CaraDeChat, CaraGrupo, Caras, ChatGrupo, claveDe, loUltimoDe, quienesEstan } from './grupos.jsx'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
@@ -29,6 +29,17 @@ export const LARGO = 1000
 
 export function PantallaMensajes({ con, volver, borrador, usarBorrador, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const { yo } = useCuenta()
+  // Al abrir un chat, el foco va a su nombre; al volver, a su fila. Si no, el teclado y el lector de pantalla empiezan de cero.
+  const antes = useRef(null)
+  useEffect(() => {
+    const de = antes.current
+    antes.current = con
+    if (de === con || (!de && !con)) return
+    const capa = document.querySelector('.capa[data-vista=mensajes]')
+    if (!capa || capa.inert) return
+    const fila = [...capa.querySelectorAll('[data-con]')].find((b) => b.dataset.con === de)
+    ;(con ? capa.querySelector('.chat h1') : fila ?? capa.querySelector('.titular h1'))?.focus({ preventScroll: true })
+  }, [con])
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
   if (!yo) return <main className="pantalla"><Entrada luego={luego} mirar={irAPasajes} /></main>
   return (
@@ -184,10 +195,26 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const hayAmigos = chats?.some((c) => c.estado === 'amigos')
   const [error, setError] = useState(null)
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
-  const rechazar = async (con) => { try { await pedir('ocultar', { con }); await refrescar() } catch (x) { setError(x.message) } }
+  const [dicho, setDicho] = useState('')
+  const [sigue, setSigue] = useState(null)
+  const tarjetas = useRef(null)
+  const titulo = useRef(null)
+  const rechazar = async (con) => {
+    const lugar = porResponder.findIndex((c) => c.usuario === con)
+    setDicho('')
+    try { await pedir('ocultar', { con }); await refrescar(); setDicho('Invitación rechazada'); setSigue(lugar) } catch (x) { setError(x.message) }
+  }
+  // Se fue la tarjeta que tenía el foco: pasa a la que ocupa su lugar.
+  useEffect(() => {
+    if (sigue === null) return
+    setSigue(null)
+    if (document.activeElement && document.activeElement !== document.body) return
+    const quedan = [...tarjetas.current?.querySelectorAll('.cabeza') ?? []].filter((b) => b.offsetParent)
+    ;(quedan[Math.min(sigue, quedan.length - 1)] ?? titulo.current)?.focus()
+  }, [sigue])
   return (
     <>
-      <div className="titular chico"><h1>Mensajes</h1>{grupos && hayAmigos
+      <div className="titular chico"><h1 ref={titulo} tabIndex={-1}>Mensajes</h1>{grupos && hayAmigos
         ? <button className="icono" aria-label="Invitar a un amigo o crear un grupo" aria-haspopup="dialog" onClick={() => setNuevo(true)}><Mas /></button>
         : <button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button>}</div>
       {nuevo && (
@@ -200,24 +227,26 @@ function Lista({ activa, abrirChat, abrirHoja }) {
       )}
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
+      <p className="solo-lector" role="status">{dicho}</p>
       {porResponder.length > 0 && (
         <section className="invitaciones">
-          <div className="titulo-invitaciones"><h2>Invitaciones</h2>{porResponder.length > 3 && <button aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver todas (${porResponder.length})`}</button>}</div>
-          <ul className="tarjetas-invitacion" data-varias={porResponder.length > 1 || undefined} data-todas={todas || undefined}>
+          <div className="titulo-invitaciones"><h2>Invitaciones{porResponder.length > 1 && <span> · {porResponder.length}</span>}</h2>{porResponder.length > 3 && <button aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : 'Ver todas'}</button>}</div>
+          <ul ref={tarjetas} className="tarjetas-invitacion" data-varias={porResponder.length > 1 || undefined} data-todas={todas || undefined}>
             {porResponder.map((c) => (c.usuario ? (
-              <Invitacion key={c.usuario} forma="li" de={c.usuario} color={c.color} cara={<Retrato persona={c} medida={56} />} titulo={c.nombre} bajo={`@${c.usuario}`} nota={c.nota} abrir={() => abrirChat(c.usuario)}>
+              <Invitacion key={c.usuario} forma="li" de={c.usuario} color={c.color} cara={<Retrato persona={c} medida={44} />} nueva={c.nuevos > 0} titulo={c.nombre} bajo={`@${c.usuario}`} nota={c.nota} abrir={() => abrirChat(c.usuario)}>
                 <button className="boton" aria-label={`Aceptar a @${c.usuario}`} onClick={() => aceptar(c.usuario)}>Aceptar</button>
                 <button className="boton claro" aria-label={`Rechazar a @${c.usuario}`} onClick={() => rechazar(c.usuario)}>Rechazar</button>
               </Invitacion>
             ) : (
-              <Invitacion key={claveDe(c.id)} forma="li" de={claveDe(c.id)} cara={<CaraGrupo id={c.id} medida={56} />} titulo={c.nombre} bajo={`Grupo de ${c.de.nombre}`} gente={c.gente?.length > 0 && <><Caras gente={c.gente} medida={28} /><span>{quienesEstan(c)}</span></>} abrir={() => abrirChat(claveDe(c.id))}>
-                <button className="boton" aria-label={`Ver la invitación a ${c.nombre}`} onClick={() => abrirChat(claveDe(c.id))}>Ver invitación</button>
+              <Invitacion key={claveDe(c.id)} forma="li" de={claveDe(c.id)} cara={<CaraGrupo id={c.id} medida={44} />} nueva={c.nuevos > 0} titulo={c.nombre} bajo={`Grupo de ${c.de.nombre}`} gente={c.gente?.length > 0 && <><Caras gente={c.gente} medida={28} /><span>{quienesEstan(c)}</span></>} abrir={() => abrirChat(claveDe(c.id))}>
+                <button className="boton" aria-label={`Ver invitación a ${c.nombre}`} onClick={() => abrirChat(claveDe(c.id))}>Ver invitación</button>
               </Invitacion>
             )))}
           </ul>
           {invitaciones.length > 0 && <p className="menor">Acepta solo a quien conoces. Si rechazas, no se entera.</p>}
         </section>
       )}
+      {charlas?.length > 0 && <h2 className="solo-lector">Conversaciones</h2>}
       {chats && (
         <ul className="chats conversaciones">
           {hayAmigos && <FilaPasaje abrirHoja={abrirHoja} />}
@@ -225,10 +254,10 @@ function Lista({ activa, abrirChat, abrirHoja }) {
             <Fragment key={c.usuario ?? claveDe(c.id)}>
             {i === antesDeRulo && <FilaRulo m={dijo} nuevo={ruloNuevo(rulo)} abrir={() => abrirChat(RULO)} />}
             <li>
-              <button onClick={() => abrirChat(c.usuario ?? claveDe(c.id))} data-nuevo={(c.nuevos > 0 && !c.silencio) || urge(c) || undefined}>
+              <button data-con={c.usuario ?? claveDe(c.id)} onClick={() => abrirChat(c.usuario ?? claveDe(c.id))} data-nuevo={(c.nuevos > 0 && !c.silencio) || urge(c) || c.acepto || undefined}>
                 {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraDeChat g={c} />}
                 <strong>{c.nombre}</strong>
-                <span className="ultimo"><span>{c.usuario ? loUltimo(c) : loUltimoDe(c)}</span><time>{hace(c.t)}</time></span>
+                <span className="ultimo"><span>{c.usuario ? loUltimo(c) : loUltimoDe(c)}</span><time>{hace(c.t)}</time>{c.silencio && <span className="callado"><Callado /><span className="solo-lector">Silenciado</span></span>}</span>
                 {c.nuevos > 0 && <i data-calla={c.silencio || undefined} aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
             </li>
@@ -255,7 +284,7 @@ const CaraRulo = ({ medida }) => <span className="retrato cara-rulo" style={{ '-
 function FilaRulo({ m, nuevo, abrir }) {
   return (
     <li>
-      <button onClick={abrir} data-nuevo={nuevo || undefined}>
+      <button data-con={RULO} onClick={abrir} data-nuevo={nuevo || undefined}>
         <CaraRulo medida={56} />
         <strong>Rulo</strong>
         <span className="ultimo"><span>{m.texto}</span><time>{hace(m.t)}</time></span>
@@ -279,7 +308,7 @@ function ChatRulo({ volver, abrirHoja }) {
         <header>
           <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
           <CaraRulo medida={36} />
-          <h1>Rulo<small>Novedades de Rollo Biblia</small></h1>
+          <h1 tabIndex={-1}>Rulo<small>Novedades de Rollo Biblia</small></h1>
         </header>
       </div>
       <ul ref={lista} className="hilo">
@@ -560,10 +589,11 @@ export function resumen(m) {
 // En la lista, lo último que pasó en cada conversación, dicho como una frase.
 function loUltimo(c) {
   if (c.estado === 'enviada') return 'Esperando que te acepte'
-  if (c.pide) return '🙏 Te pide que ores por algo'
+  // El pedido sigue pendiente: se marca, sin tapar lo que se dijo después.
+  if (c.pide) return !c.mio && c.oracion === 1 ? '🙏 Te pide que ores por algo' : `🙏 ${loUltimo({ ...c, pide: false }).replace(/^🙏 /, '')}`
   const pasaje = !c.texto && !c.lectura && refValida(c.ref)
   // Solo mientras lo último siga siendo el pasaje con el que se empezó: lo que se escriba después es lo que se muestra.
-  if (c.estado === 'amigos' && c.mio && !c.hablo && pasaje) return 'Te aceptó. Ya pueden escribirse'
+  if (c.estado === 'amigos' && c.mio && !c.hablo && pasaje) return 'Te aceptó. Escríbele'
   if (pasaje) return `${c.mio ? 'Enviaste' : 'Te envió'} ${tituloDe(c.ref)}`
   if (juegoDe(c.texto)) return resumen(c)
   const gesto = stickerDe(c.texto)
@@ -1018,7 +1048,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
         <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={36} /></button>
-        <h1>{persona?.nombre ?? `@${con}`}<small role="status">{escribe ? <span className="escribiendo">escribiendo…</span> : `@${con}`}</small></h1>
+        <h1 tabIndex={-1}>{persona?.nombre ?? `@${con}`}<small role="status">{escribe ? <span className="escribiendo">escribiendo…</span> : `@${con}`}</small></h1>
         <button className="icono" aria-label="Más opciones" aria-haspopup="dialog" onClick={() => setOpciones(true)}><Puntos /></button>
       </header>
       {lectura && (

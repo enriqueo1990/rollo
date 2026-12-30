@@ -31,8 +31,8 @@ export function Caras({ gente, medida, cuantas = 3 }) {
 // En la lista de chats: dos caras, para no confundirlo con una persona. Con una sola, su cara y el color del grupo.
 export const CaraDeChat = ({ g }) => (g.gente?.length ? (
   <span className="retrato de-varios" aria-hidden="true">
-    <Caras gente={g.gente} medida={38} cuantas={2} />
-    {g.gente.length === 1 && <CaraGrupo id={g.id} medida={38} />}
+    <Caras gente={g.gente} medida={34} cuantas={2} />
+    {g.gente.length === 1 && <CaraGrupo id={g.id} medida={34} />}
   </span>
 ) : <CaraGrupo id={g.id} medida={56} />)
 export function quienesEstan({ gente = [], otros = 0 }) {
@@ -405,7 +405,7 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
         <header>
           <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
           {dentro && <CaraGrupo id={id} medida={36} />}
-          <h1>{!info ? 'Grupo' : dentro ? info.nombre : 'Invitación a un grupo'}{dentro && <small>{`${cuantos} ${cuantos === 1 ? 'persona' : 'personas'}${info.silencio ? ' · Silenciado' : ''}`}</small>}</h1>
+          <h1 tabIndex={-1}>{!info ? 'Grupo' : dentro ? info.nombre : 'Invitación a un grupo'}{dentro && <small>{`${cuantos} ${cuantos === 1 ? 'persona' : 'personas'}${info.silencio ? ' · Silenciado' : ''}`}</small>}</h1>
           {dentro && <button className="icono" aria-label="Quiénes están y opciones" aria-haspopup="dialog" onClick={() => { traerInfo(); setHoja('grupo') }}><Puntos /></button>}
         </header>
       </div>
