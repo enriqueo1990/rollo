@@ -177,9 +177,9 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const [todas, setTodas] = useState(false)
   const [nuevo, setNuevo] = useState(false)
   const { rulo } = useGuardado()
-  // Rulo va por fecha, como los demás, pero nunca antes de quien pide oración.
+  // Con algo nuevo, Rulo va por fecha, como los demás, pero nunca antes de quien pide oración. Ya leído, al final.
   const dijo = deRulo(rulo).at(-1)
-  const lugar = charlas?.findIndex((c) => !urge(c) && c.t < dijo.t) ?? -1
+  const lugar = ruloNuevo(rulo) ? charlas?.findIndex((c) => !urge(c) && c.t < dijo.t) ?? -1 : -1
   const antesDeRulo = lugar < 0 ? charlas?.length : lugar
   const hayAmigos = chats?.some((c) => c.estado === 'amigos')
   const [error, setError] = useState(null)
