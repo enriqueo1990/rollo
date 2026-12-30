@@ -10,22 +10,22 @@ import { paletaDe } from './lib/aspecto.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { hash } from './lib/azar.js'
 import { Retrato } from './perfil.jsx'
-import { OfrecerAvisos, useOferta } from './mensajes.jsx'
+import { OfrecerAvisos, Presentarse, useOferta } from './mensajes.jsx'
 import { primerNombre } from './datos/reacciones.js'
 
 // Lo que se sabe de alguien a quien se buscó, y qué se puede hacer: invitarlo, aceptarlo o escribirle.
-function Encontrado({ persona, estado, otraVez, bloqueado, irAChat }) {
+function Encontrado({ persona, estado, nota, otraVez, bloqueado, irAChat }) {
   const [como, setComo] = useState(estado)
   const [otra, setOtra] = useState(otraVez)
   const [mande, setMande] = useState(false)
   const oferta = useOferta(mande)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  const hacer = (accion) => async () => {
+  const hacer = (accion, datos) => async () => {
     setOcupado(true)
     setError(null)
     try {
-      setComo((await pedir(accion, { con: persona.usuario })).estado)
+      setComo((await pedir(accion, { con: persona.usuario, ...datos })).estado)
       setOtra(false)
       if (accion === 'invitar') setMande(true)
       refrescar()
@@ -38,12 +38,13 @@ function Encontrado({ persona, estado, otraVez, bloqueado, irAChat }) {
       <p><strong>{persona.nombre}</strong><span>@{persona.usuario}</span></p>
       {como === 'amigos' || bloqueado ? <button className="boton" onClick={() => irAChat(persona.usuario)}>Abrir el chat</button>
         : como === 'enviada' ? <span className="enviada">Enviada</span>
-          : <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>{como === 'recibida' ? 'Aceptar' : 'Invitar'}</button>}
+          : como === 'recibida' && <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>Aceptar</button>}
+      {como === 'recibida' && nota && !bloqueado && <p className="nota">«{nota}»</p>}
       <p className="menor">{bloqueado ? 'Bloqueaste a esta persona.' : como === 'amigos' ? 'Ya pueden escribirse.' : como === 'enviada' ? `Le enviaste una invitación. Podrán escribirse cuando te acepte.${otra ? ' Puedes enviársela una vez más.' : ''}` : como === 'recibida' ? 'Te envió una invitación. Acepta solo si conoces a esta persona.' : 'Invita solo a quien conoces.'}</p>
       {error && <p className="error" role="alert">{error}</p>}
+      {!bloqueado && (como === 'nueva' || (como === 'enviada' && otra)) && <Presentarse key={como} ocupado={ocupado} boton={otra ? 'Enviar otra vez' : 'Invitar'} invitar={(n) => hacer('invitar', { nota: n })()} />}
       {como === 'enviada' && !bloqueado && (
         <div className="botones">
-          {otra && <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>Enviar otra vez</button>}
           <button className="boton claro" disabled={ocupado} onClick={hacer('cancelarInvitacion')}>Cancelar invitación</button>
         </div>
       )}
@@ -213,13 +214,13 @@ export function HojaConectar({ invita, alInvitar, cerrar, avisar, irAChat }) {
   const { de } = invita
   const directo = conPase(invita) && !vencio
   const chat = chats?.find((c) => c.usuario === de)
-  const conectar = async () => {
+  const conectar = async (nota) => {
     setOcupado(true)
     setError(null)
     try {
       if (invita.codigo) await abrirCodigo()
       const { pase } = leer().invita ?? {}
-      const { estado, vencido } = await pedir(pase && !vencio ? 'conectar' : 'invitar', { con: de, ...(pase && !vencio && { pase }) })
+      const { estado, vencido } = await pedir(pase && !vencio ? 'conectar' : 'invitar', { con: de, ...(pase && !vencio ? { pase } : { nota }) })
       if (vencido) { setVencio(true); setOcupado(false); return }
       refrescar()
       if (estado === 'enviada') alInvitar()
@@ -239,9 +240,12 @@ export function HojaConectar({ invita, alInvitar, cerrar, avisar, irAChat }) {
         <>
           {(vencio || invita.vencio) && <p role="status">El código que escaneaste ya venció.</p>}
           <p>¿Quieres conectar con @{de}? {directo || mirando ? 'Podrán escribirse enseguida.' : chat ? 'Ya te envió una invitación: si aceptas, podrán escribirse.' : 'Le llegará una invitación y, cuando te acepte, podrán escribirse.'}</p>
+          {!directo && !mirando && chat?.nota && <p className="nota">«{chat.nota}»</p>}
           <p className="menor">Hazlo solo si conoces a esta persona.</p>
           {error && <p className="error" role="alert">{error}</p>}
-          <div className="botones"><button className="boton" disabled={ocupado || mirando} onClick={conectar}>{directo || mirando ? 'Conectar' : chat ? 'Aceptar' : 'Enviar invitación'}</button><button className="boton claro" onClick={cerrar}>Ahora no</button></div>
+          {directo || mirando || chat
+            ? <div className="botones"><button className="boton" disabled={ocupado || mirando} onClick={() => conectar()}>{chat && !directo && !mirando ? 'Aceptar' : 'Conectar'}</button><button className="boton claro" onClick={cerrar}>Ahora no</button></div>
+            : <Presentarse invitar={conectar} ocupado={ocupado}><button type="button" className="boton claro" onClick={cerrar}>Ahora no</button></Presentarse>}
         </>
       )}
     </Hoja>

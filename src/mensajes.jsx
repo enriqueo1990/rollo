@@ -141,6 +141,25 @@ function Entrada({ luego, mirar }) {
   )
 }
 
+// Al invitar: el usuario no siempre dice quién es. La nota se ve antes de aceptar.
+export function Presentarse({ invitar, boton = 'Enviar invitación', ocupado, children }) {
+  const [nota, setNota] = useState('')
+  const [yendo, setYendo] = useState(false)
+  const enviar = async (e) => {
+    e.preventDefault()
+    if (yendo) return
+    setYendo(true)
+    await invitar(nota.trim())
+    setYendo(false)
+  }
+  return (
+    <form className="presentarse" onSubmit={enviar}>
+      <label>Dile quién eres, si quieres<input value={nota} onChange={(e) => setNota(e.target.value)} maxLength="80" placeholder="Soy Marta, del coro" autoComplete="off" enterKeyHint="send" /></label>
+      <div className="botones"><button className="boton" disabled={ocupado || yendo}>{boton}</button>{children}</div>
+    </form>
+  )
+}
+
 function Lista({ activa, abrirChat, abrirHoja }) {
   const { yo, chats } = useCuenta()
   useEffect(() => { if (activa) refrescar() }, [activa])
@@ -173,6 +192,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
                 </button>
                 <button className="boton" aria-label={`Aceptar a @${c.usuario}`} onClick={() => aceptar(c.usuario)}>Aceptar</button>
                 <button className="icono" aria-label={`Rechazar a @${c.usuario}`} onClick={() => rechazar(c.usuario)}><Cerrar /></button>
+                {c.nota && <p className="nota">«{c.nota}»</p>}
               </li>
             ))}
           </ul>
@@ -736,6 +756,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const oferta = useOferta(mande)
   const avisado = useRef(0) // cuándo se le dijo que estoy escribiendo
   const [estado, setEstado] = useState(previa?.estado ?? null)
+  const [nota, setNota] = useState(null) // quién dice ser quien me invitó
   const [otraVez, setOtraVez] = useState(false) // ya se puede mandar la segunda invitación
   const [opciones, setOpciones] = useState(false)
   const [apretado, setApretado] = useState(null)
@@ -822,6 +843,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       if (r.escribe) movido.current = Date.now()
       setEstado(r.estado)
       setOtraVez(!!r.otraVez)
+      setNota(r.nota ?? null)
       setError(null)
       // Si mientras tanto se trajeron anteriores, esta respuesta no los incluye.
       if (tramo === primero.current) ponerEstado(r, vuelta)
@@ -951,7 +973,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       return true
     } catch (x) { setError(x.message) }
   }
-  const invitar = async () => { if (await hacer('invitar')()) setMande(true) }
+  const invitar = async (nota) => { if (await hacer('invitar', { nota })()) setMande(true) }
   // Los globos reciben siempre las mismas funciones: escribir una letra no vuelve a armar toda la conversación.
   const vivas = useRef({})
   vivas.current = {
@@ -1024,6 +1046,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       {bloqueado && <div className="umbral"><p>Bloqueaste a esta persona.</p><button className="boton claro" onClick={hacer('bloquear', { valor: false })}>Desbloquear</button></div>}
       {!bloqueado && estado === 'recibida' && (
         <div className="umbral">
+          {nota && <p className="nota">«{nota}»</p>}
           <p><strong>¿Conoces a @{con}?</strong> Si aceptas, podrán escribirse y verá tu foto y tu bio. Si rechazas, no se entera.</p>
           <div className="botones">
             <button className="boton" onClick={hacer('aceptar')}>Aceptar</button>
@@ -1036,16 +1059,16 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
         <div className="umbral">
           <p>Le enviaste una invitación. Podrán escribirse cuando te acepte.{otraVez && ' Puedes enviársela una vez más.'}</p>
           {/* Con mensajes suyos ya fueron amigos: no hay invitación que cancelar. */}
+          {otraVez && <Presentarse invitar={invitar} boton="Enviar otra vez" />}
           {(otraVez || !mensajes.some((m) => !m.mio)) && (
             <div className="botones">
-              {otraVez && <button className="boton" onClick={invitar}>Enviar otra vez</button>}
               <button className="boton claro" onClick={hacer('cancelarInvitacion', {}, true)}>Cancelar invitación</button>
             </div>
           )}
         </div>
       )}
       {!bloqueado && estado === 'nueva' && (
-        <div className="umbral"><p>Para escribirse, primero envíale una invitación. Hazlo solo si conoces a esta persona.</p><button className="boton" onClick={invitar}>Enviar invitación</button></div>
+        <div className="umbral"><p>Para escribirse, primero envíale una invitación. Hazlo solo si conoces a esta persona.</p><Presentarse invitar={invitar} /></div>
       )}
       {!bloqueado && !texto && !aQuien && (estado === 'amigos' || estado === 'enviada') && <OfrecerAvisos oferta={oferta} nombre={primerNombre(persona.nombre)} />}
       {pedido && (

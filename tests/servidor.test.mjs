@@ -732,6 +732,41 @@ test('una invitación sin responder se recuerda una vez, a los tres días', asyn
   assert.deepEqual(await van(3, 17), [])
 })
 
+test('quien invita puede decir quién es, y se ve solo mientras está pendiente', async () => {
+  const ana = await alta('nota.ana'); const beto = await alta('nota.beto'); const caro = await alta('nota.caro')
+  const nota = async (token, con) => [(await api('chats', { token })).chats.find((c) => c.usuario === con)?.nota ?? null, (await api('chat', { token, con })).nota, (await api('buscar', { token, con })).nota]
+  const invita = (token, con, n) => api('invitar', { token, con, nota: n })
+  for (const mala of ['mira www.algo', 'https://x.y', 'entra a t.me/algo', 'algo.com', 'soy @ana en insta', 'mi número 11 5555-1234', 'sos una mierda', 'a'.repeat(81)]) {
+    assert.equal((await invita(ana, 'nota.beto', mala)).estado, 400, mala)
+  }
+  assert.equal(await ve(beto, 'nota.ana'), null, 'si la nota no sirve, no sale nada')
+  assert.equal((await invita(ana, 'nota.beto', '  Soy Ana,\n del campamento 2025.Hola ')).estado, 'enviada')
+  const dice = 'Soy Ana, del campamento 2025.Hola'
+  assert.deepEqual(await nota(beto, 'nota.ana'), [dice, dice, dice])
+  assert.deepEqual(await nota(ana, 'nota.beto'), [null, null, null])
+  // Al cancelar se va, y al invitar de nuevo vale la nueva.
+  await api('cancelarInvitacion', { token: ana, con: 'nota.beto' })
+  assert.deepEqual(await nota(beto, 'nota.ana'), [null, null, null])
+  await invita(ana, 'nota.beto')
+  assert.deepEqual(await nota(beto, 'nota.ana'), [null, null, null])
+  await api('cancelarInvitacion', { token: ana, con: 'nota.beto' }); await invita(ana, 'nota.beto', 'Ana, tu prima')
+  assert.equal((await nota(beto, 'nota.ana'))[0], 'Ana, tu prima')
+  await api('aceptar', { token: beto, con: 'nota.ana' })
+  assert.deepEqual(await nota(beto, 'nota.ana'), [null, null, null])
+  // Rechazada, no llega nada más hasta la segunda.
+  await invita(ana, 'nota.caro', 'primera'); await api('ocultar', { token: caro, con: 'nota.ana' })
+  await api('cancelarInvitacion', { token: ana, con: 'nota.caro' }); await invita(ana, 'nota.caro', 'insisto')
+  assert.equal(await ve(caro, 'nota.ana'), null)
+  pasan(31, 'nota.ana'); await invita(ana, 'nota.caro', 'segunda')
+  assert.equal((await nota(caro, 'nota.ana'))[0], 'segunda')
+  await api('denunciar', { token: caro, con: 'nota.ana', motivo: 'otro' })
+  enBase((bd) => {
+    const d = bd.prepare("SELECT id, copia FROM denuncias WHERE contra = 'nota.ana'").get()
+    assert.equal(JSON.parse(d.copia).nota, 'segunda')
+    bd.prepare('DELETE FROM denuncias WHERE id = ?').run(d.id)
+  })
+})
+
 test('una base de antes: las rechazadas esperan 30 días desde que se actualiza', async () => {
   const gala = await alta('rec.gala'); const hugo = await alta('rec.hugo'); const ines = await alta('rec.ines')
   for (const con of ['rec.hugo', 'rec.ines']) await api('enviar', { token: gala, con, ref: 'JHN.6.35' })

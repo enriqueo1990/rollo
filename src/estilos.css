@@ -555,6 +555,13 @@ details .formatos { margin: 4px 0 12px; }
 .invitaciones li > button:first-child { flex: 1; min-width: 0; border: 0; }
 .chats li > .boton { display: block; width: auto; min-height: 44px; flex: none; padding: 8px 18px; border: 0; }
 .chats li > .icono { display: grid; grid-template-columns: none; place-items: center; width: 44px; min-height: 44px; flex: none; padding: 0; border: 0; color: var(--tenue); }
+/* Lo que escribió quien invita: es de otra persona, y se tiene que notar. */
+.nota { font-style: italic; overflow-wrap: anywhere; }
+.chats li:has(> .nota) { flex-wrap: wrap; }
+.chats li > .nota { flex-basis: 100%; margin: -8px 0 12px 58px; line-height: 1.3; }
+.presentarse label { display: block; font-weight: 700; }
+.presentarse input { display: block; margin: 6px 0 10px; font-weight: 500; }
+.presentarse .botones { margin: 0; }
 .conectado { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; background: var(--suave); }
 .conectado p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .sugeridas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
@@ -564,7 +571,7 @@ details .formatos { margin: 4px 0 12px; }
 .encontrado strong, .encontrado p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .encontrado .boton { padding: 10px 18px; }
 .encontrado .enviada { color: var(--tenue); font-weight: 700; }
-.encontrado > .menor, .encontrado > .error, .encontrado > .botones, .encontrado > .umbral { grid-column: 1 / -1; }
+.encontrado > .nota, .encontrado > .presentarse, .encontrado > .menor, .encontrado > .error, .encontrado > .botones, .encontrado > .umbral { grid-column: 1 / -1; }
 .encontrado .botones { margin: 8px 0 0; }
 .encontrado .boton.claro { background: #fff; }
 .encontrado > .umbral { padding: 12px 0 0; }
