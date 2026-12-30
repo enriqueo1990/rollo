@@ -533,6 +533,8 @@ function loUltimo(c) {
 }
 
 // Con segundo valor, deja el mensaje empezado en lugar de mandarlo.
+// En un chat sin mensajes: quedan escritas para mandarlas o cambiarlas.
+const PRIMERAS = ['¿Qué estás leyendo?', '¿Por qué puedo orar por ti?']
 const RAPIDAS = [['Uf, este'], ['Justo hoy'], ['Amén'], ['Lo necesitaba'], ['Me quedo con…', 'Me quedo con '], ['No entiendo…', 'Hay algo que no entiendo: '], ['¿Oramos por esto?']]
 
 // En la lista alcanza con saber más o menos cuándo.
@@ -984,7 +986,17 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       </div>
       <ul ref={lista} className="hilo" aria-live="polite" onScroll={({ currentTarget: l }) => { alFinal.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
         {!estado && !error && !mensajes.length && <Espera forma="globos" />}
-        {estado === 'amigos' && !mensajes.length && !salientes.length && <li className="vacio">Ya pueden escribirse. Cuéntale qué estás leyendo, o toca + para leer algo juntos.</li>}
+        {estado === 'amigos' && !mensajes.length && !salientes.length && (
+          <li className="vacio">
+            Ya pueden escribirse. ¿Cómo empezar?
+            {puede && (!texto || PRIMERAS.includes(texto)) && (
+              <div className="sugeridas" role="group" aria-label="Para empezar">
+                {PRIMERAS.map((t) => <button key={t} onClick={() => { setTexto(t); seguir() }}>{t}</button>)}
+                <button onClick={() => abrirHoja({ tipo: 'planes', con, nombre: persona.nombre })}>Leamos algo juntos</button>
+              </div>
+            )}
+          </li>
+        )}
         {hayMas && mensajes.length > 0 && <li className="anteriores"><button className="boton claro" disabled={trayendo} onClick={anteriores}>{trayendo ? 'Trayendo…' : 'Ver mensajes anteriores'}</button></li>}
         {mensajes.map((m, i) => {
           const hora = pausa(mensajes[i - 1], m)
@@ -1074,7 +1086,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           responder={() => { setApretado(null); requestAnimationFrame(() => responder(apretado)) }} amar={() => { setApretado(null); amar(apretado) }} />
       )}
       {opciones && (
-        <HojaOpciones {...{ con, bloqueado, verAyuda }} cerrar={() => setOpciones(false)} salir={volver}
+        <HojaOpciones {...{ con, bloqueado, verAyuda }} amigos={estado === 'amigos'} cerrar={() => setOpciones(false)} salir={volver}
           verPerfil={persona && (() => verPersona(persona))} hayMensajes={mensajes.length > 0} />
       )}
     </main>
@@ -1103,7 +1115,7 @@ function HojaMensaje({ m, frase, amado, puede, responder, amar, cerrar }) {
 
 const MOTIVOS = [['acoso', 'Me molesta, me amenaza o insiste'], ['sexual', 'Me pide o me manda algo sexual'], ['suplantacion', 'Se hace pasar por otra persona'], ['otro', 'Otra cosa']]
 
-function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar, salir }) {
+function HojaOpciones({ con, bloqueado, amigos, verPerfil, verAyuda, hayMensajes, cerrar, salir }) {
   const [paso, setPaso] = useState(null)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -1127,6 +1139,7 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
         <ul className="opciones">
           {verPerfil && <li><button onClick={luego(verPerfil)}>Ver perfil</button></li>}
           {hayMensajes && <li><button onClick={() => setPaso('quitar')}>Quitar conversación</button></li>}
+          {amigos && !bloqueado && <li><button onClick={() => setPaso('amigo')}>Quitar de mis amigos</button></li>}
           <li><button className={bloqueado ? undefined : 'grave'} disabled={ocupado} onClick={bloqueado ? hacer('bloquear', { valor: false }, irse) : () => setPaso('bloquear')}>{bloqueado ? 'Desbloquear' : 'Bloquear'}</button></li>
           <li><button className="grave" onClick={() => setPaso('denunciar')}>Denunciar</button></li>
         </ul>
@@ -1135,6 +1148,12 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
         <>
           <p>Se vacía para ti y sale de tu lista. Siguen siendo amigos: ves sus historias, puedes escribirle, y si te escribe aparece de nuevo.</p>
           <div className="botones"><button className="boton" disabled={ocupado} onClick={hacer('ocultar', {}, irse)}>Quitar</button><button className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
+        </>
+      )}
+      {paso === 'amigo' && (
+        <>
+          <p>Ya no podrán escribirse ni ver sus historias y guardados, y la conversación sale de tu lista. No le avisamos. Si cambias de idea, busca su usuario y acéptalo.</p>
+          <div className="botones"><button className="boton" disabled={ocupado} onClick={hacer('quitarAmigo', {}, irse)}>Quitar</button><button className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
         </>
       )}
       {paso === 'bloquear' && (

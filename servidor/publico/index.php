@@ -68,6 +68,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS denuncias (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, quien TEXT NOT NULL, contra TEXT NOT NULL, motivo TEXT NOT NULL, detalle TEXT NOT NULL, copia TEXT NOT NULL, avisada INTEGER NOT NULL DEFAULT 0, resuelta INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS visitas (dia TEXT NOT NULL, red TEXT NOT NULL, vuelve INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, red, vuelve)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS escribiendo (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, hasta INTEGER NOT NULL, PRIMARY KEY (de, a)) WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS codigos (hash TEXT PRIMARY KEY, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL, pase INTEGER NOT NULL DEFAULT 0, usos INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
     // "de" acepta conversar con "a". Son amigos cuando los dos se aceptaron.
@@ -91,6 +92,11 @@ function actualizar(PDO $bd): void {
     $bd->exec('CREATE INDEX IF NOT EXISTS invitaciones_a ON invitaciones (a, leida);
         CREATE INDEX IF NOT EXISTS aceptados_a ON aceptados (a)');
     $columnas = fn (string $tabla) => $bd->query("PRAGMA table_info($tabla)")->fetchAll(PDO::FETCH_COLUMN, 1);
+    // Si ya se le recordó a quien la recibió. A las que ya estaban no se les recuerda: serían muchos avisos juntos.
+    if (!in_array('recordada', $columnas('invitaciones'), true)) {
+        $bd->exec('ALTER TABLE invitaciones ADD COLUMN recordada INTEGER NOT NULL DEFAULT 0');
+        $bd->exec('UPDATE invitaciones SET recordada = 1');
+    }
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
     if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
@@ -395,7 +401,7 @@ function hacerseAmigos(array $yo, array $o): void {
 const ESPERA = 30 * 86400; // entre una invitación y la segunda, y desde que la rechazaron
 const POR_DIA = 30;
 // Si a quien la recibió no hay que mostrársela. La segunda vuelve a verse a los 30 días del primer rechazo; después de dos, nunca más.
-function rechazada(): string { return 'i.rechazos > 0 AND NOT (i.rechazos = 1 AND i.segunda = 1 AND i.rechazada <= ' . (time() - ESPERA) . ')'; }
+function rechazada(?int $ahora = null): string { return 'i.rechazos > 0 AND NOT (i.rechazos = 1 AND i.segunda = 1 AND i.rechazada <= ' . (($ahora ?? time()) - ESPERA) . ')'; }
 function llego(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM invitaciones i WHERE i.de = ? AND i.a = ? AND NOT (' . rechazada() . ')', [$de, $a]); }
 // Si puedo mandarla por segunda vez. Depende solo de cuándo la mandé: si mirara el rechazo, lo contaría.
 function otraVez(int $de, int $a): bool {
@@ -408,6 +414,27 @@ function mandarInvitacion(int $de, int $a): bool {
     if (correr('INSERT OR IGNORE INTO invitaciones (de, a, t) VALUES (?, ?, ?)', [$de, $a, time()])->rowCount()) return true;
     // Ya la había mandado. Antes de los 30 días, o si ya fueron dos, queda como estaba.
     return correr('UPDATE invitaciones SET segunda = 1, t = ?, leida = 0 WHERE de = ? AND a = ? AND segunda = 0 AND t <= ?', [time(), $de, $a, time() - ESPERA])->rowCount() && llego($de, $a);
+}
+// El código que se muestra en persona: conecta sin esperar a que lo acepten. Dura poco y sirve para varios.
+// Quien lo abre recibe un pase propio, de un solo uso y que dura más, por si primero tiene que crear su cuenta.
+const CODIGO = 300;
+const PASE = 3600;
+const POR_CODIGO = 60;
+function nuevoCodigo(int $de, int $dura, bool $pase): array {
+    correr('DELETE FROM codigos WHERE vence <= ?', [time()]);
+    $codigo = b64(random_bytes(16));
+    correr('INSERT INTO codigos (hash, usuario, vence, pase) VALUES (?, ?, ?, ?)', [hash('sha256', $codigo), $de, time() + $dura, (int) $pase]);
+    return ['codigo' => $codigo, 'dura' => $dura];
+}
+// Lo mostró uno y lo confirmó el otro: los dos aceptaron, aunque antes alguno hubiera rechazado.
+function conectar(array $yo, array $o): void {
+    aceptar($yo['id'], $o['id']);
+    aceptar($o['id'], $yo['id']);
+    correr('DELETE FROM ocultos WHERE (de = :yo AND a = :otro) OR (de = :otro AND a = :yo)', ['yo' => $yo['id'], 'otro' => $o['id']]);
+    correr('UPDATE invitaciones SET leida = 1, rechazada = NULL, rechazos = 0 WHERE de = ? AND a = ?', [$o['id'], $yo['id']]);
+    // Sin leer: así también se ve en la lista de quien lo mostró.
+    correr('INSERT INTO invitaciones (de, a, t) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET t = excluded.t, leida = 0, rechazada = NULL, rechazos = 0', [$yo['id'], $o['id'], time()]);
+    $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => $yo['nombre'], 'texto' => 'Se conectó contigo con tu código. Ya pueden escribirse']);
 }
 function estado(bool $mia, bool $suya): string { return $mia ? ($suya ? 'amigos' : 'enviada') : ($suya ? 'recibida' : 'nueva'); }
 // Una lectura es de dos, y solo mientras sigan siendo amigos.
@@ -532,6 +559,15 @@ function atender(array $e, string $ip): array {
         if (!in_array($e['red'] ?? null, REDES, true)) fallar(400, 'Datos incompletos');
         correr('INSERT INTO visitas VALUES (?, ?, ?, 1) ON CONFLICT (dia, red, vuelve) DO UPDATE SET n = n + 1 WHERE n < 100000', [gmdate('Y-m-d'), $e['red'], empty($e['vuelve']) ? 0 : 1]);
         return [];
+    }
+    if ($accion === 'abrirCodigo') {
+        // Sin cuenta todavía. Si venció o no existe, no hay pase y queda la invitación de siempre.
+        limitar("codigo|$ip", 600, 3600);
+        $h = hash('sha256', campo($e, 'codigo', 40));
+        $u = fila('SELECT u.id FROM codigos c JOIN usuarios u ON u.id = c.usuario WHERE c.hash = ? AND u.usuario = ? AND c.pase = 0 AND c.vence > ? AND u.suspendido = 0', [$h, nombreUsuario($e, 'con'), time()]);
+        if (!$u || !correr('UPDATE codigos SET usos = usos + 1 WHERE hash = ? AND usos < ?', [$h, POR_CODIGO])->rowCount()) return ['pase' => null];
+        $p = nuevoCodigo($u['id'], PASE, true);
+        return ['pase' => $p['codigo'], 'dura' => $p['dura']];
     }
     if ($accion === 'registro') {
         $usuario = nombreUsuario($e, 'usuario');
@@ -730,6 +766,27 @@ function atender(array $e, string $ip): array {
             // El aviso no dice quién es: el nombre lo escribió alguien que todavía no conoce.
             if (mandarInvitacion($id, $o['id'])) $GLOBALS['despues'] = fn () => notificar($o['id'], ['con' => $yo['usuario'], 'titulo' => 'Tienes una invitación', 'texto' => 'Alguien quiere conectar contigo. Mira quién es']);
             return ['estado' => 'enviada'];
+        case 'codigo':
+            limitar("codigos|$id", 60, 3600);
+            return nuevoCodigo($id, CODIGO, false);
+        case 'conectar':
+            limitar("invitar|$id", 60, 600);
+            $o = otro($e, $yo);
+            if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
+            if (bloqueado($o['id'], $id)) fallar(403, 'No puedes invitar a esta persona');
+            $vale = correr('DELETE FROM codigos WHERE hash = ? AND usuario = ? AND pase = 1 AND vence > ?', [hash('sha256', campo($e, 'pase', 40)), $o['id'], time()])->rowCount() > 0;
+            $eran = acepta($id, $o['id']) && acepta($o['id'], $id);
+            if ($vale && !$eran) conectar($yo, $o);
+            return ['estado' => estado(acepta($id, $o['id']), acepta($o['id'], $id)), 'vencido' => !$vale && !$eran];
+        case 'quitarAmigo':
+            // Como si hubiera rechazado su invitación: la otra persona no se entera, y buscándola se puede volver atrás.
+            $o = otro($e, $yo);
+            if (!acepta($id, $o['id']) || !acepta($o['id'], $id)) fallar(404, 'Ya no son amigos');
+            correr('DELETE FROM aceptados WHERE de = ? AND a = ?', [$id, $o['id']]);
+            correr('INSERT INTO invitaciones (de, a, t, leida, rechazada, rechazos, recordada) VALUES (:otro, :yo, :t, 1, :t, 1, 1)
+                ON CONFLICT DO UPDATE SET t = :t, leida = 1, segunda = 0, rechazada = :t, rechazos = 1, recordada = 1', ['otro' => $o['id'], 'yo' => $id, 't' => time()]);
+            correr('UPDATE mensajes SET leido = 1 WHERE de = ? AND para = ?', [$o['id'], $id]);
+            return [];
         case 'cancelarInvitacion':
             limitar("invitar|$id", 60, 600);
             $o = otro($e, $yo);

@@ -238,6 +238,12 @@ test('avisa a quien recibe, cifrado', async () => {
   await api('ponerHoy', { token: juan, ref: 'PSA.1.1' }); await api('responderHoy', { token: ines, con: 'juan', texto: '🙏' })
   assert.equal(descifrar(avisos.pop().cuerpo, ecdh, secreto).texto, 'Reaccionó 🙏 a tu historia:')
 
+  // Quien mostró su código sabe quién se conectó.
+  const { pase } = await api('abrirCodigo', { con: 'juan', codigo: (await api('codigo', { token: juan })).codigo })
+  await api('conectar', { token: await alta('cod.ivi'), con: 'juan', pase })
+  const conecto = descifrar(avisos.pop().cuerpo, ecdh, secreto)
+  assert.deepEqual([conecto.con, conecto.titulo, conecto.texto], ['cod.ivi', 'COD.IVI', 'Se conectó contigo con tu código. Ya pueden escribirse'])
+
   // Pasaje de hoy: a su hora local, una vez, y hasta dos horas tarde.
   assert.equal((await api('preferirAvisos', { token: juan, detalle: true, hora: 480, zona: 'Nada/Nada' })).estado, 400)
   await api('preferirAvisos', { token: juan, detalle: true, hora: 480, zona: 'America/Argentina/Buenos_Aires' })
@@ -607,6 +613,123 @@ test('cancelar una invitación la saca, y no sirve para insistir', async () => {
   // Bloquear corta también la segunda.
   await api('bloquear', { token: fabi, con: 'rec.dario', valor: true })
   assert.equal((await api('invitar', { token: dario, con: 'rec.fabi' })).estado, 403)
+})
+
+const enBase = (f) => { const bd = new DatabaseSync(join(dir, 'bd.sqlite')); try { return f(bd) } finally { bd.close() } }
+
+test('el código que se muestra en persona conecta a varios, sin esperar', async () => {
+  const ana = await alta('cod.ana'); const beto = await alta('cod.beto'); const caro = await alta('cod.caro')
+  assert.equal((await api('codigo')).estado, 401)
+  const { codigo, dura } = await api('codigo', { token: ana })
+  assert.match(codigo, /^[\w-]{22}$/); assert.equal(dura, 300)
+  enBase((bd) => assert.ok(!JSON.stringify(bd.prepare('SELECT * FROM codigos').all()).includes(codigo), 'se guarda solo el hash'))
+  // Vale solo con el usuario de quien lo muestra, y no sirve como pase.
+  assert.equal((await api('abrirCodigo', { con: 'cod.beto', codigo })).pase, null)
+  assert.equal((await api('conectar', { token: beto, con: 'cod.ana', pase: codigo })).vencido, true)
+  assert.equal(await ve(ana, 'cod.beto'), null)
+
+  const { pase } = await api('abrirCodigo', { con: 'cod.ana', codigo })
+  assert.deepEqual(await api('conectar', { token: beto, con: 'cod.ana', pase }), { estado: 'amigos', vencido: false })
+  assert.deepEqual([await ve(ana, 'cod.beto'), await ve(beto, 'cod.ana')], [['amigos', 1, false], ['amigos', 0, false]], 'a quien lo mostró le figura como nuevo')
+  assert.ok((await api('enviar', { token: beto, con: 'cod.ana', texto: 'hola' })).id)
+  assert.equal((await api('conectar', { token: caro, con: 'cod.ana', pase })).vencido, true, 'cada pase se usa una vez')
+  assert.equal(await ve(ana, 'cod.caro'), null)
+
+  // Sin cuenta: lo abre a tiempo, tarda en crearla, y mientras tanto el código ya no sirve para otros.
+  const suyo = (await api('abrirCodigo', { con: 'cod.ana', codigo })).pase
+  enBase((bd) => bd.exec('UPDATE codigos SET vence = vence - 400'))
+  assert.deepEqual(await api('abrirCodigo', { con: 'cod.ana', codigo }), { estado: 200, pase: null })
+  const dani = await alta('cod.dani')
+  assert.equal((await api('conectar', { token: dani, con: 'cod.ana', pase: suyo })).estado, 'amigos')
+  // El pase también vence, y queda la invitación de siempre.
+  const otro = (await api('codigo', { token: ana })).codigo
+  const tarde = (await api('abrirCodigo', { con: 'cod.ana', codigo: otro })).pase
+  enBase((bd) => bd.exec('UPDATE codigos SET vence = vence - 3700'))
+  assert.deepEqual(await api('conectar', { token: caro, con: 'cod.ana', pase: tarde }), { estado: 'nueva', vencido: true })
+  assert.equal((await api('invitar', { token: caro, con: 'cod.ana' })).estado, 'enviada')
+  await api('codigo', { token: ana })
+  assert.equal(enBase((bd) => bd.prepare("SELECT COUNT(*) n FROM codigos WHERE usuario = (SELECT id FROM usuarios WHERE usuario = 'cod.ana')").get().n), 1, 'los vencidos se borran')
+})
+
+test('el código: tope, bloqueos, y conecta aunque antes la hubieran rechazado', async () => {
+  const eva = await alta('cod.eva'); const fito = await alta('cod.fito'); const gus = await alta('cod.gus')
+  const paseDe = async (token, con) => (await api('abrirCodigo', { con, codigo: (await api('codigo', { token })).codigo })).pase
+  await api('invitar', { token: fito, con: 'cod.eva' }); await api('ocultar', { token: eva, con: 'cod.fito' })
+  assert.equal((await api('conectar', { token: fito, con: 'cod.eva', pase: await paseDe(eva, 'cod.eva') })).estado, 'amigos')
+  assert.deepEqual(await ve(eva, 'cod.fito'), ['amigos', 1, false])
+  // Al revés: quien escanea había rechazado un pasaje de la app anterior.
+  await api('enviar', { token: gus, con: 'cod.eva', ref: 'JHN.6.35' }); await api('ocultar', { token: eva, con: 'cod.gus' })
+  assert.equal((await api('conectar', { token: eva, con: 'cod.gus', pase: await paseDe(gus, 'cod.gus') })).estado, 'amigos')
+  assert.equal((await api('chats', { token: eva })).chats.find((c) => c.usuario === 'cod.gus').oculto, false)
+
+  const hebe = await alta('cod.hebe')
+  await api('bloquear', { token: eva, con: 'cod.hebe', valor: true })
+  assert.equal((await api('conectar', { token: hebe, con: 'cod.eva', pase: await paseDe(eva, 'cod.eva') })).estado, 403)
+  assert.equal((await api('conectar', { token: eva, con: 'cod.hebe', pase: await paseDe(hebe, 'cod.hebe') })).estado, 403)
+  assert.equal(await ve(hebe, 'cod.eva'), null)
+
+  const { codigo } = await api('codigo', { token: gus })
+  enBase((bd) => bd.exec("UPDATE codigos SET usos = 59 WHERE pase = 0 AND usuario = (SELECT id FROM usuarios WHERE usuario = 'cod.gus')"))
+  assert.ok((await api('abrirCodigo', { con: 'cod.gus', codigo })).pase)
+  assert.equal((await api('abrirCodigo', { con: 'cod.gus', codigo })).pase, null, 'hasta sesenta por código')
+})
+
+test('quitar a un amigo no se nota, y se puede volver atrás', async () => {
+  const lara = await alta('cod.lara'); const mito = await alta('cod.mito')
+  await amistar(lara, 'cod.lara', mito, 'cod.mito')
+  await api('enviar', { token: mito, con: 'cod.lara', texto: 'hola' })
+  assert.equal((await api('quitarAmigo', { token: lara, con: 'cod.mito' })).estado, 200)
+  assert.equal(await ve(lara, 'cod.mito'), null)
+  assert.deepEqual(await ve(mito, 'cod.lara'), ['enviada', 0, false], 'lo mismo que ve si lo bloquean')
+  assert.equal((await api('enviar', { token: mito, con: 'cod.lara', texto: 'hola?' })).estado, 403)
+  assert.equal((await api('quitarAmigo', { token: lara, con: 'cod.mito' })).estado, 404)
+  pasan(30, 'cod.mito')
+  assert.equal(await ve(lara, 'cod.mito'), null, 'no vuelve sola')
+  await api('aceptar', { token: lara, con: 'cod.mito' })
+  assert.deepEqual([(await ve(lara, 'cod.mito'))[0], (await ve(mito, 'cod.lara'))[0]], ['amigos', 'amigos'])
+  assert.equal((await api('chat', { token: lara, con: 'cod.mito' })).mensajes.at(-1).texto, 'hola', 'la conversación sigue')
+})
+
+test('una invitación sin responder se recuerda una vez, a los tres días', async () => {
+  const ecdh = createECDH('prime256v1'); ecdh.generateKeys()
+  const secreto = randomBytes(16)
+  const datos = { publica: ecdh.getPublicKey('base64url'), secreto: secreto.toString('base64url') }
+  const conTelefono = async (u) => { const token = await alta(u); await api('recibirAvisos', { token, destino: `http://127.0.0.1:${PUERTO + 2}/${u}`, ...datos }); return token }
+  // Los días se cuentan desde hoy a las cero, y la hora es la de Greenwich.
+  const HOY = Math.floor(Date.now() / 864e5) * 86400
+  const diario = async (dia, hora) => {
+    avisos.length = 0
+    await promisify(execFile)('php', ['servidor/diario.php'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_API_PHP: `${process.cwd()}/servidor/publico/index.php`, ROLLO_AHORA: String(HOY + dia * 86400 + hora * 3600) } })
+    return Object.fromEntries(avisos.filter((a) => a.url.startsWith('/rco.')).map((a) => [a.url.slice(1), descifrar(a.cuerpo, ecdh, secreto)]).filter(([, x]) => !x.dia))
+  }
+  const van = async (dia, hora) => Object.keys(await diario(dia, hora)).sort()
+  const de = {}
+  for (const u of ['uno', 'dos', 'tres']) de[u] = await alta(`rde.${u}`)
+  const invita = (u, con) => api('invitar', { token: de[u], con: `rco.${con}` })
+  const a = {}
+  for (const u of ['sola', 'varias', 'no', 'cancela', 'bloquea', 'acepta', 'tokio', 'vieja']) a[u] = await conTelefono(`rco.${u}`)
+  await api('preferirAvisos', { token: a.tokio, detalle: false, hora: 0, zona: 'Asia/Tokyo' })
+  for (const u of Object.keys(a)) await invita('uno', u)
+  await invita('dos', 'varias')
+  await api('ocultar', { token: a.no, con: 'rde.uno' })
+  await api('cancelarInvitacion', { token: de.uno, con: 'rco.cancela' })
+  await api('bloquear', { token: a.bloquea, con: 'rde.uno', valor: true })
+  await api('aceptar', { token: a.acepta, con: 'rde.uno' })
+  // Todas a las cero de hoy, menos la vieja.
+  enBase((bd) => { bd.exec(`UPDATE invitaciones SET t = ${HOY} WHERE de IN (SELECT id FROM usuarios WHERE usuario LIKE 'rde.%'); UPDATE invitaciones SET t = ${HOY - 20 * 86400} WHERE a = (SELECT id FROM usuarios WHERE usuario = 'rco.vieja')`) })
+
+  assert.deepEqual(await van(2, 17), [], 'antes de los tres días, nada')
+  assert.deepEqual(await van(3, 6), ['rco.tokio'], 'en Tokio son las tres de la tarde; donde no se sabe, es de noche')
+  const r = await diario(3, 17)
+  assert.deepEqual(Object.keys(r).sort(), ['rco.sola', 'rco.varias'], 'ni rechazadas, canceladas, bloqueadas, aceptadas o muy viejas')
+  assert.deepEqual(r['rco.sola'], { lista: true, titulo: 'Tienes una invitación sin responder', texto: 'Alguien quiere conectar contigo. Mira quién es', nuevos: 1 })
+  assert.equal(r['rco.varias'].titulo, 'Tienes 2 invitaciones sin responder')
+  assert.deepEqual([await van(3, 18), await van(4, 17), await van(9, 17)], [[], [], []], 'una sola vez')
+
+  // Al publicar, las que ya estaban no salen todas juntas.
+  await invita('tres', 'sola')
+  enBase((bd) => bd.exec(`UPDATE invitaciones SET t = ${HOY} WHERE de = (SELECT id FROM usuarios WHERE usuario = 'rde.tres'); ALTER TABLE invitaciones DROP COLUMN recordada; PRAGMA user_version = 0`))
+  assert.deepEqual(await van(3, 17), [])
 })
 
 test('una base de antes: las rechazadas esperan 30 días desde que se actualiza', async () => {

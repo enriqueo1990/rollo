@@ -555,6 +555,10 @@ details .formatos { margin: 4px 0 12px; }
 .invitaciones li > button:first-child { flex: 1; min-width: 0; border: 0; }
 .chats li > .boton { display: block; width: auto; min-height: 44px; flex: none; padding: 8px 18px; border: 0; }
 .chats li > .icono { display: grid; grid-template-columns: none; place-items: center; width: 44px; min-height: 44px; flex: none; padding: 0; border: 0; color: var(--tenue); }
+.conectado { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; background: var(--suave); }
+.conectado p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.sugeridas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.sugeridas button { min-height: 44px; padding: 8px 16px; border-radius: 22px; box-shadow: inset 0 0 0 2px var(--boton); color: var(--boton); font-weight: 700; }
 .encontrado { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; max-width: 520px; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
 .encontrado > p { margin: 0; line-height: 1.25; }
 .encontrado strong, .encontrado p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

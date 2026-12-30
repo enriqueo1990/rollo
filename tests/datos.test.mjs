@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { TEMAS, PRIMERO } from '../src/datos/temas.js'
 import { LIBROS } from '../src/datos/libros.js'
 import { leerRef, refValida } from '../src/lib/ref.js'
-import { enlaceA, leerEnlace, invitacionDe } from '../src/lib/enlace.js'
+import { enlaceA, leerEnlace, invitacionDe, codigoDe } from '../src/lib/enlace.js'
 import { PASOS, repartir } from '../src/lib/memoria.js'
 import { PAISES, paisProbable, pideAyuda } from '../src/datos/ayuda.js'
 import { DEL_DIA, ecosNuevos, urge, fechaDe, ordenar, pasajeDelDia, conVisto } from '../src/lib/dia.js'
@@ -341,6 +341,10 @@ test('aprender de memoria: esconde de a poco, siempre igual, y nunca pierde text
 test('invitar: con cuenta el enlace dice quién; sin cuenta es la portada', () => {
   assert.equal(invitacionDe('ana', 'https://x'), 'https://x/#de=ana')
   assert.equal(invitacionDe(undefined, 'https://x'), 'https://x/')
+  const k = 'aB3_-'.repeat(4) + 'xy'
+  assert.equal(codigoDe('ana', k, 'https://x'), `https://x/#de=ana&k=${k}`)
+  assert.deepEqual(leerEnlace(`#de=ana&k=${k}`), { de: 'ana', codigo: k })
+  assert.deepEqual(leerEnlace('#de=ana&k=<b>'), { de: 'ana' }, 'un código raro queda en la invitación de siempre')
 })
 
 test('de lado: del chat se vuelve, y Explorar recorre sus secciones antes de cambiar de pestaña', () => {
