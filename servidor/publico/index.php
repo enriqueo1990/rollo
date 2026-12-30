@@ -865,17 +865,19 @@ function atender(array $e, string $ip): array {
             $estado = estado(acepta($id, $o['id']), acepta($o['id'], $id));
             return ['persona' => visto($o, $estado), 'estado' => $estado, 'nota' => notaPara($o['id'], $id), 'otraVez' => otraVez($id, $o['id']), 'bloqueado' => bloqueado($id, $o['id'])];
         case 'invitar':
-            // Dice «quiero ser tu amigo» y, si quiere, quién es. Queda pendiente hasta que la otra persona acepte.
+            // Dice «quiero ser tu amigo» y quién es. Queda pendiente hasta que la otra persona acepte.
             limitar("invitar|$id", 60, 600);
             $o = otro($e, $yo);
             $nota = notaDe($e);
             if (bloqueado($id, $o['id'])) fallar(403, 'Tienes bloqueada a esta persona');
             // Si la rechazaron, aquí se sigue viendo pendiente. Se puede mandar una vez más, a los 30 días.
             if (acepta($id, $o['id']) && !otraVez($id, $o['id'])) return ['estado' => estado(true, acepta($o['id'], $id))];
+            // La app de antes no manda la nota: sus invitaciones siguen saliendo.
+            if (isset($e['nota']) && !acepta($o['id'], $id) && preg_match_all('/\p{L}/u', $nota) < 3) fallar(400, 'Escribe quién eres, para que te reconozca');
             if (bloqueado($o['id'], $id)) {
                 // En la lista de un grupo, decir que no contaría el bloqueo: queda como enviada y no le llega.
                 if (is_int($e['grupo'] ?? null) && fila("SELECT COUNT(*) n FROM miembros WHERE grupo = ? AND usuario IN (?, ?) AND estado <> 'fuera'", [$e['grupo'], $id, $o['id']])['n'] === 2) {
-                    mandarInvitacion($id, $o['id']);
+                    mandarInvitacion($id, $o['id'], $nota);
                     return ['estado' => 'enviada'];
                 }
                 fallar(403, 'No puedes invitar a esta persona');

@@ -556,6 +556,7 @@ details .formatos { margin: 4px 0 12px; }
 .presentarse label { display: block; font-weight: 700; }
 .presentarse input { display: block; margin: 6px 0 10px; font-weight: 500; }
 .presentarse .botones { margin: 0; }
+.presentarse .error { margin: 0 0 10px; }
 .conectado { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; background: var(--suave); }
 .conectado p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
 .sugeridas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
@@ -1151,10 +1152,12 @@ a.boton { text-align: center; text-decoration: none; }
 .globo[data-suelto] > .escribe, .globo[data-sticker] > .escribe { padding: 0 4px 4px; }
 .personas { list-style: none; margin: 0 0 8px; padding: 0; }
 .personas li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid #dbe2e9; }
-.personas p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
+.personas li:has(> .al-invitar) { flex-wrap: wrap; }
+.personas li > p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
 .personas strong, .personas p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .personas p span, .personas .enviada { color: var(--tenue); }
-.personas .boton { flex: none; min-height: 44px; padding: 8px 16px; }
+.personas li > .boton { flex: none; min-height: 44px; padding: 8px 16px; }
+.al-invitar { flex-basis: 100%; padding: 4px 0 10px; }
 .personas .icono { flex: none; color: var(--tenue); }
 .invitado { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 6px; }
 .pie > .sin-mas textarea { padding-left: 14px; }

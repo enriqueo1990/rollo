@@ -739,6 +739,7 @@ test('quien invita puede decir quién es, y se ve solo mientras está pendiente'
   for (const mala of ['mira www.algo', 'https://x.y', 'entra a t.me/algo', 'algo.com', 'soy @ana en insta', 'mi número 11 5555-1234', 'sos una mierda', 'a'.repeat(81)]) {
     assert.equal((await invita(ana, 'nota.beto', mala)).estado, 400, mala)
   }
+  for (const corta of ['', '  ', '...', 'yo', '👋👋👋']) assert.equal((await invita(ana, 'nota.beto', corta)).estado, 400, corta)
   assert.equal(await ve(beto, 'nota.ana'), null, 'si la nota no sirve, no sale nada')
   assert.equal((await invita(ana, 'nota.beto', '  Soy Ana,\n del campamento 2025.Hola ')).estado, 'enviada')
   const dice = 'Soy Ana, del campamento 2025.Hola'
@@ -747,11 +748,11 @@ test('quien invita puede decir quién es, y se ve solo mientras está pendiente'
   // Al cancelar se va, y al invitar de nuevo vale la nueva.
   await api('cancelarInvitacion', { token: ana, con: 'nota.beto' })
   assert.deepEqual(await nota(beto, 'nota.ana'), [null, null, null])
-  await invita(ana, 'nota.beto')
+  assert.equal((await invita(ana, 'nota.beto')).estado, 'enviada', 'la app de antes no la manda')
   assert.deepEqual(await nota(beto, 'nota.ana'), [null, null, null])
   await api('cancelarInvitacion', { token: ana, con: 'nota.beto' }); await invita(ana, 'nota.beto', 'Ana, tu prima')
   assert.equal((await nota(beto, 'nota.ana'))[0], 'Ana, tu prima')
-  await api('aceptar', { token: beto, con: 'nota.ana' })
+  assert.equal((await invita(beto, 'nota.ana', '')).estado, 'amigos', 'para aceptar no hace falta')
   assert.deepEqual(await nota(beto, 'nota.ana'), [null, null, null])
   // Rechazada, no llega nada más hasta la segunda.
   await invita(ana, 'nota.caro', 'primera'); await api('ocultar', { token: caro, con: 'nota.ana' })

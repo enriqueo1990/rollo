@@ -225,6 +225,8 @@ export function HojaConectar({ invita, alInvitar, cerrar, avisar, irAChat }) {
     try {
       if (invita.codigo) await abrirCodigo()
       const { pase } = leer().invita ?? {}
+      // Sin el código no quedan conectados al instante: hace falta decir quién es.
+      if ((!pase || vencio) && nota === undefined && !chat) { setVencio(true); setOcupado(false); return }
       const { estado, vencido } = await pedir(pase && !vencio ? 'conectar' : 'invitar', { con: de, ...(pase && !vencio ? { pase } : { nota }) })
       if (vencido) { setVencio(true); setOcupado(false); return }
       refrescar()

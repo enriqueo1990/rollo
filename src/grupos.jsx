@@ -13,7 +13,7 @@ import { Retrato } from './perfil.jsx'
 import { Sticker } from './rulo-vivo.jsx'
 import { Rulo } from './rulo.jsx'
 import { Cerrar, Compartir, Flecha, Grupo, Puntos } from './iconos.jsx'
-import { FormDenuncia, Globo, HojaMensaje, LARGO, Saliente, cuando, pausa, resumen, useEnvio } from './mensajes.jsx'
+import { FormDenuncia, Globo, HojaMensaje, LARGO, Presentarse, Saliente, cuando, pausa, resumen, useEnvio } from './mensajes.jsx'
 
 // En la app un grupo se nombra como una conversación más: «#12».
 export const claveDe = (id) => `#${id}`
@@ -67,10 +67,11 @@ function Personas({ info, traer, quitar }) {
   const { chats } = useCuenta()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(null)
-  const invitar = async (con) => {
+  const [a, setA] = useState(null) // a quién se le está escribiendo la invitación
+  const invitar = async (con, nota) => {
     setOcupado(con)
     setError(null)
-    try { await pedir('invitar', { con, grupo: info.id }); refrescar(); await traer() } catch (x) { setError(x.message) }
+    try { await pedir('invitar', { con, nota, grupo: info.id }); setA(null); refrescar(); await traer() } catch (x) { setError(x.message) }
     setOcupado(null)
   }
   const fila = (p) => (
@@ -80,8 +81,14 @@ function Personas({ info, traer, quitar }) {
       {p.yo ? <span className="enviada">Tú</span>
         : p.estado === 'enviada' ? <span className="enviada">Enviada</span>
           : p.estado === 'bloqueado' ? <span className="enviada">Bloqueaste</span>
-            : ['nueva', 'recibida'].includes(p.estado) && <button className="boton claro" disabled={ocupado === p.usuario} aria-label={`${p.estado === 'nueva' ? 'Invitar' : 'Aceptar'} a @${p.usuario} como amigo`} onClick={() => invitar(p.usuario)}>{p.estado === 'nueva' ? 'Invitar' : 'Aceptar'}</button>}
+            : ['nueva', 'recibida'].includes(p.estado) && a !== p.usuario && <button className="boton claro" disabled={ocupado === p.usuario} aria-label={`${p.estado === 'nueva' ? 'Invitar' : 'Aceptar'} a @${p.usuario} como amigo`} onClick={() => { if (p.estado === 'nueva') { setError(null); setA(p.usuario) } else invitar(p.usuario) }}>{p.estado === 'nueva' ? 'Invitar' : 'Aceptar'}</button>}
       {quitar && !p.yo && <button className="icono" aria-label={`Quitar a @${p.usuario} del grupo`} onClick={() => quitar(p)}><Cerrar /></button>}
+      {a === p.usuario && p.estado === 'nueva' && (
+        <div className="al-invitar">
+          {error && <p className="error" role="alert">{error}</p>}
+          <Presentarse invitar={(nota) => invitar(p.usuario, nota)}><button type="button" className="boton claro" onClick={() => { setA(null); setError(null) }}>Ahora no</button></Presentarse>
+        </div>
+      )}
     </li>
   )
   const dentro = info.personas.filter((p) => p.dentro)
@@ -92,7 +99,7 @@ function Personas({ info, traer, quitar }) {
       <ul className="personas">{dentro.map(fila)}</ul>
       {faltan.length > 0 && <><h3>Todavía no aceptaron ({faltan.length})</h3><ul className="personas">{faltan.map(fila)}</ul></>}
       {info.personas.some((p) => p.estado === 'nueva') && <p className="menor">«Invitar» le envía una invitación para ser amigos. Hazlo solo si conoces a esa persona.</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && !a && <p className="error" role="alert">{error}</p>}
     </>
   )
 }

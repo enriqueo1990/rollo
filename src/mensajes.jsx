@@ -147,16 +147,21 @@ function Entrada({ luego, mirar }) {
 export function Presentarse({ invitar, boton = 'Enviar invitación', ocupado, children }) {
   const [nota, setNota] = useState('')
   const [yendo, setYendo] = useState(false)
+  const [falta, setFalta] = useState(false)
+  const campo = useRef(null)
   const enviar = async (e) => {
     e.preventDefault()
     if (yendo) return
+    // Las mismas tres letras que pide el servidor.
+    if ((nota.match(/\p{L}/gu) ?? []).length < 3) { setFalta(true); campo.current.focus(); return }
     setYendo(true)
     await invitar(nota.trim())
     setYendo(false)
   }
   return (
     <form className="presentarse" onSubmit={enviar}>
-      <label>Dile quién eres, si quieres<input value={nota} onChange={(e) => setNota(e.target.value)} maxLength="80" placeholder="Soy Marta, del coro" autoComplete="off" enterKeyHint="send" /></label>
+      <label>Dile quién eres<input ref={campo} value={nota} onChange={(e) => { setNota(e.target.value); setFalta(false) }} aria-required="true" aria-invalid={falta || undefined} maxLength="80" placeholder="Soy Marta, del coro" autoComplete="off" enterKeyHint="send" /></label>
+      {falta && <p className="error" role="alert">Escribe quién eres, para que te reconozca</p>}
       <div className="botones"><button className="boton" disabled={ocupado || yendo}>{boton}</button>{children}</div>
     </form>
   )
