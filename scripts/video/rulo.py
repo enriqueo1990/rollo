@@ -1,5 +1,5 @@
 # La voz de Rulo, la música y los sonidos de rulo.html: .video/rulo.wav
-# La voz es la de voz.py, si está en .video/voz/; si no, un balbuceo con las vocales de lo que dice.
+# La voz es la de voz.py, si está en scripts/video/voz/; si no, un balbuceo con las vocales de lo que dice.
 # Lee el guion de rulo.json. Deja en .video/rulo.json cuándo va cada línea y cuánto abre la boca en cada cuadro.
 import re,subprocess
 from sonidos import *
@@ -11,7 +11,7 @@ def leer(f):
     return a/np.sqrt((a[np.abs(a)>.02]**2).mean())*.2 # todas las líneas, al mismo volumen
 ANTES=.22 # lo que tarda en hablar al empezar una escena
 for g in G:
-    f=f"voz/{g['esc']}.mp3"
+    f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'voz',g['esc']+'.mp3')
     if not g.get('calla') and os.path.exists(f):
         g['v']=leer(f);g['d']=len(g['v'])/SR;g['dura']=max(g['dura'],np.ceil((ANTES+g['d']+.25+(1 if g['esc']=='pasto' else 0))*2)/2)
 for g in G: g['a']=t0;D[g['esc']]=t0;t0+=g['dura']
