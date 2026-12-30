@@ -44,7 +44,7 @@ const E={
  camara:{f:PE,g:[[0,'picara']],r:[540,2560,5.1],y:300,s:128},
  hola:{f:Y,g:[[0,'saluda']],r:[540,1735,2.35],y:270,s:128},
  admin:{f:AZ,g:[[0,'guina']],r:[540,1735,2.35],y:270,s:118},
- oveja:{f:RO,g:[[0,'']],r:[540,1735,2.35],y:330,s:136},
+ oveja:{f:RO,g:[[0,'']],r:[540,1735,2.35],y:270,s:130},
  pasto:{f:VE,g:[[0,'']],r:[540,1735,2.35],y:270,s:124},
  sigue:{f:VE,g:[[0,'salta']],r:[360,1735,1.75],y:300,s:136},
  app:{f:NO,g:[[0,'saluda']],r:[190,1735,1.12],y:170,s:112,clip:'bienvenida'},
@@ -96,16 +96,16 @@ async function cuadro(t){
   const cambio=[...s.g.map(g=>s.a+g[0])].filter(z=>z<=t).pop(),est=Math.sin(p(t,cambio,.32)*Math.PI)*(t>.5?.07:0);
   rulo.e.style.transform=`scale(${1+est*.7},${1-est})`;
   // la boca: abierta mientras suena cada vocal
-  const b=TI.boca[Math.round(t*30)]??0,$=rulo.$,mastica=esc==='pasto'&&u>1.7&&Math.floor((u-1.7)/.12)%2===0,ab=b>0||mastica;
+  const b=TI.boca[Math.round(t*30)]??0,$=rulo.$,mastica=esc==='pasto'&&u>TI.come&&Math.floor((u-TI.come)/.12)%2===0,ab=b>0||mastica;
   const A=$('#boca-abierta');
   if(calla){A.style.cssText='';$('#boca').style.display='';$('#boca-picara').style.display=''}
   else{A.style.cssText=`display:${ab?'block':'none'};transform-box:fill-box;transform-origin:50% 0;transform:scale(${mastica?.7:.8+.2*b},${mastica?.5:.35+.75*b})`;$('#boca').style.display=ab?'none':'block';$('#boca-picara').style.display='none'}
-  $('#bocado').style.display=esc==='pasto'&&u>1.35?'':'none';
+  $('#bocado').style.display=esc==='pasto'&&u>TI.come-.35?'':'none';
   const gaf=t>=D.admin+.3&&gi!=='lee';$('#gafete').style.display=gaf?'':'none';
   if(gaf){const z=back(p(t,D.admin+.3,.45));$('#gafete').style.cssText=`transform-origin:200px 250px;transform:rotate(${Math.sin((t-D.admin)*4)*3.5+(1-z)*30}deg) scale(${z})`}
   // globo
   const g=s.texto&&esc!=='verso';globo.style.display=g?'':'none';
-  if(g){const z=back(p(u,.08,.32)),fin=p(t,s.b-.12,.12);globo.innerHTML=palabras(s.texto,s.a+.14,.11)(t)+'<svg viewBox="0 0 92 72"><path d="M6 0H86Q70 44 22 70Q34 36 6 0Z" fill="#fff"/></svg>';
+  if(g){const z=back(p(u,.08,.32)),fin=p(t,s.b-.12,.12);globo.innerHTML=palabras(s.texto,s.a+.14,Math.max(.09,TI.dura[i]*.8/s.texto.split(/[ |]/).length))(t)+'<svg viewBox="0 0 92 72"><path d="M6 0H86Q70 44 22 70Q34 36 6 0Z" fill="#fff"/></svg>';
     globo.style.top=s.y+'px';globo.style.fontSize=s.s+'px';
     globo.style.transform=`translateX(-50%) scale(${z*(1-fin)}) rotate(${(1-z)*-6}deg)`;globo.style.transformOrigin='50% 110%';
     const c=globo.querySelector('svg');c.style.left=`calc(50% + ${Math.max(-250,Math.min(250,r[0]-540))}px - 46px)`;c.style.display=esc==='stickers'?'none':''}

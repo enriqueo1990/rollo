@@ -1,9 +1,19 @@
-# La voz de Rulo (un balbuceo con las vocales de lo que dice), la música y los sonidos de rulo.html: .video/rulo.wav
+# La voz de Rulo, la música y los sonidos de rulo.html: .video/rulo.wav
+# La voz es la de voz.py, si está en .video/voz/; si no, un balbuceo con las vocales de lo que dice.
 # Lee el guion de rulo.json. Deja en .video/rulo.json cuándo va cada línea y cuánto abre la boca en cada cuadro.
-import re
+import re,subprocess
 from sonidos import *
 G=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'rulo.json')))
 D={};t0=0
+def leer(f):
+    a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-f','s16le','-ac','1','-ar',str(SR),'-'],capture_output=True,check=True).stdout,'<i2')/32768
+    n=SR//50;e=np.sqrt(np.convolve(a*a,np.ones(n)/n,'same'));on=np.where(e>e.max()*.05)[0];a=a[max(0,on[0]-n):on[-1]+3*n]
+    return a/np.sqrt((a[np.abs(a)>.02]**2).mean())*.2 # todas las líneas, al mismo volumen
+ANTES=.22 # lo que tarda en hablar al empezar una escena
+for g in G:
+    f=f"voz/{g['esc']}.mp3"
+    if not g.get('calla') and os.path.exists(f):
+        g['v']=leer(f);g['d']=len(g['v'])/SR;g['dura']=max(g['dura'],np.ceil((ANTES+g['d']+.25+(1 if g['esc']=='pasto' else 0))*2)/2)
 for g in G: g['a']=t0;D[g['esc']]=t0;t0+=g['dura']
 TOTAL=t0;boca=np.zeros(int(TOTAL*30)+1)
 # --- la voz: pulsos con los formantes de cada vocal, aguda y saltarina
@@ -30,9 +40,11 @@ def habla(a,texto):
     return t
 for g in G:
     if g.get('calla'): continue
-    t=habla(g['a'],g['texto'])
-    if g.get('bee'): put(silaba('e',430,350,.62,13),g['a']+1.45,.26,0,.2);boca[int((g['a']+1.45)*30):int((g['a']+2.02)*30)]=1
-json.dump({'total':TOTAL,'desde':[g['a'] for g in G],'boca':[round(float(b),2) for b in boca]},open('rulo.json','w'))
+    if 'v' not in g: g['d']=habla(g['a'],g['texto'])-g['a']-ANTES;continue
+    # la boca sigue el volumen de la voz
+    n=SR//30;e=np.array([np.sqrt((g['v'][i:i+n]**2).mean()) for i in range(0,len(g['v'])-n,n)]);k=round((g['a']+ANTES)*30);boca[k:k+len(e)]=np.where(e>.05,np.clip(.35+e/.32,.4,1),0)
+COME=max(1.75,next(g['d'] for g in G if g['esc']=='pasto')+ANTES) # cuándo mastica
+json.dump({'total':float(TOTAL),'desde':[float(g['a']) for g in G],'dura':[round(g.get('d',0),2) for g in G],'come':COME,'boca':[round(float(b),2) for b in boca]},open('rulo.json','w'))
 # --- la música: cuica y pizzicato, a media voz para dejarlo hablar
 B0,B1=D['hola'],D['verso'];AC=['C','Am','F','G','C','Em','F','G'];i=0;a=B0
 while a<TOTAL-1.6:
@@ -67,7 +79,7 @@ for a in (.12,.32): put(fil(rng.normal(0,1,2400)*np.exp(-np.arange(2400)/500),70
 for e in ('hola','admin','oveja','pasto','sigue','app','noyo','verso','sigueme','fin'): put(soplo(.4,300,4500),D[e]-.05,.24,0,.15)
 put(pop(260,1100,.18),D['hola']+.1,.3)
 for k,m in enumerate((79,84,88)): put(marimba(m),D['admin']+.35+k*.08,.26,.2,.4)
-for k in range(5): put(pasa(rng.normal(0,1,2600)*np.exp(-np.arange(2600)/520),2600),D['pasto']+1.75+k*.24,.12,.1) # mastica
+for k in range(5): put(pasa(rng.normal(0,1,2600)*np.exp(-np.arange(2600)/520),2600),D['pasto']+COME+k*.24,.12,.1) # mastica
 for k in range(4): put(pop(330,820,.15),D['sigue']+.25+k*.5,.2,-.3+.2*k,.15)
 put(clic(),D['novedades']+.9,.45);put(pop(700,950,.07),D['novedades']+.9,.22)
 for k,m in enumerate((79,83,88)): put(marimba(m),D['novedades']+1.1+k*.12,.2,-.2,.4)
@@ -79,4 +91,11 @@ for f,*ev in json.load(open('clips/juego4.json')):
         for k,m in enumerate((79,84,88)): put(marimba(m),a+k*.06,.18,.3,.4)
 for k in range(6): put(pop(420+70*k,1100+110*k,.13),D['stickers']+.25+k*.3,.28,(-.4,0,.4)[k%3],.2)
 put(pop(260,1300,.2),D['fin']+.5,.35,0,.3)
+# la voz va al final: la música baja mientras habla
+baja=np.ones(len(L))
+for g in G:
+    if 'v' in g: i=int((g['a']+ANTES)*SR);baja[i:i+len(g['v'])]=.5
+baja=np.interp(np.arange(len(L)),np.arange(0,len(L),480),np.convolve(np.pad(baja[::480],12,'edge'),np.ones(25)/25,'valid'));L*=baja;Rr*=baja;rev*=baja
+for g in G:
+    if 'v' in g: put(g['v'],g['a']+ANTES,1.35,0,.05)
 guardar('rulo.wav',TOTAL)
