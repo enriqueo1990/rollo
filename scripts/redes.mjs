@@ -36,7 +36,7 @@ const loma = (y, alto, color, fase = 0) => `<path fill="${color}" d="M0 ${y + al
 const pie = (H, fondo, color, credito) => `<rect y="${H - 120}" width="${W}" height="120" fill="${fondo}"/>${texto('rollobiblia.com', W / 2, H - (credito ? 62 : 44), 48, 800, color, { centro: true })}${credito ? texto(CREDITO, W / 2, H - 24, 24, 500, color, { centro: true }) : ''}`
 
 const placas = {
-  '02-soy-rulo': (H, y) => `<rect width="${W}" height="${H}" fill="${SOL}"/>
+  'historia-soy-rulo': (H, y) => `<rect width="${W}" height="${H}" fill="${SOL}"/>
     ${texto(['Hola,', 'soy Rulo'], M, y + 150, 170, 800, N)}
     ${texto(['El rulo de mi frente es un rollo:', 'ahí llevo la Biblia para leerla contigo.'], M + 4, y + 430, 54, 500, N, { salto: 1.22 })}
     ${poner(oveja({ ojos: 'feliz', rubor: true }), 540, H - 150, H - y - 750)}${pie(H, N, SOL)}`,

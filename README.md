@@ -38,7 +38,7 @@ npm test
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
 | `src/datos/temas.js` | Temas y sus pasajes |
 
-Las placas y la foto de perfil para redes salen de `scripts/redes.mjs`; los videos cortos, de `scripts/video/cortos.sh`. Quedan en `diseno/redes/`, numerados en el orden en que se publican.
+Las placas y la foto de perfil para redes salen de `scripts/redes.mjs`; los videos cortos, de `scripts/video/cortos.sh`. Quedan en `diseno/redes/`, numerados en el orden en que se publican. El 01 es el video en que Rulo se presenta, que se arma aparte.
 
 Los videos de promoción se hacen con `scripts/video/hacer.sh`; cómo armar otro, en `scripts/video/LEEME.md`.
 

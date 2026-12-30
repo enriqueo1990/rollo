@@ -11,6 +11,6 @@ corto() { # nombre desde hasta
     -map '[v]' -map '[s]' -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
     -c:a aac -b:a 160k -movflags +faststart "diseno/redes/$1.mp4"
 }
-corto 01-mismo-dedo 0 20
+corto 02-mismo-dedo 0 20
 corto 04-como-llegas 20 32
 corto 07-mandale-un-pasaje 32 40
