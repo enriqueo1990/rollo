@@ -1,4 +1,4 @@
-// Dibuja un video (promo o amigos) cuadro por cuadro.
+// Dibuja un video (promo, amigos o rulo) cuadro por cuadro.
 //   node scripts/video/render.cjs promo hoja 0,2.5,12   capturas sueltas, para revisar: .video/hoja/
 //   node scripts/video/render.cjs promo trozo 0 600     cuadros 0 a 599 (30 por segundo): .video/cuadros-promo/
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path')
@@ -17,6 +17,7 @@ function pagina(video) {
   const toques = {}
   for (const f of fs.existsSync(SALE + '/clips') ? fs.readdirSync(SALE + '/clips') : []) if (f.endsWith('.json')) toques[f.slice(0, -5)] = JSON.parse(fs.readFileSync(`${SALE}/clips/${f}`))
   return fs.readFileSync(`${__dirname}/${video}.html`, 'utf8')
+    .replace('/*GUION*/', () => fs.readFileSync(`${__dirname}/${video}.json`, 'utf8')).replace('/*TIEMPOS*/', () => fs.readFileSync(`${SALE}/${video}.json`, 'utf8'))
     .replace('/*TOQUES*/', () => JSON.stringify(toques)).replace('/*FACES*/', () => letras).replace('/*RULO_CSS*/', () => entre('/* Cada pieza gira', '@media (prefers-reduced-motion')).replace('<!--RULO-->', () => rulo).replace('/*RULO_JS*/', () => entre('const lana =', 'const poner') + '\n')
 }
 
