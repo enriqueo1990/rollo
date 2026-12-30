@@ -9,7 +9,7 @@ import { anotarColores } from './paletas.js'
 export const URL_API = import.meta.env?.VITE_API ?? (import.meta.env?.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
-let estado = { token: null, yo: null, eco: null, chats: null, grupos: null, hoy: null, historias: [], lecturas: [] }
+let estado = { fallo: null, token: null, yo: null, eco: null, chats: null, grupos: null, hoy: null, historias: [], lecturas: [] }
 const disco = crearDisco(CLAVE, () => ponerAlDia())
 estado = { ...estado, ...disco.nuevo() }
 anotarColores(estado.yo)
@@ -23,7 +23,8 @@ try { cajon = crearCaja(localStorage) } catch { /* bloqueado: vive en memoria */
 export const enviarA = (con, datos) => (con[0] === '#' ? pedir('enviarGrupo', { id: +con.slice(1), ...datos }) : pedir('enviar', { con, ...datos }))
 export const salida = crearSalida((_, { con, ...datos }) => enviarA(con, datos), cajon)
 
-const SIN_NADA = { chats: null, grupos: null, hoy: null, historias: [], lecturas: [], eco: null }
+// `fallo`: por qué no se pudieron traer las conversaciones la última vez. No se guardan en el dispositivo: sin red no hay qué mostrar.
+const SIN_NADA = { fallo: null, chats: null, grupos: null, hoy: null, historias: [], lecturas: [], eco: null }
 // En otra pestaña se entró, se salió o se cambió el perfil: esta sigue a la misma cuenta. Dice si cambió la sesión.
 export function ponerAlDia() {
   const otro = disco.nuevo()
@@ -102,13 +103,19 @@ export async function refrescar() {
     const eco = de ? { ...de, dia } : null
     // `yo` también viene: el perfil pudo cambiar en otro dispositivo.
     if (token === estado.token && JSON.stringify([chats, grupos, yo, hoy, historias, lecturas, eco]) !== JSON.stringify([estado.chats, estado.grupos, estado.yo, estado.hoy, estado.historias, estado.lecturas, estado.eco])) poner({ chats, grupos, yo, hoy, historias, lecturas, eco })
-  } catch { /* se reintenta en la próxima vuelta */ }
+    if (token === estado.token && estado.fallo) poner({ fallo: null })
+  } catch (x) {
+    // Se reintenta en la próxima vuelta.
+    const fallo = x.estado ? 'servidor' : 'red'
+    if (token === estado.token && estado.fallo !== fallo) poner({ fallo })
+  }
 }
 setInterval(refrescar, 45000)
 document.addEventListener('visibilitychange', refrescar)
 refrescar()
 if (estado.yo) salida.cargar(estado.yo.usuario)
 addEventListener('online', salida.insistir)
+addEventListener('online', refrescar)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) salida.insistir() })
 
 // Historias de amigos que todavía no vi. De cada uno se anota hasta cuál llegué.

@@ -179,7 +179,7 @@ export function Presentarse({ invitar, boton = 'Enviar invitación', ocupado, ch
 }
 
 function Lista({ activa, abrirChat, abrirHoja }) {
-  const { yo, chats, grupos } = useCuenta()
+  const { yo, chats, grupos, fallo } = useCuenta()
   useEffect(() => { if (activa) refrescar() }, [activa])
   const invitaciones = chats?.filter((c) => c.estado === 'recibida') ?? []
   const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).concat(grupos?.filter((g) => g.estado === 'dentro') ?? []).sort((a, b) => urge(b) - urge(a) || b.t - a.t)
@@ -274,8 +274,23 @@ function Lista({ activa, abrirChat, abrirHoja }) {
           <button className="boton" onClick={() => abrirHoja({ tipo: 'enlace' })}>Mostrar mi código</button>
         </div>
       )}
-      {!chats && <Espera forma="chats" />}
+      {!chats && (fallo ? <SinCargar fallo={fallo} /> : <Espera forma="chats" />)}
     </>
+  )
+}
+
+function SinCargar({ fallo }) {
+  const [probando, setProbando] = useState(false)
+  const otra = async () => { setProbando(true); await Promise.all([refrescar(), new Promise((r) => setTimeout(r, 500))]); setProbando(false) }
+  return (
+    <div className="vacia">
+      <Rulo ojos="dormida" medida={110} />
+      <div role="status">
+        <h2>{fallo === 'red' ? 'Sin conexión' : 'No pudimos traer tus mensajes'}</h2>
+        <p>{fallo === 'red' ? 'Tus mensajes aparecen apenas vuelva.' : 'Es un problema nuestro. Prueba en un momento.'}</p>
+      </div>
+      <button className="boton" disabled={probando} onClick={otra}>{probando ? 'Probando…' : 'Reintentar'}</button>
+    </div>
   )
 }
 
