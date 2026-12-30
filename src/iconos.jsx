@@ -20,6 +20,7 @@ export const Completo = () => <Svg><path d="M4 6h16M4 12h16M4 18h11" /></Svg>
 export const Flecha = ({ arriba }) => <Svg><path d={arriba ? 'm5 15 7-7 7 7' : 'm5 9 7 7 7-7'} /></Svg>
 export const Abre = () => <Svg><path d="m7 10 5 5 5-5" /></Svg>
 export const Invitar = () => <Svg><circle cx="10" cy="8" r="4" /><path d="M3 20c.6-4 3.3-6 7-6 1.7 0 3.2.4 4.4 1.3M18.5 14.5v6M15.5 17.5h6" /></Svg>
+export const Grupo = () => <Svg><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 19.5c.5-3.7 3-5.5 6.5-5.5s6 1.8 6.5 5.5M15.5 5.3a3.5 3.5 0 0 1 0 6.4M18 14.6c2 .8 3.2 2.4 3.5 4.9" /></Svg>
 export const Panel = () => <Svg><path d="M5 20v-7M12 20V4M19 20v-11" /></Svg>
 export const Imagen = () => <Svg><rect x="3.5" y="4" width="17" height="16" rx="2.5" /><circle cx="9" cy="9.5" r="1.8" /><path d="m4 17.5 5-4 3.5 2.5 4-4 4 4" /></Svg>
 export const Texto = () => <Svg><path d="M4 6.5V5h16v1.5M12 5v14M9 19h6" /></Svg>
@@ -32,6 +33,7 @@ export const Tuerca = () => <Svg><circle cx="12" cy="12" r="3" /><path d="M12 3v
 export const Marcador = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M6.5 4h11v16.5L12 16.2l-5.5 4.3Z" /></Svg>
 export const Puntos = () => <Svg><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></Svg>
 export const Listo = () => <Svg width="18" height="18" strokeWidth="3.2"><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
+export const Callado = () => <Svg width="16" height="16"><path d="M6 16.5V11a6 6 0 0 1 9.5-4.9M18 10.5v6M4 16.5h12.5M10 20h4M4 4l16 16" /></Svg>
 export const Mas = () => <Svg><path d="M12 5v14M5 12h14" /></Svg>
 export const Perfil = ({ lleno }) => <Svg><circle cx="12" cy="8" r="4" fill={relleno(lleno)} /><path fill={relleno(lleno)} d="M4 20.5c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5H4Z" /></Svg>
 export const Mensaje = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 5h16v11.5h-8.5L7 20.5v-4H4V5Z" /></Svg>

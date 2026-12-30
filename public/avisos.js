@@ -43,13 +43,13 @@ async function armar(a) {
       }
     } else if (a.dice) texto = a.solo ? corto(a.dice, 220) : `${texto}: ${corto(a.dice, 180)}`
   } catch { if (a.dia) { titulo = 'Pasaje de hoy'; texto = 'Ya está el de hoy' } }
-  const tag = a.dia ? 'dia' : a.eco ? 'eco' : a.hoy ? `hoy-${a.hoy}` : a.con ? `chat-${a.con}` : a.lista ? 'invitaciones' : 'rollo'
-  return [titulo, { body: texto, image, icon: 'icono-192.png', lang: 'es', tag, renotify: true, data: { con: a.con, hoy: a.hoy, dia: a.dia, mia: a.mia, eco: a.eco, lista: a.lista } }]
+  const tag = a.dia ? 'dia' : a.eco ? 'eco' : a.hoy ? `hoy-${a.hoy}` : a.grupo ? `grupo-${a.grupo}` : a.con ? `chat-${a.con}` : a.lista ? 'invitaciones' : 'rollo'
+  return [titulo, { body: texto, image, icon: 'icono-192.png', lang: 'es', tag, renotify: true, data: { con: a.con, hoy: a.hoy, dia: a.dia, mia: a.mia, eco: a.eco, lista: a.lista, grupo: a.grupo } }]
 }
 
 // Lo que la misma persona escribió y sigue sin abrirse va en un solo aviso, con lo último al final.
 async function juntar([titulo, o]) {
-  if (!o.tag.startsWith('chat-')) return [titulo, o]
+  if (!/^(chat|grupo)-/.test(o.tag)) return [titulo, o]
   const linea = corto(o.body.replace(/\s*\n\s*/g, ' '), 120)
   const [antes] = await self.registration.getNotifications({ tag: o.tag }).catch(() => [])
   const { lineas = [], cuantos = 0 } = antes?.data ?? {}
@@ -77,12 +77,12 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
-  const { con, hoy, dia, mia, eco, lista } = e.notification.data ?? {}
+  const { con, hoy, dia, mia, eco, lista, grupo } = e.notification.data ?? {}
   e.waitUntil((async () => {
     const [v] = await abiertas()
-    if (!v) return self.clients.openWindow(dia ? './#dia' : eco ? './#eco' : mia ? `./#mia=${mia}` : hoy ? `./#hoy=${hoy}` : con ? `./#con=${con}` : lista ? './#mensajes' : './')
+    if (!v) return self.clients.openWindow(dia ? './#dia' : eco ? './#eco' : mia ? `./#mia=${mia}` : hoy ? `./#hoy=${hoy}` : grupo ? `./#grupo=${grupo}` : con ? `./#con=${con}` : lista ? './#mensajes' : './')
     await v.focus()
-    v.postMessage({ con, hoy, dia, mia, eco, lista })
+    v.postMessage({ con, hoy, dia, mia, eco, lista, grupo })
   })())
 })
 

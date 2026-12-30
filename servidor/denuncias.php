@@ -19,13 +19,16 @@ if ($orden === 'listar') {
 } elseif ($orden === 'ver') {
     $d = fila('SELECT * FROM denuncias WHERE id = ?', [$dato]) ?? exit("No existe\n");
     $c = json_decode($d['copia'], true);
-    echo "Denuncia {$d['id']}, {$hora($d['t'])}\nMotivo: {$d['motivo']}\nDe @{$d['quien']} contra @{$d['contra']}\nDetalle: {$d['detalle']}\nPerfil: {$c['nombre']} | {$c['bio']}\n" . (empty($c['nota']) ? '' : "En su invitación: {$c['nota']}\n") . "\n";
-    foreach ($c['mensajes'] as $m) echo $hora($m['t']) . ($m['suyo'] ? "  @{$d['contra']}: " : "  @{$d['quien']}: ") . ($m['ref'] ? "[{$m['ref']}] " : '') . "{$m['texto']}\n";
+    echo "Denuncia {$d['id']}, {$hora($d['t'])}\nMotivo: {$d['motivo']}\nDe @{$d['quien']} contra @{$d['contra']}\nDetalle: {$d['detalle']}\nPerfil: {$c['nombre']} | {$c['bio']}\n" . (empty($c['nota']) ? '' : "En su invitación: {$c['nota']}\n") . (isset($c['grupo']) ? "En el grupo: {$c['grupo']}\n" : '');
+    if (isset($c['denunciado'])) echo "Mensaje denunciado: {$hora($c['denunciado']['t'])}  " . ($c['denunciado']['ref'] ? "[{$c['denunciado']['ref']}] " : '') . "{$c['denunciado']['texto']}\n";
+    echo "\n";
+    foreach ($c['mensajes'] as $m) echo $hora($m['t']) . '  @' . ($m['de'] ?? ($m['suyo'] ? $d['contra'] : $d['quien'])) . ': ' . ($m['ref'] ? "[{$m['ref']}] " : '') . "{$m['texto']}\n";
     foreach ($c['historias'] ?? [] as $h) echo "{$hora($h['t'])}  Historia de @{$d['contra']}: [{$h['ref']}] {$h['frase']}\n";
 } elseif ($orden === 'resolver') {
     echo correr('UPDATE denuncias SET resuelta = 1 WHERE id = ?', [$dato])->rowCount() ? "Marcada como revisada\n" : "No existe\n";
 } elseif ($orden === 'suspender' || $orden === 'habilitar') {
     $n = correr('UPDATE usuarios SET suspendido = ? WHERE usuario = ?', [(int) ($orden === 'suspender'), $dato])->rowCount();
     if ($orden === 'suspender') correr('DELETE FROM sesiones WHERE usuario_id = (SELECT id FROM usuarios WHERE usuario = ?)', [$dato]);
+    if ($orden === 'suspender') ordenarGrupos(); // los que administraba pasan a otra persona
     echo $n ? "Listo: @$dato\n" : "No existe ese usuario\n";
 } else echo "No conozco esa orden\n";
