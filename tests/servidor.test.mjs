@@ -767,6 +767,175 @@ test('quien invita puede decir quién es, y se ve solo mientras está pendiente'
   })
 })
 
+// Grupos: ana es amiga de todos; entre los demás no se conocen.
+const grupoDe = async (p, otros) => {
+  const t = { ana: await alta(`${p}.ana`) }
+  for (const u of otros) { t[u] = await alta(`${p}.${u}`); await amistar(t.ana, `${p}.ana`, t[u], `${p}.${u}`) }
+  const { id } = await api('crearGrupo', { token: t.ana, nombre: 'Los del jueves', con: otros.map((u) => `${p}.${u}`) })
+  const g = (accion, u, datos) => api(accion, { token: t[u], id, ...datos })
+  return {
+    t, id, g,
+    entra: (u) => g('responderGrupo', u, { si: true }),
+    dice: (u, texto, x) => g('enviarGrupo', u, { texto, ...x }),
+    lee: async (u) => (await g('chatGrupo', u)).mensajes?.map((m) => m.texto),
+    lista: async (u) => (await api('chats', { token: t[u] })).grupos.find((x) => x.id === id) ?? null,
+    quienes: async (u) => (await g('grupo', u)).personas?.map((x) => [x.usuario.slice(p.length + 1), x.dentro, x.estado]),
+  }
+}
+
+test('grupo: antes de aceptar se ve quiénes están y nada de lo que dicen', async () => {
+  const { t, id, g, entra, dice, lee, lista, quienes } = await grupoDe('ga', ['beto', 'caro'])
+  assert.equal((await dice('ana', 'antes de que entren')).estado, 200)
+  const inv = await lista('beto')
+  assert.deepEqual([inv.estado, inv.nombre, inv.de, inv.nuevos, 'ultimo' in inv], ['invitado', 'Los del jueves', { usuario: 'ga.ana', nombre: 'GA.ANA' }, 1, false])
+  const r = await g('grupo', 'beto')
+  assert.deepEqual(r.personas.map((p) => Object.keys(p).sort().join()), Array(3).fill('creador,dentro,estado,nombre,usuario,yo'), 'solo usuario y nombre')
+  assert.deepEqual(await quienes('beto'), [['ana', true, 'amigos'], ['beto', false, null], ['caro', false, 'nueva']])
+  assert.equal((await lista('beto')).nuevos, 0, 'ya la vio')
+  for (const [a, d] of [['chatGrupo'], ['enviarGrupo', { texto: 'x' }], ['corazonGrupo', { mensaje: 1, valor: true }], ['silenciarGrupo', { valor: true }], ['invitarAGrupo', { con: ['ga.ana'] }]]) assert.equal((await g(a, 'beto', d)).estado, 404, a)
+  // Quien no fue invitado no ve nada.
+  const dani = await alta('ga.dani')
+  for (const a of ['grupo', 'chatGrupo', 'responderGrupo', 'salirDeGrupo']) assert.equal((await api(a, { token: dani, id, si: true })).estado, 404, a)
+  assert.equal((await api('grupo', { id })).estado, 401)
+  await entra('beto')
+  assert.deepEqual(await lee('beto'), [], 'lo de antes no se ve')
+  const viejo = (await g('chatGrupo', 'ana')).mensajes[0].id
+  await dice('ana', 'respondo a lo de antes', { responde: viejo })
+  assert.equal((await g('chatGrupo', 'beto')).mensajes[0].responde, null, 'tampoco citado')
+  assert.equal((await dice('beto', 'x', { responde: viejo })).estado, 404)
+  assert.equal((await g('corazonGrupo', 'beto', { mensaje: viejo, valor: true })).estado, 404)
+  // Desde la lista se invita a ser amigos, y compartir el grupo no da el perfil.
+  assert.equal((await api('invitar', { token: t.beto, con: 'ga.caro', grupo: id })).estado, 'enviada')
+  assert.deepEqual((await quienes('beto')).at(-1), ['caro', false, 'enviada'])
+  assert.deepEqual((await quienes('caro')).find(([u]) => u === 'beto'), ['beto', true, 'recibida'])
+  assert.equal((await api('enviar', { token: t.beto, con: 'ga.caro', texto: 'hola' })).estado, 403)
+})
+
+test('grupo: invita solo quien lo creó, solo a sus amigos y hasta treinta', async () => {
+  const { t, g, entra, quienes, lista } = await grupoDe('gb', ['beto', 'caro'])
+  await entra('beto')
+  const dani = await alta('gb.dani'); await amistar(t.beto, 'gb.beto', dani, 'gb.dani')
+  assert.equal((await g('invitarAGrupo', 'beto', { con: ['gb.dani'] })).estado, 403)
+  assert.equal((await g('invitarAGrupo', 'ana', { con: ['gb.dani'] })).estado, 403, 'no es su amigo')
+  for (const [a, d] of [['editarGrupo', { nombre: 'x' }], ['quitarDeGrupo', { con: 'gb.caro' }]]) assert.equal((await g(a, 'beto', d)).estado, 403, a)
+  for (const [nombre, con] of [['', ['gb.beto']], ['sos una mierda', ['gb.beto']], ['a'.repeat(41), ['gb.beto']], ['x', []], ['x', 'gb.beto'], ['x', [1]], ['x', ['nadie.asi']]]) {
+    assert.ok([400, 403].includes((await api('crearGrupo', { token: t.ana, nombre, con })).estado), JSON.stringify([nombre, con]))
+  }
+  assert.equal((await g('editarGrupo', 'ana', { nombre: ' Jueves  a la noche ' })).nombre, 'Jueves a la noche')
+  // El tope cuenta también a los que no contestaron.
+  enBase((bd) => {
+    for (let i = 0; i < 27; i++) bd.prepare("INSERT INTO usuarios (usuario, nombre, clave, creado) VALUES (?, 'x', 'x', 0)").run(`gb.r${i}`)
+    bd.prepare("INSERT INTO miembros (grupo, usuario, estado, t) SELECT (SELECT MAX(id) FROM grupos), id, 'invitado', 0 FROM usuarios WHERE usuario LIKE 'gb.r%'").run()
+  })
+  assert.equal((await quienes('ana')).length, 30)
+  const eva = await alta('gb.eva'); await amistar(t.ana, 'gb.ana', eva, 'gb.eva')
+  assert.equal((await g('invitarAGrupo', 'ana', { con: ['gb.eva'] })).estado, 400)
+  await g('quitarDeGrupo', 'ana', { con: 'gb.r0' })
+  assert.equal((await g('invitarAGrupo', 'ana', { con: ['gb.eva'] })).estado, 200)
+  // A quien sacan, deja de verlo, y se lo puede volver a invitar.
+  await g('quitarDeGrupo', 'ana', { con: 'gb.beto' })
+  assert.equal(await lista('beto'), null)
+  assert.equal((await g('chatGrupo', 'beto')).estado, 404)
+  // La invitación de quien dejó de ser amigo ya no se ve.
+  assert.equal((await lista('caro')).estado, 'invitado')
+  await api('quitarAmigo', { token: t.caro, con: 'gb.ana' })
+  assert.equal(await lista('caro'), null)
+  assert.equal((await entra('caro')).estado, 404)
+})
+
+test('grupo: rechazar no se nota, y no sirve insistir', async () => {
+  const { g, entra, lista, quienes, id } = await grupoDe('gc', ['beto'])
+  const insiste = async () => { await g('quitarDeGrupo', 'ana', { con: 'gc.beto' }); return g('invitarAGrupo', 'ana', { con: ['gc.beto'] }) }
+  const pasaron = (dias) => enBase((bd) => bd.prepare('UPDATE miembros SET rechazada = rechazada - ? WHERE grupo = ?').run(dias * 86400, id))
+  await g('responderGrupo', 'beto', { si: false })
+  assert.equal(await lista('beto'), null)
+  assert.deepEqual((await quienes('ana')).at(-1), ['beto', false, 'amigos'], 'sigue como invitado')
+  assert.deepEqual(await insiste(), { estado: 200, no: [] }, 'la misma respuesta de siempre')
+  assert.equal(await lista('beto'), null)
+  pasaron(31); await insiste()
+  assert.equal((await lista('beto')).estado, 'invitado', 'una vez más, a los 30 días')
+  await entra('beto'); await g('salirDeGrupo', 'beto')
+  assert.deepEqual((await quienes('ana')).length, 1, 'que se fue sí se ve')
+  assert.deepEqual((await g('invitarAGrupo', 'ana', { con: ['gc.beto'] })).no, ['gc.beto'])
+  pasaron(31); await insiste()
+  await g('responderGrupo', 'beto', { si: false }); pasaron(100); await insiste()
+  assert.equal(await lista('beto'), null, 'después de dos, no llega más')
+})
+
+test('grupo: quienes se bloquearon o dejaron de ser amigos no se ven, y el bloqueo no se cuenta', async () => {
+  const { t, id, g, entra, dice, lee, lista, quienes } = await grupoDe('gd', ['beto', 'caro', 'dani'])
+  for (const u of ['beto', 'caro', 'dani']) await entra(u)
+  await dice('beto', 'de beto'); await dice('caro', 'de caro'); await dice('ana', 'de ana')
+  const m = (await g('chatGrupo', 'beto')).mensajes.find((x) => x.texto === 'de beto').id
+  await g('corazonGrupo', 'caro', { mensaje: m, valor: true }); await g('corazonGrupo', 'ana', { mensaje: m, valor: true })
+  assert.deepEqual((await g('chatGrupo', 'beto')).corazones, [{ mio: false, id: m, n: 2 }])
+  await api('bloquear', { token: t.caro, con: 'gd.beto', valor: true })
+  assert.deepEqual([await lee('beto'), await lee('caro'), await lee('dani')], [['de beto', 'de ana'], ['de caro', 'de ana'], ['de beto', 'de caro', 'de ana']])
+  assert.deepEqual((await g('chatGrupo', 'beto')).corazones, [{ mio: false, id: m, n: 1 }])
+  await dice('caro', 'otra de caro'); assert.equal((await lista('beto')).nuevos, 0)
+  // Beto ve a Caro como a cualquiera; si la invita, parece enviada y a ella no le llega.
+  assert.deepEqual((await quienes('beto')).find(([u]) => u === 'caro'), ['caro', true, 'nueva'])
+  assert.deepEqual((await quienes('caro')).find(([u]) => u === 'beto'), ['beto', true, 'bloqueado'])
+  assert.equal((await api('invitar', { token: t.beto, con: 'gd.caro', grupo: id })).estado, 'enviada')
+  assert.deepEqual((await quienes('beto')).find(([u]) => u === 'caro'), ['caro', true, 'enviada'])
+  assert.equal(await ve(t.caro, 'gd.beto'), null)
+  assert.equal((await api('invitar', { token: t.dani, con: 'gd.caro', grupo: 999999 })).estado, 'enviada')
+  // Dejar de ser amigos hace lo mismo, hasta que lo sean otra vez.
+  await api('quitarAmigo', { token: t.dani, con: 'gd.ana' })
+  assert.ok(!(await lee('ana')).includes('de dani')); await dice('dani', 'de dani')
+  assert.ok(!(await lee('ana')).includes('de dani')); assert.ok(!(await lee('dani')).includes('de ana')); assert.ok((await lee('beto')).includes('de dani'))
+  assert.deepEqual((await quienes('dani')).find(([u]) => u === 'ana'), ['ana', true, 'separado'])
+  assert.deepEqual((await quienes('ana')).find(([u]) => u === 'dani'), ['dani', true, 'enviada'])
+  await api('aceptar', { token: t.dani, con: 'gd.ana' })
+  assert.ok((await lee('ana')).includes('de dani'))
+})
+
+test('grupo: pasa a quien está hace más, y el último en irse lo borra', async () => {
+  const { t, id, g, entra, dice, lee, lista, quienes } = await grupoDe('ge', ['beto', 'caro', 'dani'])
+  await entra('caro'); await entra('beto')
+  enBase((bd) => bd.prepare("UPDATE miembros SET t = t - 100 WHERE grupo = ? AND usuario = (SELECT id FROM usuarios WHERE usuario = 'ge.caro')").run(id))
+  await dice('ana', 'de ana'); await dice('beto', 'de beto'); await dice('beto', '')
+  assert.equal((await dice('beto', 'sos una mierda')).estado, 400)
+  await g('salirDeGrupo', 'ana')
+  assert.equal(await lista('ana'), null)
+  assert.equal((await lista('caro')).mio, true)
+  assert.equal(await lista('dani'), null, 'lo había invitado quien se fue')
+  assert.deepEqual(await lee('beto'), ['de ana', 'de beto'], 'lo que escribió queda')
+  const eva = await alta('ge.eva'); await amistar(t.caro, 'ge.caro', eva, 'ge.eva')
+  assert.equal((await g('invitarAGrupo', 'caro', { con: ['ge.eva'] })).estado, 200, 'invita a los suyos')
+  // Al borrar la cuenta se va también lo que escribió, y el grupo pasa.
+  await api('borrarCuenta', { token: t.ana, clave }); assert.deepEqual(await lee('beto'), ['de beto'])
+  await api('borrarCuenta', { token: t.caro, clave })
+  assert.deepEqual([(await lista('beto')).mio, (await quienes('beto')).length], [true, 1])
+  await g('salirDeGrupo', 'beto')
+  enBase((bd) => { for (const x of ['grupos WHERE id', 'miembros WHERE grupo', 'dichos WHERE grupo']) assert.equal(bd.prepare(`SELECT COUNT(*) n FROM ${x} = ?`).get(id).n, 0, x) })
+})
+
+test('grupo: avisos a cada uno, salvo a quien lo silenció o no se ve con quien escribe', async () => {
+  const { t, id, g, entra, dice, lista } = await grupoDe('gf', ['beto', 'caro', 'dani'])
+  const ecdh = createECDH('prime256v1'); ecdh.generateKeys()
+  const secreto = randomBytes(16)
+  for (const u of ['beto', 'caro', 'dani']) await api('recibirAvisos', { token: t[u], destino: `http://127.0.0.1:${PUERTO + 2}/gf.${u}`, publica: ecdh.getPublicKey('base64url'), secreto: secreto.toString('base64url') })
+  const llegan = async (f) => {
+    avisos.length = 0
+    await f(); await new Promise((r) => setTimeout(r, 400))
+    return Object.fromEntries(avisos.filter((a) => a.url.startsWith('/gf.')).map((a) => [a.url.slice(4), descifrar(a.cuerpo, ecdh, secreto)]))
+  }
+  const eva = await alta('gf.eva'); await amistar(t.ana, 'gf.ana', eva, 'gf.eva')
+  await api('recibirAvisos', { token: eva, destino: `http://127.0.0.1:${PUERTO + 2}/gf.eva`, publica: ecdh.getPublicKey('base64url'), secreto: secreto.toString('base64url') })
+  assert.deepEqual((await llegan(() => g('invitarAGrupo', 'ana', { con: ['gf.eva'] }))).eva, { grupo: id, titulo: 'GF.ANA', texto: 'Te invitó a un grupo. Mira quiénes están', nuevos: 1 })
+  for (const u of ['beto', 'caro', 'dani']) await entra(u)
+  await api('preferirAvisos', { token: t.beto, detalle: false, hora: null })
+  let r = await llegan(() => dice('ana', 'hola a todos'))
+  assert.deepEqual(Object.keys(r).sort(), ['beto', 'caro', 'dani'], 'ni a quien no aceptó')
+  assert.deepEqual([r.beto.grupo, r.beto.titulo, r.beto.texto, 'dice' in r.beto], [id, 'Los del jueves', 'GF.ANA escribió', false])
+  assert.equal(r.dani.dice, 'GF.ANA: hola a todos')
+  await g('silenciarGrupo', 'beto', { valor: true }); await api('bloquear', { token: t.caro, con: 'gf.ana', valor: true })
+  r = await llegan(() => dice('ana', 'otra'))
+  assert.deepEqual(Object.keys(r), ['dani'])
+  assert.deepEqual([(await lista('beto')).silencio, (await lista('beto')).nuevos], [true, 2])
+})
+
 test('una base de antes: las rechazadas esperan 30 días desde que se actualiza', async () => {
   const gala = await alta('rec.gala'); const hugo = await alta('rec.hugo'); const ines = await alta('rec.ines')
   for (const con of ['rec.hugo', 'rec.ines']) await api('enviar', { token: gala, con, ref: 'JHN.6.35' })
@@ -1100,6 +1269,27 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
   assert.match(php('denuncias', 'ver', '1'), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
   assert.match(php('denuncias', 'resolver', '1'), /revisada/)
+
+  // De un grupo: un mensaje bloquea a quien lo escribió; el grupo entero, se sale.
+  const { t, g, entra, dice, lee, lista } = await grupoDe('gz', ['beto', 'caro'])
+  await entra('beto'); await entra('caro')
+  await dice('caro', 'algo normal'); await dice('beto', 'FEO EN EL GRUPO')
+  const m = (await g('chatGrupo', 'caro')).mensajes.at(-1).id
+  const denuncia = (u, x) => g('denunciarGrupo', u, { motivo: 'acoso', ...x })
+  assert.equal((await denuncia('beto', { mensaje: m })).estado, 400, 'es suyo')
+  assert.equal((await denuncia('ana')).estado, 400, 'lo administra')
+  assert.equal((await denuncia('caro', { mensaje: 999999 })).estado, 404)
+  assert.equal((await denuncia('caro', { mensaje: m })).estado, 200)
+  assert.deepEqual(await lee('caro'), ['algo normal'])
+  const ultima = () => php('denuncias').trim().split('\n').at(-1)
+  assert.match(ultima(), /acoso  @gz\.caro contra @gz\.beto/)
+  assert.match(php('denuncias', 'ver', ultima().split(' ')[0]), /grupo: Los del jueves\nMensaje denunciado: .*FEO EN EL GRUPO[^]*@gz\.caro: algo normal\n.*@gz\.beto: FEO EN EL GRUPO/)
+  assert.equal((await denuncia('caro')).estado, 200)
+  assert.match(ultima(), /@gz\.caro contra @gz\.ana/)
+  assert.equal(await lista('caro'), null)
+  php('denuncias', 'suspender', 'gz.ana')
+  assert.equal((await lista('beto')).mio, true, 'el grupo de una cuenta suspendida pasa a otra')
+  php('denuncias', 'habilitar', 'gz.ana'); void t
 })
 
 test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () => {

@@ -84,6 +84,6 @@ export async function desactivarAvisos() {
 export async function limpiarAviso(con) {
   try {
     const r = await navigator.serviceWorker?.getRegistration()
-    for (const n of (await r?.getNotifications({ tag: `chat-${con}` })) ?? []) n.close()
+    for (const n of (await r?.getNotifications({ tag: con[0] === '#' ? `grupo-${con.slice(1)}` : `chat-${con}` })) ?? []) n.close()
   } catch { /* sin avisos */ }
 }

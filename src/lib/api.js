@@ -9,7 +9,7 @@ import { anotarColores } from './paletas.js'
 export const URL_API = import.meta.env?.VITE_API ?? (import.meta.env?.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
-let estado = { token: null, yo: null, eco: null, chats: null, hoy: null, historias: [], lecturas: [] }
+let estado = { token: null, yo: null, eco: null, chats: null, grupos: null, hoy: null, historias: [], lecturas: [] }
 const disco = crearDisco(CLAVE, () => ponerAlDia())
 estado = { ...estado, ...disco.nuevo() }
 anotarColores(estado.yo)
@@ -19,9 +19,11 @@ export const charlas = new Map()
 // Los mensajes que todavía están saliendo.
 let cajon = null
 try { cajon = crearCaja(localStorage) } catch { /* bloqueado: vive en memoria */ }
-export const salida = crearSalida((...a) => pedir(...a), cajon)
+// Un grupo se nombra «#12», junto a los usuarios.
+export const enviarA = (con, datos) => (con[0] === '#' ? pedir('enviarGrupo', { id: +con.slice(1), ...datos }) : pedir('enviar', { con, ...datos }))
+export const salida = crearSalida((_, { con, ...datos }) => enviarA(con, datos), cajon)
 
-const SIN_NADA = { chats: null, hoy: null, historias: [], lecturas: [], eco: null }
+const SIN_NADA = { chats: null, grupos: null, hoy: null, historias: [], lecturas: [], eco: null }
 // En otra pestaña se entró, se salió o se cambió el perfil: esta sigue a la misma cuenta. Dice si cambió la sesión.
 export function ponerAlDia() {
   const otro = disco.nuevo()
@@ -49,7 +51,7 @@ export const cuenta = () => estado
 export const useCuenta = () => useSyncExternalStore((o) => { oyentes.add(o); return () => oyentes.delete(o) }, () => estado)
 
 // Estos se repiten solos: cortarlos no pierde nada.
-const SE_REPITE = ['chats', 'chat', 'escribiendo', 'sincronizar', 'sincronizarNotas']
+const SE_REPITE = ['chats', 'chat', 'chatGrupo', 'grupo', 'escribiendo', 'sincronizar', 'sincronizarNotas']
 let enCurso = 0
 export const enviando = () => enCurso > 0 || salida.pendiente()
 
@@ -96,10 +98,10 @@ export async function refrescar() {
   if (!token || document.hidden) return
   try {
     const dia = fechaDe()
-    const { chats, yo, hoy, historias = [], lecturas = [], eco: de } = await pedir('chats', { dia, ref: pasajeDelDia(dia) })
+    const { chats, grupos = null, yo, hoy, historias = [], lecturas = [], eco: de } = await pedir('chats', { dia, ref: pasajeDelDia(dia) })
     const eco = de ? { ...de, dia } : null
     // `yo` también viene: el perfil pudo cambiar en otro dispositivo.
-    if (token === estado.token && JSON.stringify([chats, yo, hoy, historias, lecturas, eco]) !== JSON.stringify([estado.chats, estado.yo, estado.hoy, estado.historias, estado.lecturas, estado.eco])) poner({ chats, yo, hoy, historias, lecturas, eco })
+    if (token === estado.token && JSON.stringify([chats, grupos, yo, hoy, historias, lecturas, eco]) !== JSON.stringify([estado.chats, estado.grupos, estado.yo, estado.hoy, estado.historias, estado.lecturas, estado.eco])) poner({ chats, grupos, yo, hoy, historias, lecturas, eco })
   } catch { /* se reintenta en la próxima vuelta */ }
 }
 setInterval(refrescar, 45000)
@@ -112,4 +114,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sali
 // Historias de amigos que todavía no vi. De cada uno se anota hasta cuál llegué.
 export const sinVer = (c, vistas) => c.historias?.filter((h) => h.t > (vistas[c.usuario] ?? 0)) ?? []
 export const porVer = (chats, vistas) => chats?.filter((c) => sinVer(c, vistas).length) ?? []
-export const sinLeer = (chats) => chats?.reduce((n, c) => n + c.nuevos, 0) ?? 0
+export const sinLeer = (chats, grupos) => [...chats ?? [], ...grupos ?? []].reduce((n, c) => n + (c.silencio ? 0 : c.nuevos), 0)

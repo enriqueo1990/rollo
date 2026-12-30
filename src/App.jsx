@@ -98,9 +98,10 @@ function codigoDeClave() {
 }
 const codigoInicial = codigoDeClave()
 
-// …/#con=usuario viene de tocar un aviso.
+// …/#con=usuario o …/#grupo=cuál viene de tocar un aviso.
 function conversacion() {
-  const con = location.hash.match(/^#con=([a-z0-9._]{3,20})$/)?.[1]
+  const grupo = location.hash.match(/^#grupo=(\d{1,12})$/)?.[1]
+  const con = grupo ? `#${grupo}` : location.hash.match(/^#con=([a-z0-9._]{3,20})$/)?.[1]
   if (con) history.replaceState(null, '', location.pathname + location.search)
   return con ?? null
 }
@@ -137,12 +138,12 @@ function Tostada({ aviso }) {
 }
 
 export default function App() {
-  const { chats, yo, historias, eco } = useCuenta()
+  const { chats, grupos, yo, historias, eco } = useCuenta()
   const miRacha = racha(useGuardado().dias)
   const [con, setCon] = useState(conInicial ?? sigue?.con ?? null)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
+  const nuevos = sinLeer(chats, grupos) + ecosNuevos(eco, yo, g.ecoVisto)
   const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || avisoInicial?.mensajes || (invitado && !cuenta().yo) ? 'mensajes' : enAdmin() ? 'perfil' : sigue?.vista ?? 'inicio')
   const [pideAdmin, setPideAdmin] = useState(enAdmin)
   const admin = pideAdmin && !!yo?.admin
@@ -364,11 +365,12 @@ export default function App() {
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
     const oir = (e) => {
-      const { con: quien, hoy, dia, mia, eco, lista } = e.data ?? {}
+      const { con: quien, hoy, dia, mia, eco, lista, grupo } = e.data ?? {}
       if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
       else if (eco) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'eco' }) }
       else if (mia) { setCon(null); setVista('mensajes'); refrescar().then(() => setHoja({ tipo: 'hoy', t: mia })) }
       else if (hoy) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: hoy }) } else if (quien) irAChat(quien)
+      else if (grupo) irAChat(`#${grupo}`)
       else if (lista) { setHoja(null); setCon(null); setVista('mensajes') }
       refrescar()
     }
@@ -488,6 +490,7 @@ export default function App() {
       )}
       {P && hoja?.tipo === 'perfil' && yo && <P.HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'sobre' && yo && <P.HojaSobre avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'crearGrupo' && yo && <P.HojaCrearGrupo cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'enlace' && <P.HojaEnlace crearCuenta={() => conCuenta({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
         <P.HojaConectar invita={g.invita} alInvitar={() => { invito.current = true }} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
