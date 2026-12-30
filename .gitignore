@@ -10,3 +10,4 @@ diseno/iconos/
 
 # Lo que arma scripts/video: grabaciones, cuadros y el video
 .video/
+__pycache__/

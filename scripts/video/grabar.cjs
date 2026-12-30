@@ -1,6 +1,7 @@
 // Graba la app de verdad, cuadro por cuadro, en .video/clips/. La hora la maneja el guion: siempre sale igual.
 //   node scripts/video/grabar.cjs verso [semilla]
 //   node scripts/video/grabar.cjs animo | historia | chat
+//   node scripts/video/grabar.cjs amigos [clip…]                (el video de los amigos: ocho clips que se siguen; con nombres, solo esos)
 //   node scripts/video/grabar.cjs juego camino segundos semilla   (camino desde 0; lo juega el piloto de tests/juego.test.mjs)
 //   node scripts/video/grabar.cjs semillas 1                      (qué versículos salen con cada semilla, para elegir)
 // Necesita la app en el puerto 5199 y la API en el 5198: las levanta hacer.sh.
@@ -31,6 +32,16 @@ async function grabar(p,n,total,hechos={}){
     await p.evaluate((dt)=>{const v=window.__v??=new WeakSet;for(const a of document.getAnimations()){try{if(!v.has(a)){v.add(a);a.pause();a.currentTime=0}else if(a.playState!=='finished'){const fin=a.effect.getComputedTiming().endTime,t=a.currentTime+dt;t>=fin?a.finish():a.currentTime=t}}catch{}}window.__f=(window.__f??0)+1},1000/FPS);
     await p.screenshot({path:`${dir}/${String(f).padStart(4,'0')}.jpg`,type:'jpeg',quality:93});
   }}
+// Los pasos de un clip: { segundo: acción }. Un toque queda anotado en clips/<clip>.json, para dibujar el dedo donde fue.
+async function pasos(p,n,dura,lista){
+  const toques=[],h={};
+  const poner=(f,x)=>{while(h[f])f++;h[f]=x};
+  for(const [s,que,loc,texto] of lista){const f=T(s);
+    if(que==='toca')poner(f,async()=>{const l=loc().first(),c=await l.boundingBox();toques.push({t:f/FPS,x:(c.x+Math.min(c.width/2,150))/W,y:(c.y+c.height/2)/H});await l.click()});
+    else if(que==='escribe')[...texto].forEach((c,i)=>poner(f+i,()=>p.keyboard.type(c)));
+    else if(que==='baja')for(let i=0;i<12;i++)poner(f+i,()=>loc().first().evaluate((e,k)=>{let c=e.parentElement;while(c&&(c.scrollHeight<=c.clientHeight+2||getComputedStyle(c).overflowY==='visible'))c=c.parentElement;c??=document.scrollingElement;const d=e.getBoundingClientRect().bottom-innerHeight*.8;if(d>0)c.scrollTop+=d*k},.28));
+    else poner(f,que)}
+  await grabar(p,n,T(dura),h);fs.writeFileSync('clips/'+n+'.json',JSON.stringify(toques))}
 const sig=(p)=>()=>p.keyboard.press('ArrowDown');
 const T=(s)=>Math.round(s*FPS);
 const CL={
@@ -50,6 +61,36 @@ const CL={
   await p.locator('.capa[data-vista=mensajes]').getByText('Mateo').first().click();await p.waitForTimeout(2000);
   const e=(q,d)=>async()=>{await api('enviar',{...q,...d});await p.clock.runFor(3000);await p.waitForTimeout(700)};
   await grabar(p,'chat',T(8),{[T(.8)]:e(B,{texto:'Mañana tengo examen 😬'}),[T(2.4)]:e(A,{ref:'ISA.41.10',vista:'6.montes.31.nbv',texto:'Esto es para ti'}),[T(4.4)]:e(B,{texto:'Justo lo que necesitaba'}),[T(5.6)]:e(B,{texto:':rulo-abraza:'})});await b.close()},
+ // Sofi es quien mira; Mateo y Lucía, sus amigos. Los clips van en orden: cada uno sigue donde quedó el anterior.
+ async amigos(){
+  const quiere=process.argv.slice(3),va=(n)=>!quiere.length||quiere.includes(n),clave='ejemplo-local';
+  const entra=(usuario,nombre,color)=>api('entrar',{usuario,clave}).catch(async()=>{const x=await api('registro',{usuario,nombre,clave,edad:true});await api('editarPerfil',{token:x.token,nombre,bio:'',color});return api('entrar',{usuario,clave})});
+  const S='sofi.ejemplo',M='mateo.ejemplo',U='lucia.ejemplo';
+  // El código QR se puede escanear desde el video: lleva al sitio, no a esta prueba.
+  const ruta=(p)=>p.route('**/src/invitar.jsx*',async r=>{const x=await r.fetch();let t=await x.text();const a=t;t=t.replace(/invitacionDe\(yo\?\.usuario\)/,"'https://rollobiblia.com/'");if(t===a)throw new Error('invitar.jsx cambió');await r.fulfill({response:x,body:t})});
+  const abre=async(donde,url='',mas={})=>{const x=await entra(S,'Sofi',5);const o=await abrir(url,{hora:null,ruta,ses:{token:x.token,yo:x.yo},disco:{historias:{},...mas}});if(donde)await o.p.locator('.nav button').nth(donde).click();await o.p.waitForTimeout(1200);return o};
+  const chat=async(p,n)=>{await p.locator('.conversaciones li').filter({hasText:n}).first().click();await p.waitForTimeout(1500)};
+  if(va('cuenta')){const{b,p}=await abrir('',{hora:null});await p.locator('.nav button').nth(2).click();await p.waitForTimeout(1200);const q=(n)=>()=>p.locator(`.capa input[name=${n}]`);
+   await pasos(p,'cuenta',5,[[.5,'toca',q('nombre')],[.7,'escribe',,'Sofi'],[1.1,'toca',q('usuario')],[1.17,()=>p.keyboard.press('Control+A')],[1.25,'escribe',,S],[1.9,'toca',q('clave')],[2,'escribe',,clave],[2.6,'baja',()=>p.locator('.capa button.boton').first()],[3.05,'toca',q('edad')],[3.6,'toca',()=>p.getByRole('button',{name:'Crear cuenta',exact:true})]]);await b.close();
+   const x=await entra(S,'Sofi',5);await api('editarPerfil',{token:x.token,nombre:'Sofi',bio:'',color:5})}
+  const m=await entra(M,'Mateo',8),u=await entra(U,'Lucía',7),yo=await entra(S,'Sofi',5);
+  if(va('invitar')){const{b,p}=await abre(2);
+   await pasos(p,'invitar',5,[[.7,'toca',()=>p.getByRole('button',{name:'Mostrar mi código'})],[2.4,'baja',()=>p.locator('.qr')],[2.8,'baja',()=>p.locator('.qr')]]);await b.close()}
+  if(va('aceptar')){await api('enviar',{token:u.token,con:S,ref:'JHN.8.12',vista:'4.lampara.77.nbv'}).catch(()=>{});await api('enviar',{token:m.token,con:S,ref:'PSA.23.1',vista:'7.ovejas.4242.nbv'}).catch(()=>{})}
+  if(va('aceptar')){const{b,p}=await abre(2);const a=()=>p.locator('.capa[data-vista=mensajes]').getByRole('button',{name:/^Aceptar a/});
+   await pasos(p,'aceptar',4,[[1,'toca',a],[2.7,'toca',()=>p.locator('.rapidas button').filter({hasText:'Lo necesitaba'})]]);await b.close()}
+  await api('aceptar',{token:yo.token,con:M});await api('aceptar',{token:yo.token,con:U});
+  if(va('enviar')){const{b,p}=await abre(0,'#p=ISA.41.10&v=nbv',{modo:'completo'});
+   await pasos(p,'enviar',6,[[.8,'toca',()=>p.locator('.tarjeta:not([inert]) button[aria-label=Compartir]')],[1.9,'toca',()=>p.locator('dialog .caras button').filter({hasText:'Mateo'})],[2.5,'toca',()=>p.locator('dialog textarea')],[2.6,'escribe',,'Pensé en ti, ¡ánimo!'],[4.1,'toca',()=>p.locator('dialog form button.boton').filter({hasText:'Enviar'})]]);await b.close()}
+  if(va('hoy')){for(const x of [m,u])await api('ponerHoy',{token:x.token,ref:''}).catch(()=>{});await api('ponerHoy',{token:u.token,ref:'PHP.4.6-7',vista:'4.mar.77.nbv',frase:'Lo leí antes del examen'});await api('ponerHoy',{token:m.token,ref:'PSA.119.105',vista:'7.lampara.42.nbv'});
+   const{b,p}=await abre(2);await pasos(p,'hoy',6,[[.8,'toca',()=>p.locator('.fila-hoy button').filter({hasText:'Lucía'})],[2.6,'toca',()=>p.locator('dialog.historia input')],[3.4,'toca',()=>p.getByRole('button',{name:'Reaccionar con 🔥'})]]);await b.close()}
+  if(va('juntos')){const{b,p}=await abre(2);await chat(p,'Mateo');
+   await pasos(p,'juntos',4,[[.5,'toca',()=>p.getByRole('button',{name:'Leer juntos o pedir oración'})],[1.3,'toca',()=>p.locator('dialog button').filter({hasText:'Leer juntos'})],[2.2,'toca',()=>p.locator('dialog button').filter({hasText:'Rut'})]]);await b.close();
+   const l=await api('leerJuntos',{token:yo.token,con:M,plan:'rut'});await api('avance',{token:m.token,id:l.id,dia:0,frase:'Rut se queda cuando podía irse'});await api('avance',{token:yo.token,id:l.id,dia:0,frase:'«Tu pueblo será mi pueblo»'});}
+  if(va('leido')){const{b,p}=await abre(2);await chat(p,'Mateo');await pasos(p,'leido',4,[[.5,'toca',()=>p.locator('.lectura-viva')]]);await b.close()}
+  if(va('orar')){const{b,p}=await abre(2);await chat(p,'Lucía');
+   await pasos(p,'orar',6,[[.9,async()=>{await api('enviar',{token:u.token,con:S,texto:'Mañana operan a mi abuela',oracion:true});await p.clock.runFor(3000);await p.waitForTimeout(700)}],[2.8,'toca',()=>p.locator('.hilo .ore').last()],[4.3,async()=>{await api('enviar',{token:u.token,con:S,texto:':rulo-gracias:'});await p.clock.runFor(3000);await p.waitForTimeout(700)}]]);await b.close()}
+ },
  async juego(){const n=+process.argv[3]||0,q=+(process.argv[4]||4),sem=+(process.argv[5]||1);
   const src=fs.readFileSync(RAIZ+'/tests/juego.test.mjs','utf8');const pil=src.slice(src.indexOf('const copia'),src.indexOf('function jugar')).replace('const copia','const DT = 1/60\nconst copia');
   const ruta=(p)=>p.route('**/src/juego.jsx*',async r=>{const x=await r.fetch();let t=await x.text();const a=t.length;
