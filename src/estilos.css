@@ -1146,7 +1146,6 @@ a.boton { text-align: center; text-decoration: none; }
 @keyframes apagarse { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Grupos */
-.titular .iconos { display: flex; gap: 8px; }
 .chats i[data-calla] { background: #6f7d8c; }
 .escribe { display: block; margin-bottom: 1px; font-size: 15px; line-height: 1.2; }
 .globo[data-suelto] > .escribe, .globo[data-sticker] > .escribe { padding: 0 4px 4px; }
@@ -1180,11 +1179,13 @@ a.boton { text-align: center; text-decoration: none; }
 .convite { --baja: color-mix(in srgb, var(--tinta) 80%, var(--campo)); --velo: color-mix(in srgb, var(--tinta) 13%, transparent); display: flex; flex-direction: column; min-width: 0; border-radius: 20px; overflow: hidden; background: var(--campo); color: var(--tinta); }
 .convite .cabeza { display: flex; align-items: center; gap: 12px; padding: 16px 16px 0; text-align: left; }
 .convite .cabeza:focus-visible { outline-offset: -5px; border-radius: 20px; }
-.convite .retrato { background: var(--velo) !important; font-weight: 700; }
+.convite .cabeza .retrato { background: var(--velo) !important; font-weight: 700; }
 .quien-invita { min-width: 0; display: grid; gap: 1px; line-height: 1.2; }
 .quien-invita strong { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .quien-invita > span { font-size: 16px; color: var(--baja); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .convite .dice { padding: 12px 16px 0; font-size: 18px; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
+.convite .gente { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; font-size: 17px; line-height: 1.2; }
+.convite .gente > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .convite .responde { display: flex; gap: 8px; margin-top: auto; padding: 16px; }
 .convite .responde .boton { flex: 1; min-height: 44px; padding: 8px 12px; font-size: 17px; line-height: 1.2; background: var(--tinta); color: var(--campo); }
 .convite .responde .boton.claro { background: var(--velo); color: var(--tinta); }
@@ -1202,10 +1203,28 @@ a.boton { text-align: center; text-decoration: none; }
 .hilo:empty + .pie:has(> .convite) { margin-block: auto; }
 .bajo-invitacion { max-width: 360px; margin: 0 auto; display: grid; justify-items: center; gap: 2px; padding: 12px 6px 0; text-align: center; text-wrap: balance; }
 .bajo-invitacion .suave { min-height: 44px; padding: 0 14px; font-size: 17px; color: var(--tenue); text-decoration: underline; text-decoration-color: #b9c3cd; text-underline-offset: 4px; }
+/* En el teléfono se deslizan todas; donde van en columnas, primero tres. */
+.titulo-invitaciones { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.pantalla .titulo-invitaciones h2 { margin: 0; }
+.titulo-invitaciones button { display: none; min-height: 44px; padding: 0 4px; font-size: 17px; font-weight: 700; color: var(--boton); }
+.encimadas { display: flex; flex: none; }
+.encimadas .retrato + .retrato { margin-left: -8px; }
+.convite .encimadas { padding-left: 2px; }
+.convite .encimadas .retrato { box-shadow: 0 0 0 1.5px var(--tinta); }
+.chats .de-varios { --medida: 56px; position: relative; display: block; border-radius: 0; overflow: visible; }
+.de-varios .encimadas { display: contents; }
+.de-varios .retrato { position: absolute; top: 0; right: 0; display: grid; }
+.de-varios .encimadas .retrato + .retrato, .de-varios > .retrato { inset: auto auto 0 0; margin: 0; box-shadow: 0 0 0 2.5px #fff; }
+.con-dibujo button { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.con-dibujo li:last-child button { border-bottom: 0; }
+.con-dibujo svg { flex: none; box-sizing: content-box; width: 24px; height: 24px; padding: 11px; border-radius: 50%; background: var(--suave); }
+.con-dibujo small { padding: 2px 0 0; }
 /* Con mouse no se desliza: se ven todas. */
 @media (min-width: 860px) {
   .tarjetas-invitacion[data-varias] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
   .tarjetas-invitacion[data-varias] > li { width: auto; }
+  .tarjetas-invitacion:not([data-todas]) > li:nth-child(n + 4) { display: none; }
+  .titulo-invitaciones button { display: block; }
 }
 @media (max-height: 640px) {
   .convite[data-grande] .cabeza { padding-top: 18px; gap: 8px; }

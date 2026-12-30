@@ -530,10 +530,13 @@ function ordenarGrupos(): void {
         correr("UPDATE miembros SET estado = 'fuera' WHERE grupo = ? AND estado = 'invitado'", [$g]);
     }
 }
-// Para la lista de Mensajes. De una invitación se dice solo el nombre del grupo y quién invita.
+// Para la lista de Mensajes. De una invitación se dice el nombre del grupo, quién invita y quiénes ya entraron.
 function gruposDe(int $yo): array {
     return array_map(function ($g) use ($yo) {
         $r = ['id' => $g['id'], 'nombre' => $g['nombre'], 'estado' => $g['estado'], 'silencio' => (bool) $g['silencio'], 't' => $g['t'], 'mio' => $g['dueno'] === $yo];
+        // Las tres primeras personas, sin contarse, y cuántas son.
+        $otros = correr("SELECT u.usuario, u.nombre, COUNT(*) OVER () AS n FROM miembros m JOIN usuarios u ON u.id = m.usuario WHERE m.grupo = ? AND m.estado = 'dentro' AND m.usuario <> ? AND u.suspendido = 0 ORDER BY m.usuario = ? DESC, m.t, u.id LIMIT 3", [$g['id'], $yo, $g['dueno']])->fetchAll();
+        $r += ['otros' => $otros[0]['n'] ?? 0, 'gente' => array_map(fn ($o) => ['usuario' => $o['usuario'], 'nombre' => $o['nombre']], $otros)];
         if ($g['estado'] === 'invitado') return $r + ['de' => ['usuario' => $g['usuario'], 'nombre' => $g['quien']], 'nuevos' => $g['visto'] ? 0 : 1];
         $seVen = 'FROM dichos d JOIN usuarios u ON u.id = d.de WHERE d.grupo = ? AND d.id > ? AND u.suspendido = 0 AND NOT ' . seOcultan($yo, 'd.de');
         $u = fila("SELECT d.texto, d.ref, d.t, d.de, u.nombre $seVen ORDER BY d.id DESC LIMIT 1", [$g['id'], $g['desde']]);

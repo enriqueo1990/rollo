@@ -22,7 +22,7 @@ import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo } from './iconos.jsx'
 import { Invitacion } from './invitacion.jsx'
-import { CaraGrupo, ChatGrupo, claveDe, loUltimoDe } from './grupos.jsx'
+import { CaraDeChat, CaraGrupo, Caras, ChatGrupo, claveDe, loUltimoDe, quienesEstan } from './grupos.jsx'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
 
 export const LARGO = 1000
@@ -173,6 +173,9 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const invitaciones = chats?.filter((c) => c.estado === 'recibida') ?? []
   const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).concat(grupos?.filter((g) => g.estado === 'dentro') ?? []).sort((a, b) => urge(b) - urge(a) || b.t - a.t)
   const aGrupos = grupos?.filter((g) => g.estado === 'invitado') ?? []
+  const porResponder = [...invitaciones, ...aGrupos].sort((a, b) => b.t - a.t)
+  const [todas, setTodas] = useState(false)
+  const [nuevo, setNuevo] = useState(false)
   const { rulo } = useGuardado()
   // Rulo va por fecha, como los demás, pero nunca antes de quien pide oración.
   const dijo = deRulo(rulo).at(-1)
@@ -184,24 +187,33 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   const rechazar = async (con) => { try { await pedir('ocultar', { con }); await refrescar() } catch (x) { setError(x.message) } }
   return (
     <>
-      <div className="titular chico"><h1>Mensajes</h1><div className="iconos">{grupos && hayAmigos && <button className="icono" aria-label="Crear un grupo" onClick={() => abrirHoja({ tipo: 'crearGrupo' })}><Grupo /></button>}<button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div></div>
+      <div className="titular chico"><h1>Mensajes</h1>{grupos && hayAmigos
+        ? <button className="icono" aria-label="Invitar a un amigo o crear un grupo" aria-haspopup="dialog" onClick={() => setNuevo(true)}><Mas /></button>
+        : <button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button>}</div>
+      {nuevo && (
+        <Hoja titulo="Nuevo" cerrar={() => setNuevo(false)}>
+          <ul className="opciones con-dibujo">
+            <li><button onClick={() => { setNuevo(false); abrirHoja({ tipo: 'enlace' }) }}><Invitar /><span>Invitar a un amigo<small>Con su usuario, un enlace o tu código QR</small></span></button></li>
+            <li><button onClick={() => { setNuevo(false); abrirHoja({ tipo: 'crearGrupo' }) }}><Grupo /><span>Crear un grupo<small>Para conversar entre varios amigos</small></span></button></li>
+          </ul>
+        </Hoja>
+      )}
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
-      {invitaciones.length + aGrupos.length > 0 && (
+      {porResponder.length > 0 && (
         <section className="invitaciones">
-          <h2>Invitaciones</h2>
-          <ul className="tarjetas-invitacion" data-varias={invitaciones.length + aGrupos.length > 1 || undefined}>
-            {invitaciones.map((c) => (
+          <div className="titulo-invitaciones"><h2>Invitaciones</h2>{porResponder.length > 3 && <button aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : `Ver todas (${porResponder.length})`}</button>}</div>
+          <ul className="tarjetas-invitacion" data-varias={porResponder.length > 1 || undefined} data-todas={todas || undefined}>
+            {porResponder.map((c) => (c.usuario ? (
               <Invitacion key={c.usuario} forma="li" de={c.usuario} color={c.color} cara={<Retrato persona={c} medida={56} />} titulo={c.nombre} bajo={`@${c.usuario}`} nota={c.nota} abrir={() => abrirChat(c.usuario)}>
                 <button className="boton" aria-label={`Aceptar a @${c.usuario}`} onClick={() => aceptar(c.usuario)}>Aceptar</button>
                 <button className="boton claro" aria-label={`Rechazar a @${c.usuario}`} onClick={() => rechazar(c.usuario)}>Rechazar</button>
               </Invitacion>
-            ))}
-            {aGrupos.map((g) => (
-              <Invitacion key={g.id} forma="li" de={claveDe(g.id)} cara={<CaraGrupo id={g.id} medida={56} />} titulo={g.nombre} bajo={`Grupo de ${g.de.nombre}`} abrir={() => abrirChat(claveDe(g.id))}>
-                <button className="boton" aria-label={`Ver quiénes están en ${g.nombre}`} onClick={() => abrirChat(claveDe(g.id))}>Ver quiénes están</button>
+            ) : (
+              <Invitacion key={claveDe(c.id)} forma="li" de={claveDe(c.id)} cara={<CaraGrupo id={c.id} medida={56} />} titulo={c.nombre} bajo={`Grupo de ${c.de.nombre}`} gente={c.gente?.length > 0 && <><Caras gente={c.gente} medida={28} /><span>{quienesEstan(c)}</span></>} abrir={() => abrirChat(claveDe(c.id))}>
+                <button className="boton" aria-label={`Ver la invitación a ${c.nombre}`} onClick={() => abrirChat(claveDe(c.id))}>Ver invitación</button>
               </Invitacion>
-            ))}
+            )))}
           </ul>
           {invitaciones.length > 0 && <p className="menor">Acepta solo a quien conoces. Si rechazas, no se entera.</p>}
         </section>
@@ -214,7 +226,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
             {i === antesDeRulo && <FilaRulo m={dijo} nuevo={ruloNuevo(rulo)} abrir={() => abrirChat(RULO)} />}
             <li>
               <button onClick={() => abrirChat(c.usuario ?? claveDe(c.id))} data-nuevo={(c.nuevos > 0 && !c.silencio) || urge(c) || undefined}>
-                {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraGrupo id={c.id} medida={56} />}
+                {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraDeChat g={c} />}
                 <strong>{c.nombre}</strong>
                 <span className="ultimo"><span>{c.usuario ? loUltimo(c) : loUltimoDe(c)}</span><time>{hace(c.t)}</time></span>
                 {c.nuevos > 0 && <i data-calla={c.silencio || undefined} aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}

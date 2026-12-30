@@ -789,6 +789,7 @@ test('grupo: antes de aceptar se ve quiénes están y nada de lo que dicen', asy
   assert.equal((await dice('ana', 'antes de que entren')).estado, 200)
   const inv = await lista('beto')
   assert.deepEqual([inv.estado, inv.nombre, inv.de, inv.nuevos, 'ultimo' in inv], ['invitado', 'Los del jueves', { usuario: 'ga.ana', nombre: 'GA.ANA' }, 1, false])
+  assert.deepEqual([inv.otros, inv.gente], [1, [{ usuario: 'ga.ana', nombre: 'GA.ANA' }]], 'los que ya entraron')
   const r = await g('grupo', 'beto')
   assert.deepEqual(r.personas.map((p) => Object.keys(p).sort().join()), Array(3).fill('creador,dentro,estado,nombre,usuario,yo'), 'solo usuario y nombre')
   assert.deepEqual(await quienes('beto'), [['ana', true, 'amigos'], ['beto', false, null], ['caro', false, 'nueva']])
@@ -866,6 +867,7 @@ test('grupo: rechazar no se nota, y no sirve insistir', async () => {
 test('grupo: quienes se bloquearon o dejaron de ser amigos no se ven, y el bloqueo no se cuenta', async () => {
   const { t, id, g, entra, dice, lee, lista, quienes } = await grupoDe('gd', ['beto', 'caro', 'dani'])
   for (const u of ['beto', 'caro', 'dani']) await entra(u)
+  const l = await lista('caro'); assert.deepEqual([l.otros, l.gente.map((x) => x.usuario)], [3, ['gd.ana', 'gd.beto', 'gd.dani']])
   await dice('beto', 'de beto'); await dice('caro', 'de caro'); await dice('ana', 'de ana')
   const m = (await g('chatGrupo', 'beto')).mensajes.find((x) => x.texto === 'de beto').id
   await g('corazonGrupo', 'caro', { mensaje: m, valor: true }); await g('corazonGrupo', 'ana', { mensaje: m, valor: true })

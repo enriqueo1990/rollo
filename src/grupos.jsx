@@ -23,6 +23,23 @@ export function CaraGrupo({ id, medida }) {
   const p = paletaDe(claveDe(id))
   return <span className="retrato" style={{ '--medida': `${medida}px`, background: p.campo, color: p.tinta }} aria-hidden="true"><Grupo /></span>
 }
+// Las caras de quienes están, encimadas. De los amigos, con su foto.
+export function Caras({ gente, medida, cuantas = 3 }) {
+  const { chats } = useCuenta()
+  return <span className="encimadas" aria-hidden="true">{gente.slice(0, cuantas).map((p) => <Retrato key={p.usuario} persona={chats?.find((c) => c.usuario === p.usuario && c.estado === 'amigos') ?? p} medida={medida} />)}</span>
+}
+// En la lista de chats: dos caras, para no confundirlo con una persona. Con una sola, su cara y el color del grupo.
+export const CaraDeChat = ({ g }) => (g.gente?.length ? (
+  <span className="retrato de-varios" aria-hidden="true">
+    <Caras gente={g.gente} medida={38} cuantas={2} />
+    {g.gente.length === 1 && <CaraGrupo id={g.id} medida={38} />}
+  </span>
+) : <CaraGrupo id={g.id} medida={56} />)
+export function quienesEstan({ gente = [], otros = 0 }) {
+  const n = gente.map((p) => primerNombre(p.nombre))
+  if (otros > 3) return `${n[0]}, ${n[1]} y ${otros - 2} más`
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n.at(-1)}` : n[0] ?? ''
+}
 export const loUltimoDe = ({ ultimo: u }) => (u ? `${u.mio ? 'Tú' : primerNombre(u.quien)}: ${resumen(u)}` : 'Todavía no hay mensajes')
 
 function ElegirAmigos({ amigos, elegidos, setElegidos, tope }) {
