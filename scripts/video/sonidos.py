@@ -59,7 +59,8 @@ def clic():
     t=T(.03);return np.sin(2*pi*1900*t)*np.exp(-t*220)
 def plato(d=1.6):
     t=T(d);return pasa(rng.normal(0,1,len(t)),4500)*np.exp(-t*3.2)*np.minimum(1,t*400)
-def guardar(archivo):
+def guardar(archivo,dura=60):
+    N=int(dura*SR)
     # sala
     d=T(1.5);ir=rng.normal(0,1,(2,len(d)))*np.exp(-d*4.5);n=len(rev)+len(d);n2=1<<int(np.ceil(np.log2(n)));RF=np.fft.rfft(rev,n2)
     for ch,i in((L,0),(Rr,1)): ch+=np.fft.irfft(RF*np.fft.rfft(ir[i],n2),n2)[:len(rev)]*.028

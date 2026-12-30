@@ -2,6 +2,7 @@
 //   node scripts/video/grabar.cjs verso [semilla]
 //   node scripts/video/grabar.cjs animo | historia | chat
 //   node scripts/video/grabar.cjs amigos [clip…]                (el video de los amigos: ocho clips que se siguen; con nombres, solo esos)
+//   node scripts/video/grabar.cjs rulo                          (la bienvenida y el chat de novedades)
 //   node scripts/video/grabar.cjs juego camino segundos semilla   (camino desde 0; lo juega el piloto de tests/juego.test.mjs)
 //   node scripts/video/grabar.cjs semillas 1                      (qué versículos salen con cada semilla, para elegir)
 // Necesita la app en el puerto 5199 y la API en el 5198: las levanta hacer.sh.
@@ -91,6 +92,11 @@ const CL={
   if(va('orar')){const{b,p}=await abre(2);await chat(p,'Lucía');
    await pasos(p,'orar',6,[[.9,async()=>{await api('enviar',{token:u.token,con:S,texto:'Mañana operan a mi abuela',oracion:true});await p.clock.runFor(3000);await p.waitForTimeout(700)}],[2.8,'toca',()=>p.locator('.hilo .ore').last()],[4.3,async()=>{await api('enviar',{token:u.token,con:S,texto:':rulo-gracias:'});await p.clock.runFor(3000);await p.waitForTimeout(700)}]]);await b.close()}
  },
+ async rulo(){
+  {const{b,p}=await abrir('#p=PSA.23.1&v=nbv',{disco:{aprendio:false},hora:'2026-11-11T10:00:00-03:00'});await grabar(p,'bienvenida',T(4));await b.close()}
+  const x=await cuenta('sofi.ejemplo','Sofi');const{b,p}=await abrir('',{hora:null,ses:{token:x.token,yo:x.yo},disco:{rulo:{t:Math.floor(Date.now()/1000),desde:1,visto:0}}});
+  await p.locator('.nav button').nth(2).click();await p.waitForTimeout(1200);
+  await pasos(p,'novedades',4,[[.9,'toca',()=>p.locator('.capa[data-vista=mensajes] button').filter({hasText:'Rulo'})]]);await b.close()},
  async juego(){const n=+process.argv[3]||0,q=+(process.argv[4]||4),sem=+(process.argv[5]||1);
   const src=fs.readFileSync(RAIZ+'/tests/juego.test.mjs','utf8');const pil=src.slice(src.indexOf('const copia'),src.indexOf('function jugar')).replace('const copia','const DT = 1/60\nconst copia');
   const ruta=(p)=>p.route('**/src/juego.jsx*',async r=>{const x=await r.fetch();let t=await x.text();const a=t.length;
