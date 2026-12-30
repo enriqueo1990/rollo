@@ -24,6 +24,7 @@ import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
+import { estadoAvisos } from './lib/avisos.js'
 import { contarVisita, redDe } from './lib/visita.js'
 import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
 
@@ -257,7 +258,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'avisos', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -268,6 +269,20 @@ export default function App() {
   // Al entrar en la cuenta, y poco después de cada cambio.
   useEffect(() => { if (yo) sincronizar().catch(() => {}) }, [yo?.usuario])
   useEffect(() => { if (yo && Object.keys(g.pendientes).length) pronto() }, [g.pendientes, yo])
+
+  // Los avisos se ofrecen al entrar, una vez por cuenta en cada dispositivo, cuando no hay otra cosa abierta.
+  const libre = !!P && !!yo && !hoja && !luego && !con && !admin && !codigo && !faltanTerminos
+  useEffect(() => {
+    if (!yo) { if (g.avisosAlEntrar) guardar({ avisosAlEntrar: null }); return }
+    if (!libre || g.avisosNo || g.avisosAlEntrar === yo.usuario) return
+    let activo = true
+    const t = setTimeout(() => estadoAvisos().then(({ estado }) => {
+      if (!activo) return
+      guardar({ avisosAlEntrar: yo.usuario, ...(estado === 'instalar' && { instalar: Date.now() }) })
+      if (estado === 'apagados' || estado === 'instalar') setHoja((h) => h ?? { tipo: 'avisos', estado })
+    }, () => {}), 900)
+    return () => { activo = false; clearTimeout(t) }
+  }, [yo?.usuario, libre, g.avisosNo, g.avisosAlEntrar])
 
   const conCuenta = (h) => {
     if (cuenta().yo) { setHoja(h); return }
@@ -454,7 +469,7 @@ export default function App() {
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja((h) => (h?.tipo === 'capitulo' ? h.volver ?? null : h))} leerDesde={leerDesde} />}
-      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} invitar={() => setHoja({ tipo: 'enlace' })} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'editor' && (
         <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
           listo={(vista) => {
@@ -473,6 +488,7 @@ export default function App() {
       )}
       {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} abrirPasaje={(ref) => leerDesde(ref)} invitar={yo && chats?.some((c) => c.estado === 'amigos') ? () => setHoja({ tipo: 'invitarJuego' }) : undefined} />}
       {P && hoja?.tipo === 'invitarJuego' && yo && <P.HojaInvitarJuego avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'avisos' && yo && <P.HojaAvisos estado={hoja.estado} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
         <P.HojaHoy key={hoja.nueva ? 'nueva' : 'ver'} usuario={hoja.usuario} t={hoja.t} nueva={hoja.nueva} subir={(ref, vista) => setHoja({ tipo: 'hoy', nueva: { ref, vista } })} personalizar={async (ref, receta) => {

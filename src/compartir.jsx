@@ -15,7 +15,7 @@ export function conImagen(archivo, text) {
   return !esApple && navigator.canShare(todo) ? todo : { files: [archivo] }
 }
 
-export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMensajes, aHistoria, avisar, cerrar }) {
+export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMensajes, invitar, aHistoria, avisar, cerrar }) {
   const [formato, setFormato] = useState('historia')
   const [lamina, setLamina] = useState(null)
   const [fallo, setFallo] = useState(false)
@@ -67,7 +67,7 @@ export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMe
       </div>
       <button className="boton claro personalizar" onClick={personalizar}><Brillo />{vista.adornos?.length || vista.foto ? 'Seguir personalizando' : 'Personalizar con stickers'}</button>
       {vista.foto ? <p className="menor">Con tu foto puedes compartirla fuera de Rollo Biblia. A tu historia y a tus amigos les llega con un paisaje. <button className="enlace" onClick={sinFoto}>Usar un paisaje</button></p>
-        : <EnviarAmigo {...{ refe, vista, irAMensajes, aHistoria, avisar, cerrar }} />}
+        : <EnviarAmigo {...{ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar }} />}
       <h3>Fuera de Rollo Biblia</h3>
       <div className="salidas">
         {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}

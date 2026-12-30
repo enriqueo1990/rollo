@@ -362,8 +362,8 @@ button.pastilla:active, .enlace:active { scale: .95; }
 .quien { border-radius: 50%; }
 
 /* ── Seguridad y ayuda ── */
-.solicitudes { margin: 6px 0 22px; }
-.pantalla .solicitudes h2 { font-size: 20px; margin: 14px 0 4px; }
+.invitaciones { margin: 6px 0 22px; }
+.pantalla .invitaciones h2 { font-size: 20px; margin: 14px 0 4px; }
 .umbral { display: grid; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
 .umbral .boton.claro { background: #fff; }
 .umbral > .boton { justify-self: start; }
@@ -551,9 +551,16 @@ details .formatos { margin: 4px 0 12px; }
 .fila-hoy b { position: absolute; top: 42px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--boton); color: #fff; font-size: 20px; line-height: 23px; box-shadow: 0 0 0 2px #fff; }
 .titular { display: flex; align-items: center; justify-content: space-between; }
 .titular .icono { border-radius: 50%; background: var(--suave); }
-.solicitudes li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #dbe2e9; }
-.solicitudes li > button:first-child { flex: 1; min-width: 0; border: 0; }
+.invitaciones li { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #dbe2e9; }
+.invitaciones li > button:first-child { flex: 1; min-width: 0; border: 0; }
 .chats li > .boton { display: block; width: auto; min-height: 44px; flex: none; padding: 8px 18px; border: 0; }
+.chats li > .icono { display: grid; grid-template-columns: none; place-items: center; width: 44px; min-height: 44px; flex: none; padding: 0; border: 0; color: var(--tenue); }
+.encontrado { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; max-width: 520px; margin: 14px 0; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
+.encontrado > p { margin: 0; line-height: 1.25; }
+.encontrado strong, .encontrado p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.encontrado .boton { padding: 10px 18px; }
+.encontrado .enviada { color: var(--tenue); font-weight: 700; }
+.encontrado > .menor, .encontrado > .error { grid-column: 1 / -1; }
 .vacia { display: grid; justify-items: center; gap: 10px; text-align: center; padding-top: 14px; }
 .vacia h2 { font-size: 27px; margin-top: 6px; }
 .vacia p { max-width: 32ch; color: var(--tenue); }

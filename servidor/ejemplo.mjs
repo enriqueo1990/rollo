@@ -25,9 +25,12 @@ try {
   const lucy = await cuenta('lucy', 'Lucy Ejemplo', 'Guitarra, playa y Salmos.')
   const caro = await cuenta('caro', 'Caro Ejemplo', '')
   const tiene = await estados(ana)
-  for (const [token, usuario, ref, vista] of [[beto, 'beto', 'PSA.23.1', '7.ovejas.4242.rv1909'], [lucy, 'lucy', 'JHN.8.12', '4.lampara.77.rv1909'], [caro, 'caro', 'JHN.14.27', '4.mar.77.rv1909']]) {
-    if (!tiene[usuario]) await api('enviar', { token, con: 'ana', ref, vista })
-    if (usuario !== 'caro' && tiene[usuario] !== 'amigos') await api('aceptar', { token: ana, con: usuario })
+  for (const [token, usuario, ref, vista] of [[beto, 'beto', 'PSA.23.1', '7.ovejas.4242.rv1909'], [lucy, 'lucy', 'JHN.8.12', '4.lampara.77.rv1909'], [caro, 'caro']]) {
+    if (tiene[usuario]) continue
+    await api('invitar', { token, con: 'ana' })
+    if (usuario === 'caro') continue
+    await api('aceptar', { token: ana, con: usuario })
+    await api('enviar', { token, con: 'ana', ref, vista })
   }
   const refs = ['PSA.23.1', 'JHN.3.16', 'cita:H1', 'ROM.8.28', 'PHP.4.6-7', 'ISA.41.10', 'JHN.8.12', 'PSA.119.105']
   await api('sincronizar', { token: ana, cambios: refs.map((ref, i) => ({ ref, t: Date.now() - (30 + i) * 864e5, si: true })) })

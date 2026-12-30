@@ -50,6 +50,7 @@ const INICIAL = {
   respuestasVistas: 0, // última respuesta a mi versículo que ya vi
   sobreNo: false, // no quiere contar su país, edad o género
   avisosNo: false, // dijo que ahora no quiere avisos
+  avisosAlEntrar: null, // a qué cuenta ya se los ofreció al entrar
   diaVisto: null, // último pasaje del día que se mostró
   ecoVisto: null, // { clave, n }: cuántas respuestas al pasaje de hoy ya vio
   preguntados: null, // { clave, a }: a quiénes ya les preguntó por el pasaje de hoy

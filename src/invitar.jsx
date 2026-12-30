@@ -4,13 +4,34 @@ import { Compartir, Copiar, Imagen } from './iconos.jsx'
 import { conImagen } from './compartir.jsx'
 import { useCuenta, pedir, refrescar } from './lib/api.js'
 import { invitacionDe } from './lib/enlace.js'
-import { aReceta, aspectoDe, paletaDe } from './lib/aspecto.js'
+import { paletaDe } from './lib/aspecto.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { hash } from './lib/azar.js'
 import { Retrato } from './perfil.jsx'
-import { leer } from './lib/guardado.js'
-import { tituloDe } from './lib/ref.js'
-import { PRIMERO } from './datos/temas.js'
+
+// Lo que se sabe de alguien a quien se buscó, y qué se puede hacer: invitarlo, aceptarlo o escribirle.
+function Encontrado({ persona, estado, bloqueado, irAChat }) {
+  const [como, setComo] = useState(estado)
+  const [error, setError] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+  const invitar = async () => {
+    setOcupado(true)
+    setError(null)
+    try { setComo((await pedir('invitar', { con: persona.usuario })).estado); refrescar() } catch (x) { setError(x.message) }
+    setOcupado(false)
+  }
+  return (
+    <div className="encontrado" role="status">
+      <Retrato persona={persona} medida={48} />
+      <p><strong>{persona.nombre}</strong><span>@{persona.usuario}</span></p>
+      {como === 'amigos' || bloqueado ? <button className="boton" onClick={() => irAChat(persona.usuario)}>Abrir el chat</button>
+        : como === 'enviada' ? <span className="enviada">Enviada</span>
+          : <button className="boton" disabled={ocupado} onClick={invitar}>{como === 'recibida' ? 'Aceptar' : 'Invitar'}</button>}
+      <p className="menor">{bloqueado ? 'Bloqueaste a esta persona.' : como === 'amigos' ? 'Ya pueden escribirse.' : como === 'enviada' ? 'Le enviaste una invitación. Podrán escribirse cuando te acepte.' : como === 'recibida' ? 'Te envió una invitación. Acepta solo si conoces a esta persona.' : 'Invita solo a quien conoces.'}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
+}
 
 // Invitar a Rollo. Con cuenta, el enlace y el código además los conectan; sin cuenta, llevan a la app.
 export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
@@ -19,10 +40,12 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
   const p = paletaDe(semilla)
   const n = hash(semilla)
   const [error, setError] = useState(null)
+  const [hallado, setHallado] = useState(null)
   const buscar = async (e) => {
     e.preventDefault()
     setError(null)
-    try { irAChat((await pedir('buscar', { con: new FormData(e.target).get('con') })).persona.usuario) } catch (x) { setError(x.message) }
+    setHallado(null)
+    try { setHallado(await pedir('buscar', { con: new FormData(e.target).get('con') })) } catch (x) { setError(x.message) }
   }
   const url = invitacionDe(yo?.usuario)
   const texto = `Estoy usando Rollo Biblia: deslizas, como en las redes, y cada tarjeta te muestra un poco más del versículo. Es gratis.${yo ? ` Soy @${yo.usuario}.` : ''}`
@@ -65,7 +88,15 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
   }
   return (
     <Hoja titulo="Invita a un amigo" cerrar={cerrar}>
-      <p>{yo ? 'Mándale tu enlace. Puede leer sin cuenta y, si crea una, te llega su solicitud y tú decides si aceptar.' : 'Mándale el enlace. Para leer no necesita cuenta.'}</p>
+      {yo && <><p>¿Ya tiene Rollo Biblia? Escribe su usuario exacto.</p>
+      <form className="buscar" onSubmit={buscar}>
+        <input name="con" required maxLength="21" aria-label="Usuario de tu amigo" placeholder="Usuario de tu amigo" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" />
+        <button className="boton">Buscar</button>
+      </form></>}
+      {hallado && <Encontrado key={hallado.persona.usuario} {...hallado} irAChat={irAChat} />}
+      {error && <p className="error" role="alert">{error}</p>}
+      {yo && <h3>¿Todavía no la tiene?</h3>}
+      <p>{yo ? 'Mándale tu enlace. Puede leer sin cuenta y, si crea una, te llega su invitación y tú decides si aceptar.' : 'Mándale el enlace. Para leer no necesita cuenta.'}</p>
       <div className="botones">
         <a className="boton ancho" href={`https://wa.me/?text=${encodeURIComponent(`${texto} ${url}`)}`} target="_blank" rel="noreferrer" onClick={() => setTimeout(cerrar, 300)}>Enviar por WhatsApp</a>
         {!!navigator.share && <button className="boton claro" onClick={compartir}><Compartir />Otra app</button>}
@@ -80,31 +111,24 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
         {qr && <svg className="codigo" viewBox={`-3 -3 ${qr.n + 6} ${qr.n + 6}`} role="img" aria-label={yo ? `Código QR de @${yo.usuario}` : 'Código QR de Rollo Biblia'} shapeRendering="crispEdges"><rect x="-3" y="-3" width={qr.n + 6} height={qr.n + 6} fill="#fff" /><path d={qr.d} fill={p.hondo} /></svg>}
       </div>
       {!yo && <><h3>¿Quieren escribirse por aquí?</h3><p>Con una cuenta, tu enlace también los conecta.</p><button className="boton claro" onClick={crearCuenta}>Crear mi cuenta</button></>}
-      {yo && <><h3>¿Ya sabes su usuario?</h3>
-      <form className="buscar" onSubmit={buscar}>
-        <input name="con" required maxLength="21" aria-label="Usuario de tu amigo" placeholder="Usuario de tu amigo" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" />
-        <button className="boton">Buscar</button>
-      </form></>}
-      {error && <p className="error" role="alert">{error}</p>}
     </Hoja>
   )
 }
 
-// Quien llegó por el enlace de alguien, ya con cuenta: le devuelve un pasaje y queda esperando que lo acepte.
+// Quien llegó por el enlace de alguien, ya con cuenta: le envía una invitación, o acepta la que ya tenía.
 export function HojaConectar({ invita, cerrar, avisar, irAChat }) {
   const { chats } = useCuenta()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  const { de, ref = PRIMERO } = invita
+  const { de } = invita
   const chat = chats?.find((c) => c.usuario === de)
   const conectar = async () => {
     setOcupado(true)
     setError(null)
     try {
-      if (chat?.estado === 'recibida') await pedir('aceptar', { con: de })
-      else await pedir('enviar', { con: de, ref, texto: '', vista: aReceta(ref, aspectoDe(ref, ''), leer().version) })
+      const { estado } = await pedir('invitar', { con: de })
       refrescar()
-      avisar(chat?.estado === 'recibida' ? `Ya puedes escribirte con @${de}` : `@${de} recibió tu solicitud`)
+      avisar(estado === 'amigos' ? `Ya puedes escribirte con @${de}` : `Le enviaste una invitación a @${de}`)
       despedir(cerrar)
     } catch (x) { setError(x.message); setOcupado(false) }
   }
@@ -113,15 +137,15 @@ export function HojaConectar({ invita, cerrar, avisar, irAChat }) {
     <Hoja titulo={`@${de}`} cerrar={cerrar}>
       {ya ? (
         <>
-          <p>{chat.estado === 'amigos' ? `Tú y @${de} ya pueden escribirse.` : `Tu pasaje ya le llegó a @${de}. Podrán escribirse cuando te acepte.`}</p>
+          <p>{chat.estado === 'amigos' ? `Tú y @${de} ya pueden escribirse.` : `Ya le enviaste una invitación a @${de}. Podrán escribirse cuando te acepte.`}</p>
           <button className="boton" onClick={() => irAChat(de)}>Abrir el chat</button>
         </>
       ) : (
         <>
-          <p>¿Quieres conectar con @{de}? {chat ? 'Ya te envió un pasaje: si aceptas, podrán escribirse.' : <>Le llegará {tituloDe(ref)} de tu parte y, cuando te acepte, podrán escribirse.</>}</p>
+          <p>¿Quieres conectar con @{de}? {chat ? 'Ya te envió una invitación: si aceptas, podrán escribirse.' : 'Le llegará una invitación y, cuando te acepte, podrán escribirse.'}</p>
           <p className="menor">Hazlo solo si conoces a esta persona.</p>
           {error && <p className="error" role="alert">{error}</p>}
-          <div className="botones"><button className="boton" disabled={ocupado} onClick={conectar}>Conectar</button><button className="boton claro" onClick={cerrar}>Ahora no</button></div>
+          <div className="botones"><button className="boton" disabled={ocupado} onClick={conectar}>{chat ? 'Aceptar' : 'Enviar invitación'}</button><button className="boton claro" onClick={cerrar}>Ahora no</button></div>
         </>
       )}
     </Hoja>
