@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- Las escenas. cuadro(t) dibuja el segundo t completo, sin depender del anterior.
+     Todo está en listas, con su tiempo en segundos: F fondos, X textos, R gestos de Rulo, C grabaciones, DES deslizadas, TOQ toques.
+     Rulo y la letra los pone render.cjs. -->
+<html lang="es"><meta charset="utf-8"><style>
+/*FACES*/
+*{box-sizing:border-box;transition:none!important}
+body{margin:0;background:#000}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Alegreya Sans';font-weight:800}
+#v>*{position:absolute}
+.bg{inset:0}
+.bg svg{position:absolute;left:0;bottom:0;width:1080px}
+#txt{left:0;top:0;width:1080px;text-align:center;line-height:1.02;letter-spacing:-.01em}
+.l{display:block;white-space:nowrap}.w{display:inline-block;margin:0 .13em;will-change:transform}
+#tf{left:230px;width:620px;height:1342px;border-radius:78px;background:#0c2238;padding:15px;box-shadow:0 30px 70px rgb(6 20 32/.32)}
+#tf div{width:590px;height:1312px;border-radius:64px;overflow:hidden;position:relative;background:#fff}
+#tf img{position:absolute;left:0;top:0;width:590px;height:1277px;padding:0;object-fit:cover;height:1312px}
+#dedo{width:96px;height:96px;border-radius:50%;background:rgb(255 255 255/.55);border:5px solid #fff;box-shadow:0 6px 24px rgb(0 0 0/.35);margin:-48px 0 0 -48px}
+#suelo{left:0;bottom:0;width:1080px}
+#rulo{overflow:visible;transform-origin:50% 95%}
+#tel{display:none}.tel #tel{display:block}.tel #pergamino{display:none}
+.zombi .parpado{display:block!important}
+.fijo .iris{animation:none!important}
+.carta{border-radius:34px;display:grid;place-items:center;font-size:150px;filter:saturate(.45) brightness(.75)}
+.pas{border-radius:26px;width:210px;height:150px;display:grid;place-items:center;font-size:50px;color:#100e33;background:#eeedff;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.ok{left:0;width:1080px;text-align:center;font-size:94px;white-space:nowrap}
+.ok i{display:inline-grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#0c2238;margin-right:26px;vertical-align:-16px}
+#url{left:120px;width:840px;height:170px;border-radius:85px;background:#0c2238;color:#fff6e3;font-size:108px;display:grid;place-items:center;padding-bottom:12px}
+#pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:27px;color:#0c2238;opacity:.75}
+.papel{width:22px;height:34px;border-radius:5px}
+/*RULO_CSS*/
+.salta #todo{animation-duration:1s}.salta #sombra,.salta #brazo-i,.salta #brazo-d,.salta #copete{animation-duration:1s}
+#sombra{animation-play-state:paused}
+</style><div id="v"></div>
+<template id="t"><!--RULO--></template>
+<script>
+const $=s=>document.querySelector(s),V=$('#v');
+const el=(c,h='')=>{const e=document.createElement('div');if(c[0]==='#')e.id=c.slice(1);else e.className=c;e.innerHTML=h;V.append(e);return e};
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),p=(t,a,d)=>cl((t-a)/d);
+const out=x=>1-(1-x)**4,io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,back=x=>x<=0?0:x>=1?1:1+2.9*(x-1)**3+1.9*(x-1)**2;
+const azar=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const Y='#ffc64a',T='#0c2238';
+// fondo: [desde, campo, tinta, loma de atrás, suelo]
+const F=[[0,'#062c3d','#f0fafa','#0b3a50','#041f2c'],[6,Y,T,'#ffd77c','#e2a52e'],[8,'#cbdc9f','#1b290d','#a9c46c','#6d9138'],[10,Y,T,'#ffd77c','#e2a52e'],[20,'#ffb59f','#3f0f20','#ffcdb4','#ee5f78'],
+[26,'#a8dbf7','#08263f','#cdeafb','#3b8fd4'],[32,'#e3d5fb','#281453','#f1e8ff','#9a78e6'],[40,'#0f5240','#e6fbf1','#16694f','#2eaa80'],[48,'#211f5c','#eeedff','#2c2a74','#5551c9'],[52,Y,T,'#ffd77c','#e2a52e']];
+const loma=(c,h,k)=>`<svg viewBox="0 0 1080 ${h}" height="${h}"><path fill="${c}" d="M0 ${k?90:150}C220 ${k?0:20} 420 ${k?20:60} 620 ${k?80:130}S 960 ${k?130:170} 1080 ${k?50:40}V${h}H0Z"/></svg>`;
+const bgs=F.map(f=>{const e=el('bg',loma(f[3],720,0));e.style.background=f[1];return e});
+// estrellas de la noche
+{let s='';for(let i=0;i<46;i++)s+=`<circle cx="${azar(i)*1080}" cy="${azar(i+99)*1150}" r="${2+azar(i+50)*4}" fill="#fff" opacity="${.3+azar(i+9)*.6}"/>`;
+ bgs[8].insertAdjacentHTML('beforeend',`<svg viewBox="0 0 1080 1920" height="1920">${s}<path d="M850 620a120 120 0 1 0 96 190a100 100 0 1 1 -96 -190z" fill="#fadb6a"/></svg>`)}
+const EM=['🐱','💃','🍕','😂','🕺','🐶','🤳','🎮','🍩','👟','🤯','🦄'],CC=['#8f1c3e','#5d2b89','#0f5240','#3b8fd4','#e88b0c','#9a78e6'];
+const cartas=Array.from({length:18},(_,i)=>{const e=el('carta',EM[i%12]);e.style.cssText=`width:300px;height:440px;background:${CC[(i*5+(i/3|0))%6]};position:absolute`;bgs[0].append(e);return e});
+const pas=['Sal 4:8','Mt 11:28','Sal 121:3','Is 26:3','Sal 23:2'].map(x=>el('pas',x));
+const cerca=el('#cerca','<svg width="420" height="190" viewBox="0 0 420 190" fill="#a6a3f5"><rect x="40" y="10" width="34" height="180" rx="12"/><rect x="193" y="10" width="34" height="180" rx="12"/><rect x="346" y="10" width="34" height="180" rx="12"/><rect y="45" width="420" height="30" rx="12"/><rect y="110" width="420" height="30" rx="12"/></svg>');
+const tf=el('#tf','<div><img id="A"><img id="B"></div>'),dedo=el('#dedo');
+const suelo=el('#suelo');
+const S=F.map(f=>{const e=document.createElement('div');e.style.cssText='position:absolute;left:0;bottom:0;height:260px;width:1080px';e.innerHTML=loma(f[4],260,1).replace('<svg','<svg style="display:block"');suelo.append(e);return e});
+V.append($('#t').content.cloneNode(true));const svg=$('#rulo');V.append(svg);
+{/*RULO_JS*/}
+const papeles=Array.from({length:60},(_,i)=>{const e=el('papel');e.style.background=['#ff8a5c','#2aa9c9','#fff6e3','#e8385f','#0b5673'][i%5];return e});
+const oks=['Gratis.','Sin anuncios.','Lees sin crear cuenta.'].map(x=>el('ok',`<i><svg width="54" height="54" viewBox="0 0 54 54"><path d="M10 28l12 12L44 15" fill="none" stroke="${Y}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>${x}`));
+const url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
+const txt=el('#txt');
+// textos: [desde, hasta, y, tamaño, líneas, cada cuánto entra una palabra]
+const X=[[-1,2,250,150,'¿Otra vez|deslizando?',.12],[2,4,250,150,'Viste|{n} videos.',0],[4,5.85,250,150,'¿Te acuerdas|de uno?',.1],
+[6.1,8,330,210,'Mismo|dedo.',.25],[8.1,10,330,210,'Mejor|pasto.',.25],
+[10.2,12.9,215,100,'Cada vez|que deslizas,',.1],[13,16.4,215,100,'aparece|otra frase.',.12],[16.5,19.9,215,100,'Y esto sí|se queda contigo.',.1],
+[20.2,22.4,215,100,'Elige cómo|llegas hoy.',.12],[22.5,25.9,215,100,'Hay un pasaje|para eso.',.1],
+[26.2,31.9,215,100,'Historias enteras|en pocas tarjetas.',.12],
+[32.2,35.9,215,100,'Mándale un pasaje|a tu amigo.',.1],[36,39.9,215,100,'Con stickers|de Rulo, claro.',.12],
+[40.2,43.4,215,100,'Y sí:|también hay juego.',.14],[43.5,47.9,215,100,'Saltas y juntas|el versículo.',.12],
+[48.2,49.95,250,122,'¿No te puedes|dormir?',.12],[50,51.9,250,122,'Cuenta versículos,|no ovejas.',.12],
+[55,61,250,150,'Lee la Biblia|deslizando',.12]];
+// Rulo: [desde, gesto, x del centro, y de los pies, escala]
+const R=[[0,'lee tel zombi',540,1700,2.05],[4,'tel lee fijo',540,1700,2.05],[6,'salta',540,1700,1.9],[8,'celebra',540,1700,1.9],[10,'saluda',122,1735,.86],[13,'lee',122,1735,.86],[17.5,'amen',122,1735,.86],
+[20,'triste',122,1735,.86],[22,'abraza',122,1735,.86],[26,'lee',122,1735,.86],[32,'guina',122,1735,.86],[37.6,'abraza',122,1735,.86],[40,'salta',122,1735,.86],[48,'duerme',540,1735,1.7],[52,'saluda',540,1735,1.6],[55,'celebra',540,1735,1.6]];
+// clips: [desde, carpeta, primer cuadro, total]
+const C=[[10,'verso',0,300],[20,'animo',0,180],[26,'historia',0,180],[32,'chat',0,240],[40,'juego0',12,120],[43,'juego4',8,120],[45.5,'juego5',22,120]];
+const DES=[11,13,14.5,16,17.5,23.5,24.5,28.5,29.5,30.5],TOQ=[[21.5,.2,.615],[27,.22,.55]];
+let verA='',verB='';
+const ult=(L,t)=>{let i=0;while(i+1<L.length&&t>=L[i+1][0])i++;return i};
+async function cuadro(t){
+  const fi=ult(F,t),s=out(p(t,F[fi][0],.42));
+  bgs.forEach((e,i)=>{const on=i===fi||(i===fi-1&&s<1);e.style.display=on?'':'none';e.style.transform=i===fi&&fi?`translateY(${(1-s)*1920}px)`:i===fi-1?`translateY(${-s*500}px)`:''});
+  S.forEach((e,i)=>{const on=i===fi||(i===fi-1&&s<1);e.style.display=on?'':'none';e.style.transform=i===fi&&fi?`translateY(${(1-s)*300}px)`:''});
+  const tinta=F[fi][2];
+  // las tarjetas del principio, cada vez más rápido y de golpe quietas
+  cartas.forEach((e,i)=>{const on=t<6.42;e.style.display=on?'':'none';if(!on)return;const col=i%3,fila=i/3|0;const k=Math.min(t,4),pasos=Math.floor(k*2),fr=k*2-pasos;let d=(pasos+out(cl(fr*2)))*490*(1+col*.0);if(k>2)d+=((k-2)**2)*1500;if(t>4)d+=0;
+    const alto=490*6;let y=((fila*490+col*160-d)%alto+alto)%alto-490;e.style.left=60+col*330+'px';e.style.top=y+'px';e.style.opacity=.34*(t>4?1-.6*p(t,4,.3):1);});
+  // textos
+  const x=X.find(x=>t>=x[0]&&t<x[1]);let h='';
+  if(x){let n=0;const fin=x[1]-t;h=x[4].split('|').map(l=>`<span class="l">${l.split(' ').map(w=>{const a=Math.max(0,x[0])+n++*x[5],q=x[0]<0?1:back(p(t,a,.32));
+      if(w==='{n}'){const N=Math.round(214*Math.min(1,((t-2)/1.7)**1.6));w=`<span style="color:${Y};display:inline-block;font-size:1.35em;line-height:.9;transform:scale(${1+.12*Math.abs(Math.sin(t*16))*(t<3.7)+.25*(1-p(t,3.7,.3))*(t>=3.7)})">${N}</span>`}
+      return `<span class="w" style="transform:translateY(${(1-q)*70}px) scale(${.6+.4*q}) rotate(${(1-q)*-7}deg);opacity:${cl(q*2)}">${w}</span>`}).join('')}</span>`).join('');
+    const sale=fin<.12?fin/.12:1;txt.style.cssText=`top:${x[2]-(1-sale)*60}px;font-size:${x[3]}px;color:${tinta};opacity:${sale}`}
+  txt.innerHTML=h;
+  // teléfono
+  const enTel=t>=10&&t<48.5;tf.style.display=enTel?'':'none';
+  const pulso=1+.012*(1-p(t%1,0,.25))*(t>10.6);
+  const sube=t<11?1-back(p(t,10,.6)):t>=48?-1*0+io(p(t,48,.4)):0;
+  tf.style.top=452+sube*1500+'px';
+  const gol=C.slice(1).map(c=>c[0]).filter(a=>a<=t).pop();const gira=gol?Math.sin(p(t,gol,.5)*Math.PI*2)*(1-p(t,gol,.5))*2.2:0;
+  tf.style.transform=`rotate(${gira+Math.sin(t*1.6)*.6}deg) scale(${pulso})`;
+  if(enTel){const i=ult(C,t),c=C[i],ruta=(c,n)=>`clips/${c[1]}/${String(cl(n,0,c[3]-1)).padStart(4,'0')}.jpg`;
+    const a=ruta(c,c[2]+Math.floor((t-c[0])*30+.01));const A=$('#A'),B=$('#B');if(a!==verA){A.src=verA=a;await A.decode()}
+    const q=out(p(t,c[0],.42)),pr=C[i-1];
+    if(pr&&q<1){const b=ruta(pr,pr[2]+Math.floor((t-pr[0])*30+.01));if(b!==verB){B.src=verB=b;await B.decode()}B.style.display='';A.style.transform=`translateY(${(1-q)*1312}px)`;B.style.transform=`translateY(${-q*1312}px)`}else{B.style.display='none';A.style.transform=''}}
+  // dedo
+  let dx=0,dy=0,dop=0,de=1;
+  for(const a of DES){const q=(t-a+.22)/.62;if(q>0&&q<1){const m=io(cl((q-.2)/.55));dx=600;dy=452+1342*(.66-.32*m);dop=Math.min(1,q*7,(1-q)*5);de=1.25-.25*cl(q*6)}}
+  for(const [a,u,v] of TOQ){const q=(t-a+.55)/.95;if(q>0&&q<1){const m=out(cl(q*2));dx=230+15+590*u+(1-m)*160;dy=452+15+1312*v+(1-m)*220;dop=Math.min(1,q*6,(1-q)*5);de=1-.28*Math.sin(cl((t-a+.12)/.24)*Math.PI)}}
+  dedo.style.cssText=`left:${dx}px;top:${dy}px;opacity:${dop};transform:scale(${de})`;
+  // Rulo
+  const ri=ult(R,t),r=R[ri],rp=R[ri-1]??r;svg.setAttribute('class',r[1]);
+  let q=io(p(t,r[0],.4)),X0=rp[2]+(r[2]-rp[2])*q,Y0=rp[3]+(r[3]-rp[3])*q,E=rp[4]+(r[4]-rp[4])*q;
+  const cambia=rp!==r&&rp[2]===r[2];const est=ri?Math.sin(p(t,r[0],.35)*Math.PI)*.09*(cambia||0):0;
+  const salto=ri&&rp[2]!==r[2]?Math.sin(p(t,r[0],.4)*Math.PI)*-160:0;
+  let zoom=t<4?1+.02*t:t<6?1.08+.06*out(p(t,4,.25)):1;E*=zoom;
+  svg.style.cssText=`left:${X0-200*E}px;top:${Y0-416*E+salto}px;width:${400*E}px;height:${440*E}px;transform:scale(${1+est*.7},${1-est})`;
+  document.getElementById('zzz').setAttribute('fill',t>=48&&t<52?'#a6a3f5':T);
+  for(const a of document.getAnimations()){a.pause();a.currentTime=t<1.4&&a.animationName==='enrolla'?2000:t*1000}
+  if(r[1].includes('fijo'))document.querySelectorAll('.iris').forEach(e=>e.style.transform=t<5?`translateY(${4-4*out(p(t,4.2,.2))}px)`:`translateX(${Math.sin(p(t,5,.7)*Math.PI*2)*5}px)`);else document.querySelectorAll('.iris').forEach(e=>e.style.transform='');
+  // versículos que saltan la cerca
+  const noche=t>=48.2&&t<52.2;cerca.style.cssText=`display:${noche?'':'none'};left:330px;top:${1010+(t>=52?-out(p(t,52,.3))*1900:(1-back(p(t,48.2,.5)))*500)}px;opacity:${p(t,48.2,.2)}`;
+  pas.forEach((e,i)=>{const q=(t-48.7-i*.62)/1.25;e.style.display=noche&&q>0&&q<1&&t<52?'':'none';e.style.left=-230+q*1330+'px';e.style.top=1000-Math.sin(q*Math.PI)*330+'px';e.style.transform=`rotate(${-18+36*q}deg)`});
+  // cierre
+  oks.forEach((e,i)=>{const a=52.3+i*.5,q=back(p(t,a,.35)),s=p(t,54.78,.2);e.style.cssText=`display:${t>=a&&s<1?'':'none'};top:${270+i*165}px;color:${T};transform:translateY(${-s*s*900}px) scale(${.5+.5*q});opacity:${cl(q*2)}`});
+  const uq=back(p(t,56,.4));url.style.cssText=`display:${t>=56?'':'none'};top:640px;transform:scale(${uq*(1+.025*(1-p(t%1,0,.3))*(t>56.5&&t<59))})`;
+  pie.style.cssText=`display:${t>=55.4?'':'none'};top:1836px;opacity:${.8*p(t,55.4,.3)}`;
+  papeles.forEach((e,i)=>{const ini=t<54?8:t>=55?55+ (i%3)*.12:99,q=t-ini;const on=q>0&&(t<10||t>=55);e.style.display=on?'':'none';if(!on)return;const a=-Math.PI*(.15+.7*azar(i)),v=900+1100*azar(i+7);
+    const k=(1-Math.exp(-1.7*q))/1.7;e.style.left=540+Math.cos(a)*v*k*1.1+Math.sin(q*3+i)*20+'px';e.style.top=1250+Math.sin(a)*v*k*1.5+210*q*q+'px';e.style.transform=`rotate(${q*(200+300*azar(i+3))}deg) scaleX(${Math.cos(q*7+i)})`});
+}
+</script></html>

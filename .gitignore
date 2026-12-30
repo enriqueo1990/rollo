@@ -7,3 +7,6 @@ dist
 
 # Bocetos del ícono; el definitivo está en diseno/icono
 diseno/iconos/
+
+# Lo que arma scripts/video: grabaciones, cuadros y el video
+.video/
