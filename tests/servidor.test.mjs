@@ -829,7 +829,7 @@ test('grupo: invita solo quien lo creó, solo a sus amigos y hasta treinta', asy
   assert.equal((await g('editarGrupo', 'ana', { nombre: ' Jueves  a la noche ' })).nombre, 'Jueves a la noche')
   // El tope cuenta también a los que no contestaron.
   enBase((bd) => {
-    for (let i = 0; i < 27; i++) bd.prepare("INSERT INTO usuarios (usuario, nombre, clave, creado) VALUES (?, 'x', 'x', 0)").run(`gb.r${i}`)
+    for (let i = 0; i < 27; i++) bd.prepare("INSERT INTO usuarios (usuario, nombre, clave, creado) VALUES (?, 'x', 'x', unixepoch())").run(`gb.r${i}`)
     bd.prepare("INSERT INTO miembros (grupo, usuario, estado, t) SELECT (SELECT MAX(id) FROM grupos), id, 'invitado', 0 FROM usuarios WHERE usuario LIKE 'gb.r%'").run()
   })
   assert.equal((await quienes('ana')).length, 30)
@@ -1030,9 +1030,9 @@ test('leer juntos: de a dos, y lo que escribió el otro se ve después de leer',
 })
 
 test('el versículo de hoy lo ven solo los amigos', async () => {
-  const gil = await alta('gil'); const hue = await alta('hue'); const ivo = await alta('inv.ivo')
+  const gil = await alta('gil'); const hue = await alta('hue'); const ivo = await alta('ivo')
   await amistar(gil, 'gil', hue, 'hue')
-  await api('enviar', { token: gil, con: 'inv.ivo', ref: 'GEN.1.1' })
+  await api('enviar', { token: gil, con: 'ivo', ref: 'GEN.1.1' })
   assert.equal((await api('ponerHoy', { token: gil, ref: '<b>' })).estado, 400)
   await api('ponerHoy', { token: gil, ref: 'PSA.23.1', vista: '3.mar.1.vbl' })
   await api('ponerHoy', { token: gil, ref: 'JHN.3.16', vista: '' })
@@ -1266,14 +1266,15 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   assert.deepEqual(bd.prepare('SELECT avisada FROM denuncias ORDER BY id').all().map((d) => d.avisada), [1, 0])
   bd.close()
 
-  assert.match(php('denuncias'), /acoso  @xime contra @malo/)
-  assert.match(php('denuncias', 'ver', '1'), /DETALLE PRIVADO[^]*@malo: MENSAJE FEO/)
+  const [, n] = php('denuncias').match(/^(\d+)  .*acoso  @xime contra @malo/m)
+  assert.match(php('denuncias', 'ver', n), /DETALLE PRIVADO[^]*@malo: MENSAJE FEO/)
   assert.match(php('denuncias', 'suspender', '@malo'), /Listo/)
   assert.equal((await api('chats', { token: malo })).estado, 401)
   assert.match((await api('entrar', { usuario: 'malo', clave })).error, /suspendida/)
   php('denuncias', 'habilitar', 'malo')
   const otra = (await api('entrar', { usuario: 'malo', clave })).token
   assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
+<<<<<<< HEAD
   assert.match(php('denuncias', 'ver', '1'), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
   assert.match(php('denuncias', 'resolver', '1'), /revisada/)
 
@@ -1297,6 +1298,10 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   php('denuncias', 'suspender', 'gz.ana')
   assert.equal((await lista('beto')).mio, true, 'el grupo de una cuenta suspendida pasa a otra')
   php('denuncias', 'habilitar', 'gz.ana'); void t
+=======
+  assert.match(php('denuncias', 'ver', n), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
+  assert.match(php('denuncias', 'resolver', n), /revisada/)
+>>>>>>> amigos-mejoras
 })
 
 test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () => {
