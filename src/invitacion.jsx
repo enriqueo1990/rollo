@@ -12,7 +12,7 @@ export function Invitacion({ de, color, cara, titulo, bajo, nota, abrir, grande,
   const p = paletaDe(de, color)
   const quien = <>{cara}<span className="quien-invita"><strong>{titulo}</strong><span>{bajo}</span></span></>
   return (
-    <Forma className="invitacion" data-grande={grande || undefined} style={{ '--campo': p.campo, '--tinta': p.tinta, '--hondo': p.hondo }}>
+    <Forma className="convite" data-grande={grande || undefined} style={{ '--campo': p.campo, '--tinta': p.tinta, '--hondo': p.hondo }}>
       {abrir ? <button className="cabeza" onClick={abrir}>{quien}</button> : <div className="cabeza">{quien}</div>}
       {nota && <p className="dice">«{nota}»</p>}
       <Paisaje de={de} color={color} clase="paisaje" />

@@ -689,7 +689,7 @@ export const Globo = memo(function Globo({ m, abre, autor, mas, retrato, llega, 
       <div ref={el} className="globo" data-sticker={(!conTarjeta && !m.oracion && stickerDe(m.texto)) || undefined} data-suelto={(conTarjeta && !m.lectura && !(m.oracion > 0)) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
         onContextMenu={(e) => { if (e.nativeEvent.pointerType !== 'mouse' && matchMedia('(hover: none)').matches) e.preventDefault() }}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
-        {autor && <strong className="autor">{autor}</strong>}
+        {autor && <strong className="escribe" style={{ color: burbujaDe(m.de.usuario, m.de.color) }}>{autor}</strong>}
         {m.responde && (
           <button className="citado" onClick={() => irA(m.responde.id)}>
             <strong>{m.responde.mio ? 'Tú' : m.responde.quien ?? quien}</strong><span>{resumen(m.responde)}</span>
