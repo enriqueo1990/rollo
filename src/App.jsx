@@ -20,6 +20,7 @@ import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, 
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef, lugarDe } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
+import { abrirCodigo, conPase } from './lib/conectar.js'
 import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
@@ -72,7 +73,10 @@ function enlazado() {
   const e = leerEnlace(location.hash)
   history.replaceState(null, '', location.pathname + location.search)
   // Quien llega por primera vez lee la misma versión que le enviaron; los demás, la suya.
-  if (e?.de && e.de !== cuenta().yo?.usuario) guardar({ invita: { de: e.de, ref: e.ref, t: Date.now() } })
+  if (e?.de && e.de !== cuenta().yo?.usuario) {
+    guardar({ invita: { de: e.de, ref: e.ref, t: Date.now(), codigo: e.codigo } })
+    abrirCodigo().catch(() => {}) // sin conexión, se prueba otra vez al confirmar
+  }
   if (e && !leer().aprendio && Object.hasOwn(VERSIONES, e.version ?? '')) guardar({ version: e.version })
   return e ?? undefined
 }
@@ -102,9 +106,9 @@ function conversacion() {
 }
 const conInicial = conversacion()
 
-// …/#dia, …/#hoy=usuario y …/#mia=cuál vienen de tocar el aviso del pasaje de hoy, de la historia de un amigo o de una respuesta a la mía.
+// …/#mensajes, …/#dia, …/#hoy=usuario y …/#mia=cuál vienen de tocar el aviso del pasaje de hoy, de la historia de un amigo o de una respuesta a la mía.
 function desdeAviso() {
-  const m = location.hash.match(/^#(?:(dia|eco)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
+  const m = location.hash.match(/^#(?:(dia|eco|mensajes)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
   if (m) history.replaceState(null, '', location.pathname + location.search)
   return m && (m[1] ? { [m[1]]: true } : m[3] ? { mia: Number(m[3]) } : { hoy: m[2] })
 }
@@ -139,7 +143,7 @@ export default function App() {
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
   const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
-  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : enAdmin() ? 'perfil' : sigue?.vista ?? 'inicio')
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || avisoInicial?.mensajes || (invitado && !cuenta().yo) ? 'mensajes' : enAdmin() ? 'perfil' : sigue?.vista ?? 'inicio')
   const [pideAdmin, setPideAdmin] = useState(enAdmin)
   const admin = pideAdmin && !!yo?.admin
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : sigue?.origen ?? deEnlace(llegada))
@@ -246,7 +250,7 @@ export default function App() {
   }, [origen, fuente])
 
   // Ya conectaron por otro lado: la invitación no hace falta.
-  const conecto = !!g.invita && hoja?.tipo !== 'conectar' && chats?.some((c) => c.usuario === g.invita.de && ['amigos', 'enviada'].includes(c.estado))
+  const conecto = !!g.invita && hoja?.tipo !== 'conectar' && chats?.some((c) => c.usuario === g.invita.de && (c.estado === 'amigos' || (c.estado === 'enviada' && !g.invita.codigo && !conPase(g.invita))))
   useEffect(() => { if (conecto) guardar({ invita: null }) }, [conecto])
 
   const ofrecer = () => { if (convieneOfrecer()) setTimeout(() => setHoja((h) => h ?? { tipo: 'instalar' }), 1400) }
@@ -360,11 +364,12 @@ export default function App() {
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
     const oir = (e) => {
-      const { con: quien, hoy, dia, mia, eco } = e.data ?? {}
+      const { con: quien, hoy, dia, mia, eco, lista } = e.data ?? {}
       if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
       else if (eco) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'eco' }) }
       else if (mia) { setCon(null); setVista('mensajes'); refrescar().then(() => setHoja({ tipo: 'hoy', t: mia })) }
       else if (hoy) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: hoy }) } else if (quien) irAChat(quien)
+      else if (lista) { setHoja(null); setCon(null); setVista('mensajes') }
       refrescar()
     }
     navigator.serviceWorker?.addEventListener('message', oir)
@@ -379,6 +384,7 @@ export default function App() {
       if (c) { setCodigo(c); setVista('mensajes'); return }
       const aviso = desdeAviso()
       if (aviso?.dia) { abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true }); return }
+      if (aviso?.mensajes) { setHoja(null); setCon(null); setVista('mensajes'); return }
       if (aviso) { setVista('mensajes'); setHoja(aviso.eco ? { tipo: 'eco' } : aviso.mia ? { tipo: 'hoy', t: aviso.mia } : { tipo: 'hoy', usuario: aviso.hoy }); return }
       const quien = conversacion()
       if (quien) { irAChat(quien); return }

@@ -19,7 +19,7 @@ if ($orden === 'listar') {
 } elseif ($orden === 'ver') {
     $d = fila('SELECT * FROM denuncias WHERE id = ?', [$dato]) ?? exit("No existe\n");
     $c = json_decode($d['copia'], true);
-    echo "Denuncia {$d['id']}, {$hora($d['t'])}\nMotivo: {$d['motivo']}\nDe @{$d['quien']} contra @{$d['contra']}\nDetalle: {$d['detalle']}\nPerfil: {$c['nombre']} | {$c['bio']}\n\n";
+    echo "Denuncia {$d['id']}, {$hora($d['t'])}\nMotivo: {$d['motivo']}\nDe @{$d['quien']} contra @{$d['contra']}\nDetalle: {$d['detalle']}\nPerfil: {$c['nombre']} | {$c['bio']}\n" . (empty($c['nota']) ? '' : "En su invitación: {$c['nota']}\n") . "\n";
     foreach ($c['mensajes'] as $m) echo $hora($m['t']) . ($m['suyo'] ? "  @{$d['contra']}: " : "  @{$d['quien']}: ") . ($m['ref'] ? "[{$m['ref']}] " : '') . "{$m['texto']}\n";
     foreach ($c['historias'] ?? [] as $h) echo "{$hora($h['t'])}  Historia de @{$d['contra']}: [{$h['ref']}] {$h['frase']}\n";
 } elseif ($orden === 'resolver') {

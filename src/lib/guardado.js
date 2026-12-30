@@ -58,7 +58,7 @@ const INICIAL = {
   lado: false, // ya sabe que deslizar de lado pasa al siguiente pasaje
   instalar: 0, // última vez que se ofreció instalarla
   juego: { mejor: 0, llego: 0, caminos: {} }, // Camino a casa. caminos: id → { mejor, llego }: el más largo sin caer y cuántas veces llegó. Los sueltos son de cuando había uno solo
-  invita: null, // { de, ref?, t }: llegó por el enlace de alguien y todavía no conectaron
+  invita: null, // { de, ref?, t, codigo?, pase?, vence?, vencio? }: llegó por el enlace de alguien y todavía no conectaron. Con pase, conecta sin esperar
   rulo: null, // { t, desde, visto }: cuándo empezó a contarle novedades, desde cuál y la última que vio
   gestos: false, // ya respondió deslizando o puso un corazón
 }
