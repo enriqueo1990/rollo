@@ -11,7 +11,7 @@ import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
 import { Lampara, textoRacha } from './lampara.jsx'
 import { Rulo } from './rulo.jsx'
-import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar, enviando } from './lib/api.js'
+import { URL_API, useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar, enviando } from './lib/api.js'
 import { antesDeRecargar, dondeEstaba } from './lib/actualizar.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
@@ -24,9 +24,15 @@ import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
+import { contarVisita, redDe } from './lib/visita.js'
 import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
 
 iniciarSincronia()
+
+// Antes de que se lea y se quite lo que trae el enlace.
+const red = redDe(location, document.referrer)
+if (new URLSearchParams(location.search).has('r')) history.replaceState(null, '', location.pathname + location.hash)
+try { contarVisita(URL_API, red, !!leer().aprendio, localStorage) } catch { /* bloqueado: no se cuenta */ }
 
 // Las demás pantallas llegan después de la primera tarjeta y quedan en memoria: publicar una versión
 // nueva no rompe la que está abierta.

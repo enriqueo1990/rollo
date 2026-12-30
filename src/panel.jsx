@@ -5,6 +5,8 @@ import { EDADES, GENEROS, PAISES } from './datos/sobre.js'
 
 const SOBRE = { pais: ['Países', PAISES], edad: ['Edades', EDADES], genero: ['Género', GENEROS] }
 
+const NOMBRE_RED = { ig: 'Instagram', tt: 'TikTok', enlace: 'Enlace de un amigo', otra: 'Otro sitio', directo: 'Directo' }
+
 const cuantos = (n) => (n === 1 ? '1 persona' : `${n} personas`)
 const aFecha = (d) => new Date(`${d}T12:00:00`)
 const nombreDia = (d, i, total) => (i === total - 1 ? 'Hoy' : i === total - 2 ? 'Ayer' : aFecha(d).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }))
@@ -39,13 +41,28 @@ export function HojaPanel({ cerrar }) {
             <li><span>Activaron los avisos</span><strong>{p.avisos}</strong></li>
             <li><span>Denuncias sin revisar</span><strong>{p.denuncias}</strong></li>
           </ul>
+          {p.visitas && <Visitas filas={p.visitas} />}
           {p.sobre.map((s) => <Reparto key={s.que} {...s} minimo={p.minimo} />)}
           <h3>Últimos registros</h3>
           <ul className="uso">{p.ultimos.map((u) => <li key={u.usuario}><span>{u.nombre} <small>@{u.usuario}</small></span><time>{new Date(u.t * 1000).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</time></li>)}</ul>
-          <p className="menor">Solo cuenta a quienes crearon una cuenta. Quien lee sin cuenta no aparece.</p>
+          <p className="menor">Salvo «De dónde llegan», solo cuenta a quienes crearon una cuenta.</p>
         </div>
       )}
     </Hoja>
+  )
+}
+
+// Con cuenta o sin ella: dispositivos, no personas.
+function Visitas({ filas }) {
+  return (
+    <section>
+      <h3>De dónde llegan</h3>
+      {filas.length === 0 ? <p className="menor">Todavía no hay visitas contadas.</p> : (
+        <table className="visitas"><thead><tr><th scope="col">Llegaron por</th><th scope="col">Nuevos, 7 días</th><th scope="col">Vuelven, 7 días</th><th scope="col">Nuevos, 6 semanas</th></tr></thead>
+          <tbody>{filas.map((f) => <tr key={f.red}><td>{NOMBRE_RED[f.red]}</td><td>{f.nuevas}</td><td>{f.vuelven}</td><td>{f.seis}</td></tr>)}</tbody></table>
+      )}
+      <p className="menor">Cada dispositivo suma una vez por día. Quien escribe la dirección a mano, como desde TikTok, aparece en «Directo».</p>
+    </section>
   )
 }
 

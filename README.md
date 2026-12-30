@@ -33,9 +33,12 @@ npm test
 | `src/juego.jsx`, `src/lib/juego.js`, `src/lib/juego-dibujo.js` | Camino a casa, el juego de Explorar: toques y carteles, reglas y dibujo. Los diez caminos, con sus pasajes, están en `src/datos/niveles.js`. Al cambiar las reglas o un camino, `tests/juego.test.mjs` los juega enteros para comprobar que se puedan pasar |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
 | `src/lib/salida.js` | Lo que se manda por el chat: queda anotado en el dispositivo y, sin conexión, sale solo al volver. Cada mensaje lleva una clave para que el servidor no lo repita, así que el servidor se sube antes que la app |
+| `src/lib/visita.js` | Suma una visita por día y por red (`?r=ig` en el perfil de Instagram, `?r=tt` en el de TikTok). El servidor guarda solo totales; se ven en el Panel |
 | `src/lib/sincronia.js` | Lleva los guardados a la cuenta y los trae a cada dispositivo |
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
 | `src/datos/temas.js` | Temas y sus pasajes |
+
+Las placas y la foto de perfil para redes salen de `scripts/redes.mjs`; los videos cortos, de `scripts/video/cortos.sh`. Quedan en `diseno/redes/`, numerados en el orden en que se publican.
 
 Los videos de promoción se hacen con `scripts/video/hacer.sh`; cómo armar otro, en `scripts/video/LEEME.md`.
 

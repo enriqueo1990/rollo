@@ -9,6 +9,7 @@ const TERMINOS = 20261229; // fecha de public/terminos.html: al subirla, la app 
 const PLANES = ['calma' => 3, 'jonas' => 4, 'rut' => 4, 'filipenses' => 4, 'santiago' => 5, 'juan' => 5]; // id => capítulos (src/datos/planes.js)
 const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' => 'Rut', 'filipenses' => 'Filipenses', 'santiago' => 'Santiago', 'juan' => '1 Juan'];
 const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12}(\.~[0-5][A-Za-z0-9_-]{2,128}){0,2})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
+const REDES = ['ig', 'tt', 'enlace', 'otra', 'directo']; // src/lib/visita.js
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
 
 final class Fallo extends Exception {}
@@ -65,6 +66,7 @@ function actualizar(PDO $bd): void {
         CREATE TABLE IF NOT EXISTS notas (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, ref TEXT NOT NULL, texto TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (usuario, ref)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS sobre (usuario INTEGER PRIMARY KEY REFERENCES usuarios ON DELETE CASCADE, pais TEXT, edad TEXT, genero TEXT);
         CREATE TABLE IF NOT EXISTS denuncias (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, quien TEXT NOT NULL, contra TEXT NOT NULL, motivo TEXT NOT NULL, detalle TEXT NOT NULL, copia TEXT NOT NULL, avisada INTEGER NOT NULL DEFAULT 0, resuelta INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS visitas (dia TEXT NOT NULL, red TEXT NOT NULL, vuelve INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, red, vuelve)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS escribiendo (de INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, a INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, hasta INTEGER NOT NULL, PRIMARY KEY (de, a)) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS corazones (mensaje INTEGER NOT NULL REFERENCES mensajes ON DELETE CASCADE, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, PRIMARY KEY (mensaje, usuario));
     ');
@@ -482,6 +484,12 @@ function ecos(int $yo, string $dia, string $ref): array {
 
 function atender(array $e, string $ip): array {
     $accion = $e['accion'] ?? '';
+    if ($accion === 'visita') {
+        // Solo suma uno al total del día. No se anota quién ni desde dónde; el tope es por si alguien la llama sin parar.
+        if (!in_array($e['red'] ?? null, REDES, true)) fallar(400, 'Datos incompletos');
+        correr('INSERT INTO visitas VALUES (?, ?, ?, 1) ON CONFLICT (dia, red, vuelve) DO UPDATE SET n = n + 1 WHERE n < 100000', [gmdate('Y-m-d'), $e['red'], empty($e['vuelve']) ? 0 : 1]);
+        return [];
+    }
     if ($accion === 'registro') {
         $usuario = nombreUsuario($e, 'usuario');
         $nombre = campo($e, 'nombre', 40);
@@ -864,6 +872,8 @@ function atender(array $e, string $ip): array {
                 'leen' => $n('SELECT COUNT(DISTINCT usuario) FROM leidos'),
                 'avisos' => $n('SELECT COUNT(DISTINCT s.usuario_id) FROM avisos a JOIN sesiones s ON s.hash = a.sesion'),
                 'denuncias' => $n('SELECT COUNT(*) FROM denuncias WHERE resuelta = 0'),
+                'visitas' => correr('SELECT red, SUM(CASE WHEN vuelve = 0 AND dia > :semana THEN n ELSE 0 END) nuevas, SUM(CASE WHEN vuelve = 1 AND dia > :semana THEN n ELSE 0 END) vuelven,
+                    SUM(CASE WHEN vuelve = 0 THEN n ELSE 0 END) seis FROM visitas WHERE dia > :seis GROUP BY red ORDER BY seis DESC, red', ['semana' => gmdate('Y-m-d', $hace7), 'seis' => gmdate('Y-m-d', time() - 42 * 86400)])->fetchAll(),
                 'minimo' => MINIMO,
                 'sobre' => array_map(function ($k) {
                     $filas = correr("SELECT $k v, COUNT(*) n FROM sobre WHERE $k IS NOT NULL GROUP BY $k ORDER BY n DESC, v")->fetchAll();
