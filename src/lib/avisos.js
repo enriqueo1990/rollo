@@ -1,6 +1,7 @@
 // Avisos al teléfono. El service worker (public/avisos.js) los muestra.
 import { pedir } from './api.js'
-import { leer } from './guardado.js'
+import { leer, guardar } from './guardado.js'
+import { conviene, ofrecido } from './ofrecer.js'
 
 const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 const esApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -33,6 +34,25 @@ export async function estadoAvisos() {
   }
   return registrar(s) // por si el servidor la perdió
 }
+
+// Una sola vez por visita, aunque se recargue la página.
+const VISITA = 'rollo-avisos'
+const yaEnEstaVisita = (usuario) => { try { return sessionStorage.getItem(VISITA) === usuario } catch { return false } }
+
+// Si es buen momento para ofrecerlos, lo anota y devuelve en qué estado están; si no, null.
+export async function ofrecerAvisos(usuario, momentos) {
+  // Quien había dicho «Ahora no» sin fecha: las dos semanas cuentan desde hoy.
+  if (leer().avisosNo) guardar(({ avisosOfrecidos: o }) => ({ avisosNo: false, avisosOfrecidos: { ...o, [usuario]: { n: 1, t: Date.now(), no: Date.now() } } }))
+  const cual = () => !yaEnEstaVisita(usuario) && momentos.find((m) => conviene(leer().avisosOfrecidos[usuario], m, Date.now()))
+  if (!cual()) return null
+  const { estado } = await estadoAvisos()
+  const momento = cual()
+  if (!momento || !['apagados', 'instalar', 'bloqueados'].includes(estado)) return null
+  try { sessionStorage.setItem(VISITA, usuario) } catch { /* sin permiso para guardar */ }
+  guardar(({ avisosOfrecidos: o }) => ({ avisosOfrecidos: { ...o, [usuario]: ofrecido(o[usuario], momento, Date.now()) }, ...(estado === 'instalar' && { instalar: Date.now() }) }))
+  return { estado, momento }
+}
+export const ahoraNo = (usuario) => guardar(({ avisosOfrecidos: o }) => ({ avisosOfrecidos: { ...o, [usuario]: { ...o[usuario], no: Date.now() } } }))
 
 export async function activarAvisos() {
   const permiso = await Notification.requestPermission()
