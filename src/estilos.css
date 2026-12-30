@@ -1241,8 +1241,14 @@ a.boton { text-align: center; text-decoration: none; }
   .convite[data-grande] .dice { font-size: 18px; padding-top: 10px; }
   .convite[data-grande] .responde { padding-top: 18px; }
 }
-.crear-grupo { display: grid; gap: 18px; }
+.crear-grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .crear-grupo label input { display: block; margin-top: 8px; font-weight: 500; }
 .crear-grupo label, .crear-grupo .rotulo { font-weight: 700; }
 .crear-grupo .rotulo { margin-bottom: 10px; }
-.crear-grupo .boton { justify-self: stretch; width: 100%; }
+.crear-grupo .boton { width: 100%; }
+/* Se elige a varios: se ven todos, sin deslizar de costado, y el botón queda siempre a mano. */
+.elegir-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 14px 4px; width: 100%; margin: 0; padding: 5px 0; overflow: visible; }
+.elegir-amigos > button { position: relative; width: 100%; }
+.elegir-amigos > [aria-pressed=true]::after { content: '✓'; position: absolute; top: 42px; left: calc(50% + 13px); width: 24px; height: 24px; border-radius: 50%; background: var(--boton); color: #fff; box-shadow: 0 0 0 2px #fff; font-size: 14px; font-weight: 800; line-height: 24px; text-align: center; }
+.al-pie .error { margin-bottom: 10px; }
+.al-pie { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); margin-bottom: calc(-20px - env(safe-area-inset-bottom)); padding: 10px 0 calc(20px + env(safe-area-inset-bottom)); background: #fff; }
