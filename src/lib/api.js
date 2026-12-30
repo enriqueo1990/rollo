@@ -6,7 +6,7 @@ import { quitarSuscripcion } from './avisos.js'
 import { fechaDe, pasajeDelDia } from './dia.js'
 import { anotarColores } from './paletas.js'
 
-const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
+export const URL_API = import.meta.env.VITE_API ?? (import.meta.env.DEV ? 'http://localhost:5198/' : 'https://api.rollobiblia.com/')
 const CLAVE = 'rollo-cuenta'
 
 let estado = { token: null, yo: null, eco: null, chats: null, hoy: null, historias: [], lecturas: [] }

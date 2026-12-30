@@ -2,6 +2,7 @@ import { CAMINO, invitacionDe, juegoDe } from '../src/datos/juegos.js'
 import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { EDADES, GENEROS, PAISES } from '../src/datos/sobre.js'
+import { REDES } from '../src/lib/visita.js'
 import { PLANES } from '../src/datos/planes.js'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -779,6 +780,20 @@ test('el panel es solo de quien administra, y no trae correos ni mensajes', asyn
   assert.equal(p.ultimos[0].usuario, 'jefa.panel')
   assert.deepEqual(Object.keys(p.ultimos[0]).sort(), ['nombre', 't', 'usuario'])
   assert.equal((await api('panel', { token: jefa, zona: 'No/Existe' })).dias.length, 30)
+})
+
+test('las visitas se suman por red, sin cuenta y sin guardar de quién son', async () => {
+  for (const v of [{ red: 'ig' }, { red: 'ig' }, { red: 'ig', vuelve: true }, { red: 'tt', vuelve: false }]) assert.equal((await api('visita', v)).estado, 200)
+  for (const red of ['facebook', '', null, ['ig']]) assert.equal((await api('visita', { red })).estado, 400)
+  const token = await alta('visitas.jefa')
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.exec("UPDATE usuarios SET admin = 1 WHERE usuario = 'visitas.jefa'")
+  assert.deepEqual(bd.prepare('PRAGMA table_info(visitas)').all().map((c) => c.name), ['dia', 'red', 'vuelve', 'n'])
+  bd.exec("INSERT INTO visitas VALUES (date('now', '-20 days'), 'tt', 0, 5), (date('now', '-60 days'), 'tt', 0, 9)")
+  bd.close()
+  assert.deepEqual((await api('panel', { token })).visitas, [{ red: 'tt', nuevas: 1, vuelven: 0, seis: 6 }, { red: 'ig', nuevas: 2, vuelven: 1, seis: 2 }])
+  const php = readFileSync('servidor/publico/index.php', 'utf8')
+  assert.deepEqual(php.match(/const REDES = \[([^\]]*)\]/)[1].match(/\w+/g), REDES, 'la app y el servidor tienen las mismas')
 })
 
 test('país, edad y género: optativos, propios, y en el panel solo totales desde cinco', async () => {

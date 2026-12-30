@@ -817,6 +817,8 @@ a.boton { text-align: center; text-decoration: none; }
 .panel summary { padding: 10px 0; font-weight: 700; cursor: pointer; }
 .panel table { width: 100%; border-collapse: collapse; }
 .panel th, .panel td { padding: 6px 0; border-bottom: 1px solid #e4e9ee; text-align: left; }
+.panel .visitas :is(th, td):not(:first-child) { padding-left: 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.panel .visitas th { color: var(--tenue); font-size: 15px; line-height: 1.2; vertical-align: bottom; }
 .panel :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .uso li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #e4e9ee; }
 .uso li span { min-width: 0; overflow-wrap: anywhere; }

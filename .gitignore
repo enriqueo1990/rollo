@@ -11,3 +11,6 @@ diseno/iconos/
 # Lo que arma scripts/video: grabaciones, cuadros y el video
 .video/
 __pycache__/
+
+# Los arma scripts/video/cortos.sh
+diseno/redes/*.mp4
