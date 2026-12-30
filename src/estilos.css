@@ -1150,18 +1150,21 @@ a.boton { text-align: center; text-decoration: none; }
 .chats i[data-calla] { background: #6f7d8c; }
 .escribe { display: block; margin-bottom: 1px; font-size: 15px; line-height: 1.2; }
 .globo[data-suelto] > .escribe, .globo[data-sticker] > .escribe { padding: 0 4px 4px; }
-.personas { list-style: none; margin: 0 0 8px; padding: 0; }
-.personas li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid #dbe2e9; }
+.personas { list-style: none; margin: 0; padding: 0; }
+.grupo-de { font-size: 16px !important; font-weight: 700 !important; color: var(--tenue); }
+.hoja .grupo-de { padding: 0; border: 0; }
+.personas li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 0; }
 .personas li:has(> .al-invitar) { flex-wrap: wrap; }
 .personas li > p { flex: 1; min-width: 0; margin: 0; line-height: 1.25; }
 .personas strong, .personas p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.personas p span, .personas .enviada { color: var(--tenue); }
-.personas li > .boton { flex: none; min-height: 44px; padding: 8px 16px; }
+.personas p span, .personas .enviada { color: var(--tenue); font-size: 16px; }
+.personas li > .boton { flex: none; min-height: 44px; padding: 8px 16px; font-size: 17px; }
 .al-invitar { flex-basis: 100%; padding: 4px 0 10px; }
 .personas .icono { flex: none; color: var(--tenue); }
 .invitado { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 6px; }
 .pie > .sin-mas textarea { padding-left: 14px; }
-.invitado h3 { margin: 18px 0 2px; font-size: 20px; font-weight: 800; }
+.invitado h3 { margin: 22px 0 4px; }
+.invitado > .menor { margin-top: 14px; }
 
 /* Invitaciones: cada una sobre el color de quien invita. */
 .tarjetas-invitacion { display: grid; }
@@ -1169,36 +1172,46 @@ a.boton { text-align: center; text-decoration: none; }
 .tarjetas-invitacion::-webkit-scrollbar { display: none; }
 .tarjetas-invitacion[data-varias] > li { flex: none; width: min(86%, 340px); scroll-snap-align: start; }
 .tarjetas-invitacion:not([data-varias]) > li { max-width: 440px; }
-.convite { display: flex; flex-direction: column; min-width: 0; border-radius: 22px; overflow: hidden; background: var(--campo); color: var(--tinta); }
-.convite .cabeza { display: flex; align-items: center; gap: 14px; padding: 18px 18px 0; text-align: left; }
-.convite .cabeza:focus-visible { outline-offset: -5px; border-radius: 22px; }
-.convite .retrato { box-shadow: 0 0 0 3px #fff; }
-.quien-invita { min-width: 0; display: grid; gap: 2px; line-height: 1.15; }
-.quien-invita strong { font-size: 23px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.quien-invita > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.convite .dice { padding: 14px 18px 0; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: pretty; overflow-wrap: anywhere; }
-.convite .responde { display: flex; gap: 8px; margin-top: auto; padding: 20px 14px 14px; }
-.convite .responde .boton { flex: 1; padding: 10px 12px; background: var(--tinta); color: var(--campo); }
-.convite .responde .boton.claro { background: color-mix(in srgb, var(--tinta) 16%, transparent); color: var(--tinta); }
-.convite[data-grande]:not(:has(.responde)) { padding-bottom: 26px; }
-.convite[data-grande] .responde { padding-top: 26px; }
-.convite[data-grande] { width: 100%; max-width: 440px; margin: 0 auto; }
-.convite[data-grande] .cabeza { flex-direction: column; gap: 12px; padding-top: 26px; text-align: center; }
-.convite[data-grande] .retrato { box-shadow: 0 0 0 4px #fff; }
-.convite[data-grande] strong { font-size: 30px; line-height: 1.05; }
-.convite[data-grande] .dice { font-size: 23px; text-align: center; padding-top: 18px; }
+.convite { --baja: color-mix(in srgb, var(--tinta) 80%, var(--campo)); --velo: color-mix(in srgb, var(--tinta) 13%, transparent); display: flex; flex-direction: column; min-width: 0; border-radius: 20px; overflow: hidden; background: var(--campo); color: var(--tinta); }
+.convite .cabeza { display: flex; align-items: center; gap: 12px; padding: 16px 16px 0; text-align: left; }
+.convite .cabeza:focus-visible { outline-offset: -5px; border-radius: 20px; }
+.convite .retrato { background: var(--velo) !important; font-weight: 700; }
+.quien-invita { min-width: 0; display: grid; gap: 1px; line-height: 1.2; }
+.quien-invita strong { font-size: 20px; font-weight: 800; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.quien-invita > span { font-size: 16px; color: var(--baja); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convite .dice { padding: 12px 16px 0; font-size: 18px; line-height: 1.35; text-wrap: pretty; overflow-wrap: anywhere; }
+.convite .responde { display: flex; gap: 8px; margin-top: auto; padding: 16px; }
+.convite .responde .boton { flex: 1; min-height: 44px; padding: 8px 12px; font-size: 17px; line-height: 1.2; background: var(--tinta); color: var(--campo); }
+.convite .responde .boton.claro { background: var(--velo); color: var(--tinta); }
+@media (hover: hover) { .convite .responde .boton.claro:hover { background: color-mix(in srgb, var(--tinta) 20%, transparent); } }
+.convite[data-grande] { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 24px; }
+.convite[data-grande] .cabeza { flex-direction: column; gap: 14px; padding: 28px 24px 0; text-align: center; }
+.convite[data-grande] strong { font-size: 27px; line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
+.convite[data-grande] .quien-invita { gap: 4px; }
+.convite[data-grande] .dice { padding: 16px 28px 0; font-size: 20px; text-align: center; text-wrap: balance; }
+.convite[data-grande] .responde { padding: 28px 16px 16px; }
+.convite[data-grande]:not(:has(.responde)) { padding-bottom: 28px; }
+/* Sin mensajes todavía, la invitación va al centro y no pegada abajo. */
 .pie:has(> .convite) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.chat:has(> .pie > .convite) > .hilo:empty { display: none; }
+.hilo:empty + .pie:has(> .convite) { margin-block: auto; }
 .pie > .botones { max-width: 440px; margin: 0 auto; padding: 8px 6px 0; }
-.bajo-invitacion { max-width: 440px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 6px 0; }
-.bajo-invitacion .suave { flex: none; min-height: 44px; padding: 0 6px; color: #b3172f; font-weight: 700; }
+.bajo-invitacion { max-width: 360px; margin: 0 auto; display: grid; justify-items: center; gap: 2px; padding: 12px 6px 0; text-align: center; text-wrap: balance; }
+.bajo-invitacion .suave { min-height: 44px; padding: 0 14px; font-size: 17px; color: var(--tenue); text-decoration: underline; text-decoration-color: #b9c3cd; text-underline-offset: 4px; }
 /* Con mouse no se desliza: se ven todas. */
 @media (min-width: 860px) {
   .tarjetas-invitacion[data-varias] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
   .tarjetas-invitacion[data-varias] > li { width: auto; }
 }
 @media (max-height: 640px) {
-  .convite[data-grande] .cabeza { padding-top: 16px; gap: 8px; }
+  .convite[data-grande] .cabeza { padding-top: 18px; gap: 8px; }
   .convite[data-grande] .retrato { --medida: 60px !important; }
-  .convite[data-grande] strong { font-size: 25px; }
-  .convite[data-grande] .dice { font-size: 19px; padding-top: 10px; }
+  .convite[data-grande] strong { font-size: 24px; }
+  .convite[data-grande] .dice { font-size: 18px; padding-top: 10px; }
+  .convite[data-grande] .responde { padding-top: 18px; }
 }
+.crear-grupo { display: grid; gap: 18px; }
+.crear-grupo label input { display: block; margin-top: 8px; font-weight: 500; }
+.crear-grupo label, .crear-grupo .rotulo { font-weight: 700; }
+.crear-grupo .rotulo { margin-bottom: 10px; }
+.crear-grupo .boton { justify-self: stretch; width: 100%; }

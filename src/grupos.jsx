@@ -50,10 +50,12 @@ export function HojaCrearGrupo({ cerrar, irAChat }) {
   })
   return (
     <Hoja titulo="Crear un grupo" cerrar={cerrar}>
-      <form className="formulario" onSubmit={envio.enviar}>
+      <form className="crear-grupo" onSubmit={envio.enviar}>
         <label>Nombre del grupo<input name="nombre" required maxLength="40" autoComplete="off" placeholder="Los del jueves" /></label>
-        <p>¿A quién invitas?</p>
-        <ElegirAmigos {...{ amigos, elegidos, setElegidos }} tope={ENTRAN - 1} />
+        <div>
+          <p className="rotulo">¿A quién invitas?</p>
+          <ElegirAmigos {...{ amigos, elegidos, setElegidos }} tope={ENTRAN - 1} />
+        </div>
         <p className="menor">Cada uno ve quiénes están y decide si entra. Todos ven el nombre y el usuario de los demás.</p>
         {envio.error}
         <button className="boton" disabled={envio.ocupado || !elegidos.length}>{envio.ocupado ? 'Creando' : 'Crear grupo'}</button>
@@ -95,9 +97,9 @@ function Personas({ info, traer, quitar }) {
   const faltan = info.personas.filter((p) => !p.dentro)
   return (
     <>
-      <h3>En el grupo ({dentro.length})</h3>
+      <h3 className="grupo-de">En el grupo · {dentro.length}</h3>
       <ul className="personas">{dentro.map(fila)}</ul>
-      {faltan.length > 0 && <><h3>Todavía no aceptaron ({faltan.length})</h3><ul className="personas">{faltan.map(fila)}</ul></>}
+      {faltan.length > 0 && <><h3 className="grupo-de">Todavía no aceptaron · {faltan.length}</h3><ul className="personas">{faltan.map(fila)}</ul></>}
       {info.personas.some((p) => p.estado === 'nueva') && <p className="menor">«Invitar» le envía una invitación para ser amigos. Hazlo solo si conoces a esa persona.</p>}
       {error && !a && <p className="error" role="alert">{error}</p>}
     </>
