@@ -1274,9 +1274,8 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   php('denuncias', 'habilitar', 'malo')
   const otra = (await api('entrar', { usuario: 'malo', clave })).token
   assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
-<<<<<<< HEAD
-  assert.match(php('denuncias', 'ver', '1'), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
-  assert.match(php('denuncias', 'resolver', '1'), /revisada/)
+  assert.match(php('denuncias', 'ver', n), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
+  assert.match(php('denuncias', 'resolver', n), /revisada/)
 
   // De un grupo: un mensaje bloquea a quien lo escribió; el grupo entero, se sale.
   const { t, g, entra, dice, lee, lista } = await grupoDe('gz', ['beto', 'caro'])
@@ -1298,10 +1297,6 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   php('denuncias', 'suspender', 'gz.ana')
   assert.equal((await lista('beto')).mio, true, 'el grupo de una cuenta suspendida pasa a otra')
   php('denuncias', 'habilitar', 'gz.ana'); void t
-=======
-  assert.match(php('denuncias', 'ver', n), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
-  assert.match(php('denuncias', 'resolver', n), /revisada/)
->>>>>>> amigos-mejoras
 })
 
 test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () => {
