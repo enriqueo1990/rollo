@@ -8,16 +8,26 @@ import { paletaDe } from './lib/aspecto.js'
 import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { hash } from './lib/azar.js'
 import { Retrato } from './perfil.jsx'
+import { OfrecerAvisos, useOferta } from './mensajes.jsx'
+import { primerNombre } from './datos/reacciones.js'
 
 // Lo que se sabe de alguien a quien se buscó, y qué se puede hacer: invitarlo, aceptarlo o escribirle.
-function Encontrado({ persona, estado, bloqueado, irAChat }) {
+function Encontrado({ persona, estado, otraVez, bloqueado, irAChat }) {
   const [como, setComo] = useState(estado)
+  const [otra, setOtra] = useState(otraVez)
+  const [mande, setMande] = useState(false)
+  const oferta = useOferta(mande)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  const invitar = async () => {
+  const hacer = (accion) => async () => {
     setOcupado(true)
     setError(null)
-    try { setComo((await pedir('invitar', { con: persona.usuario })).estado); refrescar() } catch (x) { setError(x.message) }
+    try {
+      setComo((await pedir(accion, { con: persona.usuario })).estado)
+      setOtra(false)
+      if (accion === 'invitar') setMande(true)
+      refrescar()
+    } catch (x) { setError(x.message) }
     setOcupado(false)
   }
   return (
@@ -26,9 +36,16 @@ function Encontrado({ persona, estado, bloqueado, irAChat }) {
       <p><strong>{persona.nombre}</strong><span>@{persona.usuario}</span></p>
       {como === 'amigos' || bloqueado ? <button className="boton" onClick={() => irAChat(persona.usuario)}>Abrir el chat</button>
         : como === 'enviada' ? <span className="enviada">Enviada</span>
-          : <button className="boton" disabled={ocupado} onClick={invitar}>{como === 'recibida' ? 'Aceptar' : 'Invitar'}</button>}
-      <p className="menor">{bloqueado ? 'Bloqueaste a esta persona.' : como === 'amigos' ? 'Ya pueden escribirse.' : como === 'enviada' ? 'Le enviaste una invitación. Podrán escribirse cuando te acepte.' : como === 'recibida' ? 'Te envió una invitación. Acepta solo si conoces a esta persona.' : 'Invita solo a quien conoces.'}</p>
+          : <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>{como === 'recibida' ? 'Aceptar' : 'Invitar'}</button>}
+      <p className="menor">{bloqueado ? 'Bloqueaste a esta persona.' : como === 'amigos' ? 'Ya pueden escribirse.' : como === 'enviada' ? `Le enviaste una invitación. Podrán escribirse cuando te acepte.${otra ? ' Puedes enviársela una vez más.' : ''}` : como === 'recibida' ? 'Te envió una invitación. Acepta solo si conoces a esta persona.' : 'Invita solo a quien conoces.'}</p>
       {error && <p className="error" role="alert">{error}</p>}
+      {como === 'enviada' && !bloqueado && (
+        <div className="botones">
+          {otra && <button className="boton" disabled={ocupado} onClick={hacer('invitar')}>Enviar otra vez</button>}
+          <button className="boton claro" disabled={ocupado} onClick={hacer('cancelarInvitacion')}>Cancelar invitación</button>
+        </div>
+      )}
+      {como === 'enviada' && <OfrecerAvisos oferta={oferta} nombre={primerNombre(persona.nombre)} />}
     </div>
   )
 }
@@ -116,7 +133,7 @@ export function HojaEnlace({ cerrar, avisar, irAChat, crearCuenta }) {
 }
 
 // Quien llegó por el enlace de alguien, ya con cuenta: le envía una invitación, o acepta la que ya tenía.
-export function HojaConectar({ invita, cerrar, avisar, irAChat }) {
+export function HojaConectar({ invita, alInvitar, cerrar, avisar, irAChat }) {
   const { chats } = useCuenta()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -128,6 +145,7 @@ export function HojaConectar({ invita, cerrar, avisar, irAChat }) {
     try {
       const { estado } = await pedir('invitar', { con: de })
       refrescar()
+      if (estado === 'enviada') alInvitar()
       avisar(estado === 'amigos' ? `Ya puedes escribirte con @${de}` : `Le enviaste una invitación a @${de}`)
       despedir(cerrar)
     } catch (x) { setError(x.message); setOcupado(false) }

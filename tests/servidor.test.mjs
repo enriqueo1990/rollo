@@ -507,13 +507,124 @@ test('una invitación respeta los bloqueos', async () => {
   }
 })
 
-test('como mucho diez invitaciones por día, con pasaje o sin él', async () => {
+test('como mucho treinta invitaciones por día, con pasaje o sin él', async () => {
   const token = await alta('insiste')
-  for (let i = 0; i < 12; i++) await alta(`meta${i}`)
-  for (let i = 0; i < 10; i++) assert.equal((await api(i % 2 ? 'enviar' : 'invitar', { token, con: `meta${i}`, ref: 'GEN.1.1' })).error, undefined, `la ${i}`)
-  assert.match((await api('invitar', { token, con: 'meta10' })).error, /invitaciones hoy/)
-  assert.equal((await api('enviar', { token, con: 'meta11', ref: 'GEN.1.1' })).estado, 429)
+  for (let i = 0; i < 32; i++) await alta(`meta${i}`)
+  for (let i = 0; i < 30; i++) assert.equal((await api(i % 2 ? 'enviar' : 'invitar', { token, con: `meta${i}`, ref: 'GEN.1.1' })).error, undefined, `la ${i}`)
+  assert.match((await api('invitar', { token, con: 'meta30' })).error, /invitaciones hoy/)
+  assert.equal((await api('enviar', { token, con: 'meta31', ref: 'GEN.1.1' })).estado, 429)
   assert.equal((await api('invitar', { token, con: 'meta0' })).estado, 'enviada', 'repetir una pendiente no gasta')
+})
+
+// Como si hubieran pasado esos días desde que se mandó y se rechazó.
+const pasan = (dias, de) => {
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.prepare('UPDATE invitaciones SET t = t - :s, rechazada = rechazada - :s WHERE de = (SELECT id FROM usuarios WHERE usuario = :de)').run({ s: dias * 86400, de })
+  bd.close()
+}
+const ve = async (token, con) => { const c = (await api('chats', { token })).chats.find((x) => x.usuario === con); return c ? [c.estado, c.nuevos, c.otraVez] : null }
+
+test('después de un rechazo se puede invitar una vez más, a los 30 días', async () => {
+  const abel = await alta('rec.abel'); const bruna = await alta('rec.bruna')
+  await api('invitar', { token: abel, con: 'rec.bruna' }); await api('ocultar', { token: bruna, con: 'rec.abel' })
+  pasan(29, 'rec.abel')
+  assert.deepEqual(await ve(abel, 'rec.bruna'), ['enviada', 0, false])
+  assert.equal((await api('invitar', { token: abel, con: 'rec.bruna' })).estado, 'enviada')
+  assert.equal(await ve(bruna, 'rec.abel'), null, 'antes no le llega')
+  pasan(1, 'rec.abel')
+  assert.deepEqual(await ve(abel, 'rec.bruna'), ['enviada', 0, true])
+  assert.equal((await api('buscar', { token: abel, con: 'rec.bruna' })).otraVez, true)
+  assert.equal((await api('chat', { token: abel, con: 'rec.bruna' })).otraVez, true)
+  assert.equal(await ve(bruna, 'rec.abel'), null, 'no vuelve sola')
+  assert.equal((await api('invitar', { token: abel, con: 'rec.bruna' })).estado, 'enviada')
+  assert.deepEqual(await ve(bruna, 'rec.abel'), ['recibida', 1, false])
+  // El segundo rechazo es el último.
+  await api('ocultar', { token: bruna, con: 'rec.abel' })
+  pasan(400, 'rec.abel')
+  assert.deepEqual(await ve(abel, 'rec.bruna'), ['enviada', 0, false])
+  await api('invitar', { token: abel, con: 'rec.bruna' })
+  await api('cancelarInvitacion', { token: abel, con: 'rec.bruna' }); await api('invitar', { token: abel, con: 'rec.bruna' })
+  await api('cancelarInvitacion', { token: abel, con: 'rec.bruna' }); await api('enviar', { token: abel, con: 'rec.bruna', ref: 'PSA.1.1' })
+  assert.equal(await ve(bruna, 'rec.abel'), null)
+  // Pero ella puede cambiar de idea.
+  assert.equal((await api('buscar', { token: bruna, con: 'rec.abel' })).estado, 'recibida')
+  assert.equal((await api('aceptar', { token: bruna, con: 'rec.abel' })).estado, 200)
+  assert.deepEqual((await ve(abel, 'rec.bruna')).slice(0, 1), ['amigos'])
+})
+
+test('quien invitó ve lo mismo si la rechazaron que si no contestaron', async () => {
+  const caco = await alta('rec.caco')
+  const otros = { 'rec.nada': await alta('rec.nada'), 'rec.no': await alta('rec.no') }
+  const todo = async (accion, datos) => {
+    const r = []
+    for (const con of Object.keys(otros)) r.push(JSON.stringify(await api(accion, { token: caco, con, ...datos })).replaceAll(con, 'X').replaceAll(con.toUpperCase(), 'X').replace(/"(id|t)":\d+/g, '"$1":0'))
+    assert.equal(r[0], r[1], accion)
+    const l = (await api('chats', { token: caco })).chats.map(({ usuario, nombre, t, ...c }) => JSON.stringify(c))
+    assert.equal(new Set(l).size, l.length ? 1 : 0, `la lista, después de ${accion}`)
+    return JSON.parse(r[0])
+  }
+  await todo('invitar')
+  pasan(20, 'rec.caco')
+  await api('ocultar', { token: otros['rec.no'], con: 'rec.caco' })
+  for (const accion of ['buscar', 'chat', 'invitar', 'cancelarInvitacion', 'buscar', 'chat', 'invitar', 'chat']) await todo(accion)
+  await todo('enviar', { ref: 'PSA.1.1' })
+  await todo('cancelarInvitacion'); await todo('enviar', { ref: 'PSA.1.1' }); await todo('chat')
+  assert.equal(await ve(otros['rec.no'], 'rec.caco'), null, 'ni por el camino de la app anterior')
+  // A los 30 días de mandarla la repite, pero del rechazo pasaron 10: se la guarda hasta que se cumplan.
+  pasan(10, 'rec.caco')
+  assert.equal((await todo('buscar')).otraVez, true)
+  await todo('invitar'); await todo('chat')
+  assert.deepEqual(await ve(otros['rec.nada'], 'rec.caco'), ['recibida', 1, false])
+  assert.equal(await ve(otros['rec.no'], 'rec.caco'), null)
+  pasan(20, 'rec.caco')
+  assert.deepEqual(await ve(otros['rec.no'], 'rec.caco'), ['recibida', 1, false])
+})
+
+test('cancelar una invitación la saca, y no sirve para insistir', async () => {
+  const dario = await alta('rec.dario'); const emma = await alta('rec.emma'); const fabi = await alta('rec.fabi')
+  await api('invitar', { token: dario, con: 'rec.emma' })
+  assert.equal((await api('cancelarInvitacion', { token: dario, con: 'rec.emma' })).estado, 'nueva')
+  assert.deepEqual([await ve(dario, 'rec.emma'), await ve(emma, 'rec.dario')], [null, null])
+  assert.equal((await api('aceptar', { token: emma, con: 'rec.dario' })).estado, 404)
+  // Con el pasaje de la app anterior, también.
+  await api('enviar', { token: dario, con: 'rec.fabi', ref: 'JHN.6.35' })
+  assert.deepEqual(await ve(fabi, 'rec.dario'), ['recibida', 1, false])
+  await api('cancelarInvitacion', { token: dario, con: 'rec.fabi' })
+  assert.equal(await ve(fabi, 'rec.dario'), null)
+  // Rechazada, cancelada y mandada otra vez: sigue rechazada, y la espera no empieza de nuevo.
+  await api('invitar', { token: dario, con: 'rec.emma' }); await api('ocultar', { token: emma, con: 'rec.dario' })
+  pasan(15, 'rec.dario')
+  await api('cancelarInvitacion', { token: dario, con: 'rec.emma' }); await api('invitar', { token: dario, con: 'rec.emma' })
+  assert.equal(await ve(emma, 'rec.dario'), null)
+  pasan(15, 'rec.dario')
+  await api('cancelarInvitacion', { token: dario, con: 'rec.emma' }); await api('invitar', { token: dario, con: 'rec.emma' })
+  assert.deepEqual(await ve(emma, 'rec.dario'), ['recibida', 1, false], 'esta fue la segunda')
+  assert.equal((await ve(dario, 'rec.emma'))[2], false)
+  // Si ya la aceptó, no hay nada que cancelar.
+  await api('aceptar', { token: emma, con: 'rec.dario' })
+  assert.equal((await api('cancelarInvitacion', { token: dario, con: 'rec.emma' })).estado, 'amigos')
+  assert.equal((await api('cancelarInvitacion', { token: emma, con: 'rec.dario' })).estado, 'amigos')
+  // Bloquear corta también la segunda.
+  await api('bloquear', { token: fabi, con: 'rec.dario', valor: true })
+  assert.equal((await api('invitar', { token: dario, con: 'rec.fabi' })).estado, 403)
+})
+
+test('una base de antes: las rechazadas esperan 30 días desde que se actualiza', async () => {
+  const gala = await alta('rec.gala'); const hugo = await alta('rec.hugo'); const ines = await alta('rec.ines')
+  for (const con of ['rec.hugo', 'rec.ines']) await api('enviar', { token: gala, con, ref: 'JHN.6.35' })
+  await api('ocultar', { token: hugo, con: 'rec.gala' })
+  // Se vuelve la base a como era, con los mensajes de hace 60 días.
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.exec("UPDATE mensajes SET t = t - 60 * 86400 WHERE de = (SELECT id FROM usuarios WHERE usuario = 'rec.gala'); DROP TABLE invitaciones; PRAGMA user_version = 0")
+  bd.close()
+  assert.equal((await ve(ines, 'rec.gala'))[0], 'recibida')
+  assert.equal(await ve(hugo, 'rec.gala'), null)
+  for (const con of ['rec.hugo', 'rec.ines']) assert.deepEqual(await ve(gala, con), ['enviada', 0, true])
+  await api('invitar', { token: gala, con: 'rec.hugo' })
+  pasan(29, 'rec.gala')
+  assert.equal(await ve(hugo, 'rec.gala'), null)
+  pasan(1, 'rec.gala')
+  assert.deepEqual(await ve(hugo, 'rec.gala'), ['recibida', 1, false])
 })
 
 test('una solicitud con pasaje de la app anterior se acepta o se rechaza desde la nueva', async () => {

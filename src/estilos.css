@@ -560,7 +560,10 @@ details .formatos { margin: 4px 0 12px; }
 .encontrado strong, .encontrado p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .encontrado .boton { padding: 10px 18px; }
 .encontrado .enviada { color: var(--tenue); font-weight: 700; }
-.encontrado > .menor, .encontrado > .error { grid-column: 1 / -1; }
+.encontrado > .menor, .encontrado > .error, .encontrado > .botones, .encontrado > .umbral { grid-column: 1 / -1; }
+.encontrado .botones { margin: 8px 0 0; }
+.encontrado .boton.claro { background: #fff; }
+.encontrado > .umbral { padding: 12px 0 0; }
 .vacia { display: grid; justify-items: center; gap: 10px; text-align: center; padding-top: 14px; }
 .vacia h2 { font-size: 27px; margin-top: 6px; }
 .vacia p { max-width: 32ch; color: var(--tenue); }

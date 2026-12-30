@@ -24,7 +24,7 @@ import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
-import { estadoAvisos } from './lib/avisos.js'
+import { ofrecerAvisos } from './lib/avisos.js'
 import { contarVisita, redDe } from './lib/visita.js'
 import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
 
@@ -270,19 +270,19 @@ export default function App() {
   useEffect(() => { if (yo) sincronizar().catch(() => {}) }, [yo?.usuario])
   useEffect(() => { if (yo && Object.keys(g.pendientes).length) pronto() }, [g.pendientes, yo])
 
-  // Los avisos se ofrecen al entrar, una vez por cuenta en cada dispositivo, cuando no hay otra cosa abierta.
+  // Los avisos se ofrecen al entrar o después de invitar, cuando no hay otra cosa abierta.
   const libre = !!P && !!yo && !hoja && !luego && !con && !admin && !codigo && !faltanTerminos
+  const invito = useRef(false) // acaba de mandar una invitación desde el enlace de alguien
   useEffect(() => {
-    if (!yo) { if (g.avisosAlEntrar) guardar({ avisosAlEntrar: null }); return }
-    if (!libre || g.avisosNo || g.avisosAlEntrar === yo.usuario) return
+    if (!libre) return
     let activo = true
-    const t = setTimeout(() => estadoAvisos().then(({ estado }) => {
-      if (!activo) return
-      guardar({ avisosAlEntrar: yo.usuario, ...(estado === 'instalar' && { instalar: Date.now() }) })
-      if (estado === 'apagados' || estado === 'instalar') setHoja((h) => h ?? { tipo: 'avisos', estado })
-    }, () => {}), 900)
+    const t = setTimeout(() => {
+      const momentos = invito.current ? ['envio', 'entrar'] : ['entrar']
+      invito.current = false
+      ofrecerAvisos(yo.usuario, momentos).then((o) => { if (o && activo) setHoja((h) => h ?? { tipo: 'avisos', ...o }) }, () => {})
+    }, 900)
     return () => { activo = false; clearTimeout(t) }
-  }, [yo?.usuario, libre, g.avisosNo, g.avisosAlEntrar])
+  }, [yo?.usuario, libre])
 
   const conCuenta = (h) => {
     if (cuenta().yo) { setHoja(h); return }
@@ -484,11 +484,11 @@ export default function App() {
       {P && hoja?.tipo === 'sobre' && yo && <P.HojaSobre avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'enlace' && <P.HojaEnlace crearCuenta={() => conCuenta({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
-        <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
+        <P.HojaConectar invita={g.invita} alInvitar={() => { invito.current = true }} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
       {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} abrirPasaje={(ref) => leerDesde(ref)} invitar={yo && chats?.some((c) => c.estado === 'amigos') ? () => setHoja({ tipo: 'invitarJuego' }) : undefined} />}
       {P && hoja?.tipo === 'invitarJuego' && yo && <P.HojaInvitarJuego avisar={setAviso} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'avisos' && yo && <P.HojaAvisos estado={hoja.estado} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'avisos' && yo && <P.HojaAvisos estado={hoja.estado} momento={hoja.momento} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
         <P.HojaHoy key={hoja.nueva ? 'nueva' : 'ver'} usuario={hoja.usuario} t={hoja.t} nueva={hoja.nueva} subir={(ref, vista) => setHoja({ tipo: 'hoy', nueva: { ref, vista } })} personalizar={async (ref, receta) => {

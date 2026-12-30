@@ -49,8 +49,8 @@ const INICIAL = {
   planes: {}, // lecturas a solas: id → capítulos leídos
   respuestasVistas: 0, // última respuesta a mi versículo que ya vi
   sobreNo: false, // no quiere contar su país, edad o género
-  avisosNo: false, // dijo que ahora no quiere avisos
-  avisosAlEntrar: null, // a qué cuenta ya se los ofreció al entrar
+  avisosNo: false, // dijo «Ahora no» en una versión anterior, sin fecha
+  avisosOfrecidos: {}, // usuario → cuándo se le ofrecieron los avisos (lib/ofrecer.js)
   diaVisto: null, // último pasaje del día que se mostró
   ecoVisto: null, // { clave, n }: cuántas respuestas al pasaje de hoy ya vio
   preguntados: null, // { clave, a }: a quiénes ya les preguntó por el pasaje de hoy

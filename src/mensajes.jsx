@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useCuenta, pedir, charlas, salida, acceder, cambiarCorreo, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
-import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso } from './lib/avisos.js'
+import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, burbujaDe } from './lib/aspecto.js'
@@ -146,7 +146,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
   useEffect(() => { if (activa) refrescar() }, [activa])
   const invitaciones = chats?.filter((c) => c.estado === 'recibida') ?? []
   const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).sort((a, b) => urge(b) - urge(a))
-  const { avisosNo, rulo } = useGuardado()
+  const { rulo } = useGuardado()
   // Rulo va por fecha, como los demás, pero nunca antes de quien pide oración.
   const dijo = deRulo(rulo).at(-1)
   const lugar = charlas?.findIndex((c) => !urge(c) && c.t < dijo.t) ?? -1
@@ -207,7 +207,6 @@ function Lista({ activa, abrirChat, abrirHoja }) {
         </div>
       )}
       {!chats && <Espera forma="chats" />}
-      {chats?.some((c) => c.estado === 'amigos' || c.estado === 'enviada') && !avisosNo && <Avisos soloOfrecer />}
     </>
   )
 }
@@ -277,7 +276,7 @@ export function HojaCuenta({ cerrar }) {
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
 const enPalabras = (h) => new Date(2026, 0, 1, h).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
 
-function Avisos({ soloOfrecer }) {
+function Avisos() {
   const [a, setA] = useState(null)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -289,14 +288,13 @@ function Avisos({ soloOfrecer }) {
     setOcupado(false)
   }
   const preferir = (cambio) => cambiar(() => preferirAvisos({ ...a, ...cambio }))()
-  if (!a || a.estado === 'no' || (soloOfrecer && (a.estado === 'activos' || a.estado === 'bloqueados'))) return null
+  if (!a || a.estado === 'no') return null
   return (
     <section className="cuenta avisos">
       <h3>Avisos</h3>
       {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo Biblia a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
       {a.estado === 'bloqueados' && <p>Los avisos de Rollo Biblia están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
       {a.estado === 'apagados' && <><p>Entérate cuando un amigo te acepta, te escribe o sube una historia.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
-      {soloOfrecer && <button className="enlace" onClick={() => guardar({ avisosNo: true })}>Ahora no</button>}
       {a.estado === 'activos' && (
         <>
           <label className="opcion"><input type="checkbox" checked={a.detalle} disabled={ocupado} onChange={(e) => preferir({ detalle: e.target.checked })} /><span>Mostrar lo que me escriben<small>Se puede leer con el teléfono bloqueado. Los pedidos de oración nunca se muestran.</small></span></label>
@@ -312,13 +310,20 @@ function Avisos({ soloOfrecer }) {
   )
 }
 
-// Al escribirle a alguien: es cuando se entiende para qué sirven.
-function OfrecerAvisos({ nombre }) {
+// Al invitar o escribirle a alguien: es cuando se entiende para qué sirven.
+export function useOferta(listo) {
+  const { yo } = useCuenta()
   const [estado, setEstado] = useState(null)
+  useEffect(() => {
+    if (listo && yo) ofrecerAvisos(yo.usuario, ['envio']).then((o) => { if (o) setEstado(o.estado) }, () => {})
+  }, [listo, yo?.usuario])
+  return [estado, setEstado]
+}
+export function OfrecerAvisos({ oferta: [estado, setEstado], nombre }) {
+  const { yo } = useCuenta()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  useEffect(() => { estadoAvisos().then((a) => setEstado(a.estado), () => {}) }, [])
-  if (estado !== 'apagados' && estado !== 'instalar') return null
+  if (!yo || !['apagados', 'instalar', 'bloqueados'].includes(estado)) return null
   const activar = async () => {
     setError(null)
     setOcupado(true)
@@ -327,21 +332,22 @@ function OfrecerAvisos({ nombre }) {
   }
   return (
     <div className="umbral ofrece-avisos">
-      {estado === 'instalar'
-        ? <p>Para que tu iPhone te avise cuando {nombre} responda, toca Compartir en Safari y luego «Agregar a inicio».</p>
-        : <p>¿Te avisamos cuando {nombre} responda?</p>}
+      <p>{estado === 'instalar' ? `Para que tu iPhone te avise cuando ${nombre} te responda, toca Compartir en Safari y luego «Agregar a inicio».`
+        : estado === 'bloqueados' ? `Los avisos están bloqueados. Para saber cuándo ${nombre} te responde, actívalos en los ajustes de tu dispositivo.`
+          : `Activa los avisos y te avisamos cuando ${nombre} te responda.`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="botones">
         {estado === 'apagados' && <button className="boton" disabled={ocupado} onClick={activar}>{ocupado ? 'Activando' : 'Activar avisos'}</button>}
-        <button className="boton claro" onClick={() => guardar({ avisosNo: true })}>{estado === 'instalar' ? 'Entendido' : 'Ahora no'}</button>
+        <button className="boton claro" onClick={() => { ahoraNo(yo.usuario); setEstado(null) }}>{estado === 'apagados' ? 'Ahora no' : 'Entendido'}</button>
       </div>
     </div>
   )
 }
 
-// Al entrar en la cuenta, una vez: sin avisos, los mensajes esperan a que uno se acuerde de abrir la app.
+// Al entrar en la cuenta o después de invitar: sin avisos, los mensajes esperan a que uno se acuerde de abrir la app.
 // El permiso del teléfono solo se puede pedir al tocar el botón.
-export function HojaAvisos({ estado: inicial, avisar, cerrar }) {
+export function HojaAvisos({ estado: inicial, momento, avisar, cerrar }) {
+  const { yo } = useCuenta()
   const [estado, setEstado] = useState(inicial)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -355,7 +361,7 @@ export function HojaAvisos({ estado: inicial, avisar, cerrar }) {
     setOcupado(false)
   }
   return (
-    <Hoja titulo="Entérate cuando te escriban" cerrar={cerrar}>
+    <Hoja titulo={momento === 'envio' ? 'Te avisamos cuando te responda' : 'Entérate cuando te escriban'} cerrar={cerrar}>
       <Rulo medida={104} />
       {estado === 'bloqueados' ? <p>Los avisos de Rollo Biblia están bloqueados. Puedes activarlos en los ajustes de tu dispositivo.</p>
         : <p>Con los avisos activados sabes cuándo un amigo te escribe o alguien te invita, aunque tengas Rollo Biblia cerrada.</p>}
@@ -373,7 +379,7 @@ export function HojaAvisos({ estado: inicial, avisar, cerrar }) {
       {error && <p className="error" role="alert">{error}</p>}
       <div className="botones">
         {estado === 'apagados' && <button className="boton" disabled={ocupado} onClick={activar}>{ocupado ? 'Activando' : 'Activar avisos'}</button>}
-        <button className="boton claro" onClick={cerrar}>{estado === 'apagados' ? 'Ahora no' : 'Entendido'}</button>
+        <button className="boton claro" onClick={() => { ahoraNo(yo.usuario); cerrar() }}>{estado === 'apagados' ? 'Ahora no' : 'Entendido'}</button>
       </div>
     </Hoja>
   )
@@ -724,10 +730,11 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const [bloqueado, setBloqueado] = useState(false)
   const [leyo, setLeyo] = useState(0) // hasta cuál de los míos leyó
   const [escribe, setEscribe] = useState(false)
-  const [mande, setMande] = useState(false)
+  const [mande, setMande] = useState(false) // un mensaje o la invitación
+  const oferta = useOferta(mande)
   const avisado = useRef(0) // cuándo se le dijo que estoy escribiendo
-  const { avisosNo } = useGuardado()
   const [estado, setEstado] = useState(previa?.estado ?? null)
+  const [otraVez, setOtraVez] = useState(false) // ya se puede mandar la segunda invitación
   const [opciones, setOpciones] = useState(false)
   const [apretado, setApretado] = useState(null)
   const puede = estado === 'amigos' && !bloqueado
@@ -812,6 +819,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       setEscribe(!!r.escribe)
       if (r.escribe) movido.current = Date.now()
       setEstado(r.estado)
+      setOtraVez(!!r.otraVez)
       setError(null)
       // Si mientras tanto se trajeron anteriores, esta respuesta no los incluye.
       if (tramo === primero.current) ponerEstado(r, vuelta)
@@ -938,8 +946,10 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       refrescar()
       if (irse) volver()
       else await traer()
+      return true
     } catch (x) { setError(x.message) }
   }
+  const invitar = async () => { if (await hacer('invitar')()) setMande(true) }
   // Los globos reciben siempre las mismas funciones: escribir una letra no vuelve a armar toda la conversación.
   const vivas = useRef({})
   vivas.current = {
@@ -1010,11 +1020,22 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           </div>
         </div>
       )}
-      {!bloqueado && estado === 'enviada' && <div className="umbral"><p>Le enviaste una invitación. Podrán escribirse cuando te acepte.</p></div>}
-      {!bloqueado && estado === 'nueva' && (
-        <div className="umbral"><p>Para escribirse, primero envíale una invitación. Hazlo solo si conoces a esta persona.</p><button className="boton" onClick={hacer('invitar')}>Enviar invitación</button></div>
+      {!bloqueado && estado === 'enviada' && (
+        <div className="umbral">
+          <p>Le enviaste una invitación. Podrán escribirse cuando te acepte.{otraVez && ' Puedes enviársela una vez más.'}</p>
+          {/* Con mensajes suyos ya fueron amigos: no hay invitación que cancelar. */}
+          {(otraVez || !mensajes.some((m) => !m.mio)) && (
+            <div className="botones">
+              {otraVez && <button className="boton" onClick={invitar}>Enviar otra vez</button>}
+              <button className="boton claro" onClick={hacer('cancelarInvitacion', {}, true)}>Cancelar invitación</button>
+            </div>
+          )}
+        </div>
       )}
-      {mande && puede && !texto && !aQuien && !avisosNo && <OfrecerAvisos nombre={primerNombre(persona.nombre)} />}
+      {!bloqueado && estado === 'nueva' && (
+        <div className="umbral"><p>Para escribirse, primero envíale una invitación. Hazlo solo si conoces a esta persona.</p><button className="boton" onClick={invitar}>Enviar invitación</button></div>
+      )}
+      {!bloqueado && !texto && !aQuien && (estado === 'amigos' || estado === 'enviada') && <OfrecerAvisos oferta={oferta} nombre={primerNombre(persona.nombre)} />}
       {pedido && (
         <div className="rapidas" role="group" onMouseDown={sinSoltar} aria-label="Responder al pedido de oración">
           {!oro && pedido !== final && <button className="fuerte" onClick={() => orar(pedido.id)}>🙏 Estoy orando</button>}
