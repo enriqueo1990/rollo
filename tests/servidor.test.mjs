@@ -855,9 +855,9 @@ test('leer juntos: de a dos, y lo que escribió el otro se ve después de leer',
 })
 
 test('el versículo de hoy lo ven solo los amigos', async () => {
-  const gil = await alta('gil'); const hue = await alta('hue'); const ivo = await alta('inv.ivo')
+  const gil = await alta('gil'); const hue = await alta('hue'); const ivo = await alta('ivo')
   await amistar(gil, 'gil', hue, 'hue')
-  await api('enviar', { token: gil, con: 'inv.ivo', ref: 'GEN.1.1' })
+  await api('enviar', { token: gil, con: 'ivo', ref: 'GEN.1.1' })
   assert.equal((await api('ponerHoy', { token: gil, ref: '<b>' })).estado, 400)
   await api('ponerHoy', { token: gil, ref: 'PSA.23.1', vista: '3.mar.1.vbl' })
   await api('ponerHoy', { token: gil, ref: 'JHN.3.16', vista: '' })
