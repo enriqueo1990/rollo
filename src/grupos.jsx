@@ -65,7 +65,7 @@ export function HojaCrearGrupo({ cerrar, irAChat }) {
 }
 
 // Quiénes están y quiénes fueron invitados. A quien todavía no es amigo se lo puede invitar desde aquí.
-function Personas({ info, traer, quitar }) {
+function Personas({ info, traer, quitar, invitado }) {
   const { chats } = useCuenta()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(null)
@@ -94,12 +94,13 @@ function Personas({ info, traer, quitar }) {
     </li>
   )
   const dentro = info.personas.filter((p) => p.dentro)
-  const faltan = info.personas.filter((p) => !p.dentro)
+  // En su propia invitación no hace falta que se vea a sí mismo.
+  const faltan = info.personas.filter((p) => !p.dentro && !(invitado && p.yo))
   return (
     <>
       <h3 className="grupo-de">En el grupo · {dentro.length}</h3>
       <ul className="personas">{dentro.map(fila)}</ul>
-      {faltan.length > 0 && <><h3 className="grupo-de">Todavía no aceptaron · {faltan.length}</h3><ul className="personas">{faltan.map(fila)}</ul></>}
+      {faltan.length > 0 && <><h3 className="grupo-de">{invitado ? 'También invitados' : 'Todavía no aceptaron'} · {faltan.length}</h3><ul className="personas">{faltan.map(fila)}</ul></>}
       {info.personas.some((p) => p.estado === 'nueva') && <p className="menor">«Invitar» le envía una invitación para ser amigos. Hazlo solo si conoces a esa persona.</p>}
       {error && !a && <p className="error" role="alert">{error}</p>}
     </>
@@ -393,9 +394,14 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
       </div>
       {info && !dentro && (
         <div className="invitado">
-          <Invitacion grande de={clave} cara={<CaraGrupo id={id} medida={84} />} titulo={info.nombre} bajo={`Te invita ${creador?.nombre}`} />
-          <Personas info={info} traer={traerInfo} />
-          <p className="menor">Si aceptas, todos ven tu nombre, tu usuario y lo que escribas en el grupo, aunque no sean tus amigos. Tu foto y tu perfil, no.</p>
+          <Invitacion grande de={clave} cara={<CaraGrupo id={id} medida={84} />} titulo={info.nombre} bajo={`Te invita ${creador?.nombre}`}>
+            <button className="boton" disabled={ocupado} onClick={() => contestar(true)}>Entrar</button>
+            <button className="boton claro" disabled={ocupado} onClick={() => contestar(false)}>Rechazar</button>
+          </Invitacion>
+          {error && <p className="error" role="alert">{error}</p>}
+          <section className="quienes"><Personas info={info} traer={traerInfo} invitado /></section>
+          <p className="menor">Si aceptas, todos ven tu nombre, tu usuario y lo que escribas en el grupo, aunque no sean tus amigos. Tu foto y tu perfil, no. Si rechazas, no se entera nadie.</p>
+          <div className="bajo-invitacion"><button className="suave" onClick={() => setHoja('denunciar')}>Denunciar</button></div>
         </div>
       )}
       {(dentro || !info) && (
@@ -423,14 +429,8 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
         </ul>
       )}
       <div className="pie">
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && (dentro || !info) && <p className="error" role="alert">{error}</p>}
         {alerta && <p className="alerta con-boton"><span>Si alguien está en peligro, no lo lleven solos.</span><button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
-        {info && !dentro && (
-          <>
-            <div className="botones"><button className="boton" disabled={ocupado} onClick={() => contestar(true)}>Entrar</button><button className="boton claro" disabled={ocupado} onClick={() => contestar(false)}>Rechazar</button></div>
-            <div className="bajo-invitacion"><p className="menor">Si rechazas, no se entera nadie.</p><button className="suave" onClick={() => setHoja('denunciar')}>Denunciar</button></div>
-          </>
-        )}
         {dentro && aQuien && (
           <div className="respondiendo">
             <p><strong>Respondes a {aQuien.mio ? 'tu mensaje' : aQuien.de.nombre}</strong><span>{resumen(aQuien)}</span></p>
