@@ -1090,16 +1090,16 @@ test('una denuncia bloquea, avisa por correo y deja cerrar la cuenta', async () 
   assert.deepEqual(bd.prepare('SELECT avisada FROM denuncias ORDER BY id').all().map((d) => d.avisada), [1, 0])
   bd.close()
 
-  assert.match(php('denuncias'), /acoso  @xime contra @malo/)
-  assert.match(php('denuncias', 'ver', '1'), /DETALLE PRIVADO[^]*@malo: MENSAJE FEO/)
+  const [, n] = php('denuncias').match(/^(\d+)  .*acoso  @xime contra @malo/m)
+  assert.match(php('denuncias', 'ver', n), /DETALLE PRIVADO[^]*@malo: MENSAJE FEO/)
   assert.match(php('denuncias', 'suspender', '@malo'), /Listo/)
   assert.equal((await api('chats', { token: malo })).estado, 401)
   assert.match((await api('entrar', { usuario: 'malo', clave })).error, /suspendida/)
   php('denuncias', 'habilitar', 'malo')
   const otra = (await api('entrar', { usuario: 'malo', clave })).token
   assert.equal((await api('borrarCuenta', { token: otra, clave })).estado, 200)
-  assert.match(php('denuncias', 'ver', '1'), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
-  assert.match(php('denuncias', 'resolver', '1'), /revisada/)
+  assert.match(php('denuncias', 'ver', n), /MENSAJE FEO/, 'sigue aunque borre la cuenta')
+  assert.match(php('denuncias', 'resolver', n), /revisada/)
 })
 
 test('el filtro frena insultos, no la Biblia ni un pedido de ayuda', async () => {
