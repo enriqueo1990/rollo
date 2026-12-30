@@ -113,6 +113,9 @@ const avisoInicial = desdeAviso()
 const estaba = dondeEstaba()
 const sigue = llegada && !llegada.vuelve || codigoInicial || conInicial || avisoInicial ? null : estaba
 
+// …/#admin es la página de administración. La dirección queda puesta: se puede guardar y «Atrás» la cierra.
+const enAdmin = () => location.hash === '#admin'
+
 const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['hoy', 'temas', 'libros', 'lecturas']
 
@@ -135,7 +138,9 @@ export default function App() {
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
   const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
-  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : sigue?.vista ?? 'inicio')
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : enAdmin() ? 'perfil' : sigue?.vista ?? 'inicio')
+  const [pideAdmin, setPideAdmin] = useState(enAdmin)
+  const admin = pideAdmin && !!yo?.admin
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : sigue?.origen ?? deEnlace(llegada))
   const [seccion, setSeccion] = useState(sigue?.seccion ?? 'hoy')
   const [busca, setBusca] = useState('')
@@ -159,7 +164,7 @@ export default function App() {
     ir: (a) => { if (a.tipo === 'chat') setCon(null); else if (a.tipo === 'seccion') setSeccion(a.id); else { setVista(a.id); setCon(null); setLuego(null) } },
   })
   const seVe = (id) => vista === id || vecina === id
-  const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina || faltanTerminos)
+  const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina || faltanTerminos || admin)
   const rollo = useRef(null)
   const actual = useRef(null)
 
@@ -169,10 +174,10 @@ export default function App() {
 
   useEffect(() => {
     // Safari toma el color de sus barras del fondo del documento.
-    const color = vista === 'inicio' ? paleta.campo : vista === 'perfil' ? paletaDe(yo?.usuario).campo : '#ffffff'
+    const color = admin ? '#ffffff' : vista === 'inicio' ? paleta.campo : vista === 'perfil' ? paletaDe(yo?.usuario).campo : '#ffffff'
     document.querySelector('meta[name=theme-color]').content = color
     document.documentElement.style.background = document.body.style.background = color
-  }, [paleta, vista, yo?.usuario])
+  }, [paleta, vista, yo?.usuario, admin])
 
   useEffect(() => {
     if (!aviso) return
@@ -252,7 +257,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -353,6 +358,8 @@ export default function App() {
   useEffect(() => { if (chats) (nuevos ? navigator.setAppBadge?.(nuevos) : navigator.clearAppBadge?.())?.catch(() => {}) }, [chats, nuevos])
   useEffect(() => {
     const oir = () => {
+      setPideAdmin(enAdmin())
+      if (enAdmin()) { setHoja(null); setVista('perfil'); return }
       const c = codigoDeClave()
       if (c) { setCodigo(c); setVista('mensajes'); return }
       const aviso = desdeAviso()
@@ -399,8 +406,8 @@ export default function App() {
   // Dentro de una conversación la barra de abajo queda tapada: ese lugar es para leer.
   const enChat = !!P && vista === 'mensajes' && !!con && !!yo && !codigo
 
-  return (
-    <div ref={app} className="app" data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
+  return (<>
+    <div ref={app} className="app" inert={admin} data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
       <main className="escena" data-vista="inicio" data-oculta={!seVe('inicio') || undefined} inert={!enInicio} aria-hidden={!enInicio}>
         <h1 className="solo-lector">Rollo Biblia: desliza la Palabra</h1>
         <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
@@ -460,7 +467,6 @@ export default function App() {
       )}
       {P && hoja?.tipo === 'perfil' && yo && <P.HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'sobre' && yo && <P.HojaSobre avisar={setAviso} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'panel' && yo?.admin && <P.HojaPanel cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'enlace' && <P.HojaEnlace crearCuenta={() => conCuenta({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
         <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
@@ -505,5 +511,6 @@ export default function App() {
       {P && hoja?.tipo === 'racha' && <P.HojaRacha cerrar={() => setHoja(null)} leer={() => { setHoja(null); setVista('inicio'); pestaña('leer') }} />}
       {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes invitar={() => setHoja({ tipo: 'enlace' })} seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
-  )
+    {P && admin && <P.PaginaPanel cerrar={() => { history.replaceState(null, '', location.pathname + location.search); setPideAdmin(false) }} />}
+  </>)
 }
