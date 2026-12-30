@@ -782,6 +782,27 @@ test('el panel es solo de quien administra, y no trae correos ni mensajes', asyn
   assert.equal((await api('panel', { token: jefa, zona: 'No/Existe' })).dias.length, 30)
 })
 
+test('la página de administración: lectores y visitas por día, y de las denuncias solo fecha y motivo', async () => {
+  const token = await alta('jefa.dias'); const lee = await alta('lee.dias'); await alta('mala.dias')
+  const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
+  bd.exec("UPDATE usuarios SET admin = 1 WHERE usuario = 'jefa.dias'")
+  const antes = await api('panel', { token, zona: 'UTC' })
+  const hoy = antes.dias.at(-1).dia
+  bd.prepare("INSERT INTO dias SELECT id, ? FROM usuarios WHERE usuario IN ('jefa.dias', 'lee.dias')").run(hoy)
+  bd.exec("INSERT INTO visitas VALUES (date('now', '-3 days'), 'otra', 0, 4), (date('now', '-3 days'), 'otra', 1, 2), (date('now', '-3 days'), 'enlace', 0, 1), (date('now', '-40 days'), 'otra', 0, 9)")
+  await api('denunciar', { token: lee, con: 'mala.dias', motivo: 'acoso', detalle: 'algo privado' })
+  const p = await api('panel', { token, zona: 'UTC' })
+  assert.equal(p.lectores.length, 30)
+  assert.equal(p.lectores.at(-1).n, antes.lectores.at(-1).n + 2)
+  assert.equal(p.visitasDias.length, 30)
+  assert.deepEqual(p.visitasDias.at(-4), { dia: new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10), nuevas: 5, vuelven: 2 })
+  assert.equal(p.pendientes.length, p.denuncias)
+  assert.ok(p.pendientes.every((d) => Object.keys(d).sort().join() === 'motivo,t'))
+  assert.ok(!JSON.stringify(p).includes('algo privado'))
+  // Las demás pruebas cuentan sus propias visitas.
+  bd.exec("DELETE FROM visitas WHERE red IN ('otra', 'enlace')"); bd.close()
+})
+
 test('las visitas se suman por red, sin cuenta y sin guardar de quién son', async () => {
   for (const v of [{ red: 'ig' }, { red: 'ig' }, { red: 'ig', vuelve: true }, { red: 'tt', vuelve: false }]) assert.equal((await api('visita', v)).estado, 200)
   for (const red of ['facebook', '', null, ['ig']]) assert.equal((await api('visita', { red })).estado, 400)

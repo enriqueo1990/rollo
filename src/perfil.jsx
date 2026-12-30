@@ -61,7 +61,7 @@ export function PantallaPerfil({ abrirHoja, irAMensajes }) {
   return (
     <main className="pantalla con-papel">
       <Papel persona={yo} />
-      {yo && <div className="esquina">{yo.admin && <button className="icono" aria-label="Panel de administración" onClick={() => abrirHoja({ tipo: 'panel' })}><Panel /></button>}<button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
+      {yo && <div className="esquina">{yo.admin && <button className="icono" aria-label="Panel de administración" onClick={() => { location.hash = 'admin' }}><Panel /></button>}<button className="icono" aria-label="Editar perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Lapiz /></button><button className="icono" aria-label="Cuenta y avisos" onClick={() => abrirHoja({ tipo: 'cuenta' })}><Tuerca /></button></div>}
       <header className="perfil">
         {yo ? <button className="mi-foto" aria-label="Cambiar mi foto y mi perfil" onClick={() => abrirHoja({ tipo: 'perfil' })}><Retrato persona={yo} medida={96} /></button> : <Retrato persona={yo} medida={96} />}
         <h1>{yo?.nombre ?? 'Mi perfil'}</h1>

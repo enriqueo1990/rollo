@@ -800,33 +800,62 @@ a.boton { text-align: center; text-decoration: none; }
 .hoja::backdrop { transition: opacity .19s; }
 .hoja[data-sale]::backdrop { opacity: 0; }
 
-/* ── Panel de administración ── */
-.panel { display: grid; gap: 14px; }
-.panel h3 { margin-top: 6px; }
-.panel .total strong { display: block; font-size: 60px; font-weight: 800; line-height: 1; }
-.panel dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
-.panel dt { color: var(--tenue); font-size: 15px; line-height: 1.2; }
-.panel dd { margin: 0; font-size: 28px; font-weight: 800; line-height: 1.15; }
-.barras { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 130px; margin-top: 8px; border-top: 1px solid #e4e9ee; border-bottom: 1px solid #aab4bf; touch-action: pan-y; }
-.barras i { display: flex; align-items: end; justify-content: center; padding: 0 1px; }
-.barras b { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: #1f7fae; }
-.barras [data-elegido] { background: linear-gradient(var(--suave), var(--suave)) center / 100% no-repeat; }
-.barras [data-elegido] b { background: var(--boton); }
+/* ── Administración (…/#admin): una página entera, aparte de la app ── */
+.admin { --nuevos: #1f7fae; --vuelven: #d9722b; --linea: #dbe2e9; position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain; background: #f1f5f8; padding: 0 max(16px, calc(50% - 620px)) calc(env(safe-area-inset-bottom) + 40px); }
+.admin > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px 12px; margin: 0 -16px 16px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: #f1f5f8; border-bottom: 1px solid var(--linea); }
+.admin h1 { font-size: 28px; outline: none; margin-right: auto; }
+.admin > header .menor { white-space: nowrap; }
+.admin > header .boton { min-height: 44px; padding: 8px 18px; }
+.admin > header .claro { background: #fff; }
+.admin h2 { font-size: 21px; }
+.admin .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 0 0 14px; }
+.admin .cifras > div, .admin .tablero > section { background: #fff; border: 1px solid var(--linea); border-radius: 16px; padding: 16px 18px; }
+.admin dt { color: var(--tenue); font-size: 16px; line-height: 1.2; }
+.admin dd { margin: 0; }
+.admin .cifra { font-size: 44px; font-weight: 800; line-height: 1.1; }
+.admin .cifras [data-alerta] { border: 2px solid #b3172f; padding: 15px 17px; }
+.admin .cifras [data-alerta] .cifra { color: #b3172f; }
+.admin .tablero { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.admin .tablero > section { grid-column: span 2; display: grid; align-content: start; gap: 10px; }
+.admin .tablero > .ancha { grid-column: span 3; }
+.admin .tablero > .entera { grid-column: 1 / -1; }
+@media (max-width: 999px) { .admin .tablero > section { grid-column: span 3; } .admin .tablero > .ancha { grid-column: 1 / -1; } }
+@media (max-width: 699px) {
+  .admin .tablero > section { grid-column: 1 / -1; }
+  .admin .cifras { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .admin .cifras > div { padding: 12px 14px; }
+  .admin .cifras > :first-child { grid-column: 1 / -1; }
+  .admin .cifras [data-alerta] { padding: 11px 13px; }
+  .admin .cifra { font-size: 36px; }
+  .admin > header { flex-wrap: wrap; }
+  .admin h1 { font-size: 25px; }
+  .admin > header .menor { order: 1; width: 100%; }
+}
+.barras { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 150px; border-top: 1px solid #e4e9ee; border-bottom: 1px solid #aab4bf; touch-action: pan-y; }
+.barras i { display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 2px; padding: 0 1px; min-height: 0; }
+.barras b { width: 100%; max-width: 24px; flex: none; }
+.barras b:first-child { border-radius: 4px 4px 0 0; }
+.barras [data-elegido] { background: #e4ebf1; }
 .barras .tope { position: absolute; top: 2px; left: 0; color: var(--tenue); font-size: 14px; line-height: 1; pointer-events: none; }
-.panel .eje { display: flex; justify-content: space-between; color: var(--tenue); font-size: 15px; }
-.panel summary { padding: 10px 0; font-weight: 700; cursor: pointer; }
-.panel table { width: 100%; border-collapse: collapse; }
-.panel th, .panel td { padding: 6px 0; border-bottom: 1px solid #e4e9ee; text-align: left; }
-.panel .visitas :is(th, td):not(:first-child) { padding-left: 10px; text-align: right; font-variant-numeric: tabular-nums; }
-.panel .visitas th { color: var(--tenue); font-size: 15px; line-height: 1.2; vertical-align: bottom; }
-.panel :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.admin .eje { display: flex; justify-content: space-between; margin-top: -6px; color: var(--tenue); font-size: 15px; }
+.admin .leyenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; }
+.admin .leyenda i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
+.admin summary { padding: 6px 0; font-weight: 700; cursor: pointer; }
+.admin table { width: 100%; border-collapse: collapse; }
+.admin th, .admin td { padding: 7px 0; border-bottom: 1px solid #e4e9ee; text-align: left; }
+.admin th { color: var(--tenue); font-size: 15px; line-height: 1.2; vertical-align: bottom; }
+.admin :is(th, td):not(:first-child) { padding-left: 10px; text-align: right; font-variant-numeric: tabular-nums; }
 .uso li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #e4e9ee; }
 .uso li span { min-width: 0; overflow-wrap: anywhere; }
 .uso small, .uso time { color: var(--tenue); font-size: 15px; white-space: nowrap; }
+.admin .nuevas { columns: 270px; column-gap: 32px; }
+.admin .nuevas li { break-inside: avoid; }
 .formulario[hidden] { display: none; }
 
-.reparto li { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 2em; align-items: center; gap: 10px; padding: 5px 0; }
-.reparto i { height: 14px; border-bottom: 0; }
+.reparto li { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 2.4em; align-items: center; gap: 10px; padding: 5px 0; line-height: 1.2; }
+.reparto[data-largo] li { grid-template-columns: minmax(0, 13em) 1fr 2.4em; }
+@media (max-width: 699px) { .reparto[data-largo] li { grid-template-columns: 1fr auto; gap: 4px 10px; } .reparto[data-largo] i { grid-area: 2 / 1 / auto / -1; } }
+.reparto i { height: 14px; }
 .reparto b { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #1f7fae; }
 .reparto strong { text-align: right; font-variant-numeric: tabular-nums; }
 .invita-sobre { display: grid; gap: 10px; margin: 22px 0; padding: 14px 16px; border-radius: 16px; background: var(--suave); }

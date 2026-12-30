@@ -849,7 +849,7 @@ function atender(array $e, string $ip): array {
             else correr('DELETE FROM sobre WHERE usuario = ?', [$id]);
             return ['yo' => propio($yo)];
         case 'panel':
-            // Números, y de las cuentas nuevas solo nombre, usuario y fecha. Nada de correos ni mensajes.
+            // Números, y de las cuentas nuevas solo nombre, usuario y fecha. Nada de correos ni mensajes; de las denuncias, fecha y motivo.
             if (!$yo['admin']) fallar(403, 'Esto es solo para quien administra');
             try { $zona = new DateTimeZone(campo($e, 'zona', 60) ?: 'UTC'); } catch (Exception) { $zona = new DateTimeZone('UTC'); }
             $n = fn (string $sql, array $d = []) => (int) correr($sql, $d)->fetchColumn();
@@ -861,6 +861,9 @@ function atender(array $e, string $ip): array {
                 if (isset($dias[$dia])) $dias[$dia]++;
             }
             $cuenta = array_values($dias);
+            $leyeron = array_column(correr('SELECT dia, COUNT(*) n FROM dias WHERE dia >= ? GROUP BY dia', [array_key_first($dias)])->fetchAll(), 'n', 'dia');
+            // Las visitas se anotan con el día de Greenwich: se muestran con esos mismos días.
+            $llegaron = array_column(correr('SELECT dia, SUM(CASE WHEN vuelve = 0 THEN n ELSE 0 END) nuevas, SUM(CASE WHEN vuelve = 1 THEN n ELSE 0 END) vuelven FROM visitas WHERE dia > ? GROUP BY dia', [gmdate('Y-m-d', time() - 30 * 86400)])->fetchAll(), null, 'dia');
             return [
                 'total' => $n('SELECT COUNT(*) FROM usuarios'), 'hoy' => end($cuenta),
                 'semana' => array_sum(array_slice($cuenta, -7)), 'anterior' => array_sum(array_slice($cuenta, -14, 7)),
@@ -870,8 +873,14 @@ function atender(array $e, string $ip): array {
                 'escriben' => $n('SELECT COUNT(DISTINCT de) FROM mensajes WHERE t > ?', [$hace7]),
                 'guardan' => $n('SELECT COUNT(DISTINCT usuario) FROM guardados WHERE si = 1'),
                 'leen' => $n('SELECT COUNT(DISTINCT usuario) FROM leidos'),
+                'activosMes' => $n('SELECT COUNT(DISTINCT usuario_id) FROM sesiones WHERE vista > ?', [time() - 30 * 86400]),
+                'mensajes' => $n('SELECT COUNT(*) FROM mensajes WHERE t > ?', [$hace7]),
+                'mensajesAntes' => $n('SELECT COUNT(*) FROM mensajes WHERE t > ? AND t <= ?', [$hace7 - 7 * 86400, $hace7]),
+                'lectores' => array_map(fn ($d) => ['dia' => $d, 'n' => $leyeron[$d] ?? 0], array_keys($dias)),
+                'visitasDias' => array_map(fn ($i) => $llegaron[$d = gmdate('Y-m-d', time() - $i * 86400)] ?? ['dia' => $d, 'nuevas' => 0, 'vuelven' => 0], range(29, 0)),
                 'avisos' => $n('SELECT COUNT(DISTINCT s.usuario_id) FROM avisos a JOIN sesiones s ON s.hash = a.sesion'),
                 'denuncias' => $n('SELECT COUNT(*) FROM denuncias WHERE resuelta = 0'),
+                'pendientes' => correr('SELECT t, motivo FROM denuncias WHERE resuelta = 0 ORDER BY id LIMIT 10')->fetchAll(),
                 'visitas' => correr('SELECT red, SUM(CASE WHEN vuelve = 0 AND dia > :semana THEN n ELSE 0 END) nuevas, SUM(CASE WHEN vuelve = 1 AND dia > :semana THEN n ELSE 0 END) vuelven,
                     SUM(CASE WHEN vuelve = 0 THEN n ELSE 0 END) seis FROM visitas WHERE dia > :seis GROUP BY red ORDER BY seis DESC, red', ['semana' => gmdate('Y-m-d', $hace7), 'seis' => gmdate('Y-m-d', time() - 42 * 86400)])->fetchAll(),
                 'minimo' => MINIMO,

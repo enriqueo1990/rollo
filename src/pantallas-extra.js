@@ -5,7 +5,7 @@ export { PantallaPerfil, HojaPerfil, HojaGuardado, HojaElegir, HojaPersona } fro
 export { HojaVersiones } from './versiones.jsx'
 export { HojaMemoria } from './memoria.jsx'
 export { HojaSobre } from './sobre.jsx'
-export { HojaPanel } from './panel.jsx'
+export { PaginaPanel } from './panel.jsx'
 export { HojaAyuda } from './ayuda.jsx'
 export { HojaEnlace, HojaConectar } from './invitar.jsx'
 export { HojaHoy, HojaVer, Caritas } from './hoy.jsx'
