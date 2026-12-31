@@ -1,7 +1,9 @@
+/* @modulo racha.jsx, lampara.jsx, Tarjeta.jsx */
 /* ── La racha: el festejo al terminar un capítulo y la lámpara ──
    El único lugar de la app donde algo salta. Va centrado y con su propio fondo de noche. */
 .lampara { flex: none; color: currentColor; overflow: visible; }
 .lampara .llama { transform-origin: 45px 26px; animation: titilar 2.4s ease-in-out 3; }
+.tarjeta[inert] .llama { animation-play-state: paused !important; }
 /* Titila al aparecer y se queda quieta: arriba del texto, moverse siempre distrae de leer. */
 @keyframes titilar { 0%, 100% { transform: none; } 30% { transform: scale(.94, .97) rotate(-3deg); } 70% { transform: scale(1.06, 1.08) rotate(3deg); } }
 

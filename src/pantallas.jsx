@@ -70,7 +70,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, se
           <Buscador valor={busca} cambiar={buscar} />
           {activo && <button className="cancelar" onClick={cancelar}>Cancelar</button>}
         </div>
-        {!activo && <div className="segmentos secciones" role="group" aria-label="Qué explorar" style={{ '--n': SECCIONES.length, '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>}
+        {!activo && <div className="segmentos" role="group" aria-label="Qué explorar" style={{ '--n': SECCIONES.length, '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>}
       </div>
       {busca.trim() ? <Resultados texto={busca} abrirHistoria={abrirHistoria} abrirTema={(id) => abrirHoja({ tipo: 'tema', id })} abrirPasaje={abrirPasaje} leerDesde={leerDesde} />
         : activo ? <section className="pruebas"><h2>Prueba con</h2><div>{PRUEBAS.map((t) => <button key={t} className="pastilla" onClick={() => buscar(t)}>{t}</button>)}</div></section>
@@ -178,7 +178,7 @@ function Libros({ abrirHoja }) {
             const n = leidosDe(l, capitulos)
             return (
               <li key={l.codigo}><button style={papeles(PALETAS[color])} onClick={() => abrirHoja({ tipo: 'libro', id: l.codigo })} aria-label={n ? `${l.nombre}, ${n} de ${l.capitulos} leídos` : l.nombre}>
-                <span className="sello">{l.abrev}</span>{l.nombre.replace(' ', '\u00a0')}{n > 0 && <Avance van={n} de={l.capitulos} />}
+                <span className="sello-libro">{l.abrev}</span>{l.nombre.replace(' ', '\u00a0')}{n > 0 && <Avance van={n} de={l.capitulos} />}
               </button></li>
             )
           })}</ul>

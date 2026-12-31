@@ -473,7 +473,7 @@ export default function App() {
             : g.rachas && miRacha.n > 0 ? <button className="chapa-racha" data-hoy={miRacha.hoy || undefined} onClick={() => setHoja({ tipo: 'racha' })} aria-label={`Tu lámpara: ${textoRacha(miRacha.n)}`}><Lampara medida={22} />{miRacha.n}</button> : <span />}
         </div>
         {!g.aprendio && <p className={origen.invita ? 'pista alta con-rulo' : 'pista con-rulo'}><Rulo ojos="abiertos" medida={34} />Hola, soy Rulo. Desliza hacia arriba</p>}
-        {pistaLado && <p className="pista alta lado" onAnimationIteration={(e) => { if (e.elapsedTime > 5) setPistaLado(false) }}>De lado, pasas al siguiente pasaje</p>}
+        {pistaLado && <p className="pista alta de-lado" onAnimationIteration={(e) => { if (e.elapsedTime > 5) setPistaLado(false) }}>De lado, pasas al siguiente pasaje</p>}
         <div className="flechas">
           <button onClick={() => rollo.current.ir(-1)} aria-label="Anterior"><Flecha arriba /></button>
           <button onClick={() => rollo.current.ir(1)} aria-label="Siguiente"><Flecha /></button>
@@ -489,9 +489,9 @@ export default function App() {
         {NAV.map(([id, nombre, Icono]) => (
           <button key={id} aria-current={vista === id ? 'page' : undefined} onClick={() => { setVista(id); setCon(null); setLuego(null) }}>
             <Icono lleno={vista === id} />{nombre}
-            {id === 'mensajes' && (nuevos > 0 ? <i aria-label={`${nuevos} sin leer`}>{nuevos}</i>
-              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas && !r.leido))) ? <i className="punto" aria-label="Novedades de tus amigos" />
-                : yo && ruloNuevo(g.rulo) && <i className="punto" aria-label="Rulo tiene algo que contarte" />)}
+            {id === 'mensajes' && (nuevos > 0 ? <i className="contador" aria-label={`${nuevos} sin leer`}>{nuevos}</i>
+              : (nuevasDe.length > 0 || historias.some((h) => h.respuestas.some((r) => r.id > g.respuestasVistas && !r.leido))) ? <i className="contador punto" aria-label="Novedades de tus amigos" />
+                : yo && ruloNuevo(g.rulo) && <i className="contador punto" aria-label="Rulo tiene algo que contarte" />)}
           </button>
         ))}
       </nav>

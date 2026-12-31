@@ -230,7 +230,7 @@ export function FilaPasaje({ abrirHoja }) {
         <span className="retrato libro-hoy" aria-hidden="true"><Libro /></span>
         <strong>Pasaje de hoy</strong>
         <span>{mio ? respondieron || 'Por ahora, solo tú' : respondieron ? `${respondieron}. ¿Y\u00a0tú?` : preguntaDe(pasajeDelDia())}</span>
-        {nuevas > 0 && <i aria-label={`${nuevas} ${nuevas > 1 ? 'respuestas nuevas' : 'respuesta nueva'}`}>{nuevas}</i>}
+        {nuevas > 0 && <i className="contador" aria-label={`${nuevas} ${nuevas > 1 ? 'respuestas nuevas' : 'respuesta nueva'}`}>{nuevas}</i>}
       </button>
     </li>
   )

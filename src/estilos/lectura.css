@@ -1,0 +1,12 @@
+/* @modulo hojas.jsx, versiones.jsx */
+/* Leer el capítulo y comparar versiones */
+.capitulo, .versiones { flex: 0 1 auto; overflow-y: auto; min-height: 120px; display: grid; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+.capitulo { gap: 6px; padding: 16px 18px; font-size: var(--letra-lectura); line-height: 1.5; }
+.capitulo [data-marca] { background: var(--resaltador); color: var(--sobre-resaltador); border-radius: var(--r-1); padding: 2px 8px; margin: 0 -8px; }
+.capitulo sup { font-size: var(--letra-1); font-weight: var(--peso-fuerte); color: var(--tenue); line-height: 0; }
+.capitulo [data-marca] sup { color: inherit; }
+.versiones li { display: grid; gap: 6px; justify-items: start; padding: 16px 18px; }
+.versiones li + li { border-top: 1px solid var(--linea); }
+.hoja .versiones h3 { font-size: var(--letra-2); color: var(--accion); }
+.versiones .menor a { color: inherit; font-weight: inherit; text-decoration: none; }
+.versiones p:not(.menor) { font-size: var(--letra-lectura); line-height: 1.4; }
