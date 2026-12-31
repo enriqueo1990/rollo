@@ -68,6 +68,16 @@ test('no se pide dos veces, se renueva a los 20 días y vence antes del mes', as
   assert.equal((await pedir('ntv', 'PSA.3')).status, 503)
   estado = 200
 })
+test('un pedido que falla no gasta la cuota del mes', async () => {
+  const cuantos = () => { const b = new DatabaseSync(base); try { return b.prepare('SELECT COUNT(*) n FROM pedidos').get().n } finally { b.close() } }
+  const antes = cuantos()
+  estado = 500
+  for (let i = 0; i < 3; i++) assert.equal((await pedir('nvi', 'JHN.4')).status, 503)
+  assert.equal(cuantos(), antes)
+  estado = 200
+  assert.equal((await pedir('nvi', 'JHN.4')).status, 200)
+  assert.equal(cuantos(), antes + 1)
+})
 test('al llegar al tope del mes deja de pedir', async () => {
   const antes = pedidos.length
   sql('INSERT INTO pedidos WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4800) SELECT ? FROM n', Math.floor(Date.now() / 1000))

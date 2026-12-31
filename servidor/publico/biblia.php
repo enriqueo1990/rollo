@@ -77,12 +77,15 @@ function pedirCapitulo(string $version, string $cap): array {
     if ($llave === '') throw new Falta('sin clave');
     hacer('DELETE FROM pedidos WHERE t < ?', [time() - 31 * DIA]);
     if (hacer('SELECT COUNT(*) FROM pedidos')->fetchColumn() >= TOPE) throw new Falta('se llegó al tope del mes');
+    // Se anota antes de pedir, para que varios juntos no se pasen del tope, y se borra si falla.
     hacer('INSERT INTO pedidos VALUES (?)', [time()]);
+    $anotado = base()->lastInsertId();
     $q = http_build_query(['content-type' => 'json', 'include-notes' => 'true', 'include-titles' => 'true', 'include-chapter-numbers' => 'false', 'include-verse-numbers' => 'true', 'include-verse-spans' => 'false']);
     $r = @file_get_contents((getenv('ROLLO_APIBIBLE_URL') ?: 'https://rest.api.bible/v1') . '/bibles/' . BIBLIAS[$version] . "/chapters/$cap?$q", false,
         stream_context_create(['http' => ['header' => "api-key: $llave\r\nAccept: application/json", 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0]]));
     $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
     $d = json_decode((string) $r, true);
+    if ($estado !== 200) hacer('DELETE FROM pedidos WHERE rowid = ?', [$anotado]);
     if ($estado !== 200 || !is_array($d['data']['content'] ?? null)) throw new Falta("API.Bible respondió $estado");
     return leerCapitulo($d['data']['content']) + ['fums' => $d['meta']['fumsToken'] ?? $d['meta']['fumsId'] ?? null];
 }
