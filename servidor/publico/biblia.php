@@ -13,9 +13,17 @@ const DIA = 86400;
 const RENOVAR = 20 * DIA;
 const VENCE = 22 * DIA; // más los 7 que puede quedar en el teléfono: siempre menos de 30
 const TOPE = 4800; // pedidos cada 31 días; el plan gratis permite 5.000 por mes
-const POR_HORA = 600; // capítulos por persona
+// Por conexión y por hora. Una iglesia entera sale por la misma: lo ya guardado no cuesta nada y va holgado;
+// lo que hay que ir a buscar gasta la cuota de todos.
+const POR_HORA = 3000;
+const NUEVOS = 300;
+// Si API.Bible anda lenta o se cae, que no se lleve los procesos con los que también anda el chat.
+const A_LA_VEZ = 8; // pedidos en curso; el servidor tiene 20 procesos
+const TURNO = 2; // segundos que se espera un lugar
+const FALLOS = 3; // en el último minuto: desde ahí no se le pide nada hasta que pase
 
 final class Falta extends Exception {}
+final class Frenado extends Exception {}
 
 function base(): PDO {
     static $bd;
@@ -23,6 +31,7 @@ function base(): PDO {
     $bd = new PDO('sqlite:' . (getenv('ROLLO_BIBLIAS') ?: __DIR__ . '/../../datos/biblias.sqlite'), null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 5]);
     $bd->exec('CREATE TABLE IF NOT EXISTS capitulos (id TEXT PRIMARY KEY, datos TEXT NOT NULL, t INTEGER NOT NULL) WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS pedidos (t INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS fallos (t INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS lectores (quien TEXT NOT NULL, hora INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (quien, hora)) WITHOUT ROWID;');
     return $bd;
 }
@@ -72,22 +81,44 @@ function sinNotas(array $nodo): string {
     return trim(preg_replace('/\s+/u', ' ', ($nodo['text'] ?? '') . implode('', array_map(fn ($x) => sinNotas($x) . (str_ends_with($x['text'] ?? '', ' ') ? ' ' : ''), $nodo['items'] ?? []))));
 }
 
+// Uno de los lugares para pedir. Se libera al soltarlo, y también si el proceso se corta.
+function lugar() {
+    $carpeta = dirname(getenv('ROLLO_BIBLIAS') ?: __DIR__ . '/../../datos/biblias.sqlite');
+    for ($hasta = microtime(true) + TURNO; ; usleep(50000)) {
+        for ($i = 0; $i < A_LA_VEZ; $i++) {
+            $f = fopen("$carpeta/biblia-$i.turno", 'c');
+            if ($f && flock($f, LOCK_EX | LOCK_NB)) return $f;
+        }
+        if (microtime(true) > $hasta) throw new Falta('demasiados pedidos a la vez');
+    }
+}
+function enPausa(): bool { return hacer('SELECT COUNT(*) FROM fallos WHERE t > ?', [time() - 60])->fetchColumn() >= FALLOS; }
+
 function pedirCapitulo(string $version, string $cap): array {
     $llave = getenv('ROLLO_APIBIBLE') ?: trim((string) @file_get_contents(__DIR__ . '/../../datos/apibible.clave'));
     if ($llave === '') throw new Falta('sin clave');
+    if (enPausa()) throw new Falta('en pausa: API.Bible está fallando');
+    $lugar = lugar();
+    if (enPausa()) throw new Falta('en pausa: API.Bible está fallando'); // pudo caerse mientras esperaba
     hacer('DELETE FROM pedidos WHERE t < ?', [time() - 31 * DIA]);
     if (hacer('SELECT COUNT(*) FROM pedidos')->fetchColumn() >= TOPE) throw new Falta('se llegó al tope del mes');
+    // Se anota antes de pedir, para que varios juntos no se pasen del tope, y se borra si falla.
     hacer('INSERT INTO pedidos VALUES (?)', [time()]);
+    $anotado = base()->lastInsertId();
     $q = http_build_query(['content-type' => 'json', 'include-notes' => 'true', 'include-titles' => 'true', 'include-chapter-numbers' => 'false', 'include-verse-numbers' => 'true', 'include-verse-spans' => 'false']);
     $r = @file_get_contents((getenv('ROLLO_APIBIBLE_URL') ?: 'https://rest.api.bible/v1') . '/bibles/' . BIBLIAS[$version] . "/chapters/$cap?$q", false,
         stream_context_create(['http' => ['header' => "api-key: $llave\r\nAccept: application/json", 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0]]));
     $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
     $d = json_decode((string) $r, true);
+    fclose($lugar);
+    if ($estado !== 200) hacer('DELETE FROM pedidos WHERE rowid = ?', [$anotado]);
+    if ($estado === 200) hacer('DELETE FROM fallos');
+    elseif ($estado !== 404) hacer('INSERT INTO fallos VALUES (?)', [time()]); // 404: falta ese capítulo, no se cayó
     if ($estado !== 200 || !is_array($d['data']['content'] ?? null)) throw new Falta("API.Bible respondió $estado");
     return leerCapitulo($d['data']['content']) + ['fums' => $d['meta']['fumsToken'] ?? $d['meta']['fumsId'] ?? null];
 }
 
-function capitulo(string $version, string $cap): string {
+function capitulo(string $version, string $cap, ?callable $alPedir = null): string {
     $id = "$version/$cap";
     $hay = hacer('SELECT datos, t FROM capitulos WHERE id = ? AND t > ?', [$id, time() - VENCE])->fetch();
     if ($hay) {
@@ -95,6 +126,7 @@ function capitulo(string $version, string $cap): string {
         if ($hay['t'] <= time() - RENOVAR) $GLOBALS['despues'] = fn () => traer($version, $cap);
         return $hay['datos'];
     }
+    if ($alPedir) $alPedir();
     return traer($version, $cap);
 }
 function traer(string $version, string $cap): string {
@@ -130,15 +162,21 @@ try {
     if ($ip === '127.0.0.1') $ip = $_SERVER['HTTP_X_REAL_IP'] ?? $ip;
     $quien = hash('sha256', "$hora $ip");
     hacer('DELETE FROM lectores WHERE hora < ?', [$hora]);
-    hacer('INSERT INTO lectores VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', [$quien, $hora]);
-    if (hacer('SELECT n FROM lectores WHERE quien = ?', [$quien])->fetchColumn() > POR_HORA) { http_response_code(429); exit('{"error":"Espera un rato y vuelve a probar"}'); }
-    $datos = capitulo($v, $c);
+    $contar = function (string $quien, int $max) use ($hora): void {
+        hacer('INSERT INTO lectores VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', [$quien, $hora]);
+        if (hacer('SELECT n FROM lectores WHERE quien = ?', [$quien])->fetchColumn() > $max) throw new Frenado();
+    };
+    $contar($quien, POR_HORA);
+    $datos = capitulo($v, $c, fn () => $contar("$quien nuevos", NUEVOS));
     header('Cache-Control: private, max-age=' . 7 * DIA);
     echo $datos;
     if ($despues) {
         if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
         try { $despues(); } catch (Falta) {} // queda anotado; mientras no venza, sirve la copia
     }
+} catch (Frenado) {
+    http_response_code(429);
+    echo '{"error":"Espera un rato y vuelve a probar"}';
 } catch (Falta) {
     http_response_code(503);
     echo '{"error":"Esta versión no está disponible ahora"}';
