@@ -397,7 +397,7 @@ export default function Rollo({ fuente, musica, modo, letra, version, alCambiar,
           <button className="boton" onClick={iniciar}>Volver a intentar</button>
         </div>
       )}
-      {escena && <div className="escenario" ref={escenario} aria-hidden="true" />}
+      {escena && <div className="esc-fondo" ref={escenario} aria-hidden="true" />}
       {visibles.map(({ k, u, s, unidad }) => (
         <Tarjeta
           key={`${unidad.uid}:${s}`} clave={`${unidad.uid}:${s}`}
