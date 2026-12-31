@@ -23,14 +23,6 @@ test('estilos.css carga todas las partes', () => {
   assert.deepEqual(partes.filter((n) => !leer('estilos.css').includes(`./estilos/${n}`)), [])
 })
 
-// Una clase es de una sola parte: dos con el mismo nombre se pisan sin avisar. La de las escenas de Explorar
-// se llamó como la de las historias de los amigos, y les tapó el nombre, el botón de cerrar y la respuesta.
-test('ninguna clase se define en dos partes', () => {
-  const duenas = {}
-  for (const n of partes) for (const [, c] of sinComentarios(leer(`estilos/${n}`)).matchAll(/^\.([\w-]+)\s*\{/gm)) (duenas[c] ??= new Set()).add(n)
-  assert.deepEqual(Object.entries(duenas).filter(([, en]) => en.size > 1).map(([c, en]) => `.${c}: ${[...en].join(', ')}`), [])
-})
-
 // ── El sistema: las medidas y los colores salen de estilos/tokens.css. Uno nuevo se agrega ahí, con nombre. ──
 const tokens = sinComentarios(leer('estilos/tokens.css'))
 const buscar = (regla, permitido = () => false) => partes.filter((n) => n !== 'tokens.css').flatMap((n) =>

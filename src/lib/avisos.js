@@ -93,13 +93,13 @@ export async function desactivarAvisos() {
   return estadoAvisos()
 }
 
-// Al leer una conversación, su aviso ya no hace falta.
+// Al leer una conversación, sus avisos ya no hacen falta. En iPhone hay uno por mensaje: «chat-ana~1», «chat-ana~2».
 export async function limpiarAviso(con) {
-  const tag = con[0] === '#' ? `grupo-${con.slice(1)}` : `chat-${con}`
-  if (conApp()) app('limpiar', { hilo: tag }).catch(() => {})
+  const suya = con[0] === '#' ? `grupo-${con.slice(1)}` : `chat-${con}`
+  if (conApp()) app('limpiar', { hilo: suya }).catch(() => {})
   try {
     const r = await navigator.serviceWorker?.getRegistration()
-    for (const n of (await r?.getNotifications({ tag })) ?? []) n.close()
+    for (const n of (await r?.getNotifications()) ?? []) if (n.tag?.split('~')[0] === suya) n.close()
   } catch { /* sin avisos */ }
 }
 

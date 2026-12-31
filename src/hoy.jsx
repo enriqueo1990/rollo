@@ -60,7 +60,7 @@ export function FilaHoy({ abrirHoja }) {
           {mias.length > 0 && <Aro total={mias.length} faltan={0} />}
           <Retrato persona={yo} medida={62} /><span>{mias.length > 1 ? 'Tus historias' : 'Tu historia'}</span>
           {!mias.length && <b aria-hidden="true">+</b>}
-          {nuevas > 0 && <i aria-label={`${nuevas} respuestas nuevas`}>{nuevas}</i>}
+          {nuevas > 0 && <i className="contador" aria-label={`${nuevas} respuestas nuevas`}>{nuevas}</i>}
         </button>
       </li>
       {lista.map((c) => {
@@ -438,7 +438,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
         ) : (
           <div className="reacciones" role="group" aria-label="Reaccionar">
             {REACCIONES.map((r) => <button key={r} aria-pressed={(enviado ?? h.mia) === r} disabled={ocupado} onClick={() => mandar(r)} aria-label={`Reaccionar con ${r}`}>{r}</button>)}
-            <button className="con-rulo-boton" aria-label="Stickers de Rulo" onClick={() => setConStickers(true)}><Rulo medida={40} /></button>
+            <button className="boton-rulo" aria-label="Stickers de Rulo" onClick={() => setConStickers(true)}><Rulo medida={40} /></button>
           </div>
         )
       )}

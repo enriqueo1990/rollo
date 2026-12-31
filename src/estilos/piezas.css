@@ -168,10 +168,10 @@ summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 6px
 .aro [data-falta] { stroke: var(--brasa); stroke-width: 3.2; }
 
 /* Contadores y puntos de novedad */
-.nav i, .chats i, .fila-hoy i { min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-lleno); background: var(--corazon); color: var(--superficie); font-size: var(--letra-1); font-weight: var(--peso-fuerte); font-style: normal; line-height: 20px; text-align: center; }
+.contador { min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--r-lleno); background: var(--corazon); color: var(--superficie); font-size: var(--letra-1); font-weight: var(--peso-fuerte); font-style: normal; line-height: 20px; text-align: center; }
 .nav:not([data-claro]) i { background: var(--rojo); color: var(--papel); }
 .nav i { position: absolute; top: 4px; left: calc(50% + 6px); }
-.nav .punto, .chats .punto { min-width: 11px; width: 11px; height: 11px; padding: 0; }
+.contador.punto { min-width: 11px; width: 11px; height: 11px; padding: 0; }
 .nav .punto { top: 6px; }
 
 /* Cuánto va */

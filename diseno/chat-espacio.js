@@ -28,7 +28,7 @@ const I = {
   perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5H4Z"/>'),
 }
 const rulo = (m) => `<svg class="rulo" viewBox="160 225 704 690" width="${m}" height="${Math.round(m * 690 / 704)}" aria-hidden="true">${cabeza({ ojos: 'feliz', rubor: true })}</svg>`
-const sticker = (g, m = 132) => `<svg class="rulo-vivo sticker ${g}" viewBox="26 -14 348 452" width="${m}" height="${Math.round(m * 452 / 348)}" role="img" aria-label="Sticker de Rulo: ${Object.fromEntries(STICKERS)[g]}">${DIBUJO}</svg>`
+const sticker = (g, m = 132) => `<svg class="rulo-vivo sticker rv-${g}" viewBox="26 -14 348 452" width="${m}" height="${Math.round(m * 452 / 348)}" role="img" aria-label="Sticker de Rulo: ${Object.fromEntries(STICKERS)[g]}">${DIBUJO}</svg>`
 const retrato = (m, l = 'R', p = PALETAS[4]) => `<span class="retrato" style="--medida:${m}px;background:${p.campo};color:${p.tinta}">${l}</span>`
 
 const ROMANOS = { ref: 'ROM.5.3-5', version: 'nbv', paleta: PALETAS[1], motivo: 'mar', texto: 'Y también nos gozamos de las aflicciones, porque nos enseñan a tener paciencia; y la paciencia nos ayuda a superar las pruebas, y así nuestra esperanza se fortalece. Y esa esperanza nunca nos defrauda, pues Dios llenó nuestros corazones de su amor por medio del Espíritu Santo que él mismo nos dio.' }
