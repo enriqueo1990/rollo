@@ -1,0 +1,130 @@
+/* ── Las decisiones del sistema ──
+   Todo color, medida, sombra o ritmo de la app sale de aquí. Si hace falta uno nuevo, se agrega aquí con nombre.
+   La idea: el color es de la Palabra y de las personas; la interfaz es papel y se calla.
+   Los nombres cuentan para qué sirve cada cosa, no de qué color es: por eso el modo oscuro es solo otra lista. */
+
+:root {
+  /* Colores de la marca. Se usan a través de los de abajo, casi nunca directo. */
+  --petroleo-hondo: #062c3d;
+  --petroleo: #0b5673;
+  --petroleo-claro: #8fdde0;
+  --lampara: #ffc64a; /* la llama, Rulo, el logro */
+  --brasa: #c8421e; /* el aro de una historia sin ver */
+  --noche: #0c2238; /* el festejo, de abajo hacia arriba */
+  --noche-media: #12305a;
+  --noche-clara: #24436b;
+  --rojo: #d3203f; /* corazones y avisos, sobre un paisaje o sobre blanco */
+  /* Lo que se apoya sobre un paisaje es papel blanco, también en modo oscuro. */
+  --papel: #fff;
+  --sobre-papel: #10242f;
+  --papel-tenue: #4e646e;
+
+  /* Letra: siete pasos. Alegreya Sans es de ojo chico: 18 aquí se lee como 16 en otras. */
+  --letra-1: 14px; /* menú, horas, contadores */
+  --letra-2: 16px; /* ayudas y segundas líneas */
+  --letra-3: 18px; /* texto y botones */
+  --letra-4: 21px; /* secciones y versículos dentro de un panel */
+  --letra-5: 27px; /* título de un panel */
+  --letra-6: 34px; /* título de una pantalla */
+  --letra-7: clamp(38px, 10.5vw, 60px); /* dentro del rollo */
+  /* Aparte de la escala: lo que se lee de corrido, y lo que es casi un dibujo. */
+  --letra-lectura: 20px; /* un capítulo, una frase para leer despacio */
+  --letra-cita: clamp(21px, 5.8vw, 29px); /* un pasaje dentro de una tarjeta */
+  --letra-grande: clamp(28px, 8vw, 42px); /* un título que acompaña a un dibujo */
+  --cifra: clamp(40px, 7vh, 64px); /* el número de la racha */
+  --emoji-1: 25px; --emoji-2: 31px; --emoji-3: 38px;
+  --peso: 500;
+  --peso-fuerte: 700;
+  --peso-titulo: 800;
+
+  /* Espacio: de a 4. */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 20px; --e6: 24px; --e8: 32px; --e10: 40px;
+  --orilla: 20px; /* lo que separa el contenido del borde del teléfono */
+
+  /* Esquinas: cuanto más grande el papel, más redonda. */
+  --r-1: 8px; /* marcas y miniaturas */
+  --r-2: 14px; /* campos y tarjetas chicas */
+  --r-3: 20px; /* tarjetas y grupos */
+  --r-4: 28px; /* paneles */
+  --r-lleno: 999px;
+  --r-cola: 6px; /* la punta de un globo, del lado de quien habla */
+
+  --toque: 44px; /* nada que se toque mide menos */
+
+  /* Movimiento: una curva y tres tiempos. Entra rápido y se asienta. */
+  --curva: cubic-bezier(.2, .85, .25, 1);
+  --ida-y-vuelta: cubic-bezier(.45, 0, .3, 1); /* lo que ya está en pantalla y se muda de lugar */
+  --rebote: cubic-bezier(.2, 1.4, .4, 1); /* solo para lo que se festeja o se acaba de elegir */
+  --rapido: .14s;
+  --medio: .22s;
+  --lento: .32s;
+}
+
+:root, [data-tema=claro] {
+  color-scheme: light;
+  --fondo: #f2f7f8; /* la mesa */
+  --superficie: #fff; /* el papel sobre la mesa: tarjetas, campos, grupos */
+  --suave: #e1ebee; /* relleno de lo secundario */
+  --suave-fuerte: #d3e0e4;
+  --linea: #dbe6e9;
+  --marco: #748992; /* el borde de un campo: se tiene que ver */
+  --texto: #10242f;
+  --tenue: #4e646e;
+  --accion: #0b5673;
+  --accion-fuerte: #08435a;
+  --accion-suave: #dceef3;
+  --sobre-accion: #fff;
+  --peligro: #b3172f;
+  --peligro-suave: #fbe6e8;
+  --corazon: var(--rojo);
+  --elegido: #fbd9cf; /* la reacción que ya puso */
+  --resaltador: #ffe07a; /* como en una Biblia de papel */
+  --sobre-resaltador: #1b2430;
+  --aviso: #fff0c9;
+  --oracion: #fdf0cf;
+  --oracion-borde: #e2b44a;
+  --sobre-oracion: #3b2a06;
+  --velo: rgb(4 24 34 / .55);
+  /* Papel apoyado sobre papel: un borde corto y casi sin desenfoque. */
+  --sombra-1: 0 0 0 1px rgb(6 44 61 / .04), 0 1px 2px rgb(6 44 61 / .07);
+  --sombra-2: 0 1px 2px rgb(6 44 61 / .1), 0 4px 14px rgb(6 44 61 / .1);
+  --sombra-3: 0 2px 4px rgb(6 44 61 / .1), 0 14px 40px rgb(6 44 61 / .2);
+}
+
+[data-tema=oscuro] {
+  color-scheme: dark;
+  --fondo: #09171e;
+  --superficie: #12252e;
+  --suave: #1d343f;
+  --suave-fuerte: #28434f;
+  --linea: #213844;
+  --marco: #64808c;
+  --texto: #e9f2f4;
+  --tenue: #a3b8c0;
+  --accion: #8fdde0;
+  --accion-fuerte: #b4ecee;
+  --accion-suave: #17404e;
+  --sobre-accion: #062c3d;
+  --peligro: #ff9aa6;
+  --peligro-suave: #43202a;
+  --corazon: #ff7389;
+  --elegido: #5a3330;
+  --resaltador: #f3cd5c;
+  --aviso: #3d3419;
+  --oracion: #3a2f14;
+  --oracion-borde: #8a6d2a;
+  --sobre-oracion: #ffeab8;
+  --velo: rgb(1 9 13 / .7);
+  --sombra-1: 0 0 0 1px rgb(255 255 255 / .04);
+  --sombra-2: 0 0 0 1px rgb(255 255 255 / .06), 0 4px 14px rgb(0 0 0 / .4);
+  --sombra-3: 0 0 0 1px rgb(255 255 255 / .08), 0 14px 40px rgb(0 0 0 / .55);
+}
+
+/* De noche las sombras no se ven: lo que está más cerca es un poco más claro. */
+[data-tema=oscuro] .hoja {
+  --fondo: #0e1f28;
+  --superficie: #182e39;
+  --suave: #233c48;
+  --suave-fuerte: #2f4c5a;
+  --linea: #274049;
+}

@@ -11,6 +11,8 @@ const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' =
 const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12}(\.~[0-5][A-Za-z0-9_-]{2,128}){0,2})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
 const REDES = ['ig', 'fb', 'tt', 'enlace', 'otra', 'directo']; // src/lib/visita.js
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
+const ENVIABLE = '/^historia:[a-z]{2,20}$/D'; // por mensaje también va una historia entera; cuáles hay lo sabe la app (src/datos/historias.js)
+function enviable(string $ref): bool { return preg_match(REF, $ref) || preg_match(ENVIABLE, $ref); }
 
 final class Fallo extends Exception {}
 function fallar(int $codigo, string $mensaje): never { throw new Fallo($mensaje, $codigo); }
@@ -52,6 +54,7 @@ function actualizar(PDO $bd): void {
         CREATE INDEX IF NOT EXISTS intentos_clave ON intentos (clave, t);
         CREATE INDEX IF NOT EXISTS intentos_t ON intentos (t);
         CREATE TABLE IF NOT EXISTS recuperos (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS confirmaciones (hash TEXT PRIMARY KEY, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS avisos (destino TEXT PRIMARY KEY, sesion TEXT NOT NULL REFERENCES sesiones ON DELETE CASCADE, publica TEXT NOT NULL, secreto TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS avisos_sesion ON avisos (sesion);
         CREATE TABLE IF NOT EXISTS historias (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, t INTEGER NOT NULL, ref TEXT NOT NULL, vista TEXT, frase TEXT NOT NULL DEFAULT \'\', PRIMARY KEY (usuario, t));
@@ -113,6 +116,10 @@ function actualizar(PDO $bd): void {
     if (!in_array('aceptada', $columnas('invitaciones'), true)) $bd->exec('ALTER TABLE invitaciones ADD COLUMN aceptada INTEGER NOT NULL DEFAULT 0');
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+    // Si abrió el enlace que le mandamos: así se sabe que está bien escrito y es suyo.
+    if (!in_array('confirmado', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN confirmado INTEGER NOT NULL DEFAULT 0');
+    // La huella del código para recuperar la cuenta sin correo.
+    if (!in_array('rescate', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN rescate TEXT');
     if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
     // Las notas solo se reciben si la persona lo pidió.
     if (!in_array('notas', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN notas INTEGER NOT NULL DEFAULT 0');
@@ -199,7 +206,7 @@ const SOBRE = [
     'genero' => ['m', 'h'],
 ];
 const MINIMO = 5; // con menos respuestas, un total ya señala a alguien
-function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'abierto' => (bool) $u['abierto'], 'visto' => (bool) $u['visto'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
+function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'confirmado' => (bool) $u['confirmado'], 'rescate' => $u['rescate'] !== null, 'abierto' => (bool) $u['abierto'], 'visto' => (bool) $u['visto'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 // En WebP pesa cerca de la mitad que en JPEG; si pasa del tope, baja la calidad.
@@ -280,19 +287,87 @@ function correo(array $e): ?string {
     return $c ?: null;
 }
 
-// Brevo. Va en texto plano: así no reescribe el enlace para medir clics.
-function mandarCorreo(string $para, string $asunto, string $texto): void {
+// Los correos se ven como la app: los colores y medidas son los de src/estilos/tokens.css, y una prueba lo comprueba.
+// Van con tablas y estilos en cada etiqueta porque así los leen Gmail y Outlook. Una parte que empieza con «sudo» es un comando.
+function correoHtml(string $titulo, array $partes, ?array $boton, ?string $pie): string {
+    $h = fn (string $t): string => htmlspecialchars($t, ENT_QUOTES);
+    $letra = "font-family:'Alegreya Sans','Trebuchet MS',sans-serif";
+    $cuerpo = '';
+    foreach ($partes as $t) $cuerpo .= str_starts_with($t, 'sudo ')
+        ? "<p class=\"suave\" style=\"margin:0 0 16px;padding:12px 16px;border-radius:14px;background:#e1ebee;font:14px/1.5 monospace;word-break:break-all\">{$h($t)}</p>"
+        : "<p style=\"margin:0 0 16px\">" . nl2br($h($t)) . '</p>';
+    if ($boton) {
+        [$nombre, $enlace] = $boton;
+        // Brevo cambia el enlace del botón por uno suyo que cuenta el clic. La dirección escrita debajo no la toca: sirve si ese falla.
+        $cuerpo .= "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px 0 20px\"><tr><td class=\"boton\" align=\"center\" bgcolor=\"#0b5673\" style=\"border-radius:999px;background:#0b5673\"><a class=\"boton\" href=\"{$h($enlace)}\" style=\"display:block;padding:14px 24px;border-radius:999px;color:#ffffff;$letra;font-size:18px;font-weight:700;line-height:1.2;text-decoration:none\">{$h($nombre)}</a></td></tr></table>"
+            . "<p class=\"tenue\" style=\"margin:0;color:#4e646e;font-size:16px;line-height:1.35\">Si el botón no abre, copia esta dirección en tu navegador:<br><span style=\"font-size:14px;word-break:break-all\">{$h($enlace)}</span></p>";
+    }
+    $pie = $pie ? "<p class=\"tenue\" style=\"margin:20px 8px 0;color:#4e646e;$letra;font-size:16px;line-height:1.35;text-align:center\">{$h($pie)}</p>" : '';
+    return <<<HTML
+        <!doctype html>
+        <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{$h($titulo)}</title>
+        <style>
+        :root { color-scheme: light dark; }
+        @media (prefers-color-scheme: dark) {
+          .mesa { background: #09171e !important; } .papel { background: #12252e !important; } .texto { color: #e9f2f4 !important; } .tenue { color: #a3b8c0 !important; }
+          .suave { background: #1d343f !important; } .boton { background: #8fdde0 !important; color: #062c3d !important; }
+        }
+        </style></head>
+        <body class="mesa" style="margin:0;padding:0;background:#f2f7f8">
+        <table role="presentation" class="mesa" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f2f7f8" style="background:#f2f7f8"><tr><td align="center" style="padding:32px 16px 40px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px"><tr><td>
+        <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 20px"><tr>
+        <td><img src="https://rollobiblia.com/icono-192.png" width="44" height="44" alt="" style="display:block;border:0;border-radius:14px"></td>
+        <td class="texto" style="padding-left:12px;color:#10242f;$letra;font-size:21px;font-weight:800">Rollo Biblia</td></tr></table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="papel texto" bgcolor="#ffffff" style="padding:28px 24px;border-radius:20px;background:#ffffff;color:#10242f;$letra;font-size:18px;line-height:1.4">
+        <h1 style="margin:0 0 12px;font-size:27px;font-weight:800;line-height:1.1">{$h($titulo)}</h1>
+        $cuerpo
+        </td></tr></table>$pie
+        </td></tr></table></td></tr></table></body></html>
+        HTML;
+}
+// Brevo. Va también en texto plano, para quien lo lee así.
+function mandarCorreo(string $para, string $asunto, string $titulo, array $partes, ?array $boton = null, ?string $pie = null): void {
+    $texto = implode("\n\n", array_filter([$titulo, ...$partes, $boton ? "{$boton[0]}:\n{$boton[1]}" : null, $pie, 'Rollo Biblia']));
     $llave = getenv('ROLLO_BREVO') ?: trim((string) @file_get_contents(__DIR__ . '/../../datos/brevo.clave'));
     if ($llave === '') fallar(503, 'Por ahora no podemos enviar correos. Escribe a hola@rollobiblia.com');
     $r = @file_get_contents(getenv('ROLLO_BREVO_URL') ?: 'https://api.brevo.com/v3/smtp/email', false, stream_context_create(['http' => [
         'method' => 'POST', 'timeout' => 12, 'ignore_errors' => true,
         'header' => ['Content-Type: application/json', 'Accept: application/json', "api-key: $llave"],
-        'content' => json_encode(['sender' => ['name' => 'Rollo Biblia', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto]),
+        'content' => json_encode(['sender' => ['name' => 'Rollo Biblia', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto, 'htmlContent' => correoHtml($titulo, $partes, $boton, $pie)]),
     ]]));
     if (!preg_match('/^HTTP\S* 2\d\d/', http_get_last_response_headers()[0] ?? '')) {
         error_log('Brevo: ' . substr((string) $r, 0, 300));
         fallar(502, 'No pudimos enviar el correo. Prueba en un momento');
     }
+}
+
+// Confirmar el correo. Los topes cuidan a quien no lo pidió y dejan lugar, en lo que Brevo permite por día, para recuperar contraseñas.
+const CONFIRMAN = 150; // por día, entre todos
+function mandarConfirmacion(array $u): void {
+    limitar('confirmar|' . mb_strtolower($u['correo']), 3, 86400, 'Ya te enviamos varios correos hoy. Mira también en el correo no deseado');
+    limitar('confirman', CONFIRMAN, 86400, 'Hoy no podemos enviar más correos. Prueba mañana');
+    $codigo = bin2hex(random_bytes(32));
+    correr('DELETE FROM confirmaciones WHERE usuario = ? OR vence < ?', [$u['id'], time()]);
+    correr('INSERT INTO confirmaciones VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3 * 86400]);
+    mandarCorreo($u['correo'], 'Confirma tu correo en Rollo Biblia', 'Confirma tu correo',
+        ["Alguien puso este correo en la cuenta @{$u['usuario']}. Si eres tú, confírmalo: con él vuelves a entrar si olvidas la contraseña.", 'El enlace sirve durante tres días.'],
+        ['Confirmar mi correo', "https://rollobiblia.com/#correo=$codigo"], 'Si no fuiste tú, ignora este correo.');
+}
+// Después de responder, para no hacer esperar. Si no sale, se puede volver a pedir.
+function confirmarDespues(int $id): void {
+    $GLOBALS['despues'] = function () use ($id) { try { mandarConfirmacion(fila('SELECT * FROM usuarios WHERE id = ?', [$id])); } catch (Fallo $x) { error_log("Confirmar: {$x->getMessage()}"); } };
+}
+
+// El código de recuperación: dieciséis letras y números, sin los que se confunden al copiarlos a mano.
+const LETRAS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function nuevoRescate(): string {
+    $c = '';
+    for ($i = 0; $i < 16; $i++) $c .= LETRAS[random_int(0, 31)];
+    return implode('-', str_split($c, 4));
+}
+function huellaRescate(string $c): string {
+    return hash('sha256', strtr(preg_replace('/[^0-9A-Z]/', '', strtoupper($c)), ['O' => '0', 'I' => '1', 'L' => '1']));
 }
 
 // ── Avisos al teléfono (Web Push: RFC 8291 y 8292) ──
@@ -363,21 +438,53 @@ function notificar(int $para, array $aviso): void {
     if (isset($aviso['dice'])) $aviso['dice'] = mb_substr($aviso['dice'], 0, 240);
     empujar($aparatos, $aviso);
 }
+const JUNTOS = 50; // avisos que salen a la vez
 function empujar(array $aparatos, array $aviso, int $dura = 259200): void {
     $llave = llaveAvisos();
-    foreach ($aparatos as $a) {
-        $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
-        try {
-            @file_get_contents($a['destino'], false, stream_context_create(['http' => [
-                'method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0,
-                'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
-                'content' => cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
-            ]]));
-            $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
-            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$a['destino']]); // ya no existe
-            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($a['destino'], PHP_URL_HOST));
-        } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+    foreach (array_chunk($aparatos, JUNTOS) as $tanda) {
+        $pedidos = [];
+        foreach ($tanda as $a) {
+            $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
+            try {
+                $pedidos[$a['destino']] = [
+                    ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
+                    cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
+                ];
+            } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+        }
+        foreach (mandarJuntos($pedidos) as $destino => $estado) {
+            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$destino]); // ya no existe
+            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($destino, PHP_URL_HOST));
+        }
     }
+}
+// Cada pedido es [cabeceras, cuerpo], por dirección. Devuelve con qué código respondió cada una; 0 si no respondió.
+function mandarJuntos(array $pedidos): array {
+    $estados = [];
+    if (!function_exists('curl_multi_init')) { // sin la extensión curl, de a uno
+        foreach ($pedidos as $destino => [$cabeceras, $cuerpo]) {
+            http_clear_last_response_headers();
+            @file_get_contents($destino, false, stream_context_create(['http' => ['method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0, 'header' => $cabeceras, 'content' => $cuerpo]]));
+            $estados[$destino] = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
+        }
+        return $estados;
+    }
+    $varios = curl_multi_init();
+    $hilos = [];
+    foreach ($pedidos as $destino => [$cabeceras, $cuerpo]) {
+        $hilos[$destino] = $c = curl_init($destino);
+        curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_HTTPHEADER => $cabeceras, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6]);
+        curl_multi_add_handle($varios, $c);
+    }
+    do {
+        $bien = curl_multi_exec($varios, $quedan) === CURLM_OK;
+        if ($bien && $quedan) curl_multi_select($varios, 1);
+    } while ($bien && $quedan);
+    foreach ($hilos as $destino => $c) {
+        $estados[$destino] = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        curl_multi_remove_handle($varios, $c);
+    }
+    return $estados;
 }
 // De qué versión de la Biblia era la tarjeta.
 function versionDe(?string $vista): ?string { return $vista ? explode('.', $vista)[3] ?? null : null; }
@@ -387,6 +494,13 @@ function abrirSesion(array $u): array {
     $token = bin2hex(random_bytes(32));
     correr('INSERT INTO sesiones VALUES (?, ?, ?)', [hash('sha256', $token), $u['id'], time()]);
     return ['token' => $token, 'yo' => propio($u)];
+}
+
+// Con contraseña nueva: se cierra lo que estaba abierto y se entra.
+function entrarDeNuevo(int $id): array {
+    correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+    correr('DELETE FROM sesiones WHERE usuario_id = ?', [$id]);
+    return abrirSesion(fila('SELECT * FROM usuarios WHERE id = ?', [$id]));
 }
 
 function quien(array $e): array {
@@ -641,7 +755,12 @@ function bloquear(int $de, int $a): void {
 // El correo dice que hay una denuncia y de quién, sin los mensajes: eso se lee en el servidor.
 function avisarDenuncia(array $d): void {
     $motivo = ['acoso' => 'acoso o amenazas', 'sexual' => 'algo sexual', 'suplantacion' => 'se hace pasar por otra persona', 'otro' => 'otra cosa'][$d['motivo']];
-    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo Biblia: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nsudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nsudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}\n");
+    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo Biblia: $motivo", "Llegó la denuncia {$d['id']}", [
+        "Motivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}",
+        "@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.",
+        'Para leerla, en el servidor:', "sudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}",
+        'Para cerrar esa cuenta:', "sudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}",
+    ]);
     correr('UPDATE denuncias SET avisada = 1 WHERE id = ?', [$d['id']]);
 }
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
@@ -701,13 +820,17 @@ function atender(array $e, string $ip): array {
         }
         $clave = claveNueva($e, 'clave');
         limitar("registro|$ip", 80, 3600);
+        // La app pide elegir correo o código. Aquí no se exige: las versiones ya instaladas no lo preguntan.
+        $codigo = empty($e['rescate']) ? null : nuevoRescate();
         try {
-            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado, terminos) VALUES (?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time(), TERMINOS]);
+            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, rescate, creado, terminos) VALUES (?, ?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, $codigo ? huellaRescate($codigo) : null, time(), TERMINOS]);
         } catch (PDOException $x) {
             if ($x->getCode() === '23000') fallar(409, 'Ese usuario ya está en uso. Prueba con otro');
             throw $x;
         }
-        return abrirSesion(fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]));
+        $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
+        if ($correo) confirmarDespues($u['id']);
+        return abrirSesion($u) + ($codigo ? ['codigo' => $codigo] : []);
     }
     if ($accion === 'entrar') {
         $usuario = usuarioOCorreo($e);
@@ -735,7 +858,9 @@ function atender(array $e, string $ip): array {
             $codigo = bin2hex(random_bytes(32));
             correr('DELETE FROM recuperos WHERE usuario_id = ? OR vence < ?', [$u['id'], time()]);
             correr('INSERT INTO recuperos VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3600]);
-            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo Biblia', "Hola:\n\nPediste una contraseña nueva para @{$u['usuario']}. Elígela aquí:\n\nhttps://rollobiblia.com/#clave=$codigo\n\nEl enlace sirve durante una hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.\n\nRollo");
+            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo Biblia', 'Elige una contraseña nueva',
+                ["Pediste una contraseña nueva para @{$u['usuario']}.", 'El enlace sirve durante una hora.'],
+                ['Elegir mi contraseña', "https://rollobiblia.com/#clave=$codigo"], 'Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.');
         }
         return [];
     }
@@ -744,10 +869,30 @@ function atender(array $e, string $ip): array {
         $hash = hash('sha256', is_string($e['codigo'] ?? null) ? $e['codigo'] : '');
         $u = fila('SELECT u.* FROM recuperos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.hash = ? AND r.vence > ? AND u.suspendido = 0', [$hash, time()]);
         if (!$u) fallar(410, 'Ese enlace ya no sirve. Pide otro desde Olvidé mi contraseña');
-        correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $u['id']]);
-        correr('DELETE FROM recuperos WHERE usuario_id = ?', [$u['id']]);
-        correr('DELETE FROM sesiones WHERE usuario_id = ?', [$u['id']]);
-        return abrirSesion($u);
+        // El enlace llegó a su correo: queda confirmado.
+        correr('UPDATE usuarios SET clave = ?, confirmado = 1 WHERE id = ?', [claveNueva($e, 'nueva'), $u['id']]);
+        return entrarDeNuevo($u['id']);
+    }
+    if ($accion === 'usarRescate') {
+        $usuario = usuarioOCorreo($e);
+        limitar("rescate|$ip", 30, 3600);
+        limitar("rescate|$usuario", 10, 3600);
+        $huella = huellaRescate(campo($e, 'codigo', 40));
+        $u = null;
+        foreach (cuentasDe($usuario) as $c) if ($c['rescate'] !== null && !$c['suspendido'] && hash_equals($c['rescate'], $huella)) { $u = $c; break; }
+        if (!$u) fallar(403, 'El usuario o el código no coinciden');
+        // Sirve una sola vez.
+        if (!correr('UPDATE usuarios SET clave = ?, rescate = NULL WHERE id = ? AND rescate = ?', [claveNueva($e, 'nueva'), $u['id'], $huella])->rowCount()) fallar(403, 'El usuario o el código no coinciden');
+        correr('DELETE FROM intentos WHERE clave = ?', ["rescate|$usuario"]);
+        return entrarDeNuevo($u['id']);
+    }
+    if ($accion === 'confirmarCorreo') {
+        // Sin sesión: el enlace puede abrirse en otro navegador. Abrirlo dos veces da lo mismo.
+        limitar("confirmarCorreo|$ip", 60, 3600);
+        $c = fila('SELECT usuario FROM confirmaciones WHERE hash = ? AND vence > ?', [hash('sha256', is_string($e['codigo'] ?? null) ? $e['codigo'] : ''), time()]);
+        if (!$c) fallar(410, 'Ese enlace ya no sirve. Pide otro en «Cuenta y avisos»');
+        correr('UPDATE usuarios SET confirmado = 1 WHERE id = ? AND correo IS NOT NULL', [$c['usuario']]);
+        return [];
     }
 
     $yo = quien($e);
@@ -855,9 +1000,23 @@ function atender(array $e, string $ip): array {
             return [];
         case 'cambiarCorreo':
             comprobar($e, $yo);
-            correr('UPDATE usuarios SET correo = ? WHERE id = ?', [correo($e), $id]);
-            correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+            $correo = correo($e);
+            if ($correo !== $yo['correo']) {
+                correr('UPDATE usuarios SET correo = ?, confirmado = 0 WHERE id = ?', [$correo, $id]);
+                correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+                correr('DELETE FROM confirmaciones WHERE usuario = ?', [$id]);
+                if ($correo) confirmarDespues($id);
+            }
             return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
+        case 'pedirConfirmacion':
+            if (!$yo['correo']) fallar(400, 'Tu cuenta no tiene un correo');
+            if (!$yo['confirmado']) mandarConfirmacion($yo);
+            return ['yo' => propio($yo)];
+        case 'crearRescate':
+            comprobar($e, $yo);
+            $codigo = nuevoRescate();
+            correr('UPDATE usuarios SET rescate = ? WHERE id = ?', [huellaRescate($codigo), $id]);
+            return ['codigo' => $codigo, 'yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'borrarCuenta':
             comprobar($e, $yo);
             correr('DELETE FROM usuarios WHERE id = ?', [$id]);
@@ -1059,7 +1218,7 @@ function atender(array $e, string $ip): array {
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             limpio($texto);
-            if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
+            if ($ref && !enviable($ref)) fallar(400, 'Ese pasaje no existe');
             $vista = $ref ? (campo($e, 'vista', 420) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             vistaLimpia($vista);
@@ -1424,7 +1583,7 @@ function atender(array $e, string $ip): array {
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             limpio($texto);
-            if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
+            if ($ref && !enviable($ref)) fallar(400, 'Ese pasaje no existe');
             $vista = $ref ? (campo($e, 'vista', 420) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             vistaLimpia($vista);

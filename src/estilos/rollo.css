@@ -1,0 +1,152 @@
+/* @modulo App.jsx, Rollo.jsx, Tarjeta.jsx, falla.jsx, reaccionar.jsx @presta .tarjeta .arte a racha */
+/* ── El rollo ── La Palabra ocupa la pantalla; lo demás se apoya en ella sin taparla.
+   Los colores (--campo, --tinta, --hondo) los pone cada tarjeta: lib/paletas.js */
+.escena { grid-area: 1 / 1; min-height: 0; position: relative; background: var(--campo); }
+.escena[data-oculta] { opacity: 0; }
+.rollo { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.rollo:active { cursor: grabbing; }
+.escena :focus-visible, .tarjeta :focus-visible { outline-color: currentColor; }
+.tarjeta { position: absolute; inset: 0; overflow: hidden; background: var(--campo); color: var(--tinta); will-change: transform; contain: strict; }
+.arte { will-change: transform; position: absolute; left: 0; bottom: -1px; width: 100%; display: block; overflow: visible; }
+/* Lo que no se ve no se anima: tarjetas vecinas, y todo Inicio mientras se mira otra pestaña. */
+.tarjeta[inert] .rulo-vivo *, .escena[data-oculta] * { animation-play-state: paused !important; }
+.fijo {
+  position: absolute; inset: 0 0 auto; will-change: transform;
+  display: grid; align-content: start; justify-content: center;
+  grid-template-columns: minmax(0, 680px); grid-template-rows: auto auto minmax(0, 1fr);
+  padding: calc(env(safe-area-inset-top) + 68px) 22px 0;
+}
+.fijo > .tramos { grid-row: 1; margin-bottom: 16px; }
+.autor { grid-row: 2; display: flex; align-items: center; gap: 12px; line-height: 1.2; margin-bottom: 18px; }
+.autor strong { display: block; font-weight: var(--peso-titulo); font-size: var(--letra-lectura); line-height: 1.1; }
+.autor small { font-size: var(--letra-1); }
+.autor a { color: inherit; font-weight: inherit; text-decoration: none; }
+.autor .de { display: block; font-weight: var(--peso-fuerte); }
+.version { position: relative; display: inline-flex; align-items: center; gap: 1px; padding: 9px 6px 9px 0; margin: -9px 0; }
+.version::after { content: ''; position: absolute; inset: -5px -4px -4px; } /* se ve chico, se toca grande */
+.version svg { width: 17px; height: 17px; }
+.sello { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--hondo); color: var(--papel); font-weight: var(--peso-fuerte); font-size: var(--letra-1); flex: none; }
+.verso { grid-row: 3; height: calc(100% - 38dvh + 40px); padding-bottom: 4px; font-weight: var(--peso-titulo); line-height: 1.08; letter-spacing: -.012em; overflow: visible; text-wrap: wrap; }
+.verso[data-cita] { font-weight: var(--peso); line-height: 1.14; letter-spacing: 0; }
+.verso [data-pregunta] { display: block; font-weight: var(--peso-titulo); line-height: 1.08; margin-bottom: .4em; }
+.oculta { visibility: hidden; }
+
+/* Los botones son del papel del cielo: arriba se funden con él y sobre las lomas se recortan solos. */
+.acciones { position: absolute; right: max(12px, calc(50% - 340px)); bottom: 16px; display: grid; gap: 8px; }
+.acciones button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--campo) 90%, transparent); color: var(--tinta); transition: scale var(--rapido), background-color var(--medio), color var(--medio); }
+.acciones button:active { scale: .86; }
+.acciones [aria-pressed=true] { background: var(--papel); color: var(--rojo); }
+/* Con poca altura, el versículo largo necesita todo el ancho: los botones van en fila. */
+@media (max-height: 700px) { .acciones { grid-auto-flow: column; } }
+
+/* Las tarjetas que no son un pasaje: preguntan, proponen o cierran. */
+.pausa { grid-row: 3; padding-top: 6px; display: grid; align-content: start; justify-items: start; gap: 14px; }
+.pausa h2 { font-size: var(--letra-7); letter-spacing: -.02em; line-height: 1.05; }
+.pausa p { font-size: var(--letra-lectura); line-height: 1.35; max-width: 34ch; }
+.pausa > ul { display: flex; flex-wrap: wrap; gap: var(--e2); }
+.pausa .botones { width: 100%; max-width: 420px; }
+.pausa .boton { background: var(--tinta); color: var(--campo); }
+.pausa .enlace { background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; min-height: 50px; padding-inline: 20px; font-size: var(--letra-3); }
+.repaso .texto { font-size: var(--letra-cita); font-weight: var(--peso-fuerte); line-height: 1.35; max-width: none; }
+.repaso .texto i { color: transparent; border-bottom: 3px solid; border-color: var(--tinta); user-select: none; }
+.elegido .texto { font-size: var(--letra-cita); font-weight: var(--peso-fuerte); line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; }
+.elegido .enlace { margin: 0 6px 8px 0; }
+/* Llenas, no traslúcidas: en un teléfono bajo quedan encima del paisaje. */
+.ficha { min-height: var(--toque); padding: 8px 16px; border-radius: var(--r-lleno); background: color-mix(in srgb, var(--tinta) 14%, var(--campo)); font-weight: var(--peso-fuerte); }
+.ficha[aria-pressed=true] { background: var(--tinta); color: var(--campo); }
+.elegir-version { gap: 10px; }
+.elegir-version h2 { font-size: var(--letra-grande); }
+.elegir-version p { font-size: var(--letra-2); line-height: 1.25; }
+.muestra { display: grid; gap: 2px; width: 100%; padding: 12px 16px; border-radius: var(--r-2); background: color-mix(in srgb, var(--papel) 88%, var(--campo)); color: var(--sobre-papel); text-align: left; line-height: 1.25; }
+.muestra strong { font-size: var(--letra-1); font-weight: var(--peso-fuerte); color: var(--papel-tenue); }
+.muestra span { font-size: var(--letra-3); }
+
+/* Arriba: ajustes, qué se está leyendo y la lámpara o los amigos. */
+.cabecera {
+  position: absolute; inset: 0 0 auto; margin: auto; max-width: 724px; pointer-events: none;
+  padding: calc(env(safe-area-inset-top) + 8px) 10px 0; display: grid; grid-template-columns: 64px 1fr 64px; align-items: center;
+  color: var(--tinta); transition: color .25s;
+}
+.cabecera button { pointer-events: auto; }
+.pestañas { display: flex; justify-content: center; gap: 2px; font-size: var(--letra-3); font-weight: var(--peso-fuerte); }
+.pestañas button { min-height: var(--toque); padding: 6px 16px; border-radius: var(--r-lleno); transition: background-color var(--medio), scale var(--rapido) ease-out; }
+.pestañas button:not([aria-current]) { color: color-mix(in srgb, currentColor 78%, transparent); }
+.pestañas [aria-current] { background: color-mix(in srgb, currentColor 13%, transparent); }
+.chapa { justify-self: center; display: flex; align-items: center; gap: 6px; max-width: 100%; min-height: var(--toque); padding: 0 12px 0 18px; border-radius: var(--r-lleno); background: color-mix(in srgb, currentColor 13%, transparent); font-weight: var(--peso-fuerte); line-height: 1.1; }
+.chapa svg { flex: none; width: 18px; }
+.chapa-racha { justify-self: end; display: inline-flex; align-items: center; gap: 3px; min-height: var(--toque); padding: 0 8px; border-radius: var(--r-lleno); font-weight: var(--peso-fuerte); opacity: .75; }
+.chapa-racha[data-hoy] { opacity: 1; }
+
+/* Papelitos que se apoyan sobre el paisaje */
+.pista, .sin-red, .conectar { position: absolute; left: 50%; bottom: 24px; translate: -50%; border-radius: var(--r-lleno); background: var(--papel); color: var(--sobre-papel); font-weight: var(--peso-fuerte); box-shadow: var(--sombra-2); }
+.pista { padding: 10px 20px; pointer-events: none; white-space: nowrap; animation: invitar 1.5s var(--ida-y-vuelta) infinite alternate; }
+/* Sobre el dibujo, sin tapar los botones de la derecha ni el de abajo. */
+.pista.alta { bottom: 108px; }
+.pista.con-rulo { display: flex; align-items: center; gap: var(--e2); padding-left: 10px; }
+/* En el teléfono deja libre la columna de botones; con poca altura van en fila al pie, y se pone encima. */
+@media (max-width: 599px) { .pista.con-rulo { left: 14px; right: 74px; margin: auto; width: fit-content; translate: none; white-space: normal; text-wrap: balance; line-height: 1.2; } }
+@media (max-height: 700px) { .pista.con-rulo { bottom: 88px; } }
+.pista.de-lado { left: 16px; right: 76px; margin: auto; width: fit-content; translate: none; white-space: normal; text-align: center; padding: 10px 16px; }
+@keyframes invitar { from { transform: translateY(6px); } to { transform: translateY(-12px); } }
+.sin-red { display: flex; align-items: center; gap: var(--e2); width: max-content; max-width: 90%; padding: 9px 20px 9px 10px; pointer-events: none; }
+.conectar { max-width: calc(100% - 156px); width: max-content; min-height: 48px; padding: 8px 20px; line-height: 1.15; }
+.conectar.eco { display: grid; justify-items: center; align-content: center; gap: 1px; max-width: calc(100% - 136px); }
+.conectar.eco small { font-size: var(--letra-1); font-weight: var(--peso); color: var(--papel-tenue); }
+@media (max-height: 700px) { .conectar { bottom: 78px; } .conectar.eco { bottom: 82px; max-width: calc(100% - 32px); } }
+
+/* Reaccionar a la historia de un amigo, con su pasaje delante. */
+.reaccionar { position: absolute; left: max(12px, calc(50% - 340px)); bottom: 16px; width: min(calc(100% - 84px), 330px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 0; padding: 7px 10px; border-radius: var(--r-4); background: var(--papel); color: var(--sobre-papel); box-shadow: var(--sombra-2); }
+.reaccionar button { width: 46px; height: 46px; border-radius: 50%; font-size: var(--emoji-2); line-height: 1; }
+.reaccionar [aria-pressed=true] { background: var(--elegido); }
+.reaccionar [aria-pressed=true] span { display: block; animation: brotar .3s var(--rebote); }
+.reaccionar .palabras { width: 100%; height: var(--toque); border-radius: var(--r-lleno); font-size: var(--letra-2); font-weight: var(--peso-fuerte); color: var(--petroleo); }
+@media (max-height: 700px) { .reaccionar { bottom: 76px; } }
+/* En los teléfonos más angostos, los cinco emojis siguen en una sola fila. */
+@media (max-width: 341px) { .reaccionar { padding-inline: 4px; } .reaccionar button { width: min(44px, 20%); height: 44px; } }
+
+.flechas { display: none; }
+@media (hover: hover) and (min-width: 900px) {
+  .flechas { position: absolute; right: 28px; top: 50%; translate: 0 -50%; display: grid; gap: 10px; }
+  .flechas button { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--tinta) 13%, var(--campo)); color: var(--tinta); }
+}
+.latido { position: fixed; color: var(--papel); pointer-events: none; transform-origin: 0 0; animation: latir .75s var(--curva) forwards; }
+.latido svg { display: block; width: 110px; height: 110px; translate: -50% -50%; }
+@keyframes latir { 0% { scale: .2; opacity: 0; } 25% { scale: 1.1; opacity: 1; } 65% { scale: 1; opacity: 1; } 100% { scale: 1; opacity: 0; transform: translateY(-50px); } }
+@keyframes apagarse { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Algo falló y no hay nada que leer. */
+.aviso { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e4); padding: 30px; text-align: center; color: var(--tinta); font-size: var(--letra-4); }
+.aviso .boton { background: var(--papel); color: var(--sobre-papel); }
+
+@media (hover: hover) {
+  .pausa .boton:hover:not(:disabled), .aviso .boton:hover { background: var(--tinta); color: var(--campo); opacity: .92; }
+  .pausa .enlace:hover, .ficha:hover { background: color-mix(in srgb, currentColor 20%, transparent); color: inherit; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pista, .reaccionar span { animation: none !important; }
+  .latido { animation-name: apagarse; }
+}
+
+/* ── El escenario de una historia (lib/escenario.js) ── Queda quieto detrás de las tarjetas, que sobre él son solo texto. */
+.esc-fondo { position: absolute; inset: 0; overflow: hidden; contain: strict; pointer-events: none; }
+.esc-cielo { position: absolute; inset: 0; will-change: opacity; }
+.esc-nodo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform, opacity; }
+.esc-nodo > svg { position: absolute; display: block; overflow: visible; }
+.tarjeta[data-escena] { background: none; will-change: transform, opacity; }
+.tarjeta[data-escena] .fijo { padding-bottom: var(--dibujo); } /* el texto nunca pisa el dibujo */
+.tarjeta[data-escena] .verso { height: 100%; }
+/* Lo que se mueve solo, muy poco. Se detiene cuando el rollo no está a la vista. */
+.esc-nodo > [data-vive=ondea] { animation: esc-ondea 1.7s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=mece] { animation: esc-mece 2.6s ease-in-out infinite alternate; } /* lo ancho no gira: en los bordes se inclinaría */
+.esc-nodo > [data-vive=corre] { animation: esc-corre 3.4s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=respira] { animation: esc-respira 2.6s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=late] { animation: esc-late 2.8s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=arde] { animation: esc-arde .9s ease-in-out infinite alternate; }
+[inert] .esc-fondo [data-vive] { animation-play-state: paused; }
+@keyframes esc-ondea { from { rotate: -3deg; } to { rotate: 7deg; } }
+@keyframes esc-mece { from { transform: skewX(-.6deg); } to { transform: skewX(1.1deg); } }
+@keyframes esc-corre { from { translate: -5px -2px; } to { translate: 6px 3px; } }
+@keyframes esc-respira { from { translate: 0 0; } to { translate: 0 -1.4px; } }
+@keyframes esc-late { from { opacity: .72; } to { opacity: 1; } }
+@keyframes esc-arde { 0% { transform: skewX(-4deg) scaleY(.94); } 45% { transform: skewX(3deg) scaleY(1.06); } 100% { transform: skewX(-1deg) scaleY(.98); } }
+@media (prefers-reduced-motion: reduce) { .esc-nodo > [data-vive] { animation: none; } }

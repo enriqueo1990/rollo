@@ -1,0 +1,58 @@
+/* ── La base ── Cómo se comporta cada elemento antes de que una pieza le dé forma. */
+:root {
+  font: var(--peso) var(--letra-3)/1.4 'Alegreya Sans', 'Trebuchet MS', sans-serif;
+  /* Los números van todos a la misma altura: 3:16, 1909, 21. */
+  font-variant-numeric: lining-nums;
+  color: var(--texto);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body, #raiz { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Mientras carga, el azul del arranque (index.html y vite.config.js) y no un destello blanco. */
+html, body { background: var(--petroleo); }
+#raiz { background: var(--fondo); }
+#raiz:empty { background: none; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; transition: scale var(--rapido) ease-out, background-color var(--rapido); }
+/* Todo lo que se toca responde al dedo. Lo que necesita otra medida la pone en su regla. */
+button:active:not(:disabled), a.boton:active { scale: .97; }
+:disabled { cursor: default; }
+ul, ol { list-style: none; padding: 0; }
+[hidden] { display: none !important; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+h1, h2, h3 { font-weight: var(--peso-titulo); line-height: 1.12; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--accion); font-weight: var(--peso-fuerte); text-underline-offset: .18em; text-decoration-thickness: .08em; }
+mark { background: var(--resaltador); color: var(--sobre-resaltador); }
+
+:focus-visible { outline: 3px solid var(--accion); outline-offset: 3px; border-radius: var(--r-1); }
+h1:focus-visible, h2:focus-visible, h3:focus-visible { outline: none; } /* reciben el foco para que el lector los anuncie; no se tocan */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── El armazón: el rollo y las pantallas ocupan el mismo lugar; el menú va abajo. ── */
+.app { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; background: var(--fondo); }
+/* Moverse de lado (lib/lados.js). */
+.capa { grid-area: 1 / 1; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; z-index: 1; background: var(--fondo); }
+.capa, .capa .pantalla { touch-action: pan-y pinch-zoom; }
+.pantalla { grid-area: 1 / 1; min-height: 0; z-index: 1; overflow: hidden auto; background: var(--fondo); padding: calc(env(safe-area-inset-top) + 8px) max(var(--orilla), calc(50% - 420px)) 36px; }
+
+/* El título de una pantalla y su botón: a la misma altura en todas. */
+.titular { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 56px; }
+.pantalla h1 { font-size: var(--letra-6); letter-spacing: -.015em; }
+.pantalla section > h2, .pantalla > h2 { font-size: var(--letra-4); margin: var(--e8) 0 var(--e3); }
+.entrada { color: var(--tenue); max-width: 46ch; }
+
+/* ── Menú ── En Inicio es el suelo del paisaje; en lo demás, papel. */
+.nav { --fondo-icono: var(--hondo); grid-area: 2 / 1; display: flex; justify-content: center; background: var(--hondo); color: var(--papel); padding: 4px 8px calc(env(safe-area-inset-bottom) + 4px); transition: background-color .3s; z-index: 1; }
+.nav button { position: relative; flex: 1; max-width: 170px; min-height: 54px; display: grid; place-items: center; align-content: center; gap: 2px; font-size: var(--letra-1); line-height: 1.1; color: color-mix(in srgb, currentColor 82%, transparent); }
+.nav [aria-current] { font-weight: var(--peso-fuerte); color: inherit; }
+.nav [aria-current] > svg { animation: posarse .34s var(--curva); }
+@keyframes posarse { 0% { transform: scale(.78); } 50% { transform: translateY(-3px) scale(1.12); } 100% { transform: none; } }
+.nav[data-claro] { --fondo-icono: var(--superficie); background: var(--superficie); color: var(--accion); box-shadow: 0 -1px 0 var(--linea); }
+.nav[data-claro] button:not([aria-current]) { color: var(--tenue); }
+.nav button:focus-visible { outline-color: currentColor; outline-offset: -4px; border-radius: var(--r-2); }
+
+/* ── Instalada en iOS ──
+   El viewport descuenta la barra de estado aunque la app se dibuje debajo de ella, y deja una
+   franja vacía al pie. 100vh sí mide la pantalla; `absolute` escapa del recorte de body. */
+.instalada .app { position: absolute; inset: 0 0 auto; height: 100vh; }

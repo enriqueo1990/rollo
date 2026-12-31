@@ -12,7 +12,9 @@ const corto = (t, n) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/,
 const SIN_TEXTO = ['nvi', 'ntv', 'nbla'] // tienen derechos: en un aviso va solo la cita
 async function pasaje(ref, version) {
   const v = version === 'rv1909' ? version : 'nbv'
-  const { libros, citas, paginas } = await json('avisos.json')
+  const { libros, citas, paginas, historias } = await json('avisos.json')
+  const historia = ref.match(/^historia:(.+)$/)?.[1]
+  if (historia) return historias[historia] ? { nombre: `la historia «${historias[historia]}»`, image: `historias/${historia}.webp` } : { nombre: 'una historia' }
   const base = `p/${ref.replace(':', '-')}/`
   if (citas[ref]) return { nombre: citas[ref][0], texto: citas[ref][1], image: `${base}imagen.jpg` }
   const [libro, cap, versos] = ref.split('.')
@@ -47,9 +49,15 @@ async function armar(a) {
   return [titulo, { body: texto, image, icon: 'icono-192.png', lang: 'es', tag, renotify: true, data: { con: a.con, hoy: a.hoy, dia: a.dia, mia: a.mia, eco: a.eco, lista: a.lista, grupo: a.grupo } }]
 }
 
+const esSafari = () => !/Chrome|Firefox/.test(self.navigator.userAgent)
+let serie = 0
+
 // Lo que la misma persona escribió y sigue sin abrirse va en un solo aviso, con lo último al final.
 async function juntar([titulo, o]) {
   if (!/^(chat|grupo)-/.test(o.tag)) return [titulo, o]
+  // El iPhone puede dejar a la vista el aviso anterior aunque lleven la misma etiqueta (WebKit 258922): juntos se
+  // repetirían. Cada mensaje va en el suyo, con etiqueta propia. src/lib/avisos.js los cierra por lo que va antes de «~».
+  if (esSafari()) return [titulo, { ...o, tag: `${o.tag}~${Date.now()}-${++serie}` }]
   const linea = corto(o.body.replace(/\s*\n\s*/g, ' '), 120)
   const [antes] = await self.registration.getNotifications({ tag: o.tag }).catch(() => [])
   const { lineas = [], cuantos = 0 } = antes?.data ?? {}
@@ -70,8 +78,7 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
   ventanas.forEach((v) => v.postMessage({ refrescar: true }))
   if (a.nuevos) self.navigator.setAppBadge?.(a.nuevos)?.catch(() => {})
   // Con Rollo a la vista basta el número en Mensajes. Safari exige mostrar siempre algo.
-  const safari = !/Chrome|Firefox/.test(self.navigator.userAgent)
-  if (!safari && ventanas.some((v) => v.visibilityState === 'visible')) return
+  if (!esSafari() && ventanas.some((v) => v.visibilityState === 'visible')) return
   await mostrar(a)
 })()))
 

@@ -1,0 +1,16 @@
+/* @modulo mensajes.jsx, hojas.jsx, perfil.jsx */
+/* ── Ajustes y Mi cuenta ── */
+.ficha-persona { display: flex; align-items: center; gap: 14px; line-height: 1.25; }
+.ficha-persona strong { display: block; font-size: var(--letra-4); }
+.hora-aviso { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); }
+.hora-aviso select { width: auto; min-height: var(--toque); margin: 0; }
+.muestra-letra { padding: 14px 16px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-weight: var(--peso-titulo); line-height: 1.12; letter-spacing: -.01em; text-align: center; transition: font-size var(--medio) var(--curva); }
+.bloqueados li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.bloqueados small { color: var(--tenue); font-size: var(--letra-2); }
+.invita-sobre { border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); display: grid; gap: var(--e3); margin: var(--e6) 0; padding: 16px; }
+.invita-sobre > div { display: flex; gap: 8px; }
+.cuidar { margin: var(--e1) 0 var(--e5); }
+.cuidar > div { flex-wrap: wrap; }
+.cuidar b { overflow-wrap: anywhere; }
+/* El código de recuperación: se copia entero con un toque, y el cero no se confunde con una o. */
+.rescate { width: 100%; padding: 16px 12px; border-radius: var(--r-2); background: var(--suave); font-size: var(--letra-4); font-weight: var(--peso-fuerte); font-variant-numeric: lining-nums; letter-spacing: .04em; text-align: center; user-select: all; -webkit-user-select: all; }

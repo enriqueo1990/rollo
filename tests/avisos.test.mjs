@@ -4,12 +4,12 @@ import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
 
 // Un teléfono de mentira: guarda los avisos a la vista, uno por etiqueta.
-function telefono() {
+function telefono(userAgent = 'Chrome') {
   const oyentes = {}
   const vista = new Map()
   const self = {
     addEventListener: (t, f) => { oyentes[t] = f },
-    navigator: { userAgent: 'Chrome' },
+    navigator: { userAgent },
     clients: { matchAll: async () => [] },
     registration: {
       getNotifications: async ({ tag }) => (vista.has(tag) ? [vista.get(tag)] : []),
@@ -41,4 +41,13 @@ test('sin permiso para mostrar lo escrito, no se repite la misma línea', async 
   const { vista, llega } = telefono()
   await llega(de('Ana')); await llega(de('Ana'))
   assert.deepEqual([vista.get('chat-Ana').title, vista.get('chat-Ana').body], ['Ana (2)', 'Te escribió'])
+})
+
+test('en iPhone cada mensaje va en su aviso, sin repetir los anteriores', async () => {
+  const { vista, llega } = telefono('Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')
+  await Promise.all([llega(de('ana', 'Hola')), llega(de('ana', '¿Estás?')), llega({ grupo: 7, titulo: 'Papás', texto: 'Ana escribió', dice: 'Ana: buenas', solo: true })])
+  const avisos = [...vista.values()]
+  assert.deepEqual(avisos.map((a) => [a.title, a.body]), [['ana', 'Hola'], ['ana', '¿Estás?'], ['Papás', 'Ana: buenas']])
+  assert.deepEqual(avisos.map((a) => a.tag.split('~')[0]), ['chat-ana', 'chat-ana', 'grupo-7'])
+  assert.deepEqual(avisos.map((a) => a.data.con ?? a.data.grupo), ['ana', 'ana', 7]) // al tocarlo abre su conversación
 })

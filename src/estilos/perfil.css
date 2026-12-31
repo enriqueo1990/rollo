@@ -1,0 +1,94 @@
+/* @modulo perfil.jsx */
+/* ── Mi perfil y el de un amigo ── */
+.con-papel { position: relative; }
+.perfil { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; padding-top: calc(var(--alto-portada, 168px) - 58px - env(safe-area-inset-top)); margin-bottom: var(--e6); }
+/* El paisaje termina en el papel de la página, no en un corte. */
+.perfil .retrato, .persona > .retrato { box-shadow: 0 0 0 5px var(--fondo); }
+.pantalla .perfil h1 { font-size: var(--letra-5); margin-top: 6px; overflow-wrap: anywhere; }
+.perfil .bio { margin-top: 4px; }
+.perfil .botones { width: 100%; max-width: 380px; margin-top: var(--e3); }
+.perfil .botones .boton { min-height: 46px; }
+.mi-foto { border-radius: 50%; }
+.esquina { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 10px); right: 12px; display: flex; gap: 8px; }
+.esquina .icono { background: color-mix(in srgb, var(--papel) 92%, transparent); color: var(--sobre-papel); }
+.bio { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; max-width: 40ch; }
+.pantalla .seccion-perfil { margin-top: var(--e6); }
+.pantalla .seccion-perfil > h2, .pantalla > .titulo-lista h2 { margin: 0 0 var(--e3); }
+.titulo-lista { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e3); margin: var(--e8) 0 var(--e3); }
+.pantalla > .titulo-lista h2 { margin: 0; font-size: var(--letra-4); }
+.titulo-lista button { min-height: var(--toque); margin: -10px -6px; padding: 0 6px; font-size: var(--letra-2); font-weight: var(--peso-fuerte); color: var(--accion); }
+.pie-perfil { margin-top: var(--e6); }
+
+.mi-racha { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); text-align: left; line-height: 1.25; }
+.mi-racha > span { flex: 1; display: grid; }
+.mi-racha small { font-size: var(--letra-2); color: var(--tenue); }
+.mi-racha > svg:last-child, .fijar > svg { flex: none; color: var(--tenue); }
+
+/* Hasta tres versículos en la portada del perfil. Vacío es una invitación, no tres huecos. */
+.fijados ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 560px; }
+.fijados .captura { width: 100%; border-radius: var(--r-2); }
+.hueco { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--r-2); background: var(--suave); color: var(--accion); }
+.fijar { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); text-align: left; line-height: 1.25; }
+.fijar > span:nth-child(2) { flex: 1; }
+.fijar small { display: block; font-size: var(--letra-2); color: var(--tenue); }
+.abanico { position: relative; flex: none; width: 62px; height: 54px; }
+.abanico i { position: absolute; left: 13px; top: 4px; width: 36px; height: 46px; border-radius: var(--r-1); background: linear-gradient(var(--campo) 58%, var(--hondo) 58%); box-shadow: 0 0 0 2px var(--superficie); transform-origin: 50% 110%; }
+.abanico i:first-child { rotate: -17deg; }
+.abanico i:last-child { rotate: 17deg; }
+.abanico i:nth-child(2) { z-index: 1; }
+.mis-amigos .caras { margin-top: 0; }
+
+.cuadricula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 -8px; }
+.hoja .cuadricula { margin: 0; }
+/* En una pantalla ancha el paisaje no se estira de lado a lado: se recorta al ancho del contenido. */
+@media (min-width: 900px) {
+  .pantalla.con-papel { --alto-portada: 236px; }
+  .pantalla.con-papel > .papel { width: min(100%, 840px); margin-inline: auto; border-radius: 0 0 var(--r-4) var(--r-4); }
+}
+@media (min-width: 700px) { .cuadricula { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin: 0; gap: 10px; } }
+.cuadricula button { position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; aspect-ratio: 4 / 5; padding: 11px 10px; border-radius: var(--r-2); overflow: hidden; text-align: left; line-height: 1.15; }
+.cuadricula button[data-cita] { box-shadow: inset 0 0 0 1.5px rgb(6 44 61 / .1); }
+.cuadricula button:focus-visible { outline-color: currentColor; outline-offset: -5px; border-radius: var(--r-2); }
+.cuadricula strong { font-size: var(--letra-1); font-weight: var(--peso-fuerte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuadricula span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--letra-2); font-weight: var(--peso-fuerte); overflow-wrap: anywhere; }
+.cuadricula svg { position: absolute; inset: auto 0 0; width: 100%; height: 40%; }
+.cuadricula i { position: absolute; right: 7px; bottom: 7px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: var(--papel); }
+.cuadricula i svg { position: static; width: 14px; height: 14px; }
+.cuadricula [data-suelta] { opacity: .4; }
+.cuadricula .armada { position: relative; }
+.cuadricula .armada .captura { width: 100%; height: 100%; border-radius: var(--r-2); padding: 0; }
+.siluetas { margin-bottom: 14px; }
+.siluetas li { aspect-ratio: 4 / 5; border-radius: var(--r-2); background: var(--suave); animation: latido-suave 1.3s ease-in-out infinite alternate; }
+
+/* Lo guardado, abierto */
+.texto-cita { font-size: var(--letra-lectura); line-height: 1.35; }
+.mi-nota { padding: 14px 16px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.acciones-guardado { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--e2); }
+.acciones-guardado button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 66px; padding: 8px 2px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-size: var(--letra-1); font-weight: var(--peso-fuerte); line-height: 1.1; }
+.acciones-guardado svg { color: var(--accion); }
+.acciones-guardado [aria-pressed=true] svg { color: var(--corazon); }
+
+/* Una persona */
+.persona { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 74px 0 6px; }
+.persona .papel { inset: 0 calc(-1 * var(--orilla)) auto; width: calc(100% + 2 * var(--orilla)); height: 130px; }
+.persona > :not(.papel) { position: relative; }
+.persona > .con-historia { line-height: 0; }
+.con-historia { border-radius: 50%; box-shadow: 0 0 0 4px var(--fondo), 0 0 0 7.5px var(--brasa); }
+
+/* Editar el perfil */
+.cambiar-portada { position: relative; width: 100%; aspect-ratio: 1080 / 468; border-radius: var(--r-3); overflow: hidden; }
+.cambiar-portada .papel { height: 100%; }
+.cambiar-portada .boton { position: absolute; right: 10px; bottom: 10px; width: auto; min-height: var(--toque); padding: 8px 16px; background: var(--papel); color: var(--sobre-papel); font-size: var(--letra-2); }
+.cambiar-foto { display: flex; align-items: center; gap: 18px; }
+.cambiar-foto > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cambiar-foto .boton { min-height: var(--toque); padding: 8px 16px; font-size: var(--letra-2); }
+.colores { display: grid; }
+.colores > div { display: grid; grid-template-columns: repeat(5, 44px); justify-content: space-between; max-width: 340px; gap: 14px 8px; padding: 6px 6px 16px; }
+.colores legend { font-weight: var(--peso-fuerte); padding: 0 0 6px; }
+.formulario .colores label { position: relative; display: block; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; }
+.colores label:has(:checked) { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 5.5px var(--accion); }
+.colores label:has(:focus-visible) { outline: 3px solid var(--accion); outline-offset: 8px; }
+.formulario .colores input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.muestra-globo { position: relative; width: fit-content; margin-left: auto; padding: 10px 16px 12px; overflow-wrap: anywhere; border-radius: var(--r-3) var(--r-cola) var(--r-3) var(--r-3); color: var(--papel); box-shadow: var(--sombra-1); }
+
+@media (prefers-reduced-motion: reduce) { .siluetas li { animation: none; } }

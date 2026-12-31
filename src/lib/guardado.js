@@ -10,6 +10,7 @@ const INICIAL = {
   modo: 'revelar', // o 'completo'
   modoLeer: 'completo', // en Leer, un capítulo frase por frase cansa
   letra: 1,
+  tema: 'auto', // claro u oscuro según el teléfono; o 'claro', u 'oscuro'
   citas: true, // una cita breve cada cinco pasajes de Para ti
   temas: [],
   temasT: 0, // cuándo los cambió; con eso la cuenta sabe cuál es el cambio más nuevo
@@ -31,6 +32,7 @@ const INICIAL = {
   diasPend: null, // igual que capPend
   festejo: null, // { c, subio, meta }: lo último que se festejó
   sonido: true, // el festejo suena
+  musica: true, // las historias de la Biblia llevan música de fondo
   rachas: true, // quiere ver su racha y el festejo
   rachaVista: false, // ya se le contó qué es y que se puede apagar
   lugar: { libro: 'JHN', cap: 1, ver: 1 },
@@ -48,6 +50,7 @@ const INICIAL = {
   recuerdoVisto: null, // último día de «Hace un mes guardaste esto»
   planes: {}, // lecturas a solas: id → capítulos leídos
   respuestasVistas: 0, // última respuesta a mi versículo que ya vi
+  cuidarNo: 0, // cuándo dijo «Ahora no» a cuidar su cuenta con un correo o un código
   sobreNo: false, // no quiere contar su país, edad o género
   avisosNo: false, // dijo «Ahora no» en una versión anterior, sin fecha
   avisosOfrecidos: {}, // usuario → cuándo se le ofrecieron los avisos (lib/ofrecer.js)
