@@ -2,7 +2,7 @@
 import { historiaDe } from './datos/historias.js'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCuenta, pedir, charlas, salida, refrescar } from './lib/api.js'
-import { limpiarAviso } from './lib/avisos.js'
+import { limpiarAviso, oirAvisos } from './lib/avisos.js'
 import { burbujaDe, paletaDe } from './lib/aspecto.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { primerNombre } from './datos/reacciones.js'
@@ -289,15 +289,15 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
       clearTimeout(t)
       if (abierto) t = setTimeout(vuelta, Date.now() - movido.current < 120000 ? 2000 : 6000)
     }
-    const alAviso = (e) => { if (e.data?.refrescar) vuelta() }
+    const alAviso = (a) => { if (a.refrescar) vuelta() }
     vuelta()
     document.addEventListener('visibilitychange', vuelta)
-    navigator.serviceWorker?.addEventListener('message', alAviso)
+    const callar = oirAvisos(alAviso)
     return () => {
       abierto = false
       clearTimeout(t)
       document.removeEventListener('visibilitychange', vuelta)
-      navigator.serviceWorker?.removeEventListener('message', alAviso)
+      callar()
     }
   }, [dentro, traer])
   useEffect(() => { if (dentro) charlas.set(clave, { info, mensajes, corazones, hayMas }) }, [info, mensajes, corazones, hayMas])

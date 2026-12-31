@@ -10,7 +10,7 @@ import { basename, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { before, after } from 'node:test'
 
-const ARCHIVOS = ['cuentas', 'invitaciones', 'grupos', 'resto']
+const ARCHIVOS = ['cuentas', 'invitaciones', 'grupos', 'resto', 'iphone']
 const cual = ARCHIVOS.indexOf(basename(process.argv[1]).match(/^servidor-(\w+)\.test\.mjs$/)?.[1])
 if (cual < 0) throw new Error('Falta en ARCHIVOS: ' + process.argv[1])
 export const PUERTO = (Number(process.env.PUERTO_PRUEBAS) || 5297) + cual * 10 // y los tres siguientes
@@ -33,16 +33,16 @@ export const amistar = async (a, usuarioA, b, usuarioB) => {
 }
 export const alta = async (usuario) => (await api('registro', { usuario, nombre: usuario.toUpperCase(), clave, edad: true })).token
 
-// Hace de Apple o Google: guarda lo que llega. Las rutas /baja responden que el aparato ya no existe.
+// Hace de Apple o Google: guarda lo que llega. La ruta /baja y el aparato «dede…» responden que el aparato ya no existe.
 export const avisos = []
 const empuje = createServer((q, r) => {
   const partes = []
-  q.on('data', (d) => partes.push(d)).on('end', () => { avisos.push({ url: q.url, h: q.headers, cuerpo: Buffer.concat(partes) }); r.writeHead(q.url === '/baja' ? 410 : 201).end() })
+  q.on('data', (d) => partes.push(d)).on('end', () => { avisos.push({ url: q.url, h: q.headers, cuerpo: Buffer.concat(partes) }); r.writeHead(q.url === '/baja' || q.url.endsWith('de'.repeat(32)) ? 410 : 201).end() })
 })
 before(async () => {
   empuje.listen(PUERTO + 2)
   brevo.listen(PUERTO + 1)
-  php = spawn('php', ['-S', `127.0.0.1:${PUERTO}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_ORIGENES: 'http://prueba', ROLLO_BREVO: 'llave', ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_AVISOS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}/`, ROLLO_BREVO_URL: `http://127.0.0.1:${PUERTO + 1}/` }, stdio: 'ignore' })
+  php = spawn('php', ['-S', `127.0.0.1:${PUERTO}`, '-t', 'servidor/publico'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_ORIGENES: 'http://prueba', ROLLO_BREVO: 'llave', ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_AVISOS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}/`, ROLLO_APNS: dir, ROLLO_APNS_PRUEBA: `http://127.0.0.1:${PUERTO + 2}`, ROLLO_BREVO_URL: `http://127.0.0.1:${PUERTO + 1}/` }, stdio: 'ignore' })
   for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PUERTO}/`); return } catch { await new Promise((r) => setTimeout(r, 100)) } }
 })
 after(() => { php.kill(); brevo.close(); empuje.close(); rmSync(dir, { recursive: true }) })
