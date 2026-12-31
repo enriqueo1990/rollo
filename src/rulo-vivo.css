@@ -169,4 +169,8 @@
 @keyframes rv-alaba-d { from { transform: rotate(-150deg); } to { transform: rotate(-164deg); } }
 @keyframes rv-mira-arriba { from { transform: translateY(-8px) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
 @keyframes rv-gotita { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+/* El contorno y la sombra giran con su parte: para eso giran todos desde el mismo punto, y no desde el centro de cada uno. */
+.rulo-vivo .rv-cuerpo { transform-box: view-box; transform-origin: 200px 403px; }
+.rulo-vivo .rv-cabeza { transform-box: view-box; transform-origin: 200px 258px; }
+.rulo-vivo.rv-duerme .rv-sombreado { display: none; }
 @media (prefers-reduced-motion: reduce) { .rulo-vivo:not(.rv-celebra), .rulo-vivo:not(.rv-celebra) * { animation: none !important; } .rulo-vivo .rv-espiral { stroke-dashoffset: 0; } }

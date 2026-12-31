@@ -16,7 +16,7 @@ export async function portadaCarga() {
   // Espera un instante antes de aparecer: a quien ya tiene la app guardada le abre directo, sin destello.
   return {
     estilo: `#carga{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b5673}#carga svg{animation:carga .2s .25s both}@keyframes carga{from{opacity:0}}`,
-    html: `<div id="carga" role="img" aria-label="Rollo Biblia, cargando"><svg viewBox="160 225 704 690" width="112" height="110">${cabeza({ ojos: 'feliz', rubor: true })}</svg><svg viewBox="0 0 ${ancho} 48" width="${ancho * .8}" height="38.4"><path fill="#fff" d="${f.getPath(nombre, 0, 35, px).toPathData(1)}"/></svg></div>`,
+    html: `<div id="carga" role="img" aria-label="Rollo Biblia, cargando"><svg viewBox="160 225 704 690" width="112" height="110">${cabeza({ ojos: 'feliz' })}</svg><svg viewBox="0 0 ${ancho} 48" width="${ancho * .8}" height="38.4"><path fill="#fff" d="${f.getPath(nombre, 0, 35, px).toPathData(1)}"/></svg></div>`,
   }
 }
 

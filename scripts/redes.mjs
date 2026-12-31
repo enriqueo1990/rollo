@@ -39,13 +39,13 @@ const placas = {
   'historia-soy-rulo': (H, y) => `<rect width="${W}" height="${H}" fill="${SOL}"/>
     ${texto(['Hola,', 'soy Rulo'], M, y + 150, 170, 800, N)}
     ${texto(['El rulo de mi frente es un rollo:', 'ahí llevo la Biblia para leerla contigo.'], M + 4, y + 430, 54, 500, N, { salto: 1.22 })}
-    ${poner(oveja({ ojos: 'feliz', rubor: true }), 540, H - 150, H - y - 750)}${pie(H, N, SOL)}`,
+    ${poner(oveja({ ojos: 'feliz' }), 540, H - 150, H - y - 750)}${pie(H, N, SOL)}`,
   '05-te-perdiste': (H, y) => {
     const p = PALETAS[0]
     return `<defs><radialGradient id="luz"><stop offset="0" stop-color="${SOL}" stop-opacity=".5"/><stop offset="1" stop-color="${SOL}" stop-opacity="0"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="${p.hondo}"/>${texto(['¿Te perdiste', 'deslizando?'], M, y + 120, 142, 800, p.tinta)}
     ${texto(['Hay un Pastor que deja las noventa y nueve', 'y sale a buscarte.'], M + 4, y + 360, 50, 500, p.tinta, { salto: 1.22 })}${texto('Lucas 15:4', M + 4, y + 500, 44, 800, p.b)}
-    <circle cx="540" cy="${H - 390}" r="440" fill="url(#luz)"/>${poner(oveja({ mira: [0, 16], telefono: SOL }), 540, H - 150, 540)}${pie(H, p.campo, p.tinta)}`
+    <circle cx="540" cy="${H - 390}" r="440" fill="url(#luz)"/>${poner(oveja({ mira: [0, 5], telefono: SOL }), 540, H - 150, 540)}${pie(H, p.campo, p.tinta)}`
   },
   '08-cuenta-versiculos': (H, y) => {
     const p = PALETAS[4], r = azar(7), l = renglones(`«${biblia('PSA.4.8').replace(/\.$/, '')}».`, 54, 800, W - M * 2 - 88)
@@ -53,7 +53,7 @@ const placas = {
     ${texto(['Cuenta versículos,', 'no ovejas.'], M, y + 110, 124, 800, p.tinta)}
     <rect x="${M}" y="${y + 300}" width="${W - M * 2}" height="${l.length * 62 + 130}" rx="44" fill="${p.hondo}"/>
     ${texto(l, M + 44, y + 380, 54, 800, p.tinta, { salto: 1.15 })}${texto('Salmos 4:8', M + 44, y + 380 + l.length * 62 + 10, 42, 500, p.b)}
-    ${loma(H - 330, 160, p.a, .05)}${poner(oveja({ ojos: 'dormida', rubor: true }), 500, H - 150, 480, -4)}
+    ${loma(H - 330, 160, p.a, .05)}${poner(oveja({ ojos: 'dormida' }), 500, H - 150, 480, -4)}
     ${texto('z', 740, H - 430, 60, 800, p.c)}${texto('z', 810, H - 490, 84, 800, p.c)}${texto('z', 890, H - 560, 112, 800, p.c)}${pie(H, p.hondo, '#ffffff', true)}`
   },
 }

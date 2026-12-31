@@ -27,7 +27,7 @@ const I = {
   mensaje: svg('<path fill="currentColor" d="M4 5h16v11.5h-8.5L7 20.5v-4H4V5Z"/>'),
   perfil: svg('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5H4Z"/>'),
 }
-const rulo = (m) => `<svg class="rulo" viewBox="160 225 704 690" width="${m}" height="${Math.round(m * 690 / 704)}" aria-hidden="true">${cabeza({ ojos: 'feliz', rubor: true })}</svg>`
+const rulo = (m) => `<svg class="rulo" viewBox="160 225 704 690" width="${m}" height="${Math.round(m * 690 / 704)}" aria-hidden="true">${cabeza({ ojos: 'feliz' })}</svg>`
 const sticker = (g, m = 132) => `<svg class="rulo-vivo sticker rv-${g}" viewBox="26 -14 348 452" width="${m}" height="${Math.round(m * 452 / 348)}" role="img" aria-label="Sticker de Rulo: ${Object.fromEntries(STICKERS)[g]}">${DIBUJO}</svg>`
 const retrato = (m, l = 'R', p = PALETAS[4]) => `<span class="retrato" style="--medida:${m}px;background:${p.campo};color:${p.tinta}">${l}</span>`
 
