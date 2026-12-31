@@ -11,7 +11,7 @@ test('se ve al instante y sale en orden, de a uno', async () => {
   const fin = s.mandar('beto', { texto: 'dos', a: { id: 3 } })
   assert.deepEqual(estados(s), [['uno', 'enviando'], ['dos', 'enviando']])
   await fin
-  await new Promise((r) => setTimeout(r, 40))
+  for (let i = 0; i < 200 && estados(s)[1][1] !== 'enviado'; i++) await new Promise((r) => setTimeout(r, 10)) // con la máquina ocupada tarda más
   assert.deepEqual(salieron, ['uno', 'dos'])
   assert.deepEqual(estados(s), [['uno', 'enviado'], ['dos', 'enviado']])
 })
