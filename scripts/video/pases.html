@@ -61,7 +61,7 @@ async function cuadro(t){
   let i=0;while(i+1<S.length&&t>=S[i+1].a-.001)i++;const s=S[i],esc=s.esc,u=t-s.a;
   // el feed: dos videos que pasan, y Rulo, al que se llevan y vuelven a traer
   const tira=io(p(t,TIRA,1.4)),vuelve=back(p(t,Q.gracias.a,.5));
-  const f=out(p(t,.2,.36))+out(p(t,.62,.36))+(.15*tira+.3*io(p(t,Q.gracias.a-.4,.4))+Math.sin(t*26)*.007*(t>TIRA&&t<Q.gracias.a?1:0))*(1-vuelve);
+  const f=out(p(t,.2,.36))+out(p(t,.62,.36))+(.11*tira+.34*io(p(t,Q.gracias.a-.4,.4))+Math.sin(t*26)*.007*(t>TIRA&&t<Q.gracias.a?1:0))*(1-vuelve);
   cartas.forEach((e,k)=>{const y=(k-f)*1920;e.style.display=Math.abs(y)<1920&&t<Q.presta.a+.5?'':'none';e.style.transform=`translateY(${y}px)`});
   const paz=out(p(t,Q.presta.a,.45));azul.style.display=t>=Q.presta.a&&t<S1+.5?'':'none';azul.style.transform=`translateY(${(1-paz)*1920}px)`;
   // la app: el versículo en dos frases, y después la historia, el chat y el juego
