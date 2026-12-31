@@ -27,7 +27,7 @@ const candidatos = {
 export async function armarHistoria(h, version) {
   const textos = await Promise.all(h.partes.map((r) => textoDe(version, r)))
   const de = h.partes.length
-  return [{ tipo: 'historia', titulo: h.titulo, intro: h.intro, motivo: h.motivo, de, ...conEscena(h.id, 0) },
+  return [{ tipo: 'historia', id: h.id, titulo: h.titulo, intro: h.intro, motivo: h.motivo, de, ...conEscena(h.id, 0) },
     ...h.partes.map((ref, i) => ({ tipo: 'verso', ref, texto: textos[i], motivo: h.motivo, historia: `${h.titulo}, ${i + 1} de ${de}`, ...conEscena(h.id, i), ...(i === de - 1 && { termina: h.id }) }))]
 }
 

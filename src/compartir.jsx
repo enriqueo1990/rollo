@@ -7,6 +7,8 @@ import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { leer } from './lib/guardado.js'
 import { cuenta } from './lib/api.js'
 import { enlaceA } from './lib/enlace.js'
+import { HISTORIA, refHistoria } from './datos/historias.js'
+import { PortadaHistoria } from './captura.jsx'
 
 // En iPhone, sumarle texto a una imagen hace que algunas apps manden solo una de las dos cosas:
 // ahí va la imagen sola, que ya lleva la dirección escrita.
@@ -14,6 +16,35 @@ const esApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
 export function conImagen(archivo, text) {
   const todo = { files: [archivo], text }
   return !esApple && navigator.canShare(todo) ? todo : { files: [archivo] }
+}
+
+// Lo hace, lo cuenta si hace falta y cierra. Arrepentirse no es un error.
+const haciendo = (avisar, cerrar) => (accion, listo) => async () => {
+  try {
+    await accion()
+    if (listo) avisar(listo)
+    despedir(cerrar)
+  } catch (e) {
+    if (e.name !== 'AbortError') { avisar('No se pudo. Prueba con otra opción'); despedir(cerrar) }
+  }
+}
+
+// Una historia entera: a quien la recibe se le abre desde el principio, con su escena y su música.
+export function HojaCompartirHistoria({ id, irAMensajes, invitar, avisar, cerrar }) {
+  const { titulo } = HISTORIA[id]
+  const enlace = enlaceA(refHistoria(id), leer().version, cuenta().yo?.usuario)
+  const hacer = haciendo(avisar, cerrar)
+  return (
+    <Hoja titulo="Compartir historia" cerrar={cerrar}>
+      <PortadaHistoria id={id} />
+      <EnviarAmigo refe={refHistoria(id)} ejemplo="Para leer con los chicos" {...{ irAMensajes, invitar, avisar, cerrar }} />
+      <h3>Fuera de Rollo Biblia</h3>
+      <div className="salidas">
+        {!!navigator.share && <button onClick={hacer(() => navigator.share({ text: `${titulo}, una historia de la Biblia ilustrada:`, url: enlace }))}><Compartir />Compartir enlace</button>}
+        <button onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>
+      </div>
+    </Hoja>
+  )
 }
 
 export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMensajes, invitar, aHistoria, avisar, cerrar }) {
@@ -45,15 +76,7 @@ export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMe
     return { imagen: !!navigator.canShare?.({ files: [prueba] }), texto: !!navigator.share, copiar: !!window.ClipboardItem && !!navigator.clipboard?.write }
   }, [])
 
-  const hacer = (accion, listo) => async () => {
-    try {
-      await accion()
-      if (listo) avisar(listo)
-      despedir(cerrar)
-    } catch (e) {
-      if (e.name !== 'AbortError') { avisar('No se pudo. Prueba con otra opción'); despedir(cerrar) }
-    }
-  }
+  const hacer = haciendo(avisar, cerrar)
   const descargar = () => {
     const a = document.createElement('a')
     a.href = lamina.url

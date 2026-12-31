@@ -12,7 +12,9 @@ const corto = (t, n) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/,
 const SIN_TEXTO = ['nvi', 'ntv', 'nbla'] // tienen derechos: en un aviso va solo la cita
 async function pasaje(ref, version) {
   const v = version === 'rv1909' ? version : 'nbv'
-  const { libros, citas, paginas } = await json('avisos.json')
+  const { libros, citas, paginas, historias } = await json('avisos.json')
+  const historia = ref.match(/^historia:(.+)$/)?.[1]
+  if (historia) return historias[historia] ? { nombre: `la historia «${historias[historia]}»`, image: `historias/${historia}.webp` } : { nombre: 'una historia' }
   const base = `p/${ref.replace(':', '-')}/`
   if (citas[ref]) return { nombre: citas[ref][0], texto: citas[ref][1], image: `${base}imagen.jpg` }
   const [libro, cap, versos] = ref.split('.')

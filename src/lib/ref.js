@@ -1,5 +1,6 @@
 import { LIBRO } from '../datos/libros.js'
 import { CITA } from '../datos/citas.js'
+import { historiaDe } from '../datos/historias.js'
 
 export function leerRef(ref) {
   const [libro, cap, vs] = ref.split('.')
@@ -29,4 +30,4 @@ export function refValida(ref) {
   return cap >= 1 && cap <= LIBRO[m[1]].capitulos && desde >= 1 && hasta >= desde && hasta - desde <= 5
 }
 
-export const tituloDe = (ref) => CITA[ref]?.autor ?? nombreRef(ref)
+export const tituloDe = (ref) => CITA[ref]?.autor ?? historiaDe(ref)?.titulo ?? nombreRef(ref)
