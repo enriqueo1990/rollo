@@ -1,0 +1,9 @@
+[
+{"esc": "insomne", "dura": 4, "antes": 0.5, "texto": "¿No puedes|dormir?||Conozco a un rey|que tampoco.", "voz": "[softly] ¿No puedes dormir? [mischievously] Conozco a un rey que tampoco."},
+{"esc": "ley", "dura": 5, "antes": 0.5, "texto": "Firmó una ley.||Y por esa ley, Daniel|terminó en el foso|de los leones.", "voz": "[storytelling] Firmó una ley. [worried] Y por esa ley, Daniel terminó en el foso de los leones."},
+{"esc": "piedra", "dura": 4, "antes": 0.35, "texto": "Taparon el foso|con una piedra.||Y el rey volvió|a su palacio.", "voz": "[serious] Taparon el foso con una piedra. [softly] Y el rey volvió a su palacio."},
+{"esc": "ojo", "dura": 4, "antes": 0.35, "despues": 0.5, "texto": "No cenó.||Y no pegó un ojo|en toda la noche.", "voz": "[whispers] No cenó. Y no pegó un ojo en toda la noche."},
+{"esc": "temprano", "dura": 6, "antes": 0.35, "despues": 3.4, "texto": "Muy temprano, salió|corriendo al foso|y gritó:", "voz": "[breathless] Muy temprano, salió corriendo al foso y gritó:"},
+{"esc": "entonces", "dura": 3, "antes": 0.3, "despues": 0.4, "texto": "Y entonces…||No, no.||Eso léelo tú.", "voz": "[excited] Y entonces… [stops himself] No, no. [playfully] Eso léelo tú."},
+{"esc": "leelo", "dura": 5.5, "despues": 2.8, "antes": 0.35, "texto": "Se llama «Daniel|y los leones».||Desliza, y|sigue tú.", "voz": "[cheerfully] Se llama Daniel y los leones. [warmly] Desliza, y sigue tú."}
+]
