@@ -141,7 +141,7 @@
 }
 
 /* ── El escenario de una historia (lib/escenario.js) ── Queda quieto detrás de las tarjetas, que sobre él son solo texto. */
-.escenario { position: absolute; inset: 0; overflow: hidden; contain: strict; pointer-events: none; }
+.esc-fondo { position: absolute; inset: 0; overflow: hidden; contain: strict; pointer-events: none; }
 .esc-cielo { position: absolute; inset: 0; will-change: opacity; }
 .esc-nodo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform, opacity; }
 .esc-nodo > svg { position: absolute; display: block; overflow: visible; }
@@ -155,7 +155,7 @@
 .esc-nodo > [data-vive=respira] { animation: esc-respira 2.6s ease-in-out infinite alternate; }
 .esc-nodo > [data-vive=late] { animation: esc-late 2.8s ease-in-out infinite alternate; }
 .esc-nodo > [data-vive=arde] { animation: esc-arde .9s ease-in-out infinite alternate; }
-[inert] .escenario [data-vive] { animation-play-state: paused; }
+[inert] .esc-fondo [data-vive] { animation-play-state: paused; }
 @keyframes esc-ondea { from { rotate: -3deg; } to { rotate: 7deg; } }
 @keyframes esc-mece { from { transform: skewX(-.6deg); } to { transform: skewX(1.1deg); } }
 @keyframes esc-corre { from { translate: -5px -2px; } to { translate: 6px 3px; } }
