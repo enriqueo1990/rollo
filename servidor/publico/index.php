@@ -363,21 +363,53 @@ function notificar(int $para, array $aviso): void {
     if (isset($aviso['dice'])) $aviso['dice'] = mb_substr($aviso['dice'], 0, 240);
     empujar($aparatos, $aviso);
 }
+const JUNTOS = 50; // avisos que salen a la vez
 function empujar(array $aparatos, array $aviso, int $dura = 259200): void {
     $llave = llaveAvisos();
-    foreach ($aparatos as $a) {
-        $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
-        try {
-            @file_get_contents($a['destino'], false, stream_context_create(['http' => [
-                'method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0,
-                'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
-                'content' => cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
-            ]]));
-            $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
-            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$a['destino']]); // ya no existe
-            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($a['destino'], PHP_URL_HOST));
-        } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+    foreach (array_chunk($aparatos, JUNTOS) as $tanda) {
+        $pedidos = [];
+        foreach ($tanda as $a) {
+            $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
+            try {
+                $pedidos[$a['destino']] = [
+                    ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
+                    cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
+                ];
+            } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+        }
+        foreach (mandarJuntos($pedidos) as $destino => $estado) {
+            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$destino]); // ya no existe
+            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($destino, PHP_URL_HOST));
+        }
     }
+}
+// Cada pedido es [cabeceras, cuerpo], por dirección. Devuelve con qué código respondió cada una; 0 si no respondió.
+function mandarJuntos(array $pedidos): array {
+    $estados = [];
+    if (!function_exists('curl_multi_init')) { // sin la extensión curl, de a uno
+        foreach ($pedidos as $destino => [$cabeceras, $cuerpo]) {
+            http_clear_last_response_headers();
+            @file_get_contents($destino, false, stream_context_create(['http' => ['method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0, 'header' => $cabeceras, 'content' => $cuerpo]]));
+            $estados[$destino] = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
+        }
+        return $estados;
+    }
+    $varios = curl_multi_init();
+    $hilos = [];
+    foreach ($pedidos as $destino => [$cabeceras, $cuerpo]) {
+        $hilos[$destino] = $c = curl_init($destino);
+        curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_HTTPHEADER => $cabeceras, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6]);
+        curl_multi_add_handle($varios, $c);
+    }
+    do {
+        $bien = curl_multi_exec($varios, $quedan) === CURLM_OK;
+        if ($bien && $quedan) curl_multi_select($varios, 1);
+    } while ($bien && $quedan);
+    foreach ($hilos as $destino => $c) {
+        $estados[$destino] = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        curl_multi_remove_handle($varios, $c);
+    }
+    return $estados;
 }
 // De qué versión de la Biblia era la tarjeta.
 function versionDe(?string $vista): ?string { return $vista ? explode('.', $vista)[3] ?? null : null; }

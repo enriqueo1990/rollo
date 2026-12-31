@@ -693,6 +693,36 @@ test('quitar a un amigo no se nota, y se puede volver atrás', async () => {
   assert.equal((await api('chat', { token: lara, con: 'cod.mito' })).mensajes.at(-1).texto, 'hola', 'la conversación sigue')
 })
 
+test('el pasaje de hoy llega una sola vez aunque dos vueltas se junten, y no de a uno', async () => {
+  const ecdh = createECDH('prime256v1'); ecdh.generateKeys()
+  await alta('madruga')
+  const CUANTOS = 120
+  enBase((bd) => {
+    const { id } = bd.prepare("SELECT id FROM usuarios WHERE usuario = 'madruga'").get()
+    const { hash } = bd.prepare('SELECT hash FROM sesiones WHERE usuario_id = ?').get(id)
+    const pone = bd.prepare("INSERT INTO avisos (destino, sesion, publica, secreto, hora, zona, version) VALUES (?, ?, ?, ?, 420, 'America/Mexico_City', ?)")
+    for (let i = 0; i < CUANTOS; i++) pone.run(`http://127.0.0.1:${PUERTO + 3}/m${i}`, hash, ecdh.getPublicKey('base64url'), randomBytes(16).toString('base64url'), ['nbv', 'nvi', null][i % 3])
+  })
+  // Un Apple o un Google lento: cada aviso tarda 100 ms.
+  const llegaron = []; let juntos = 0; let maximo = 0
+  const lento = createServer((q, r) => {
+    maximo = Math.max(maximo, ++juntos)
+    q.resume().on('end', () => setTimeout(() => { juntos--; llegaron.push(q.url); r.writeHead(q.url === '/m7' ? 410 : 201).end() }, 100))
+  })
+  await new Promise((r) => lento.listen(PUERTO + 3, r))
+  try {
+    const vuelta = () => promisify(execFile)('php', ['servidor/diario.php'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_API_PHP: `${process.cwd()}/servidor/publico/index.php`, ROLLO_AHORA: String(Date.parse('2027-05-04T13:00:00Z') / 1000) } })
+    await Promise.all([vuelta(), new Promise((r) => setTimeout(r, 300)).then(vuelta)])
+    assert.equal(new Set(llegaron).size, CUANTOS, 'a todos')
+    assert.equal(llegaron.length, CUANTOS, 'a nadie dos veces')
+    assert.ok(maximo > 10, `salen juntos: ${maximo}`)
+    assert.equal(enBase((bd) => bd.prepare("SELECT COUNT(*) n FROM avisos WHERE destino LIKE '%/m7'").get().n), 0, 'el aparato que ya no existe se borra')
+  } finally {
+    lento.close()
+    enBase((bd) => bd.exec("DELETE FROM usuarios WHERE usuario = 'madruga'"))
+  }
+})
+
 test('una invitación sin responder se recuerda una vez, a los tres días', async () => {
   const ecdh = createECDH('prime256v1'); ecdh.generateKeys()
   const secreto = randomBytes(16)
