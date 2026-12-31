@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Hoja, despedir } from './hojas.jsx'
 import { EnviarAmigo } from './mensajes.jsx'
+import { Fila, Segmentos } from './sistema.jsx'
 import { Brillo, Imagen, Texto, Copiar, Bajar, Compartir } from './iconos.jsx'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { leer } from './lib/guardado.js'
@@ -60,28 +61,25 @@ export function HojaCompartir({ refe, texto, vista, personalizar, sinFoto, irAMe
     a.click()
   }
 
+  const personalizarla = <Fila type="button" icono={<Brillo />} onClick={personalizar}>{vista.adornos?.length || vista.foto ? 'Seguir personalizando' : 'Personalizar con stickers'}</Fila>
   return (
     <Hoja titulo="Compartir" cerrar={cerrar}>
       <div className="vista">
         {lamina ? <img src={lamina.url} alt={`${titulo}: ${texto}`} /> : <p>{fallo ? 'No se pudo crear la imagen. Puedes compartir el texto.' : 'Preparando la imagen'}</p>}
       </div>
-      <button className="boton claro personalizar" onClick={personalizar}><Brillo />{vista.adornos?.length || vista.foto ? 'Seguir personalizando' : 'Personalizar con stickers'}</button>
-      {vista.foto ? <p className="menor">Con tu foto puedes compartirla fuera de Rollo Biblia. A tu historia y a tus amigos les llega con un paisaje. <button className="enlace" onClick={sinFoto}>Usar un paisaje</button></p>
-        : <EnviarAmigo {...{ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar }} />}
+      {vista.foto ? <p className="menor">Con tu foto puedes compartirla fuera de Rollo Biblia. A tu historia y a tus amigos les llega con un paisaje.</p>
+        : <EnviarAmigo {...{ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar }}>{personalizarla}</EnviarAmigo>}
+      {vista.foto && <div className="grupo">{personalizarla}<Fila icono={<Imagen />} onClick={sinFoto}>Usar un paisaje</Fila></div>}
       <h3>Fuera de Rollo Biblia</h3>
       <div className="salidas">
-        {puede.imagen && <button className="principal" disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
-        {puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}
-        {!puede.texto && <button className={puede.imagen ? undefined : 'principal'} onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>}
+        {puede.imagen && <button disabled={!lamina} onClick={hacer(() => navigator.share(conImagen(lamina.archivo, `${titulo}: ${enlace}`)))}><Imagen />Compartir imagen</button>}
+        {puede.texto && <button onClick={hacer(() => navigator.share({ text: `${titulo}. Léelo deslizando:`, url: enlace }))}><Compartir />Compartir enlace</button>}
+        {!puede.texto && <button onClick={hacer(() => navigator.clipboard.writeText(enlace), 'Enlace copiado')}><Copiar />Copiar enlace</button>}
         {!puede.imagen && <button disabled={!lamina} onClick={hacer(descargar, 'Imagen descargada')}><Bajar />Descargar imagen</button>}
       </div>
       <details>
         <summary>Más opciones</summary>
-        <div className="formatos" role="radiogroup" aria-label="Formato de la imagen">
-          {Object.entries(FORMATOS).map(([id, f]) => (
-            <label key={id}><input type="radio" name="formato" checked={formato === id} onChange={() => setFormato(id)} /><span>{f.nombre}</span></label>
-          ))}
-        </div>
+        <Segmentos titulo="Forma de la imagen" nombre="formato" valor={formato} cambiar={setFormato} opciones={Object.entries(FORMATOS).map(([id, f]) => [id, f.nombre])} />
         <div className="salidas">
           {puede.texto && <button onClick={hacer(() => navigator.share({ text: conEnlace }))}><Texto />Compartir texto</button>}
           <button onClick={hacer(() => navigator.clipboard.writeText(conEnlace), 'Texto copiado')}><Copiar />Copiar texto</button>

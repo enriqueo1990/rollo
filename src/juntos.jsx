@@ -38,7 +38,7 @@ export function HojaPlanes({ con, nombre, cerrar, abrirLectura }) {
       <p>Un capítulo por vez con {nombre}, cada uno a su ritmo.</p>
       <ul className="opciones">
         {Object.entries(PLANES).map(([id, p]) => (
-          <li key={id}><button disabled={ocupado} onClick={() => elegir(id)}>{p.nombre}<small>{p.detalle}. {p.dias.length} capítulos</small></button></li>
+          <li key={id}><button disabled={ocupado} onClick={() => elegir(id)}><span>{p.nombre}<small>{p.detalle}. {p.dias.length} capítulos</small></span></button></li>
         ))}
       </ul>
       {error && <p className="error" role="alert">{error}</p>}

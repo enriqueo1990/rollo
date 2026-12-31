@@ -32,7 +32,7 @@ export function Buscador({ valor, cambiar }) {
   return (
     <div className="buscador" role="search">
       <Buscar />
-      <input type="search" value={valor} onChange={(e) => cambiar(e.target.value)} placeholder="Una palabra, un tema o Juan 3:16" aria-label="Buscar en la Biblia" enterKeyHint="search" autoCorrect="off" maxLength="80"
+      <input type="search" value={valor} onChange={(e) => cambiar(e.target.value)} placeholder="Palabra, tema o Juan 3:16" aria-label="Buscar en la Biblia" enterKeyHint="search" autoCorrect="off" maxLength="80"
         onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur() }} />
       {valor && <button className="icono" aria-label="Borrar la búsqueda" onClick={(e) => { cambiar(''); e.currentTarget.parentNode.querySelector('input').focus() }}><Cerrar /></button>}
     </div>

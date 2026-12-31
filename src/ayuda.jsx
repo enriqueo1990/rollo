@@ -11,7 +11,7 @@ export function HojaAyuda({ cerrar }) {
   return (
     <Hoja titulo="Necesito ayuda" cerrar={cerrar}>
       <p><strong>Si estás en peligro ahora, tú o alguien más, llama al número de emergencias de tu país.</strong> No tienes que explicarlo bien. Basta con decir que necesitas ayuda.</p>
-      <label className="pais">¿En qué país estás?
+      <label>¿En qué país estás?
         <select value={pais} onChange={(e) => setPais(e.target.value)}>
           <option value="">Otro país</option>
           {Object.entries(PAISES).map(([id, { nombre }]) => <option key={id} value={id}>{nombre}</option>)}
