@@ -7,6 +7,7 @@ import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { useCuenta } from './lib/api.js'
 import { PLANES } from './datos/planes.js'
 import { HISTORIAS } from './datos/historias.js'
+import { ESCENAS } from './escenas/lista.js'
 import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
@@ -259,12 +260,12 @@ const A_LA_VISTA = 4
 function Historias({ abrir }) {
   const { historiasLeidas } = useGuardado()
   const [todas, setTodas] = useState(false)
-  const lista = HISTORIAS.map((h, i) => [h, PALETAS[(i * 3) % PALETAS.length]]).sort(([a], [b]) => !!historiasLeidas[a.id] - !!historiasLeidas[b.id])
+  const lista = HISTORIAS.map((h) => [h, PALETAS[ESCENAS[h.id].color]]).sort(([a], [b]) => !!historiasLeidas[a.id] - !!historiasLeidas[b.id])
   return (
     <section><h2>Historias</h2>
-      <ul className="temas">{lista.slice(0, todas ? undefined : A_LA_VISTA).map(([h, p]) => (
+      <ul className="temas historias">{lista.slice(0, todas ? undefined : A_LA_VISTA).map(([h, p]) => (
         <li key={h.id}><button style={colores(p)} onClick={() => abrir(h.id)}>
-          <Arte motivo={h.motivo} p={p} semilla={h.id} caja="0 0 420 360" />
+          <img src={`${import.meta.env.BASE_URL}historias/${h.id}.webp`} alt="" width="864" height="540" loading="lazy" decoding="async" />
           <strong>{h.titulo}</strong>
           {historiasLeidas[h.id] && <span className="sigues" style={{ background: p.tinta, color: p.campo }}><Listo /><span className="solo-lector">Leída</span></span>}
         </button></li>

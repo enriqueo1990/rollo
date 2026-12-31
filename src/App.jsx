@@ -1,12 +1,13 @@
 import { useLados } from './lib/lados.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
-import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
+import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil, Musica } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
 import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { conAparte } from './lib/aparte.js'
 import { HISTORIA } from './datos/historias.js'
 import { racha, conDia, METAS } from './lib/racha.js'
+import { conMusica } from './escenas/lista.js'
 import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
 import { Lampara, textoRacha } from './lampara.jsx'
@@ -182,6 +183,7 @@ export default function App() {
   const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina || faltanTerminos || admin)
   const rollo = useRef(null)
   const actual = useRef(null)
+  const [enHistoria, setEnHistoria] = useState(false) // la tarjeta en pantalla lleva música
 
   const fuente = useMemo(() => crearFuente(origen, {
     version: g.version, seguidos: leer().temas, citas: g.citas, primeraVez: !leer().aprendio,
@@ -210,6 +212,7 @@ export default function App() {
     // Acaba de salir: lo que quedó en pantalla era de esa persona y ya no se anota.
     if (dueño.current && dueño.current !== leer().dueño) return
     setPaleta(p)
+    setEnHistoria(conMusica(unidad))
     setCargada(fuente)
     const otra = actual.current && actual.current.unidad !== unidad
     if (actual.current && (otra || actual.current.s !== s)) {
@@ -451,7 +454,7 @@ export default function App() {
     <div ref={app} className="app" inert={admin} data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
       <main className="escena" data-vista="inicio" data-oculta={!seVe('inicio') || undefined} inert={!enInicio} aria-hidden={!enInicio}>
         <h1 className="solo-lector">Rollo Biblia: desliza la Palabra</h1>
-        <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
+        <Rollo ref={rollo} musica={enInicio && g.musica} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
         <div className="cabecera">
           <button className="icono" onClick={() => setHoja({ tipo: 'ajustes' })} aria-label="Ajustes"><Ajustes /></button>
           {fuera ? (
@@ -464,7 +467,8 @@ export default function App() {
               <button aria-current={origen.tipo === 'leer' || undefined} onClick={() => pestaña('leer')}>Leer</button>
             </div>
           )}
-          {P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} />
+          {enHistoria ? <button className="icono" onClick={() => guardar({ musica: !g.musica })} aria-label={g.musica ? 'Silenciar la música' : 'Poner la música'}><Musica callada={!g.musica} /></button>
+            : P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} />
             : g.rachas && miRacha.n > 0 ? <button className="chapa-racha" data-hoy={miRacha.hoy || undefined} onClick={() => setHoja({ tipo: 'racha' })} aria-label={`Tu lámpara: ${textoRacha(miRacha.n)}`}><Lampara medida={22} />{miRacha.n}</button> : <span />}
         </div>
         {!g.aprendio && <p className={origen.invita ? 'pista alta con-rulo' : 'pista con-rulo'}><Rulo ojos="abiertos" medida={34} />Hola, soy Rulo. Desliza hacia arriba</p>}

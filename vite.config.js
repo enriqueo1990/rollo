@@ -101,6 +101,11 @@ export default defineConfig({
           handler: 'StaleWhileRevalidate',
           options: { cacheName: 'biblia' },
         }, {
+          // Las portadas de las historias quedan guardadas después de verlas una vez.
+          urlPattern: /\/historias\/.*\.webp$/,
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'historias' },
+        }, {
           // Capítulos de las versiones con derechos: como mucho una semana en el teléfono.
           urlPattern: ({ url }) => url.pathname.endsWith('/biblia.php'),
           handler: 'CacheFirst',
