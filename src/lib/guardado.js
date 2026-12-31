@@ -49,6 +49,7 @@ const INICIAL = {
   recuerdoVisto: null, // último día de «Hace un mes guardaste esto»
   planes: {}, // lecturas a solas: id → capítulos leídos
   respuestasVistas: 0, // última respuesta a mi versículo que ya vi
+  cuidarNo: 0, // cuándo dijo «Ahora no» a cuidar su cuenta con un correo o un código
   sobreNo: false, // no quiere contar su país, edad o género
   avisosNo: false, // dijo «Ahora no» en una versión anterior, sin fecha
   avisosOfrecidos: {}, // usuario → cuándo se le ofrecieron los avisos (lib/ofrecer.js)
