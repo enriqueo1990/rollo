@@ -43,6 +43,10 @@ Las placas y la foto de perfil para redes salen de `scripts/redes.mjs`; los vide
 
 Los videos de promoción se hacen con `scripts/video/hacer.sh`; cómo armar otro, en `scripts/video/LEEME.md`.
 
+### Diseño
+
+El sistema se llama «Papel recortado» y está explicado en [`diseno/SISTEMA.md`](diseno/SISTEMA.md). Para verlo con todas las piezas funcionando, en claro y en oscuro: `npx vite` y abrir `/diseno/sistema.html`. Colores, letra, espacio y movimiento salen de `src/estilos/tokens.css`; una prueba avisa si algo se los saltea.
+
 ## Servidor
 
 `servidor/desplegar.sh` sube la API. Las denuncias se avisan por correo y se revisan en el servidor con `denuncias.php`. El filtro de insultos está en `fea()`; una prueba comprueba que no frene ningún versículo. Para desarrollar: `npm run api` en una terminal, `npm run dev -- --port 5199` en otra y, la primera vez, `npm run ejemplo` para tener dos cuentas que ya conversan. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Los teléfonos de ayuda están en `src/datos/ayuda.js`, cada uno con su fuente: repasarlos cada seis meses. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
