@@ -1,6 +1,6 @@
 # La voz de Rulo para un video de la serie: preparar(video) lee su guion y dice cuándo va cada línea y cuánto abre la boca.
 # Usa las grabaciones de voz.py; la línea que no tenga grabación sale como balbuceo, para poder revisar el resto.
-# «en» dice en qué segundo de la voz empieza cada globo. En el guion, «||» cambia de globo y «|» de renglón; «antes» es lo que tarda en hablar al empezar la escena, y «dura», lo mínimo que dura.
+# En el guion, «||» cambia de globo y «|» de renglón; «antes» es lo que tarda en hablar al empezar la escena, y «dura», lo mínimo que dura.
 import re,subprocess
 from sonidos import *
 AQUI=os.path.dirname(os.path.abspath(__file__))
@@ -16,18 +16,31 @@ def silaba(v,f0,f1,d):
 def balbuceo(texto):
     vs=[m.group(0)[0] for m in re.finditer('[aeiou]+',texto.lower().translate(str.maketrans('áéíóúy|','aeioui ')))]
     return np.concatenate([np.pad(silaba(v,*(345*2**(rng.integers(-3,4)/12)*np.array([1,.93])),.12),(0,int(.03*SR))) for v in vs])*.35
+def limpia(w): return re.sub('[^a-zñ]','',w.lower().translate(str.maketrans('áéíóúü','aeiouu')))
+def globos(g):
+    # Cuándo se dice cada palabra de cada globo, según tiempos.py. Sin esos datos, se reparten parejo.
+    f=f"{AQUI}/voz/{g['esc']}.json";dichas=json.load(open(f)) if os.path.exists(f) else None;k=0;sale=[];n=len(re.split('[ |]+',g['texto']))
+    for i,globo in enumerate(g['texto'].split('||')):
+        ps=[]
+        for w in re.split('[ |]',globo):
+            if dichas:
+                while dichas[k][0]!=limpia(w): k+=1
+                ps.append(dichas[k][1:]);k+=1
+            else: j=len(ps)+sum(map(len,sale));ps.append([round(g['d']*j/n,2),round(g['d']*(j+1)/n,2)])
+        sale.append(ps)
+    return sale
 def preparar(video):
     G=json.load(open(f'{AQUI}/{video}.json'));t=0;falta=[]
     for g in G:
         f=f"{AQUI}/voz/{g['esc']}.mp3"
         g['v']=leer(f) if os.path.exists(f) else balbuceo(g['texto'])
         if not os.path.exists(f): falta.append(g['esc'])
-        g['d']=len(g['v'])/SR;g['a']=t;g['dura']=float(max(g['dura'],np.ceil((g['antes']+g['d']+g.get('despues',.25))*2)/2));t+=g['dura']
+        g['d']=len(g['v'])/SR;g['globos']=globos(g);g['en']=[x[0][0] for x in g['globos']];g['a']=t;g['dura']=float(max(g['dura'],np.ceil((g['antes']+g['d']+g.get('despues',.25))*2)/2));t+=g['dura']
     if falta: print('Sin grabar, balbucea:',', '.join(falta))
     boca=np.zeros(int(t*30)+2);n=SR//30
     for g in G:
         e=np.array([np.sqrt((g['v'][i:i+n]**2).mean()) for i in range(0,len(g['v'])-n,n)]);k=round((g['a']+g['antes'])*30);boca[k:k+len(e)]=np.where(e>.05,np.clip(.35+e/.32,.4,1),0)
-    json.dump({'total':t,'desde':[g['a'] for g in G],'dura':[round(g['d'],2) for g in G],'boca':[round(float(b),2) for b in boca]},open(f'{video}.json','w'))
+    json.dump({'total':t,'desde':[g['a'] for g in G],'dura':[round(g['d'],2) for g in G],'globos':[g['globos'] for g in G],'boca':[round(float(b),2) for b in boca]},open(f'{video}.json','w'))
     return G,{g['esc']:g['a'] for g in G},t
 def decir(G,cuanto=.5):
     # La voz va al final: la música baja mientras habla.

@@ -25,6 +25,7 @@ El video queda en `.video/`, que no se sube. Hace falta `npm install`, PHP, ffmp
 | `voz.py` | Le pide a ElevenLabs la voz de Rulo y la deja en `voz/`, que sí está en el repo: solo hace falta correrlo si cambia lo que dice, y gasta créditos. Sin esas grabaciones, Rulo balbucea. En `rulo.json`, `voz` es lo que dice con indicaciones de actuación. La voz de Rulo es Diego Casta - Playful Cartoon Character (`4iF0AGH0zw7LlGU0xWqX`); no cambiarla entre videos |
 | `pases.html`, `pases.py`, `pases.json` | El primero de la serie. Los siguientes se arman igual: el guion en el `.json`, y la voz, los tiempos y la boca con `habla.py` |
 | `habla.py` | La voz de Rulo para los videos de la serie. La línea sin grabación sale como balbuceo |
+| `tiempos.py` | Ubica cada palabra de la voz para que los globos la sigan. Se corre después de `voz.py` |
 | `sonidos.py` | Los instrumentos que usan los dos, sin archivos de terceros |
 | `servidores.sh` | Levanta la app y la API para grabar, con una base vacía |
 | `render.cjs` | Dibuja los cuadros. `render.cjs amigos hoja 3,12.5` saca solo esos segundos, para revisar rápido |

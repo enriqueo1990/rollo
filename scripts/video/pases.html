@@ -31,7 +31,7 @@ const azar=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
 function oveja(){const e=el('oveja'),r=e.attachShadow({mode:'open'});r.append(document.querySelector('#t').content.cloneNode(true));const $=s=>r.querySelector(s);
   {/*RULO_JS*/}
   return{e,r,$,svg:$('#rulo')}}
-const S=GUION.map((g,i)=>({...g,a:TI.desde[i],d:TI.dura[i],b:TI.desde[i+1]??TI.total+1}));
+const S=GUION.map((g,i)=>({...g,globos:TI.globos[i],en:TI.globos[i].map(x=>x[0][0]),a:TI.desde[i],d:TI.dura[i],b:TI.desde[i+1]??TI.total+1}));
 const Q=Object.fromEntries(S.map(s=>[s.esc,s])),fin=s=>s.a+s.antes+s.d;
 // Los deslizamientos y los cortes, con los mismos tiempos que pases.py
 const S1=fin(Q.desliza)+.1,S2=fin(Q.otra)+.1,S3=Q.vuela.a,S4=fin(Q.vuela)+.15,C=Q.partes.cortes.map(k=>Q.partes.a+Q.partes.antes+k),TIRA=Q.gracias.a-1.9;
@@ -48,7 +48,8 @@ const ultima=carta('#ffc64a',loma('#ffd77c','#e2a52e')),url=el('#url','rollobibl
 const rulo=oveja(),globo=el('#globo');
 // La mano: la punta del dedo está en 0,0.
 const mano=el('#mano',`<svg viewBox="0 0 520 900" width="520" height="900" style="overflow:visible"><g transform="rotate(-24)" stroke="#0c2238" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"><path d="M-74 560H250V1300H-74Z" fill="#ff8a5c"/><path d="M-46 42A46 46 0 0 1 46 42V300Q60 262 104 268Q142 274 144 312Q160 286 196 296Q228 306 228 344Q246 330 270 346Q292 362 290 400V500Q286 610 200 640H20Q-50 620 -92 520L-150 404Q-168 362 -134 344Q-104 332 -78 366L-46 412Z" fill="#c98a5e"/><path d="M46 300V400M144 312V404M228 344V412" fill="none"/><path d="M-22 40A22 22 0 0 1 22 40V52Q0 64 -22 52Z" fill="#f0c4a0" stroke="none"/><rect x="-92" y="600" width="360" height="76" rx="30" fill="#fff6e3"/></g></svg>`);
-const palabras=(txt,a,paso)=>{let n=0;return t=>{n=0;return txt.split('|').map(l=>`<span class="l">${l.split(' ').map(w=>{const q=back(p(t,a+n++*paso,.26));return `<span class="w" style="transform:translateY(${(1-q)*40}px) scale(${.7+.3*q});opacity:${cl(q*2)}">${w}</span>`}).join('')}</span>`).join('')}};
+// Las palabras que faltan decir se ven apenas: el globo nunca queda vacío ni con el texto corrido.
+const palabras=(txt,ini,t)=>{let n=0;return txt.split('|').map(l=>`<span class="l">${l.split(' ').map(w=>{const q=p(t,ini[n++]-.06,.14);return `<span class="w" style="transform:scale(${1+.09*Math.sin(q*Math.PI)});opacity:${.2+.8*q}">${w}</span>`}).join('')}</span>`).join('')};
 const dibuja=(o,cls,x,y,E,t,des=0)=>{o.svg.setAttribute('class',cls);Object.assign(o.e.style,{left:x-200*E+'px',top:y-416*E+'px',width:400*E+'px',height:440*E+'px'});
   for(const an of o.r.getAnimations()){an.pause();an.currentTime=an.animationName==='enrolla'?2000:(t+des)*1000}};
 
@@ -89,15 +90,18 @@ async function cuadro(t){
   if(feliz){A.style.cssText='';$('#boca').style.display=$('#boca-picara').style.display=''}
   else{A.style.cssText=`display:${b>0?'block':'none'};transform-box:fill-box;transform-origin:50% 0;transform:scale(${.8+.2*b},${.35+.75*b})`;$('#boca').style.display=b>0?'none':'block';$('#boca-picara').style.display='none'}
   $('#papelitos').style.display='none';if(t>S4+.9)A.style.cssText='display:block';
-  // globo: mientras habla y un poco más; con el versículo entero, se va para dejar leer
-  const h0=s.a+s.antes-.1,h1=esc==='espera'?s.b:Math.min(s.b,fin(s)+(esc==='viste'?.35:esc==='desliza'||esc==='otra'?.2:.5)),on=t>=h0&&t<h1&&!(esc==='vuela'&&t>S4+.12);globo.style.display=on?'':'none';
+  // globo: entra con su primera palabra y se va un poco después de la última, o cuando entra el siguiente
+  const v0=s.a+s.antes,gs=s.texto.split('||');let j=-1;while(j+1<gs.length&&t>=v0+s.en[j+1]-.12)j++;
+  const e0=j<0?0:v0+s.en[j]-.12,queda={espera:9,desliza:.25,otra:.2,viste:.4}[esc]??.5,e1=j<0?0:Math.min(j+1<gs.length?v0+s.en[j+1]-.12:esc==='vuela'?S4+.12:s.b,v0+s.globos[j].at(-1)[1]+(j+1<gs.length?.6:queda)),on=j>=0&&t<e1;
+  globo.style.display=on?'':'none';
   if(on){
-    // cada globo empieza donde lo dice la voz: «en», en el guion
-    const gs=s.texto.split('||'),en=s.en??[0];let j=0;while(j+1<gs.length&&t>=h0+en[j+1])j++;const e0=h0+en[j],e1=j+1<gs.length?h0+en[j+1]:h1,habla=(en[j+1]??s.d)-en[j];
-    const z=back(p(t,e0,.26)),sale=p(t,e1-.1,.1),[gy,px]=GLO[esc];
-    globo.innerHTML=palabras(gs[j],e0+.05,Math.max(.07,habla*.7/gs[j].split(/[ |]/).length))(t)+'<svg viewBox="0 0 92 72"><path d="M6 0H86Q70 44 22 70Q34 36 6 0Z" fill="#fff"/></svg>';
-    globo.style.top=gy+'px';globo.style.fontSize=px+'px';globo.style.transform=`translateX(-50%) scale(${z*(1-sale)}) rotate(${(1-z)*-6}deg)`;globo.style.transformOrigin='50% 110%';
-    const c=globo.querySelector('svg');c.style.left=`calc(50% + ${cl(x-540,-250,230)}px - 46px)`}
+    const z=back(p(t,e0,.22)),sale=p(t,e1-.1,.1),[gy,px]=GLO[esc];
+    globo.innerHTML=palabras(gs[j],s.globos[j].map(w=>v0+w[0]),t)+'<svg viewBox="0 0 92 72"><path d="M6 0H86Q70 44 22 70Q34 36 6 0Z" fill="#fff"/></svg>';
+    globo.style.top=gy+'px';globo.style.fontSize=px+'px';
+    // Se acerca a Rulo sin salirse de la pantalla, y la punta sale siempre del globo, lejos de las esquinas.
+    const W=globo.offsetWidth,cx=cl(x,W/2+40,1040-W/2),pu=cl(x-cx,-(W/2-110),W/2-110);
+    globo.style.left=cx+'px';globo.style.transformOrigin=`calc(50% + ${pu}px) 110%`;globo.style.transform=`translateX(-50%) scale(${z*(1-sale)}) rotate(${(1-z)*-6}deg)`;
+    globo.querySelector('svg').style.left=`calc(50% + ${pu-46}px)`}
   // la mano: cada deslizamiento entra por la derecha, sube y se va
   let X=1500,Z=1500,ap=1;const pasa=(a,x=800,y0=1330,y1=760)=>{const w=out(p(t,a-.3,.26)),z=out(p(t,a-.02,.34)),v=io(p(t,a+.34,.3));if(t>=a-.3&&t<a+.64){X=mz(1300,x,w)+v*620;Z=mz(y0+250,y0,w)+(y1-y0)*z+v*260;ap=1-.05*p(t,a-.05,.05)}};
   pasa(.2,820,1300,700);pasa(.62,820,1300,700);
