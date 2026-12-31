@@ -35,36 +35,36 @@ function ajustar(el, clave, W, letra) {
   el.style.fontSize = `${cuerpos.get(clave)}px`
 }
 
-function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, unidaSiguiente, paleta, motivo, semilla, registrar, acciones }) {
+function Tarjeta({ clave, k, s, unidad, modo, letra, version, tam, unidaPrevia, unidaSiguiente, enEscena, escenaPrevia, escenaSiguiente, paleta, motivo, semilla, registrar, acciones }) {
   const el = useRef(null)
   const fijo = useRef(null)
   const texto = useRef(null)
   const { W, H } = tam
 
   useLayoutEffect(() => {
-    if (texto.current) ajustar(texto.current, `${unidad.uid}|${W}|${H}|${letra}`, W, letra)
-  }, [unidad, W, H, letra])
+    if (texto.current) ajustar(texto.current, `${unidad.uid}|${W}|${H}|${letra}|${enEscena}`, W, letra)
+  }, [unidad, W, H, letra, enEscena])
 
   useLayoutEffect(() => {
     registrar(clave, {
-      k, unidaPrevia, unidaSiguiente, el: el.current, fijo: fijo.current, arte: el.current.querySelector('.arte'),
+      k, unidaPrevia, unidaSiguiente, enEscena, escenaPrevia, escenaSiguiente, el: el.current, fijo: fijo.current, arte: el.current.querySelector('.arte'),
       nuevas: unidaPrevia ? [...el.current.querySelectorAll('[data-nueva]')] : [],
     })
     return () => registrar(clave)
-  }, [clave, k, unidaPrevia, unidaSiguiente, registrar, modo])
+  }, [clave, k, unidaPrevia, unidaSiguiente, enEscena, escenaPrevia, escenaSiguiente, registrar, modo])
 
   const alto = Math.round(H * 0.42)
   const ancho = Math.round((W / alto) * 360)
 
   return (
     <article
-      ref={el} className="tarjeta" inert={k !== 0} aria-hidden={k !== 0}
-      style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo, '--a': paleta.a, '--b': paleta.b }}
+      ref={el} className="tarjeta" data-escena={enEscena ? '' : undefined} inert={k !== 0} aria-hidden={k !== 0}
+      style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo, '--a': paleta.a, '--b': paleta.b, '--dibujo': enEscena ? `${enEscena}px` : undefined }}
     >
-      <svg
+      {!enEscena && <svg
         className="arte" viewBox={`0 0 ${ancho} 360`} style={{ height: alto }} preserveAspectRatio="none" aria-hidden="true"
         dangerouslySetInnerHTML={{ __html: arte(motivo, paleta, semilla, ancho) }}
-      />
+      />}
       <div ref={fijo} className="fijo" style={{ height: H }}>
         {unidad.texto
           ? <Verso {...{ unidad, s, modo, version, texto, acciones }} vista={{ paleta, motivo, semilla }} />

@@ -198,6 +198,7 @@ export function HojaAjustes({ cerrar, seguirAqui, invitar }) {
       </div>
       <Seccion titulo="En el rollo">
         <Interruptor checked={g.citas} onChange={(e) => seguirAqui({ citas: e.target.checked })} ayuda="Cada cinco pasajes, una de un catecismo o de un autor cristiano clásico.">Citas breves</Interruptor>
+        <Interruptor checked={g.musica} onChange={(e) => guardar({ musica: e.target.checked })} ayuda="Suave, de fondo, para leerlas en voz alta. También se silencia desde la historia.">Música en las historias</Interruptor>
         <Interruptor checked={g.rachas} onChange={(e) => guardar({ rachas: e.target.checked })} ayuda="Cuenta tus días seguidos y festeja al terminar un capítulo. Si la apagas, lo que lees se sigue guardando.">Racha</Interruptor>
         {g.rachas && <Interruptor checked={g.sonido} onChange={(e) => { guardar({ sonido: e.target.checked }); if (e.target.checked) sonar('racha') }} ayuda="Al prenderlo, suena para que lo escuches.">Sonido del festejo</Interruptor>}
       </Seccion>

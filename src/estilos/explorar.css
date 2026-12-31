@@ -53,6 +53,9 @@
 .temas button:focus-visible, .estante button:focus-visible, .lecturas button:focus-visible { outline-offset: -5px; border-radius: var(--r-3); }
 .temas button:focus-visible { outline-color: currentColor; }
 .sigues { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+/* La portada de una historia es un momento de su escena (scripts/portadas.mjs): más alta, para que el título quede en el cielo. */
+.historias button { height: 184px; }
+.historias img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .mas-historias { margin-top: 12px; }
 section:has(> .lecturas) + .pastilla { margin-top: 24px; }
 .portada { position: relative; flex: none; height: 124px; padding: 14px 18px; border-radius: var(--r-3); overflow: hidden; font-weight: var(--peso-fuerte); }

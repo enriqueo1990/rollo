@@ -4,8 +4,11 @@ import { Rulo } from './rulo.jsx'
 import { trozos } from './lib/trozos.js'
 import { hash } from './lib/azar.js'
 import { aspecto, motivoPara } from './lib/aspecto.js'
+import { altoDeEscena, conductor, montar, tiempoDe, tiempoEntre } from './lib/escenario.js'
+import { conMusica, escenaLista, traerEscena } from './escenas/lista.js'
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)')
+const bajita = matchMedia('(max-height: 700px)') // como .acciones en estilos/rollo.css
 let contador = 0
 
 // Añade a cada unidad lo que la tarjeta necesita. `base` cuenta tarjetas para que dos
@@ -25,7 +28,22 @@ function preparar(unidades, vecina, antes) {
   return listas
 }
 
-export default function Rollo({ fuente, modo, letra, version, alCambiar, alCorazon, alSaltar, acciones, ref }) {
+// Sobre una escena no hay papel que pase: dentro de una parte el texto queda quieto y suma palabras;
+// entre dos partes, uno se va y el otro llega, sin cruzar el dibujo.
+function pintarEnEscena(t, rel, H) {
+  const lejos = Math.min(1, Math.abs(rel) / H)
+  const seguida = rel > 0 ? t.unidaPrevia : t.unidaSiguiente
+  const deEscena = seguida || (rel > 0 ? t.escenaPrevia : t.escenaSiguiente)
+  const nitida = !rel || !deEscena ? 1 : seguida ? +(rel > 0) : Math.max(0, 1 - lejos / 0.52)
+  t.el.style.visibility = lejos < 1 && nitida ? 'visible' : 'hidden'
+  t.el.style.opacity = nitida
+  t.el.style.transform = `translate3d(0,${!deEscena ? rel : seguida ? 0 : rel * 0.16}px,0)`
+  t.fijo.style.transform = 'none'
+  const n = t.nuevas.length
+  for (let i = 0; i < n; i++) t.nuevas[i].style.opacity = quieto.matches || rel <= 0 ? 1 : Math.min(1, Math.max(0, ((1 - lejos - 0.3) / 0.65) * (n + 1.5) - i))
+}
+
+export default function Rollo({ fuente, musica, modo, letra, version, alCambiar, alCorazon, alSaltar, acciones, ref }) {
   const [unidades, setUnidades] = useState([])
   const [suya, setSuya] = useState(null) // la fuente de esas unidades
   const [pos, setPos] = useState({ u: 0, s: 0 })
@@ -37,6 +55,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
   const cuadro = useRef(0)
   const cargando = useRef(false)
   const vivo = useRef({})
+  const gesto = useRef(null)
 
   const pasos = useCallback((u) => (modo === 'revelar' ? u.frases.length : 1), [modo])
 
@@ -52,7 +71,7 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     return { u, s }
   }, [pasos])
 
-  vivo.current = { unidades, pos, tam, mover, fuente }
+  Object.assign(vivo.current, { unidades, pos, tam, mover, fuente, modo })
 
   // ── Carga ────────────────────────────────────────────────
   const iniciar = useCallback(() => {
@@ -123,9 +142,11 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
   // Las tarjetas se deslizan; mientras dos seguidas comparten versículo, su texto se
   // contradesplaza y queda clavado en pantalla: el papel pasa por detrás de las palabras.
   const pintar = useCallback(() => {
-    const { tam: { H } } = vivo.current
+    const { tam: { H }, escena } = vivo.current
+    escena?.seguir()
     for (const [, t] of tarjetas.current) {
       const rel = t.k * H + off.current
+      if (t.enEscena) { pintarEnEscena(t, rel, H); continue }
       t.el.style.transform = `translate3d(0,${rel}px,0)`
       t.el.style.visibility = Math.abs(rel) < H ? 'visible' : 'hidden'
       // El paisaje llega y se va más despacio que el papel: se siente lejos. Solo baja, para no dejar hueco al pie.
@@ -141,11 +162,6 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
     }
   }, [])
 
-  const registrar = useCallback((clave, datos) => {
-    if (datos) tarjetas.current.set(clave, datos)
-    else tarjetas.current.delete(clave)
-  }, [])
-
   const visibles = useMemo(() => {
     if (!unidades.length) return []
     return [-2, -1, 0, 1, 2].flatMap((k) => {
@@ -153,6 +169,54 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
       return q ? [{ k, ...q, unidad: unidades[q.u] }] : []
     })
   }, [unidades, pos, mover])
+
+  // ── El escenario de una historia ─────────────────────────
+  // Queda quieto detrás de las tarjetas y avanza con el dedo. Se prepara dos tarjetas antes de que haga falta.
+  const escenario = useRef(null)
+  const [, setBajadas] = useState(0)
+  const idEscena = actual?.escena ?? visibles.find((v) => v.unidad.escena)?.unidad.escena
+  const escena = idEscena && escenaLista(idEscena)
+  useEffect(() => { if (idEscena && !escena) traerEscena(idEscena).then(() => setBajadas((n) => n + 1), () => {}) }, [idEscena, escena])
+  useLayoutEffect(() => {
+    if (!escena) return
+    const { pintar: dibujar } = montar(escenario.current, escena.armar, tam, bajita.matches)
+    const lleva = conductor(dibujar, () => quieto.matches, escena.ritmo, escena.cambios)
+    vivo.current.escena = {
+      get t() { return lleva.t },
+      seguir() {
+        const { unidades: us, pos: p, tam: { H }, mover: m, modo: como } = vivo.current
+        const en = (k) => {
+          const q = k ? m(p, k) : p
+          const u = q && us[q.u]
+          return u?.escena === idEscena ? tiempoDe(u, q.s, como, escena.hitos) : undefined
+        }
+        // Fuera de la historia la escena espera donde quedó, para que al saltarla no pase entera por detrás.
+        // Ya tapada por otra tarjeta, se pone donde va a hacer falta: al principio o al final.
+        if (en(0) === undefined && lleva.t !== undefined) { if (!off.current) lleva.poner(en(1) ?? en(-1)); return }
+        // Con la parte completa en una tarjeta, un solo gesto la correría entera: ahí va a su ritmo, también bajo el dedo.
+        lleva.hacia(tiempoEntre(en, -off.current / H), !!gesto.current?.mov && como === 'revelar')
+      },
+    }
+    return () => { lleva.parar(); vivo.current.escena = null }
+  }, [escena, idEscena, tam])
+
+  // La música va con la escena: cambia cuando cambia lo que se ve. Si no se pudo bajar, la historia se lee igual.
+  const suena = musica && conMusica(actual) ? actual.escena : null
+  useEffect(() => {
+    if (!suena) return
+    let callar, fuera = false
+    const donde = () => {
+      const { escena: e, unidades: us, pos: p } = vivo.current, u = us[p.u]
+      return e?.t ?? (u?.tipo === 'historia' ? 0 : (u?.parte ?? 0) + 0.5)
+    }
+    import('./lib/musica.js').then(({ tocar }) => { if (!fuera) callar = tocar(suena, donde) }, () => {})
+    return () => { fuera = true; callar?.() }
+  }, [suena])
+
+  const registrar = useCallback((clave, datos) => {
+    if (datos) tarjetas.current.set(clave, datos)
+    else tarjetas.current.delete(clave)
+  }, [])
 
   useLayoutEffect(pintar)
 
@@ -215,7 +279,6 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
   useEffect(() => () => cancelAnimationFrame(cuadro.current), [])
 
   // Dedo o ratón
-  const gesto = useRef(null)
   const toque = useRef({ t: 0 })
   const abajo = (e) => {
     if (e.button || !e.isPrimary) return
@@ -334,11 +397,13 @@ export default function Rollo({ fuente, modo, letra, version, alCambiar, alCoraz
           <button className="boton" onClick={iniciar}>Volver a intentar</button>
         </div>
       )}
+      {escena && <div className="escenario" ref={escenario} aria-hidden="true" />}
       {visibles.map(({ k, u, s, unidad }) => (
         <Tarjeta
           key={`${unidad.uid}:${s}`} clave={`${unidad.uid}:${s}`}
           k={k} s={s} unidad={unidad} modo={modo} letra={letra} version={version} tam={tam}
           unidaPrevia={s > 0} unidaSiguiente={s < pasos(unidad) - 1}
+          enEscena={!!escena && unidad.escena === idEscena && altoDeEscena(tam, bajita.matches)} escenaPrevia={!!unidad.escena && unidades[u - 1]?.escena === unidad.escena} escenaSiguiente={!!unidad.escena && unidades[u + 1]?.escena === unidad.escena}
           {...aspecto(unidad, s)}
           registrar={registrar} acciones={acciones}
         />
