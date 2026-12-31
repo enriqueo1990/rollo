@@ -1,0 +1,7 @@
+/* @modulo recorte.jsx */
+.recorte { position: relative; overflow: hidden; border-radius: var(--r-3); background: var(--suave); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.recorte[data-redondo] { width: min(100%, 320px); margin: 0 auto; }
+.recorte[data-redondo]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px color-mix(in srgb, var(--fondo) 74%, transparent); pointer-events: none; }
+.recorte img { position: absolute; max-width: none; pointer-events: none; }
+.recortar .menor { margin: 10px 0 0; text-align: center; }
+.recortar input[type=range] { margin: 0 0 12px; }

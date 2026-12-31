@@ -1,10 +1,11 @@
 // Los sonidos del festejo, hechos aquí mismo, sin archivos: campanitas como de marimba, con un
 // poco de eco, que suben y terminan en un acorde. El navegador solo deja sonar después de un
 // toque, así que se prepara con el primero.
-let ctx, salida, reloj, listo = false
+let ctx, salida, reloj, listo = false, sostienen = 0
+const esperan = new Set() // lo que quiere sonar apenas se pueda
 const GESTOS = ['pointerdown', 'touchend', 'keydown']
 // Dormido no ocupa el audio del teléfono: no corta la música ni deja el parlante «en uso».
-const dormir = (ms) => { clearTimeout(reloj); reloj = setTimeout(() => ctx?.suspend?.().catch(() => {}), ms) }
+const dormir = (ms) => { clearTimeout(reloj); reloj = setTimeout(() => { if (!sostienen) ctx?.suspend?.().catch(() => {}) }, ms) }
 const preparar = () => {
   try {
     if (!ctx) {
@@ -26,6 +27,8 @@ const preparar = () => {
       listo = true
       for (const e of GESTOS) window.removeEventListener(e, preparar)
       dormir(300)
+      for (const f of esperan) f()
+      esperan.clear()
     }, () => {})
   } catch { /* sin sonido */ }
 }
@@ -58,6 +61,23 @@ function pop(t) {
   o.connect(g).connect(salida)
   o.start(t)
   o.stop(t + 0.14)
+}
+
+// Para algo que suena largo, como la música de las historias: llama a hacer(ctx) cuando el navegador deja sonar
+// y mantiene el audio despierto hasta que se suelta. soltar(ms): cuánto falta para que termine de apagarse.
+export function conAudio(hacer) {
+  let vivo = true
+  sostienen++
+  const dar = () => { if (vivo) Promise.resolve(ctx.resume()).then(() => { if (vivo && ctx.state === 'running') hacer(ctx) }, () => {}) }
+  if (listo) dar()
+  else esperan.add(dar)
+  return (ms = 0) => {
+    if (!vivo) return
+    vivo = false
+    esperan.delete(dar)
+    sostienen--
+    dormir(ms)
+  }
 }
 
 const DO5 = 523.25, MI5 = 659.25, SOL5 = 783.99, DO6 = 1046.5, MI6 = 1318.51, SOL6 = 1567.98, DO7 = 2093

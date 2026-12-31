@@ -1,6 +1,6 @@
 // Dibujados como recortes: formas llenas o de trazo grueso, sin detalle fino.
 const Svg = ({ children, ...p }) => (
-  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.2"
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.1"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>{children}</svg>
 )
 const relleno = (l) => (l ? 'currentColor' : 'none')
@@ -29,11 +29,13 @@ export const Bajar = () => <Svg><path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15" /></
 export const Responder = () => <Svg><path d="M9.5 6 4 11.5 9.5 17M4.5 11.5H14a6 6 0 0 1 6 6V19" /></Svg>
 export const Explorar = ({ lleno }) => <Svg><circle cx="12" cy="12" r="9" fill={relleno(lleno)} /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill={lleno ? 'var(--fondo-icono)' : 'none'} stroke={lleno ? 'none' : undefined} /></Svg>
 export const Lapiz = () => <Svg><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8.5 18.5 4 20Z" /></Svg>
-export const Tuerca = () => <Svg><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></Svg>
+export const Sigue = () => <Svg width="18" height="18" strokeWidth="2.6"><path d="m9 5 7 7-7 7" /></Svg>
+export const Tuerca = () => <Svg><path d="M10.3 3.5h3.4l.5 2.6 1.5.9 2.5-.9 1.7 3-2 1.7v1.8l2 1.7-1.7 3-2.5-.9-1.5.9-.5 2.6h-3.4l-.5-2.6-1.5-.9-2.5.9-1.7-3 2-1.7v-1.8l-2-1.7 1.7-3 2.5.9 1.5-.9.5-2.6Z" /><circle cx="12" cy="11.7" r="2.7" /></Svg>
 export const Marcador = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M6.5 4h11v16.5L12 16.2l-5.5 4.3Z" /></Svg>
 export const Puntos = () => <Svg><circle cx="5" cy="12" r="1.6" fill="currentColor" /><circle cx="12" cy="12" r="1.6" fill="currentColor" /><circle cx="19" cy="12" r="1.6" fill="currentColor" /></Svg>
 export const Listo = () => <Svg width="18" height="18" strokeWidth="3.2"><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>
 export const Callado = () => <Svg width="16" height="16"><path d="M6 16.5V11a6 6 0 0 1 9.5-4.9M18 10.5v6M4 16.5h12.5M10 20h4M4 4l16 16" /></Svg>
+export const Musica = ({ callada }) => <Svg><path d={callada ? 'M9 17V9.5M9 5.2 19 3v10.5M4 4l16 16' : 'M9 17.5V5.2L19 3v12.3'} /><ellipse cx="6.3" cy="17.5" rx="2.7" ry="2.3" />{!callada && <ellipse cx="16.3" cy="15.3" rx="2.7" ry="2.3" />}</Svg>
 export const Mas = () => <Svg><path d="M12 5v14M5 12h14" /></Svg>
 export const Perfil = ({ lleno }) => <Svg><circle cx="12" cy="8" r="4" fill={relleno(lleno)} /><path fill={relleno(lleno)} d="M4 20.5c.6-4.2 3.8-6.5 8-6.5s7.4 2.3 8 6.5H4Z" /></Svg>
 export const Mensaje = ({ lleno }) => <Svg><path fill={relleno(lleno)} d="M4 5h16v11.5h-8.5L7 20.5v-4H4V5Z" /></Svg>

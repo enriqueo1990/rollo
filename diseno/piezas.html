@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<!-- Muestrario de las piezas comunes de las historias. Con `npx vite`: /diseno/piezas.html, o ?t=2 para verlo quieto en el segundo 2 y &solo=barca para filtrar. -->
+<head>
+<meta charset="utf-8">
+<title>Piezas de las historias</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 10px; display: flex; flex-wrap: wrap; gap: 14px; background: #fff; font: 700 14px system-ui; height: auto; overflow: auto; position: static; }
+  figure { margin: 0; max-width: 100%; overflow-x: auto; } figure > div { position: relative; overflow: hidden; margin-top: 4px; } figure > div > div { position: absolute; bottom: 0; left: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import '/src/estilos.css'
+  import { montar } from '/src/lib/escenario.js'
+  import { MUESTRAS } from './piezas.js'
+  const q = new URLSearchParams(location.search), H = 857 // así una unidad del dibujo es un píxel
+  document.documentElement.style.cssText = 'overflow:auto;height:auto'
+  const escenas = MUESTRAS.filter((m) => m.nombre.toLowerCase().includes((q.get('solo') ?? '').toLowerCase())).map(({ nombre, ancho, armar }) => {
+    const fig = document.createElement('figure')
+    fig.innerHTML = `${nombre}<div style="width:${ancho}px;height:350px"><div style="width:${ancho}px;height:${H}px"><div class="escenario"></div></div></div>`
+    document.body.append(fig)
+    return montar(fig.querySelector('.escenario'), armar, { W: ancho, H })
+  })
+  const pintar = (t) => escenas.forEach((e) => e.pintar(t))
+  if (q.has('t')) pintar(+q.get('t'))
+  else requestAnimationFrame(function cada(ms) { pintar((ms / 1000) % 8); requestAnimationFrame(cada) })
+</script>
+</body>
+</html>

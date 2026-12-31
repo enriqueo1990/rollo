@@ -1,0 +1,12 @@
+/* @modulo compartir.jsx */
+/* ── Compartir ── */
+.vista { display: grid; place-items: center; height: min(34dvh, 330px); }
+.vista img { max-width: 100%; max-height: min(34dvh, 330px); border-radius: var(--r-2); display: block; box-shadow: var(--sombra-2); -webkit-touch-callout: default; user-select: auto; }
+.vista p { color: var(--tenue); text-align: center; }
+.salidas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.salidas button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-size: var(--letra-2); font-weight: var(--peso-fuerte); text-align: left; line-height: 1.15; }
+.salidas svg { flex: none; color: var(--accion); }
+.salidas :disabled { opacity: .5; }
+.vista ~ details .segmentos { margin: 0 0 12px; }
+
+@media (max-height: 700px) { .vista, .vista img { max-height: 26dvh; height: auto; } }

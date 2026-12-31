@@ -1,0 +1,52 @@
+/* @modulo panel.jsx */
+/* ── Administración (…/#admin) ── Una página entera, aparte de la app. */
+.admin { --nuevos: #1f7fae; --vuelven: #d9722b; position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain; background: var(--fondo); padding: 0 max(16px, calc(50% - 620px)) calc(env(safe-area-inset-bottom) + 40px); }
+.admin > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px 12px; margin: 0 -16px 16px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: var(--fondo); border-bottom: 1px solid var(--linea); }
+.admin h1 { font-size: var(--letra-5); margin-right: auto; }
+.admin > header .menor { white-space: nowrap; }
+.admin > header .boton { min-height: var(--toque); padding: 8px 18px; }
+.admin h2 { font-size: var(--letra-4); }
+.admin .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 0 0 14px; }
+.admin .cifras > div, .admin .tablero > section { background: var(--superficie); box-shadow: var(--sombra-1); border-radius: var(--r-3); padding: 16px 18px; }
+.admin dt { color: var(--tenue); font-size: var(--letra-2); line-height: 1.2; }
+.admin dd { margin: 0; }
+.admin .cifra { font-size: var(--cifra); font-weight: var(--peso-titulo); line-height: 1.1; }
+.admin .cifras [data-alerta] { box-shadow: inset 0 0 0 2px var(--peligro); }
+.admin .cifras [data-alerta] .cifra { color: var(--peligro); }
+.admin .tablero { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.admin .tablero > section { grid-column: span 2; display: grid; align-content: start; gap: 10px; }
+.admin .tablero > .ancha { grid-column: span 3; }
+.admin .tablero > .entera { grid-column: 1 / -1; }
+@media (max-width: 999px) { .admin .tablero > section { grid-column: span 3; } .admin .tablero > .ancha { grid-column: 1 / -1; } }
+@media (max-width: 699px) {
+  .admin .tablero > section { grid-column: 1 / -1; }
+  .admin .cifras { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .admin .cifras > div { padding: 12px 14px; }
+  .admin .cifras > :first-child { grid-column: 1 / -1; }
+  .admin > header { flex-wrap: wrap; }
+  .admin > header .menor { order: 1; width: 100%; }
+}
+.barras { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); height: 150px; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--marco); touch-action: pan-y; }
+.barras i { display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 2px; padding: 0 1px; min-height: 0; }
+.barras b { width: 100%; max-width: 24px; flex: none; }
+.barras b:first-child { border-radius: 4px 4px 0 0; }
+.barras [data-elegido] { background: var(--suave); }
+.barras .tope { position: absolute; top: 2px; left: 0; color: var(--tenue); font-size: var(--letra-1); line-height: 1; pointer-events: none; }
+.admin .eje { display: flex; justify-content: space-between; margin-top: -6px; color: var(--tenue); font-size: var(--letra-1); }
+.admin .leyenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--letra-2); }
+.admin .leyenda i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
+.admin table { width: 100%; border-collapse: collapse; }
+.admin th, .admin td { padding: 7px 0; border-bottom: 1px solid var(--linea); text-align: left; }
+.admin th { color: var(--tenue); font-size: var(--letra-1); line-height: 1.2; vertical-align: bottom; }
+.admin :is(th, td):not(:first-child) { padding-left: 10px; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.uso li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--linea); }
+.uso li span { min-width: 0; overflow-wrap: anywhere; }
+.uso small, .uso time { color: var(--tenue); font-size: var(--letra-1); white-space: nowrap; }
+.admin .nuevas { columns: 270px; column-gap: 32px; }
+.admin .nuevas li { break-inside: avoid; }
+.reparto li { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 2.4em; align-items: center; gap: 10px; padding: 5px 0; line-height: 1.2; }
+.reparto[data-largo] li { grid-template-columns: minmax(0, 13em) 1fr 2.4em; }
+@media (max-width: 699px) { .reparto[data-largo] li { grid-template-columns: 1fr auto; gap: 4px 10px; } .reparto[data-largo] i { grid-area: 2 / 1 / auto / -1; } }
+.reparto i { height: 14px; }
+.reparto b { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--nuevos); }
+.reparto strong { text-align: right; font-variant-numeric: lining-nums tabular-nums; }

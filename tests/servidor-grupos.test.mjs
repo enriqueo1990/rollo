@@ -162,6 +162,24 @@ test('grupo: avisos a cada uno, salvo a quien lo silenció o no se ve con quien 
   assert.deepEqual([(await lista('beto')).silencio, (await lista('beto')).nuevos], [true, 2])
 })
 
+test('una historia entera se manda a un amigo y a un grupo, y no sirve para guardar', async () => {
+  const { t, id, g, entra } = await grupoDe('gh', ['beto'])
+  await entra('beto')
+  const ref = 'historia:goliat'
+  assert.ok((await api('enviar', { token: t.ana, con: 'gh.beto', ref, texto: 'Para los chicos' })).id)
+  assert.ok((await g('enviarGrupo', 'ana', { ref })).id)
+  const ultimo = (r) => { const m = r.mensajes.at(-1); return [m.ref, m.texto, m.vista] }
+  assert.deepEqual(ultimo(await api('chat', { token: t.beto, con: 'gh.ana' })), [ref, 'Para los chicos', null])
+  assert.deepEqual(ultimo(await g('chatGrupo', 'beto')), [ref, '', null])
+  for (const mala of ['historia:', 'historia:Goliat', 'historia:a.b', 'historia:<b>', `historia:${'a'.repeat(21)}`, 'historia:goliat\n']) {
+    const r = await api('enviar', { token: t.ana, con: 'gh.beto', ref: mala })
+    // El salto de línea del final se recorta como en cualquier campo.
+    if (!mala.endsWith('\n')) assert.equal(r.estado, 400, mala)
+  }
+  assert.equal((await api('sincronizar', { token: t.ana, cambios: [{ ref, t: 100, si: true }] })).estado, 400)
+  assert.equal((await api('ponerHoy', { token: t.ana, ref })).estado, 400)
+})
+
 test('una base de antes: las rechazadas esperan 30 días desde que se actualiza', async () => {
   const gala = await alta('rec.gala'); const hugo = await alta('rec.hugo'); const ines = await alta('rec.ines')
   for (const con of ['rec.hugo', 'rec.ines']) await api('enviar', { token: gala, con, ref: 'JHN.6.35' })

@@ -7,6 +7,7 @@ import { arte, NOMBRES_MOTIVO } from './lib/arte.js'
 import { useCuenta } from './lib/api.js'
 import { PLANES } from './datos/planes.js'
 import { HISTORIAS } from './datos/historias.js'
+import { ESCENAS } from './escenas/lista.js'
 import { primerNombre } from './datos/reacciones.js'
 import { hash } from './lib/azar.js'
 import { pasajeDelDia } from './lib/dia.js'
@@ -23,6 +24,7 @@ import { EntradaJuego } from './juego.jsx'
 const SECCIONES = [['hoy', 'Hoy'], ['temas', 'Temas'], ['libros', 'Libros'], ['lecturas', 'Lecturas']]
 const PRUEBAS = ['Juan 3:16', 'Salmos 23', 'paz', 'perdón', 'buen pastor']
 const colores = (p) => ({ background: p.campo, color: p.tinta })
+const papeles = (p) => ({ '--campo': p.campo, '--tinta': p.tinta, '--hondo': p.hondo })
 
 // El paisaje de la tarjeta de hoy se arma tan ancho como ella: si solo se agrandara, en una pantalla ancha se vería apenas el suelo.
 const ANCHOS = [['(min-width: 700px)', 2900], ['(min-width: 520px)', 2000]].map(([q, W]) => [matchMedia(q), W])
@@ -31,6 +33,10 @@ const alCambiarAncho = (f) => { ANCHOS.forEach(([m]) => m.addEventListener('chan
 
 const Arte = ({ motivo, p, semilla, W = 420, caja }) => (
   <svg viewBox={caja} preserveAspectRatio="xMidYMax slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(motivo, p, hash(semilla), W) }} />
+)
+// Un recorte angosto de paisaje, para que cada lectura tenga su cara.
+const Paisaje = ({ p, semilla }) => (
+  <svg viewBox="120 0 180 300" preserveAspectRatio="xMidYMax slice" style={{ background: p.campo }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: arte(NOMBRES_MOTIVO[hash(semilla) % NOMBRES_MOTIVO.length], p, hash(semilla), 420) }} />
 )
 const Avance = ({ van, de }) => <i className="avance" style={{ '--va': van / de }} />
 
@@ -64,7 +70,7 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, se
           <Buscador valor={busca} cambiar={buscar} />
           {activo && <button className="cancelar" onClick={cancelar}>Cancelar</button>}
         </div>
-        {!activo && <div className="secciones" style={{ '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>}
+        {!activo && <div className="segmentos" role="group" aria-label="Qué explorar" style={{ '--n': SECCIONES.length, '--va': SECCIONES.findIndex(([id]) => id === seccion) }}>{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={() => cambiar(id)}>{n}</button>)}</div>}
       </div>
       {busca.trim() ? <Resultados texto={busca} abrirHistoria={abrirHistoria} abrirTema={(id) => abrirHoja({ tipo: 'tema', id })} abrirPasaje={abrirPasaje} leerDesde={leerDesde} />
         : activo ? <section className="pruebas"><h2>Prueba con</h2><div>{PRUEBAS.map((t) => <button key={t} className="pastilla" onClick={() => buscar(t)}>{t}</button>)}</div></section>
@@ -90,12 +96,12 @@ function Hoy({ abrirHoy, abrir, leerDesde, abrirHoja }) {
   const aMedias = Object.keys(PLANES).filter((id) => planes[id]?.length && planes[id].length < PLANES[id].dias.length)
   return (
     <>
-      <button className="de-hoy" onClick={() => abrirHoy(hoy)} style={colores(p)}>
+      <button className="tarjeta-hoy" onClick={() => abrirHoy(hoy)} style={colores(p)}>
         <span><small>Pasaje de hoy</small>{texto !== '' && <strong>{texto}</strong>}<b>{nombreRef(hoy)}</b></span>
         <Arte motivo={NOMBRES_MOTIVO[hash(hoy) % NOMBRES_MOTIVO.length]} p={p} semilla={hoy} W={W} caja={`0 60 ${W} 300`} />
       </button>
       <section><h2>¿Cómo llegas hoy?</h2>
-        <div className="animos">{ANIMOS.map(([frase, id]) => <button key={id} style={colores(PALETAS[TEMA[id].color])} onClick={() => abrir(id)}>{frase}</button>)}</div>
+        <div className="animos">{ANIMOS.map(([frase, id]) => <button key={id} style={papeles(PALETAS[TEMA[id].color])} onClick={() => abrir(id)}><i className="color" />{frase}</button>)}</div>
       </section>
       <section><h2>{leyo || aMedias.length || lecturas.length ? 'Sigue donde quedaste' : 'Empieza a leer'}</h2>
         <ul className="seguimos">
@@ -117,7 +123,7 @@ function Temas({ abrirHoja }) {
   const sigue = TEMAS.filter((t) => temas.includes(t.id)).map((t) => t.nombre)
   return (
     <>
-      <p className="entrada">{!sigue.length ? 'Toca uno para ver qué trae. Con los que sigas se arma Para ti.' : sigue.length < 4 ? `Sigues ${new Intl.ListFormat('es').format(sigue)}. Con eso se arma Para ti.` : `Sigues ${sigue.length} temas. Con ellos se arma Para ti.`}</p>
+      <p className="entrada">{!sigue.length ? 'Toca uno para ver qué trae. Con los que sigas se arma Para\u00a0ti.' : sigue.length < 4 ? `Sigues ${new Intl.ListFormat('es').format(sigue)}. Con eso se arma Para\u00a0ti.` : `Sigues ${sigue.length} temas. Con ellos se arma Para\u00a0ti.`}</p>
       {GRUPOS.map(([nombre, ids]) => (
         <section key={nombre}><h2>{nombre}</h2>
           <ul className="temas">{ids.map((id) => {
@@ -145,7 +151,7 @@ export function HojaTema({ id, cerrar, abrir }) {
       <div className="portada" style={colores(p)}><Arte motivo={t.motivo} p={p} semilla={id} W={1240} caja="0 60 1240 300" /><span>{t.refs.length} pasajes</span></div>
       <div className="botones">
         <button className="boton" onClick={() => abrir(id)}>Empezar a deslizar</button>
-        <button className="pastilla" aria-pressed={sigue} onClick={() => { seguirTema(id); pronto() }}>{sigue && <Listo />}{sigue ? 'Siguiendo' : 'Seguir'}</button>
+        <button className="boton claro" aria-pressed={sigue} onClick={() => { seguirTema(id); pronto() }}>{sigue && <Listo />}{sigue ? 'Siguiendo' : 'Seguir'}</button>
       </div>
       <ul className="hallados">{t.refs.slice(0, 3).map((ref) => <Muestra key={ref} refe={ref} abrir={() => abrir(id, ref)} />)}</ul>
     </Hoja>
@@ -171,8 +177,8 @@ function Libros({ abrirHoja }) {
           <ul className="estante">{LIBROS.slice(LIBROS.indexOf(LIBRO[desde]), LIBROS.indexOf(LIBRO[hasta]) + 1).map((l) => {
             const n = leidosDe(l, capitulos)
             return (
-              <li key={l.codigo}><button style={colores(PALETAS[color])} onClick={() => abrirHoja({ tipo: 'libro', id: l.codigo })} aria-label={n ? `${l.nombre}, ${n} de ${l.capitulos} leídos` : l.nombre}>
-                {l.nombre}{n > 0 && <Avance van={n} de={l.capitulos} />}
+              <li key={l.codigo}><button style={papeles(PALETAS[color])} onClick={() => abrirHoja({ tipo: 'libro', id: l.codigo })} aria-label={n ? `${l.nombre}, ${n} de ${l.capitulos} leídos` : l.nombre}>
+                <span className="sello-libro">{l.abrev}</span>{l.nombre.replace(' ', '\u00a0')}{n > 0 && <Avance van={n} de={l.capitulos} />}
               </button></li>
             )
           })}</ul>
@@ -254,12 +260,12 @@ const A_LA_VISTA = 4
 function Historias({ abrir }) {
   const { historiasLeidas } = useGuardado()
   const [todas, setTodas] = useState(false)
-  const lista = HISTORIAS.map((h, i) => [h, PALETAS[(i * 3) % PALETAS.length]]).sort(([a], [b]) => !!historiasLeidas[a.id] - !!historiasLeidas[b.id])
+  const lista = HISTORIAS.map((h) => [h, PALETAS[ESCENAS[h.id].color]]).sort(([a], [b]) => !!historiasLeidas[a.id] - !!historiasLeidas[b.id])
   return (
     <section><h2>Historias</h2>
-      <ul className="temas">{lista.slice(0, todas ? undefined : A_LA_VISTA).map(([h, p]) => (
+      <ul className="temas historias">{lista.slice(0, todas ? undefined : A_LA_VISTA).map(([h, p]) => (
         <li key={h.id}><button style={colores(p)} onClick={() => abrir(h.id)}>
-          <Arte motivo={h.motivo} p={p} semilla={h.id} caja="0 0 420 360" />
+          <img src={`${import.meta.env.BASE_URL}historias/${h.id}.webp`} alt="" width="864" height="540" loading="lazy" decoding="async" />
           <strong>{h.titulo}</strong>
           {historiasLeidas[h.id] && <span className="sigues" style={{ background: p.tinta, color: p.campo }}><Listo /><span className="solo-lector">Leída</span></span>}
         </button></li>
@@ -272,10 +278,13 @@ function Historias({ abrir }) {
 function Plan({ id, van, detalle, abrir }) {
   const plan = PLANES[id], total = plan.dias.length
   return (
-    <li><button onClick={abrir} style={colores(PALETAS[hash(id) % PALETAS.length])}>
-      <strong>{plan.nombre}</strong><span>{detalle}</span>
-      <span className="tramos-plan" aria-hidden="true">{plan.dias.map((_, i) => <i key={i} data-hecho={i < van || undefined} />)}</span>
-      <em>{van === total ? 'Terminada' : van ? `Vas por ${van} de ${total}` : `${total} capítulos`}</em>
+    <li><button onClick={abrir}>
+      <Paisaje p={PALETAS[hash(id) % PALETAS.length]} semilla={id} />
+      <span>
+        <strong>{plan.nombre}</strong><small>{detalle}</small>
+        <span className="tramos" aria-hidden="true">{plan.dias.map((_, i) => <i key={i} data-hecho={i < van || undefined} />)}</span>
+        <em>{van === total ? 'Terminada' : van ? `Vas por ${van} de ${total}` : `${total} capítulos`}</em>
+      </span>
     </button></li>
   )
 }

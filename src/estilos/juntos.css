@@ -1,0 +1,16 @@
+/* @modulo juntos.jsx */
+/* ── Leer juntos ── */
+.lectura { display: grid; gap: 10px; }
+.lectura li { padding: 14px 16px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); display: grid; gap: 8px; overflow-wrap: anywhere; }
+.lectura [data-leido] { background: var(--suave); box-shadow: none; }
+.lectura [data-leido] h3 { display: flex; justify-content: space-between; }
+.lectura [data-leido] h3::after { content: '✓'; color: var(--accion); }
+.hoja .lectura h3 { font-size: var(--letra-3); }
+.cierre { display: grid; gap: 12px; }
+.lomas { position: relative; height: 74px; border-radius: var(--r-3); overflow: hidden; background: var(--suave); }
+.lomas i { position: absolute; bottom: -60px; width: 66%; height: 120px; border-radius: 50%; animation: juntarse .5s var(--curva); }
+.lomas i:first-child { left: -6%; }
+.lomas i:last-child { right: -6%; --desde: 100%; }
+@keyframes juntarse { from { transform: translateX(var(--desde, -100%)); } }
+
+@media (prefers-reduced-motion: reduce) { .lomas i { animation: none; } }

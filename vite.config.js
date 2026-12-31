@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { A_MANO, LOCALES, cortar } from './src/lib/biblia.js'
 import { leerRef } from './src/lib/ref.js'
+import { ponerPortada, portadaCarga } from './scripts/portada-carga.mjs'
 
 // biblia/<versión>/temas.json: el texto de los pasajes que trae Para ti.
 function pasajesDeTemas() {
@@ -35,11 +36,11 @@ function pasajesDeTemas() {
 const datosAvisos = {
   name: 'datos-avisos',
   async generateBundle() {
-    const [{ LIBRO }, { CITAS }, { CON_PAGINA }, { DEL_DIA }] = await Promise.all(['datos/libros', 'datos/citas', 'lib/enlace', 'lib/dia'].map((m) => import(pathToFileURL(`${process.cwd()}/src/${m}.js`))))
+    const [{ LIBRO }, { CITAS }, { CON_PAGINA }, { DEL_DIA }, { HISTORIAS }] = await Promise.all(['datos/libros', 'datos/citas', 'lib/enlace', 'lib/dia', 'datos/historias'].map((m) => import(pathToFileURL(`${process.cwd()}/src/${m}.js`))))
     this.emitFile({ type: 'asset', fileName: 'avisos.json', source: JSON.stringify({
       libros: Object.fromEntries(Object.entries(LIBRO).map(([id, l]) => [id, l.nombre])),
       citas: Object.fromEntries(CITAS.map((c) => [c.id, [c.autor, c.pregunta ?? c.texto]])),
-      paginas: [...CON_PAGINA], dias: DEL_DIA,
+      paginas: [...CON_PAGINA], dias: DEL_DIA, historias: Object.fromEntries(HISTORIAS.map((h) => [h.id, h.titulo])),
     }) })
   },
 }
@@ -64,13 +65,20 @@ const arranque = {
   },
 }
 
+const portada = {
+  name: 'portada-de-carga',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: async (pagina) => ponerPortada(pagina, await portadaCarga()) },
+}
+
 export default defineConfig({
   base: './',
-  plugins: [datosAvisos, arranque,
+  plugins: [datosAvisos, arranque, portada,
     react(),
     pasajesDeTemas(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer', // sin esto, la página espera ese archivo antes de mostrar la portada
       includeManifestIcons: false,
       includeAssets: ['icono.svg', 'icono-180.png'],
       manifest: {
@@ -100,6 +108,11 @@ export default defineConfig({
           urlPattern: /\/biblia\/.*\.json$/,
           handler: 'StaleWhileRevalidate',
           options: { cacheName: 'biblia' },
+        }, {
+          // Las portadas de las historias quedan guardadas después de verlas una vez.
+          urlPattern: /\/historias\/.*\.webp$/,
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'historias' },
         }, {
           // Capítulos de las versiones con derechos: como mucho una semana en el teléfono.
           urlPattern: ({ url }) => url.pathname.endsWith('/biblia.php'),

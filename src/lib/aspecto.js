@@ -27,10 +27,10 @@ const RACHA = { campo: '#0c2238', tinta: '#fff6e3', a: '#ffc64a', b: '#ff7a59', 
 
 export function aspecto(u, s) {
   const n = u.base + s
-  const motivo = (s === 0 && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)]
+  const motivo = ((s === 0 || u.historia) && u.motivo) || NOMBRES_MOTIVO[modulo(n * 5, NOMBRES_MOTIVO.length)]
   return {
     motivo,
-    paleta: u.tipo === 'fin' ? RACHA : u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[modulo(n * 3, PALETAS.length)],
+    paleta: u.tipo === 'fin' ? RACHA : u.tipo === 'cita' ? EN_BLANCO[modulo(n * 3, EN_BLANCO.length)] : PALETAS[u.color ?? modulo(n * 3, PALETAS.length)],
     // El mismo pasaje se ve distinto cada vez que pasa; la receta guarda cuál le tocó.
     semilla: marcar(u.semilla + n * 7919),
   }

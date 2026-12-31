@@ -27,6 +27,13 @@ npm test
 | `src/lib/arte.js` | Paisajes generados; si el pasaje no está en el mapa, eligen motivo según sus palabras |
 | `src/lib/capas.js` | Los doce paisajes por capas: cielo, encuadre y algo al frente. Para no cambiar tarjetas ya guardadas, un dibujo nuevo lleva otra marca en la semilla |
 | `src/datos/escenas.js` | Mapa: qué paisaje lleva cada pasaje de los temas y los más conocidos |
+| `src/lib/escenario.js` | Las historias ilustradas: una escena de papel, detrás de las tarjetas, que avanza con el dedo. Al moverla solo cambian `transform` y `opacity` |
+| `src/escenas/` | Una escena por historia. `lista.js` dice cuáles hay; cada una se baja aparte. Los tiempos son partes de la historia: 3.5 es la mitad de la cuarta. `hitos` dice en qué momento está la escena al terminar la frase que nombra cada cosa; `cambios`, dónde no puede terminar ninguna porque ahí cambia el plano. Una historia nueva: se escribe su archivo (`armar`, `hitos`, `cambios`), se anota en `lista.js`, y `tests/escenas.test.mjs` la revisa en todas las versiones. Para verlas por momentos: `npx vite` y abrir `/diseno/escenas.html?historia=goliat&t=0,0.5,1`. Jesús se dibuja con `jesus()`, de `maestro.js`: siempre con la misma ropa, sin rasgos en la cara, y nadie más lleva ese manto azul |
+| `src/lib/enlace.js` | Los enlaces que se comparten: pasajes, historias enteras (`/p/historia-goliat/`) e invitaciones. Una historia viaja por enlaces y mensajes como `historia:goliat`; el servidor acepta esa forma solo en los mensajes, así que se sube antes que la app |
+| `src/escenas/portadas.js` | Qué momento de cada escena va de portada en Explorar. También es la vista previa de su enlace y su tarjeta en el chat. Las imágenes quedan en `public/historias/`; si cambia una escena, `node scripts/portadas.mjs` las vuelve a sacar (una prueba avisa) |
+| `src/escenas/musica.js`, `src/lib/musica.js` | La música de fondo de las historias, sin archivos: la hace el teléfono. El primero dice qué suena: los climas (calma, tensión, asombro…) y en qué momento de cada historia entra cada uno, con los mismos tiempos que la escena. El segundo la toca. Se silencia desde la historia o en Ajustes. Una historia nueva necesita su línea en `PARTITURA` (`tests/musica.test.mjs` avisa) |
+| `src/escenas/{libro,lago}.js` | `libro.js` arma los cuadros de una historia, que suben y bajan como en un libro desplegable; `lago.js` es el agua, el viento y la lluvia de las dos historias en la barca |
+| `src/escenas/{papel,gente,animales,objetos,paisaje}.js` | Las piezas que comparten las historias: personas con posturas y gestos, multitudes, animales que caminan, barca, casas, cueva, plantas. Se ven todas, en movimiento, en `/diseno/piezas.html`, y ahí mismo está cómo se usa cada una (`diseno/piezas.js`) |
 | `src/lib/fuentes.js` | Qué tarjeta viene después. Aquí se suman otros contenidos |
 | `src/pantallas-extra.js` | Todo lo que no es el rollo; se baja aparte, después de la primera tarjeta |
 | `vite.config.js` | Arma `biblia/<versión>/temas.json`, con el texto de los pasajes de los temas en un solo archivo |
@@ -43,9 +50,13 @@ Las placas y la foto de perfil para redes salen de `scripts/redes.mjs`; los vide
 
 Los videos de promoción se hacen con `scripts/video/hacer.sh`; cómo armar otro, en `scripts/video/LEEME.md`.
 
+### Diseño
+
+El sistema se llama «Papel recortado» y está explicado en [`diseno/SISTEMA.md`](diseno/SISTEMA.md). Para verlo con todas las piezas funcionando, en claro y en oscuro: `npx vite` y abrir `/diseno/sistema.html`. Colores, letra, espacio y movimiento salen de `src/estilos/tokens.css`; una prueba avisa si algo se los saltea.
+
 ## Servidor
 
-`servidor/desplegar.sh` sube la API. Las denuncias se avisan por correo y se revisan en el servidor con `denuncias.php`. El filtro de insultos está en `fea()`; una prueba comprueba que no frene ningún versículo. Para desarrollar: `npm run api` en una terminal, `npm run dev -- --port 5199` en otra y, la primera vez, `npm run ejemplo` para tener dos cuentas que ya conversan. Los avisos usan Web Push; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Los teléfonos de ayuda están en `src/datos/ayuda.js`, cada uno con su fuente: repasarlos cada seis meses. Si alguien no dejó correo, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
+`servidor/desplegar.sh` sube la API. Las denuncias se avisan por correo y se revisan en el servidor con `denuncias.php`. El filtro de insultos está en `fea()`; una prueba comprueba que no frene ningún versículo. Para desarrollar: `npm run api` en una terminal, `npm run dev -- --port 5199` en otra y, la primera vez, `npm run ejemplo` para tener dos cuentas que ya conversan. Los avisos usan Web Push y salen de a 50 si PHP tiene la extensión `curl`, y si no, de a uno; la llave se crea sola en `/home/rollo/datos/avisos.pem` y, si se pierde, cada persona tiene que volver a activarlos. Los correos para recuperar la contraseña salen por Brevo; la clave va en `/home/rollo/datos/brevo.clave`. Los teléfonos de ayuda están en `src/datos/ayuda.js`, cada uno con su fuente: repasarlos cada seis meses. El correo se confirma con un enlace (hasta 150 por día entre todos, para que siempre quede lugar en Brevo para recuperar contraseñas: `CONFIRMAN`); quien no quiere dejarlo puede crear un código de recuperación. Si alguien no tiene ninguno de los dos, en el servidor: `sudo -u rollo php /home/rollo/clave.php usuario`.
 
 ## Textos
 
