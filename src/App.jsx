@@ -27,6 +27,7 @@ import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
 import { ofrecerAvisos } from './lib/avisos.js'
 import { contarVisita, redDe } from './lib/visita.js'
+import { fondoDelTema, ponerTema, seguirTelefono } from './lib/tema.js'
 import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
 
 iniciarSincronia()
@@ -180,10 +181,15 @@ export default function App() {
 
   useEffect(() => {
     // Safari toma el color de sus barras del fondo del documento.
-    const color = admin ? '#ffffff' : vista === 'inicio' ? paleta.campo : vista === 'perfil' ? paletaDe(yo?.usuario).campo : '#ffffff'
-    document.querySelector('meta[name=theme-color]').content = color
-    document.documentElement.style.background = document.body.style.background = color
-  }, [paleta, vista, yo?.usuario, admin])
+    const pintar = () => {
+      ponerTema(g.tema)
+      const color = !admin && vista === 'inicio' ? paleta.campo : !admin && vista === 'perfil' ? paletaDe(yo?.usuario).campo : fondoDelTema()
+      document.querySelector('meta[name=theme-color]').content = color
+      document.documentElement.style.background = document.body.style.background = color
+    }
+    pintar()
+    return seguirTelefono(pintar)
+  }, [paleta, vista, yo?.usuario, admin, g.tema])
 
   useEffect(() => {
     if (!aviso) return
