@@ -196,6 +196,16 @@ test('sin correo, un código devuelve la cuenta una sola vez', async () => {
   assert.equal((await usar({ codigo: 'x' })).estado, 429)
 })
 
+test('al crear la cuenta se puede pedir el código en lugar de dejar un correo', async () => {
+  const alCrear = (usuario, mas) => api('registro', { usuario, nombre: 'Nueva', clave, edad: true, ...mas })
+  const { token, yo, codigo } = await alCrear('naci.uno', { rescate: true })
+  assert.ok(token); assert.deepEqual([yo.rescate, yo.correo], [true, null])
+  assert.ok((await api('usarRescate', { usuario: 'naci.uno', codigo, nueva: 'otra-clave-de-prueba' })).token)
+  // Una app instalada antes no elige: su cuenta se crea igual, sin código.
+  const vieja = await alCrear('naci.dos', {})
+  assert.ok(vieja.token); assert.deepEqual([vieja.yo.rescate, 'codigo' in vieja], [false, false])
+})
+
 test('se entra y se recupera la contraseña también con el correo', async () => {
   brevoFalla = false
   const correo = 'Un.Correo.Bastante.Largo@prueba.test'

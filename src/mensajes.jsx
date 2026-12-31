@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useCuenta, cuenta, pedir, enviarA, charlas, salida, acceder, cambiarCorreo, pedirConfirmacion, crearRescate, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
+import { useCuenta, cuenta, pedir, enviarA, charlas, salida, acceder, entrarCon, cambiarCorreo, pedirConfirmacion, crearRescate, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
@@ -7,7 +7,7 @@ import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, burbujaDe } from './lib/aspecto.js'
 import { Hoja, Contacto, Espera, despedir } from './hojas.jsx'
-import { Fila, Interruptor, Seccion } from './sistema.jsx'
+import { Fila, Interruptor, Seccion, Segmentos } from './sistema.jsx'
 import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
@@ -132,8 +132,15 @@ function Olvido({ volver }) {
   )
 }
 
+const enfocar = (el) => { el?.focus(); el?.closest('.pantalla')?.scrollTo(0, 0) }
+
 // Se escribe como se quiera y queda como el servidor lo acepta.
 const deUsuario = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trimStart().replace(/\s+/g, '.').replace(/[^a-z0-9._]/g, '').slice(0, 20)
+
+const VUELVE = [
+  ['correo', 'Con mi correo', 'Te enviamos un enlace para volver a entrar.'],
+  ['codigo', 'Con un código', 'Te lo damos al crear la cuenta, para que lo guardes. No hace falta un correo.'],
+]
 
 function Entrada({ luego, mirar }) {
   const { invita } = useGuardado()
@@ -144,7 +151,20 @@ function Entrada({ luego, mirar }) {
   const [propio, setPropio] = useState(false)
   const [cifra] = useState(() => 10 + Math.floor(Math.random() * 90))
   const proponer = (nombre) => { if (propio) return; const n = deUsuario(primerNombre(nombre.trim())).slice(0, 17); setUsuario(n && `${n}${cifra}`) }
-  const { enviar, error, ocupado } = useEnvio((d) => acceder(nueva ? 'registro' : 'entrar', d))
+  const [vuelve, setVuelve] = useState('correo')
+  // Con código, primero se muestra: al entrar, la app sigue sola a la invitación o al chat y lo taparía.
+  const [recien, setRecien] = useState(null)
+  const { enviar, error, ocupado } = useEnvio(async (d) => {
+    if (!nueva) return acceder('entrar', d)
+    const r = await pedir('registro', { ...d, rescate: vuelve === 'codigo' })
+    if (r.codigo) setRecien(r); else entrarCon(r)
+  })
+  if (recien) return (
+    <div className="entrada-cuenta">
+      <div className="titular"><h1 ref={enfocar} tabIndex="-1">Tu código de recuperación</h1></div>
+      <Rescate codigo={recien.codigo} usuario={recien.yo.usuario} listo={() => entrarCon(recien)} />
+    </div>
+  )
   if (olvido) return <Olvido volver={() => { setOlvido(false); setNueva(false) }} />
   const invitado = luego?.tipo === 'conectar' && invita
   return (
@@ -161,7 +181,8 @@ function Entrada({ luego, mirar }) {
         {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" onChange={(e) => proponer(e.target.value)} /></label>}
         {nueva ? <Usuario value={usuario} onFocus={(e) => { if (!propio) e.target.select() }} onChange={(e) => { setPropio(true); setUsuario(deUsuario(e.target.value)) }} minLength={3} /> : <UsuarioOCorreo />}
         <Clave nueva={nueva}>Contraseña</Clave>
-        {nueva && <label>Correo, si quieres<small>Solo para recuperar tu contraseña. Nadie más lo ve</small><input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
+        {nueva && <Segmentos titulo="Si olvidas la contraseña" nombre="vuelve" valor={vuelve} opciones={VUELVE} cambiar={setVuelve} />}
+        {nueva && vuelve === 'correo' && <label>Tu correo<small>Solo para recuperar tu cuenta. Nadie más lo ve</small><input name="correo" type="email" required maxLength="254" autoComplete="email" /></label>}
         {nueva && <label className="acepto"><input name="edad" type="checkbox" required /><span>Tengo 13 años o más y acepto los <Terminos /> y el <Privacidad /></span></label>}
         {error}
         <button className="boton" disabled={ocupado}>{nueva ? 'Crear cuenta' : 'Entrar'}</button>

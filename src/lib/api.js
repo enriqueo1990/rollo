@@ -79,7 +79,8 @@ async function hacerPedido(accion, datos) {
   return salida
 }
 
-export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null, hoy: null, historias: [], lecturas: [] }); refrescar() }
+export const entrarCon = ({ token, yo }) => { poner({ token, yo, chats: null, hoy: null, historias: [], lecturas: [] }); refrescar() }
+export const acceder = async (accion, datos) => entrarCon(await pedir(accion, datos))
 export const urlFoto = (id) => `${URL_API}?foto=${id}`
 export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
 export const perfilDe = (con) => pedir('perfilDe', { con })

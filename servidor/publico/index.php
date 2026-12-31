@@ -771,15 +771,17 @@ function atender(array $e, string $ip): array {
         }
         $clave = claveNueva($e, 'clave');
         limitar("registro|$ip", 80, 3600);
+        // La app pide elegir correo o código. Aquí no se exige: las versiones ya instaladas no lo preguntan.
+        $codigo = empty($e['rescate']) ? null : nuevoRescate();
         try {
-            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado, terminos) VALUES (?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time(), TERMINOS]);
+            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, rescate, creado, terminos) VALUES (?, ?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, $codigo ? huellaRescate($codigo) : null, time(), TERMINOS]);
         } catch (PDOException $x) {
             if ($x->getCode() === '23000') fallar(409, 'Ese usuario ya está en uso. Prueba con otro');
             throw $x;
         }
         $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
         if ($correo) confirmarDespues($u['id']);
-        return abrirSesion($u);
+        return abrirSesion($u) + ($codigo ? ['codigo' => $codigo] : []);
     }
     if ($accion === 'entrar') {
         $usuario = usuarioOCorreo($e);
