@@ -3,7 +3,7 @@ import { useCuenta, cuenta, pedir, enviarA, charlas, salida, acceder, entrarCon,
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { HISTORIA, historiaDe } from './datos/historias.js'
-import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
+import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, oirAvisos, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, burbujaDe } from './lib/aspecto.js'
@@ -17,11 +17,13 @@ import { FilaPasaje } from './eco.jsx'
 import { esReaccion, primerNombre } from './datos/reacciones.js'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
-import { RuloVivo, Sticker } from './rulo-vivo.jsx'
+import { RuloVivo } from './rulo-vivo.jsx'
+import { PorUso, Sticker } from './sticker.jsx'
+import { usarSticker } from './lib/usados.js'
 import { Rulo } from './rulo.jsx'
 import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
 import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
-import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
+import { stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo, Callado } from './iconos.jsx'
 import { Invitacion } from './invitacion.jsx'
 import { CaraDeChat, CaraGrupo, Caras, ChatGrupo, claveDe, loUltimoDe, quienesEstan } from './grupos.jsx'
@@ -1031,15 +1033,15 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       if (abierto) t = setTimeout(vuelta, Date.now() - movido.current < 120000 ? 2000 : 6000)
     }
     // El aviso al teléfono llega antes que la próxima vuelta: trae el mensaje en ese momento.
-    const alAviso = (e) => { if (e.data?.refrescar) vuelta() }
+    const alAviso = (a) => { if (a.refrescar) vuelta() }
     vuelta()
     document.addEventListener('visibilitychange', vuelta)
-    navigator.serviceWorker?.addEventListener('message', alAviso)
+    const callar = oirAvisos(alAviso)
     return () => {
       abierto = false
       clearTimeout(t)
       document.removeEventListener('visibilitychange', vuelta)
-      navigator.serviceWorker?.removeEventListener('message', alAviso)
+      callar()
     }
   }, [traer])
   useEffect(() => { if (estado === 'amigos' && !bloqueado) charlas.set(con, { persona, mensajes, estado, orados, corazones, frases, hayMas }) }, [persona, mensajes, estado, orados, corazones, frases, hayMas, bloqueado])
@@ -1263,7 +1265,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       </div>
       {stickers && (
         <Hoja titulo="Stickers de Rulo" cerrar={() => setStickers(false)}>
-          <ul className="stickers">{STICKERS.map(([g, n]) => <li key={g}><button onClick={() => { mandar(codigoDe(g), aQuien); despedir(() => setStickers(false)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>)}</ul>
+          <ul className="stickers"><PorUso>{([g, n]) => <li key={g}><button onClick={() => { usarSticker(g); mandar(codigoDe(g), aQuien); despedir(() => setStickers(false)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>}</PorUso></ul>
         </Hoja>
       )}
       {mas && <HojaMas con={con} nombre={persona.nombre} cerrar={() => setMas(false)} listo={() => { setMas(false); traer() }} leerJuntos={() => { setMas(false); abrirHoja({ tipo: 'planes', con, nombre: persona.nombre }) }} />}

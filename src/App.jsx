@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil, Musica } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
+import { avisoTocado, oirAvisos, ofrecerAvisos, ponerNumero } from './lib/avisos.js'
 import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { conAparte } from './lib/aparte.js'
 import { HISTORIA, historiaDe } from './datos/historias.js'
@@ -26,7 +27,6 @@ import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
-import { ofrecerAvisos } from './lib/avisos.js'
 import { contarVisita, redDe } from './lib/visita.js'
 import { fondoDelTema, ponerTema, seguirTelefono } from './lib/tema.js'
 import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
@@ -385,8 +385,7 @@ export default function App() {
   const irAChat = (quien) => { setHoja(null); setCon(quien); setVista('mensajes') }
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
-    const oir = (e) => {
-      const { con: quien, hoy, dia, mia, eco, lista, grupo } = e.data ?? {}
+    const oir = ({ con: quien, hoy, dia, mia, eco, lista, grupo }) => {
       if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
       else if (eco) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'eco' }) }
       else if (mia) { setCon(null); setVista('mensajes'); refrescar().then(() => setHoja({ tipo: 'hoy', t: mia })) }
@@ -395,10 +394,10 @@ export default function App() {
       else if (lista) { setHoja(null); setCon(null); setVista('mensajes') }
       refrescar()
     }
-    navigator.serviceWorker?.addEventListener('message', oir)
-    return () => navigator.serviceWorker?.removeEventListener('message', oir)
+    avisoTocado().then((a) => a && oir(a))
+    return oirAvisos(oir)
   }, [])
-  useEffect(() => { if (chats) (nuevos ? navigator.setAppBadge?.(nuevos) : navigator.clearAppBadge?.())?.catch(() => {}) }, [chats, nuevos])
+  useEffect(() => { if (chats) ponerNumero(nuevos) }, [chats, nuevos])
   const confirmar = (codigo) => pedir('confirmarCorreo', { codigo }).then(() => { setAviso('Correo confirmado. Con él recuperas tu cuenta'); refrescar() }, (x) => setAviso(x.message))
   useEffect(() => { if (correoInicial) confirmar(correoInicial) }, [])
   useEffect(() => {
