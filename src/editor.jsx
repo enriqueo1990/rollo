@@ -244,7 +244,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         <input ref={archivo} type="file" accept="image/*" hidden onChange={elegirFoto} aria-label="Elegir foto de fondo" />
       </footer>
     {escribe && (
-        <div className="opciones" onClick={(ev) => ev.target === ev.currentTarget && setEscribe(null)}>
+        <div className="tres-puntos" onClick={(ev) => ev.target === ev.currentTarget && setEscribe(null)}>
           <form className="tu-texto" onSubmit={pegarTexto}>
             <label htmlFor="tu-texto">Tu texto</label>
             <input id="tu-texto" ref={campo} autoFocus autoComplete="off" enterKeyHint="done" maxLength={LARGO_FRASE} placeholder="Para Cami, con cariño" onInput={(ev) => { const hay = !!limpiarFrase(ev.target.value); if (hay !== escribe.hay) setEscribe({ ...escribe, hay }) }}

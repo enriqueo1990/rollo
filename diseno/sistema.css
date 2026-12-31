@@ -1,0 +1,79 @@
+/* Solo lo que acomoda la página del sistema. Las piezas y los valores son los de src/estilos. */
+html, body, #raiz { height: auto; min-height: 100%; overflow: visible; background: var(--fondo); }
+html { scroll-padding-top: 72px; }
+body { overflow-x: clip; }
+code { font: 700 14px/1.3 'Alegreya Sans', sans-serif; color: var(--accion); display: block; overflow-wrap: anywhere; }
+.ds-tapa { position: relative; background: var(--campo); color: var(--tinta); height: clamp(380px, 52vw, 560px); overflow: hidden; }
+.ds-tapa > div { position: relative; z-index: 1; max-width: 1120px; margin: auto; padding: clamp(36px, 6vw, 72px) max(20px, 4vw) 0; }
+.ds-tapa h1 { font-size: clamp(42px, 8vw, 84px); letter-spacing: -.02em; line-height: 1; }
+.ds-tapa p { max-width: 38ch; margin-top: 16px; font-size: clamp(20px, 2.4vw, 25px); line-height: 1.3; }
+.ds-tapa svg { position: absolute; inset: auto 0 0; width: 100%; height: 62%; }
+.ds-indice { position: sticky; top: 0; z-index: 2; display: flex; gap: 4px; padding: 8px max(20px, calc(50% - 540px)); overflow-x: auto; background: var(--superficie); box-shadow: var(--sombra-1); scrollbar-width: none; }
+.ds-indice a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 99px; color: inherit; font-weight: 700; text-decoration: none; }
+@media (hover: hover) { .ds-indice a:hover { background: var(--suave); } }
+.ds-cuerpo { max-width: 1120px; margin: auto; padding: 0 max(20px, 2vw) 80px; }
+.ds-bloque { padding-top: clamp(44px, 6vw, 76px); }
+.ds-bloque > h2 { font-size: clamp(29px, 4vw, 40px); letter-spacing: -.015em; margin-bottom: 12px; }
+.ds-bloque h3 { font-size: 21px; }
+.ds-nota { max-width: 66ch; margin-bottom: 24px; color: var(--tenue); }
+
+.ds-reglas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px 36px; margin-top: 24px; }
+.ds-reglas > div { border-top: 3px solid var(--accion); padding-top: 12px; }
+.ds-reglas dt { font-size: 21px; font-weight: 800; line-height: 1.15; }
+.ds-reglas dd { margin: 6px 0 0; color: var(--tenue); }
+
+.ds-colores { columns: 2 400px; column-gap: 40px; }
+.ds-colores section { break-inside: avoid; padding-bottom: 28px; }
+.ds-colores p { color: var(--tenue); font-size: 16px; margin-bottom: 12px; }
+.ds-colores li { display: grid; grid-template-columns: 58px 58px minmax(0, 1fr); align-items: center; margin-bottom: 8px; font-size: 16px; line-height: 1.25; }
+.ds-colores i { height: 48px; box-shadow: inset 0 0 0 1px rgb(110 140 150 / .45); }
+.ds-colores i:first-child { border-radius: 14px 0 0 14px; }
+.ds-colores i + i { border-radius: 0 14px 14px 0; }
+.ds-colores span { padding-left: 14px; }
+
+.ds-paletas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100% / 2 - 6px, 200px), 1fr)); gap: 12px; }
+.ds-paletas li { position: relative; height: 210px; border-radius: 20px; overflow: hidden; }
+.ds-paletas strong { position: absolute; z-index: 1; left: 16px; top: 13px; font-size: 18px; }
+.ds-paletas svg { position: absolute; inset: auto 0 0; width: 100%; height: 175px; }
+.ds-paletas span { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 2px #fff; }
+.ds-paletas i { flex: 1; height: 22px; }
+
+.ds-letras li { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 8px 32px; align-items: center; padding: 16px 0; border-top: 1px solid var(--linea); }
+.ds-letras span { font-size: 16px; line-height: 1.3; }
+.ds-letras small { display: block; font-size: 14px; color: var(--tenue); }
+.ds-letras b { line-height: 1.15; }
+
+.ds-medidas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 36px; }
+.ds-medidas p { font-size: 16px; color: var(--tenue); }
+.ds-medidas small { font-size: 14px; color: var(--tenue); line-height: 1.2; }
+.ds-espacios li { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 16px; }
+.ds-espacios i { height: 22px; border-radius: 3px; background: var(--accion); }
+.ds-esquinas { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 16px 12px; margin-top: 14px; }
+.ds-esquinas i { display: block; height: 72px; margin-bottom: 6px; background: var(--superficie); box-shadow: inset 0 0 0 2px var(--accion); }
+.ds-sombras { display: grid; gap: 18px; margin-top: 16px; }
+.ds-sombras li { padding: 14px 16px; border-radius: 20px; background: var(--superficie); }
+
+.ds-curvas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.ds-curva { display: grid; padding: 16px; border-radius: 20px; background: var(--superficie); box-shadow: var(--sombra-1); text-align: left; }
+.ds-curva small { color: var(--tenue); font-size: 16px; }
+.ds-curva span { margin-top: 14px; container-type: inline-size; height: 44px; }
+.ds-curva i { display: block; width: 44px; height: 44px; border-radius: 14px; background: var(--lampara); transition: translate .6s; }
+.ds-curva [data-va] { translate: calc(100cqw - 44px); }
+@media (prefers-reduced-motion: reduce) { .ds-curva i { transition: none; } }
+
+.ds-piezas { display: grid; gap: 40px; }
+.ds-pieza > p { max-width: 66ch; margin: 2px 0 12px; color: var(--tenue); }
+.ds-par { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.ds-mesa > .formulario { max-width: none; }
+.ds-mesa { display: grid; align-content: center; gap: 10px; padding: 20px; border-radius: 28px; background: var(--fondo); color: var(--texto); box-shadow: inset 0 0 0 1px rgb(110 140 150 / .28); }
+.ds-fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds-charla { display: grid; justify-items: start; gap: 8px; }
+.ds-charla [data-mio] { justify-self: end; }
+
+.ds-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 20px 8px; }
+.ds-iconos li { display: grid; justify-items: center; gap: 6px; }
+.ds-iconos small { font-size: 14px; color: var(--tenue); }
+.ds-rulo { display: flex; align-items: center; gap: 28px; }
+.ds-rulo p { max-width: 50ch; font-size: 20px; }
+.ds-rulo svg { flex: none; }
+@media (max-width: 600px) { .ds-letras li { grid-template-columns: minmax(0, 1fr); } .ds-colores li { grid-template-columns: 46px 46px minmax(0, 1fr); } }

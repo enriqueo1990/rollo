@@ -95,7 +95,7 @@ function Personas({ info, traer, quitar, invitado }) {
   const fila = (p) => (
     <li key={p.usuario}>
       <Retrato persona={(p.estado === 'amigos' && chats?.find((c) => c.usuario === p.usuario)) || p} medida={44} />
-      <p><strong>{p.nombre}</strong><span>@{p.usuario}{p.creador && ' · Administra'}</span></p>
+      <p><strong>{p.nombre}</strong><span>@{p.usuario}{p.creador && ', administra'}</span></p>
       {p.yo ? <span className="enviada">Tú</span>
         : p.estado === 'enviada' ? <span className="enviada">Enviada</span>
           : p.estado === 'bloqueado' ? <span className="enviada">Bloqueaste</span>
@@ -114,9 +114,9 @@ function Personas({ info, traer, quitar, invitado }) {
   const faltan = info.personas.filter((p) => !p.dentro && !(invitado && p.yo))
   return (
     <>
-      <h3 className="grupo-de">En el grupo · {dentro.length}</h3>
+      <h3 className="rotulo">En el grupo <span className="cuantos">{dentro.length}</span></h3>
       <ul className="personas">{dentro.map(fila)}</ul>
-      {faltan.length > 0 && <><h3 className="grupo-de">{invitado ? 'También invitados' : 'Todavía no aceptaron'} · {faltan.length}</h3><ul className="personas">{faltan.map(fila)}</ul></>}
+      {faltan.length > 0 && <><h3 className="rotulo">{invitado ? 'También invitados' : 'Todavía no aceptaron'} <span className="cuantos">{faltan.length}</span></h3><ul className="personas">{faltan.map(fila)}</ul></>}
       {info.personas.some((p) => p.estado === 'nueva') && <p className="menor">«Invitar» le envía una invitación para ser amigos. Hazlo solo si conoces a esa persona.</p>}
       {error && !a && <p className="error" role="alert">{error}</p>}
     </>
@@ -156,7 +156,7 @@ function HojaGrupo({ info, traer, cerrar, salir, denunciar }) {
           <ul className="opciones">
             {mio && lugar > 0 && <li><button onClick={() => setPaso('sumar')}>Invitar a otro amigo</button></li>}
             {mio && <li><button onClick={() => setPaso('nombre')}>Cambiar el nombre</button></li>}
-            <li><button disabled={ocupado} aria-pressed={info.silencio} onClick={hacer('silenciarGrupo', { valor: !info.silencio }, traer)}>{info.silencio ? 'Volver a recibir avisos' : 'Silenciar'}{info.silencio && <small>Los mensajes llegan, sin avisos en tu teléfono</small>}</button></li>
+            <li><button disabled={ocupado} aria-pressed={info.silencio} onClick={hacer('silenciarGrupo', { valor: !info.silencio }, traer)}><span>{info.silencio ? 'Volver a recibir avisos' : 'Silenciar'}{info.silencio && <small>Los mensajes llegan, sin avisos en tu teléfono</small>}</span></button></li>
             <li><button className="grave" onClick={() => setPaso('salir')}>Salir del grupo</button></li>
             {!mio && <li><button className="grave" onClick={denunciar}>Denunciar el grupo</button></li>}
           </ul>
@@ -404,7 +404,7 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
         <header>
           <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
           {dentro && <CaraGrupo id={id} medida={36} />}
-          <h1 tabIndex={-1}>{!info ? 'Grupo' : dentro ? info.nombre : 'Invitación a un grupo'}{dentro && <small>{`${cuantos} ${cuantos === 1 ? 'persona' : 'personas'}${info.silencio ? ' · Silenciado' : ''}`}</small>}</h1>
+          <h1 tabIndex={-1}>{!info ? 'Grupo' : dentro ? info.nombre : 'Invitación a un grupo'}{dentro && <small>{`${cuantos} ${cuantos === 1 ? 'persona' : 'personas'}${info.silencio ? ', silenciado' : ''}`}</small>}</h1>
           {dentro && <button className="icono" aria-label="Quiénes están y opciones" aria-haspopup="dialog" onClick={() => { traerInfo(); setHoja('grupo') }}><Puntos /></button>}
         </header>
       </div>

@@ -7,6 +7,7 @@ import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, burbujaDe } from './lib/aspecto.js'
 import { Hoja, Contacto, Espera, despedir } from './hojas.jsx'
+import { Fila, Interruptor, Seccion } from './sistema.jsx'
 import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
@@ -67,10 +68,10 @@ export function useEnvio(accion) {
 }
 
 const Clave = ({ children, name = 'clave', nueva }) => (
-  <label>{children}<input name={name} type="password" required minLength={nueva ? 8 : undefined} maxLength="72" autoComplete={nueva ? 'new-password' : 'current-password'} /></label>
+  <label>{children}{nueva && <small>Al menos 8 caracteres</small>}<input name={name} type="password" required minLength={nueva ? 8 : undefined} maxLength="72" autoComplete={nueva ? 'new-password' : 'current-password'} /></label>
 )
 const Usuario = (props) => (
-  <label>Usuario<input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
+  <label>Usuario<small>Así te encuentran tus amigos. De 3 a 20 letras o números</small><input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
 )
 // Para entrar sirve cualquiera de los dos.
 const UsuarioOCorreo = () => (
@@ -83,16 +84,15 @@ const Privacidad = () => <a href={`${import.meta.env.BASE_URL}privacidad.html`} 
 function Restablecer({ codigo, olvidarCodigo }) {
   const { enviar, error, ocupado } = useEnvio(async ({ nueva }) => { await acceder('restablecer', { codigo, nueva }); olvidarCodigo() })
   return (
-    <>
-      <h1>Contraseña nueva</h1>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>Contraseña nueva</h1></div>
       <form className="formulario" onSubmit={enviar}>
         <Clave name="nueva" nueva>Elige una contraseña</Clave>
-        <p className="menor">Al menos 8 caracteres.</p>
         {error}
         <button className="boton" disabled={ocupado}>Guardar y entrar</button>
       </form>
       <button className="enlace" onClick={olvidarCodigo}>Volver</button>
-    </>
+    </div>
   )
 }
 
@@ -102,22 +102,22 @@ function Olvido({ volver }) {
   const { enviar, error, ocupado } = useEnvio(async (d) => { await pedir('recuperar', d); setPedido(true) })
   const rescate = useEnvio((d) => acceder('usarRescate', d))
   if (conCodigo) return (
-    <>
-      <h1>Entrar con mi código</h1>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>Entrar con mi código</h1></div>
       <form className="formulario" onSubmit={rescate.enviar}>
         <UsuarioOCorreo />
         <label>Código de recuperación<input name="codigo" required maxLength="40" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck="false" /></label>
         <Clave name="nueva" nueva>Elige una contraseña nueva</Clave>
-        <p className="menor">Al menos 8 caracteres. El código sirve una sola vez.</p>
+        <p className="menor">El código sirve una sola vez.</p>
         {rescate.error}
         <button className="boton" disabled={rescate.ocupado}>Guardar y entrar</button>
       </form>
       <button className="enlace" onClick={() => setConCodigo(false)}>Volver</button>
-    </>
+    </div>
   )
   return (
-    <>
-      <h1>Olvidé mi contraseña</h1>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>Olvidé mi contraseña</h1></div>
       {pedido ? <p className="entrada" role="status">Si esa cuenta tiene un correo, te enviamos un enlace que sirve durante una hora. Mira también en el correo no deseado.</p> : (
         <form className="formulario" onSubmit={enviar}>
           <UsuarioOCorreo />
@@ -128,7 +128,7 @@ function Olvido({ volver }) {
       <button className="enlace" onClick={() => setConCodigo(true)}>Tengo un código de recuperación</button>
       <p className="menor">Si no dejaste un correo ni guardaste un código, escribe a <a href="mailto:hola@rollobiblia.com">hola@rollobiblia.com</a>.</p>
       <button className="enlace" onClick={volver}>Volver</button>
-    </>
+    </div>
   )
 }
 
@@ -148,27 +148,27 @@ function Entrada({ luego, mirar }) {
   if (olvido) return <Olvido volver={() => { setOlvido(false); setNueva(false) }} />
   const invitado = luego?.tipo === 'conectar' && invita
   return (
-    <>
-      <h1>{invitado ? `@${invita.de} te invita a leer la Biblia` : 'Mensajes'}</h1>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>{invitado ? `@${invita.de} te invita a leer la Biblia` : 'Mensajes'}</h1></div>
       <p className="entrada">{luego?.tipo === 'compartir' ? `Crea tu cuenta, invita a tus amigos y envíales ${tituloDe(luego.ref)}.`
         : invitado ? 'En Rollo Biblia los amigos leen juntos y conversan. Crea tu cuenta para conectar.'
-          : 'Invita a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
+          : 'Conversa con tus amigos sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
+      <div className="segmentos" role="group" aria-label="Con o sin cuenta" style={{ '--n': 2, '--va': +!nueva }}>
+        <button aria-pressed={nueva} onClick={() => setNueva(true)}>Crear cuenta</button>
+        <button aria-pressed={!nueva} onClick={() => setNueva(false)}>Ya tengo cuenta</button>
+      </div>
       <form className="formulario" onSubmit={enviar}>
         {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" onChange={(e) => proponer(e.target.value)} /></label>}
         {nueva ? <Usuario value={usuario} onFocus={(e) => { if (!propio) e.target.select() }} onChange={(e) => { setPropio(true); setUsuario(deUsuario(e.target.value)) }} minLength={3} /> : <UsuarioOCorreo />}
-        {nueva && <p className="menor">Así te encuentran tus amigos. Puedes cambiar el que te proponemos: de 3 a 20 letras o números.</p>}
         <Clave nueva={nueva}>Contraseña</Clave>
-        {nueva && <p className="menor">Al menos 8 caracteres.</p>}
-        {nueva && <label>Correo, si quieres<input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
-        {nueva && <p className="menor">Con él recuperas la cuenta si olvidas la contraseña. Nadie más lo ve.</p>}
+        {nueva && <label>Correo, si quieres<small>Solo para recuperar tu contraseña. Nadie más lo ve</small><input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
         {nueva && <label className="acepto"><input name="edad" type="checkbox" required /><span>Tengo 13 años o más y acepto los <Terminos /> y el <Privacidad /></span></label>}
         {error}
         <button className="boton" disabled={ocupado}>{nueva ? 'Crear cuenta' : 'Entrar'}</button>
       </form>
-      <button className="enlace" onClick={() => setNueva(!nueva)}>{nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>
-      {invitado && <button className="enlace" onClick={mirar}>Primero quiero ver la app</button>}
       {!nueva && <button className="enlace" onClick={() => setOlvido(true)}>Olvidé mi contraseña</button>}
-    </>
+      {invitado && <button className="enlace" onClick={mirar}>Primero quiero ver la app</button>}
+    </div>
   )
 }
 
@@ -237,7 +237,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
         : <button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button>}</div>
       {nuevo && (
         <Hoja titulo="Nuevo" cerrar={() => setNuevo(false)}>
-          <ul className="opciones con-dibujo">
+          <ul className="opciones">
             <li><button onClick={() => { setNuevo(false); abrirHoja({ tipo: 'enlace' }) }}><Invitar /><span>Invitar a un amigo<small>Con su usuario, un enlace o tu código QR</small></span></button></li>
             <li><button onClick={() => { setNuevo(false); abrirHoja({ tipo: 'crearGrupo' }) }}><Grupo /><span>Crear un grupo<small>Para conversar entre varios amigos</small></span></button></li>
           </ul>
@@ -248,7 +248,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
       <p className="solo-lector" role="status">{dicho}</p>
       {porResponder.length > 0 && (
         <section className="invitaciones">
-          <div className="titulo-invitaciones"><h2>Invitaciones{porResponder.length > 1 && <span> · {porResponder.length}</span>}</h2>{porResponder.length > 3 && <button aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : 'Ver todas'}</button>}</div>
+          <div className="titulo-invitaciones"><h2>Invitaciones{porResponder.length > 1 && <span className="cuantos">{porResponder.length}</span>}</h2>{porResponder.length > 3 && <button aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : 'Ver todas'}</button>}</div>
           <ul ref={tarjetas} className="tarjetas-invitacion" data-varias={porResponder.length > 1 || undefined} data-todas={todas || undefined}>
             {porResponder.map((c) => (c.usuario ? (
               <Invitacion key={c.usuario} forma="li" de={c.usuario} color={c.color} cara={<Retrato persona={c} medida={44} />} nueva={c.nuevos > 0} titulo={c.nombre} bajo={`@${c.usuario}`} nota={c.nota} abrir={() => abrirChat(c.usuario)}>
@@ -369,12 +369,28 @@ function ChatRulo({ volver, abrirHoja }) {
   )
 }
 
-// En Mi perfil: datos de la cuenta y avisos.
-export function HojaCuenta({ abre, cerrar }) {
+// En Mi perfil: datos de la cuenta y avisos. Cada trámite es un paso adentro, con su flecha para volver.
+const TRAMITES = { correo: 'Mi correo', rescate: 'Código de recuperación', clave: 'Cambiar mi contraseña', sobre: 'País, edad y género', bloqueados: 'Personas bloqueadas', borrar: 'Borrar mi cuenta' }
+export function HojaCuenta({ abre = null, cerrar }) {
   const { yo } = useCuenta()
-  // Desde «Cuida tu cuenta» se va directo a eso.
-  if (abre) return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Cuenta yo={yo} abre={abre} /></Hoja>
-  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Visibles /><Notas /><Cuenta yo={yo} /><Contacto /></Hoja>
+  const [paso, setPaso] = useState(abre) // desde «Cuida tu cuenta» se va directo a eso
+  const [hecho, setHecho] = useState(null)
+  const abrir = (que) => { setHecho(null); setPaso(que) }
+  const listo = (mensaje) => { setPaso(null); setHecho(mensaje) }
+  return (
+    <Hoja titulo={TRAMITES[paso] ?? 'Cuenta y avisos'} cerrar={cerrar} atras={paso && (() => setPaso(null))}>
+      {paso ? <Tramite {...{ yo, paso, listo }} /> : (
+        <>
+          <div className="ficha-persona"><Retrato persona={yo} medida={56} /><p><strong>{yo.nombre}</strong><span className="usuario">@{yo.usuario}</span></p></div>
+          {hecho && <p className="alerta" role="status">{hecho}</p>}
+          <Avisos />
+          <Visibles />
+          <Cuenta {...{ yo, abrir, setHecho }} />
+          <Contacto />
+        </>
+      )}
+    </Hoja>
+  )
 }
 
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
@@ -393,24 +409,30 @@ function Avisos() {
   }
   const preferir = (cambio) => cambiar(() => preferirAvisos({ ...a, ...cambio }))()
   if (!a || a.estado === 'no') return null
-  return (
-    <section className="cuenta avisos">
+  if (a.estado !== 'activos') return (
+    <section className="ajuste">
       <h3>Avisos</h3>
-      {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo Biblia a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
-      {a.estado === 'bloqueados' && <p>Los avisos de Rollo Biblia están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
-      {a.estado === 'apagados' && <><p>Entérate cuando un amigo te acepta, te escribe o sube una historia.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
-      {a.estado === 'activos' && (
-        <>
-          <label className="opcion"><input type="checkbox" checked={a.detalle} disabled={ocupado} onChange={(e) => preferir({ detalle: e.target.checked })} /><span>Mostrar lo que me escriben<small>Se puede leer con el teléfono bloqueado. Los pedidos de oración nunca se muestran.</small></span></label>
-          <label className="opcion"><input type="checkbox" checked={a.hora !== null} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.checked ? 480 : null })} /><span>Recibir el pasaje de hoy<small>Uno por día, a la hora que elijas.</small></span></label>
-          {a.hora !== null && (
-            <label className="hora-aviso">A las<select value={Math.floor(a.hora / 60)} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.value * 60 })}>{HORAS.map((h) => <option key={h} value={h}>{enPalabras(h)}</option>)}</select></label>
-          )}
-          <button className="enlace" disabled={ocupado} onClick={cambiar(desactivarAvisos)}>Apagar los avisos en este dispositivo</button>
-        </>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
+      <div className="umbral">
+        <p>{a.estado === 'instalar' ? 'Para que tu iPhone te avise, agrega Rollo Biblia a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».'
+          : a.estado === 'bloqueados' ? 'Los avisos de Rollo Biblia están bloqueados. Actívalos en los ajustes de tu dispositivo.'
+            : 'Entérate cuando un amigo te acepta, te escribe o sube una historia.'}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        {a.estado === 'apagados' && <button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button>}
+      </div>
     </section>
+  )
+  return (
+    <>
+      <Seccion titulo="Avisos">
+        <Interruptor checked disabled={ocupado} onChange={cambiar(desactivarAvisos)} ayuda="Cuando un amigo te acepta, te escribe o sube una historia.">Avisos en este dispositivo</Interruptor>
+        <Interruptor checked={a.detalle} disabled={ocupado} onChange={(e) => preferir({ detalle: e.target.checked })} ayuda="Se puede leer con el teléfono bloqueado. Los pedidos de oración nunca se muestran.">Mostrar lo que me escriben</Interruptor>
+        <Interruptor checked={a.hora !== null} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.checked ? 480 : null })} ayuda="Uno por día, a la hora que elijas.">Pasaje de hoy</Interruptor>
+        {a.hora !== null && (
+          <label className="hora-aviso">Llega a las<select value={Math.floor(a.hora / 60)} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.value * 60 })}>{HORAS.map((h) => <option key={h} value={h}>{enPalabras(h)}</option>)}</select></label>
+        )}
+      </Seccion>
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
   )
 }
 
@@ -489,27 +511,10 @@ export function HojaAvisos({ estado: inicial, momento, avisar, cerrar }) {
   )
 }
 
-function Notas() {
-  const { notasCuenta } = useGuardado()
-  const [error, setError] = useState(null)
-  const [ocupado, setOcupado] = useState(false)
-  const cambiar = async (e) => {
-    setError(null)
-    setOcupado(true)
-    try { await llevarNotas(e.target.checked) } catch (x) { setError(x.message) }
-    setOcupado(false)
-  }
-  return (
-    <section className="cuenta">
-      <h3>Notas</h3>
-      <label className="opcion"><input type="checkbox" checked={notasCuenta} disabled={ocupado} onChange={cambiar} /><span>Guardar mis notas en mi cuenta<small>Las verás en todos tus dispositivos. Tus amigos no las ven, pero quien administra el servidor podría leerlas. Si lo apagas, se borran de la cuenta y siguen en este dispositivo.</small></span></label>
-      {error && <p className="error" role="alert">{error}</p>}
-    </section>
-  )
-}
-
+// Qué ven los demás y qué se guarda. Cada interruptor dice qué pasa al apagarlo.
 function Visibles() {
   const { yo } = useCuenta()
+  const { notasCuenta } = useGuardado()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const cambiar = (accion) => async (e) => {
@@ -519,13 +524,14 @@ function Visibles() {
     setOcupado(false)
   }
   return (
-    <section className="cuenta">
-      <h3>Guardados</h3>
-      <label className="opcion"><input type="checkbox" checked={!!yo.abierto} disabled={ocupado} onChange={cambiar(mostrarGuardados)} /><span>Mis amigos ven mis guardados<small>Los ven en tu perfil las personas con las que se aceptaron. Tus notas no las ve nadie. Si lo apagas, solo los ves tú.</small></span></label>
-      <h3>Conversaciones</h3>
-      <label className="opcion"><input type="checkbox" checked={yo.visto !== false} disabled={ocupado} onChange={cambiar(mostrarVisto)} /><span>Mostrar «Visto» y «escribiendo…»<small>Tus amigos saben cuándo leíste y cuándo les escribes, y tú lo sabes de ellos. Si lo apagas, no lo ve ninguno.</small></span></label>
+    <>
+      <Seccion titulo="Privacidad">
+        <Interruptor checked={!!yo.abierto} disabled={ocupado} onChange={cambiar(mostrarGuardados)} ayuda="Los ven en tu perfil las personas con las que se aceptaron. Tus notas no las ve nadie.">Mis amigos ven mis guardados</Interruptor>
+        <Interruptor checked={yo.visto !== false} disabled={ocupado} onChange={cambiar(mostrarVisto)} ayuda="Vale para los dos: si lo apagas, tampoco lo ves tú.">Mostrar «Visto» y «escribiendo…»</Interruptor>
+        <Interruptor checked={notasCuenta} disabled={ocupado} onChange={cambiar(llevarNotas)} ayuda="Las verás en todos tus dispositivos. Tus amigos no las ven, pero quien administra el servidor podría leerlas. Si lo apagas, se borran de la cuenta y siguen en este dispositivo.">Guardar mis notas en mi cuenta</Interruptor>
+      </Seccion>
       {error && <p className="error" role="alert">{error}</p>}
-    </section>
+    </>
   )
 }
 
@@ -585,79 +591,73 @@ function Rescate({ codigo, usuario, listo }) {
   )
 }
 
-function Cuenta({ yo, abre = null }) {
+function Cuenta({ yo, abrir, setHecho }) {
   const { notasCuenta } = useGuardado()
-  const [abierto, setAbierto] = useState(abre)
-  const [codigo, setCodigo] = useState(null)
-  const [hecho, setHecho] = useState(null)
-  const abrir = (que) => { setAbierto(que); setHecho(null) }
-  const listo = (mensaje) => { setAbierto(null); setHecho(mensaje) }
-  const clave = useEnvio(async (d) => { await pedir('cambiarClave', d); listo('Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.') })
-  const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(!d.correo ? 'Correo quitado.' : cuenta().yo.confirmado ? 'Correo guardado.' : 'Correo guardado. Te enviamos un enlace para confirmarlo.') })
-  const rescate = useEnvio(async (d) => setCodigo(await crearRescate(d)))
-  const confirmar = () => pedirConfirmacion().then(() => setHecho(cuenta().yo.confirmado ? 'Tu correo ya está confirmado.' : 'Te enviamos un enlace. Mira también en el correo no deseado.'), (x) => setHecho(x.message))
-  const borrar = useEnvio(({ clave: c }) => eliminarCuenta(c))
+  const [envio, setEnvio] = useState('Te enviamos un enlace para abrir')
+  const confirmar = () => pedirConfirmacion().then(() => setEnvio('Enlace enviado. Mira también en el correo no deseado'), (x) => setEnvio(x.message))
   const [saliendo, setSaliendo] = useState(false)
   const irse = async () => {
     setSaliendo(true)
     try { await cerrarSesion() } catch (x) { setHecho(`No se pudo salir. ${x.message}`); setSaliendo(false) }
   }
-  const cancelar = <button type="button" className="enlace" onClick={() => abrir(null)}>Cancelar</button>
   return (
-    <section className="cuenta">
-      <p>{yo.nombre}, @{yo.usuario}</p>
-      {hecho && <p role="status"><strong>{hecho}</strong></p>}
-      {!abierto && (
-        <>
-          <ul className="opciones">
-            <li><button onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button></li>
-            {yo.correo && !yo.confirmado && <li><button onClick={confirmar}>Confirmar mi correo</button></li>}
-            <li><button onClick={() => abrir('rescate')}>{yo.rescate ? 'Cambiar mi código de recuperación' : 'Crear un código de recuperación'}</button></li>
-            <li><button onClick={() => abrir('clave')}>Cambiar mi contraseña</button></li>
-            <li><button onClick={() => abrir('sobre')}>Mi país, edad y género</button></li>
-            <li><button onClick={() => abrir('bloqueados')}>Personas bloqueadas</button></li>
-            <li><button disabled={saliendo} onClick={irse}>Salir</button></li>
-            <li><button className="grave" onClick={() => abrir('borrar')}>Borrar mi cuenta</button></li>
-          </ul>
-          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos.'}</p>
-        </>
-      )}
-      {abierto === 'correo' && (
-        <form className="formulario" onSubmit={correo.enviar}>
-          <label>Correo<input name="correo" type="email" maxLength="254" defaultValue={yo.correo ?? ''} autoComplete="email" /></label>
-          <p className="menor">Solo para recuperar tu contraseña.{yo.correo && ' Déjalo vacío para quitarlo.'}</p>
-          <Clave>Tu contraseña</Clave>
-          {correo.error}
-          <button className="boton" disabled={correo.ocupado}>Guardar correo</button>{cancelar}
-        </form>
-      )}
-      {abierto === 'rescate' && (codigo ? <Rescate codigo={codigo} usuario={yo.usuario} listo={() => { setCodigo(null); listo('Código guardado. Si olvidas tu contraseña, entra con él.') }} /> : (
-        <form className="formulario" onSubmit={rescate.enviar}>
-          <p>Es un código para volver a entrar si olvidas la contraseña, sin dejar un correo. {yo.rescate && 'El que tenías deja de servir.'}</p>
-          <Clave>Tu contraseña</Clave>
-          {rescate.error}
-          <button className="boton" disabled={rescate.ocupado}>Crear el código</button>{cancelar}
-        </form>
-      ))}
-      {abierto === 'clave' && (
-        <form className="formulario" onSubmit={clave.enviar}>
-          <Clave>Contraseña actual</Clave>
-          <Clave name="nueva" nueva>Contraseña nueva</Clave>
-          {clave.error}
-          <button className="boton" disabled={clave.ocupado}>Cambiar contraseña</button>{cancelar}
-        </form>
-      )}
-      {abierto === 'sobre' && <FormSobre listo={() => listo('Guardado.')}>{cancelar}</FormSobre>}
-      {abierto === 'bloqueados' && <><Bloqueados />{cancelar}</>}
-      {abierto === 'borrar' && (
-        <form className="formulario" onSubmit={borrar.enviar}>
-          <p>Se borran tu cuenta, tus guardados del servidor y todos tus mensajes, también para quienes los recibieron. No se puede deshacer.</p>
-          <Clave>Tu contraseña</Clave>
-          {borrar.error}
-          <button className="boton peligro" disabled={borrar.ocupado}>Borrar todo</button>{cancelar}
-        </form>
-      )}
-    </section>
+    <>
+      <Seccion titulo="Tu cuenta">
+        <Fila onClick={() => abrir('correo')} ayuda={yo.correo ?? 'Para recuperar tu contraseña'}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</Fila>
+        {yo.correo && !yo.confirmado && <Fila onClick={confirmar} ayuda={<span role="status">{envio}</span>}>Confirmar mi correo</Fila>}
+        <Fila onClick={() => abrir('rescate')} ayuda={yo.rescate ? 'Ya tienes uno' : 'Para volver a entrar sin dejar un correo'}>{yo.rescate ? 'Cambiar mi código de recuperación' : 'Crear un código de recuperación'}</Fila>
+        <Fila onClick={() => abrir('clave')}>Cambiar mi contraseña</Fila>
+        <Fila onClick={() => abrir('sobre')}>País, edad y género</Fila>
+        <Fila onClick={() => abrir('bloqueados')}>Personas bloqueadas</Fila>
+      </Seccion>
+      <section className="ajuste">
+        <button className="boton claro" disabled={saliendo} onClick={irse}>{saliendo ? 'Saliendo…' : 'Salir de mi cuenta'}</button>
+        <p className="menor">Tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos.'}</p>
+      </section>
+      <div className="grupo"><Fila grave onClick={() => abrir('borrar')}>Borrar mi cuenta</Fila></div>
+    </>
+  )
+}
+
+function Tramite({ yo, paso, listo }) {
+  const clave = useEnvio(async (d) => { await pedir('cambiarClave', d); listo('Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.') })
+  const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(!d.correo ? 'Correo quitado.' : cuenta().yo.confirmado ? 'Correo guardado.' : 'Correo guardado. Te enviamos un enlace para confirmarlo.') })
+  const [codigo, setCodigo] = useState(null)
+  const rescate = useEnvio(async (d) => setCodigo(await crearRescate(d)))
+  const borrar = useEnvio(({ clave: c }) => eliminarCuenta(c))
+  if (paso === 'sobre') return <FormSobre listo={() => listo('Guardado.')} />
+  if (paso === 'bloqueados') return <Bloqueados />
+  if (paso === 'correo') return (
+    <form className="formulario" onSubmit={correo.enviar}>
+      <label>Correo<small>Solo para recuperar tu contraseña. Déjalo vacío para quitarlo</small><input name="correo" type="email" maxLength="254" defaultValue={yo.correo ?? ''} autoComplete="email" /></label>
+      <Clave>Tu contraseña</Clave>
+      {correo.error}
+      <button className="boton" disabled={correo.ocupado}>Guardar correo</button>
+    </form>
+  )
+  if (paso === 'rescate') return codigo ? <Rescate codigo={codigo} usuario={yo.usuario} listo={() => listo('Código guardado. Si olvidas tu contraseña, entra con él.')} /> : (
+    <form className="formulario" onSubmit={rescate.enviar}>
+      <p>Es un código para volver a entrar si olvidas la contraseña, sin dejar un correo. {yo.rescate && 'El que tenías deja de servir.'}</p>
+      <Clave>Tu contraseña</Clave>
+      {rescate.error}
+      <button className="boton" disabled={rescate.ocupado}>Crear el código</button>
+    </form>
+  )
+  if (paso === 'clave') return (
+    <form className="formulario" onSubmit={clave.enviar}>
+      <Clave>Contraseña actual</Clave>
+      <Clave name="nueva" nueva>Contraseña nueva</Clave>
+      {clave.error}
+      <button className="boton" disabled={clave.ocupado}>Cambiar contraseña</button>
+    </form>
+  )
+  return (
+    <form className="formulario" onSubmit={borrar.enviar}>
+      <p>Se borran tu cuenta, tus guardados del servidor y todos tus mensajes, también para quienes los recibieron. No se puede deshacer.</p>
+      <Clave>Tu contraseña</Clave>
+      {borrar.error}
+      <button className="boton peligro" disabled={borrar.ocupado}>Borrar todo</button>
+    </form>
   )
 }
 
@@ -718,9 +718,9 @@ function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
       {!pide && juego.error}
       {!pide ? (
         <ul className="opciones">
-          <li><button onClick={leerJuntos}>📖 Leer juntos<small>Un libro corto, cada uno a su ritmo</small></button></li>
-          <li><button disabled={juego.ocupado} form="invitar-juego">🐑 Invitar a jugar Camino a casa<small>Un juego con diez pasajes. Le llega con un botón para jugar</small></button></li>
-          <li><button onClick={() => setPide(true)}>🙏 Pedirle que ore por mí<small>Le llega como pedido de oración. Lo ve solo {primerNombre(nombre)}</small></button></li>
+          <li><button onClick={leerJuntos}><i aria-hidden="true">📖</i><span>Leer juntos<small>Un libro corto, cada uno a su ritmo</small></span></button></li>
+          <li><button disabled={juego.ocupado} form="invitar-juego"><i aria-hidden="true">🐑</i><span>Invitar a jugar Camino a casa<small>Un juego con diez pasajes. Le llega con un botón para jugar</small></span></button></li>
+          <li><button onClick={() => setPide(true)}><i aria-hidden="true">🙏</i><span>Pedirle que ore por mí<small>Le llega como pedido de oración. Lo ve solo {primerNombre(nombre)}</small></span></button></li>
         </ul>
       ) : (
         <form className="formulario" onSubmit={pedido.enviar}>
@@ -758,7 +758,7 @@ export const Globo = memo(function Globo({ m, abre, autor, mas, retrato, llega, 
   const sentido = m.mio ? -1 : 1
 
   const correrse = (x, suave) => {
-    el.current.style.transition = suave ? 'translate .22s cubic-bezier(.2, .85, .25, 1)' : 'none'
+    el.current.style.transition = suave ? 'translate var(--medio) var(--curva)' : 'none'
     el.current.style.translate = x ? `${x * sentido}px` : ''
     el.current.toggleAttribute('data-listo', x >= LLEGA)
   }
@@ -822,7 +822,7 @@ export const Globo = memo(function Globo({ m, abre, autor, mas, retrato, llega, 
       <div ref={el} className="globo" data-sticker={(!conTarjeta && !m.oracion && stickerDe(m.texto)) || undefined} data-suelto={(conTarjeta && !m.lectura && !(m.oracion > 0)) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
         onContextMenu={(e) => { if (e.nativeEvent.pointerType !== 'mouse' && matchMedia('(hover: none)').matches) e.preventDefault() }}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
-        {autor && <strong className="escribe" style={{ color: burbujaDe(m.de.usuario, m.de.color) }}>{autor}</strong>}
+        {autor && <strong className="escribe" style={{ '--quien': burbujaDe(m.de.usuario, m.de.color) }}>{autor}</strong>}
         {m.responde && (
           <button className="citado" onClick={() => irA(m.responde.id)}>
             <strong>{m.responde.mio ? 'Tú' : m.responde.quien ?? quien}</strong><span>{resumen(m.responde)}</span>
@@ -1175,7 +1175,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           </Fragment>
         ))}
         {salientes.some((s) => s.espero && ['espera', 'enviando'].includes(s.estado)) && <li className="visto" role="status">Sin enviar. Sale solo cuando haya conexión</li>}
-        {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón, o mantenlo apretado para ver más.</li>}
+        {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo o tócalo dos veces para ponerle un corazón.</li>}
       </ul>
       <div className="pie">
       {error && <p className="error" role="alert">{error}</p>}
@@ -1280,9 +1280,9 @@ const MOTIVOS = [['acoso', 'Me molesta, me amenaza o insiste'], ['sexual', 'Me p
 export function FormDenuncia({ denuncia, volver, children }) {
   return (
     <form className="formulario" onSubmit={denuncia.enviar}>
-      <fieldset>
+      <fieldset className="ajuste">
         <legend>¿Qué pasó?</legend>
-        {MOTIVOS.map(([id, t]) => <label key={id} className="opcion"><input type="radio" name="motivo" value={id} required /><span>{t}</span></label>)}
+        <div className="grupo">{MOTIVOS.map(([id, t]) => <label key={id} className="renglon"><span>{t}</span><input type="radio" name="motivo" value={id} required /></label>)}</div>
       </fieldset>
       <label>Si quieres, cuéntanos más<textarea name="detalle" rows="2" maxLength="500" /></label>
       <p className="menor">{children}</p>
@@ -1311,7 +1311,7 @@ function HojaOpciones({ con, bloqueado, amigos, verPerfil, verAyuda, hayMensajes
     setPaso('denunciado')
   })
   return (
-    <Hoja titulo={paso === 'denunciar' ? `Denunciar a @${con}` : `@${con}`} cerrar={paso === 'denunciado' ? irse : cerrar}>
+    <Hoja titulo={paso === 'denunciar' ? `Denunciar a @${con}` : `@${con}`} cerrar={paso === 'denunciado' ? irse : cerrar} atras={paso && paso !== 'denunciado' && (() => setPaso(null))}>
       {!paso && (
         <ul className="opciones">
           {verPerfil && <li><button onClick={luego(verPerfil)}>Ver perfil</button></li>}
@@ -1355,7 +1355,7 @@ function HojaOpciones({ con, bloqueado, amigos, verPerfil, verAyuda, hayMensajes
 }
 
 // En la hoja de compartir: a qué amigos, y con qué palabras.
-export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar }) {
+export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar, children }) {
   const { yo, chats, grupos } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const destinos = [...amigos, ...grupos?.filter((g) => g.estado === 'dentro').map((g) => ({ ...g, usuario: claveDe(g.id), grupo: true })) ?? []]
@@ -1375,7 +1375,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avis
     avisar(elegidos.length > 1 ? `Enviado a ${elegidos.length} ${elegidos.some((u) => u[0] === '#') ? 'chats' : 'amigos'}` : 'Enviado')
     despedir(cerrar)
   })
-  if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo Biblia</button>
+  if (!yo) return <><button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo Biblia</button><div className="grupo">{children}</div></>
   const alternar = (u) => setElegidos((l) => (l.includes(u) ? l.filter((x) => x !== u) : l.length < 20 ? [...l, u] : l))
   return (
     <form className="formulario" onSubmit={envio.enviar}>
@@ -1393,7 +1393,7 @@ export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avis
       {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>}
       {envio.error}
       {elegidos.length > 0 && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
-      {!!amigos.length && !elegidos.length && <button type="button" className="boton claro" onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</button>}
+      {!elegidos.length && <div className="grupo">{!!amigos.length && <Fila type="button" icono={<Mas />} onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</Fila>}{children}</div>}
     </form>
   )
 }

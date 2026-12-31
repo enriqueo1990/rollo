@@ -10,6 +10,7 @@ const INICIAL = {
   modo: 'revelar', // o 'completo'
   modoLeer: 'completo', // en Leer, un capítulo frase por frase cansa
   letra: 1,
+  tema: 'auto', // claro u oscuro según el teléfono; o 'claro', u 'oscuro'
   citas: true, // una cita breve cada cinco pasajes de Para ti
   temas: [],
   temasT: 0, // cuándo los cambió; con eso la cuenta sabe cuál es el cambio más nuevo
