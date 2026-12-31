@@ -1,4 +1,4 @@
-// Dibuja lo de Instagram y TikTok: la foto de perfil y las placas, en diseno/redes/. Se corre a mano: node scripts/redes.mjs
+// Dibuja lo de las redes: la foto de perfil, la portada de Facebook y las placas, en diseno/redes/. Se corre a mano: node scripts/redes.mjs
 // Cada placa sale en 4:5 (publicación) y en 9:16 (historia y TikTok). El texto bíblico sale de public/biblia/nbv, no se copia a mano.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -9,9 +9,11 @@ import { LIBRO } from '../src/datos/libros.js'
 import { arte } from '../src/lib/arte.js'
 import { aspectoDe } from '../src/lib/aspecto.js'
 import { cortar } from '../src/lib/biblia.js'
-import { oveja, poner, icono, N, SOL } from '../src/lib/oveja.js'
+import { N, SOL } from '../src/lib/oveja.js'
 import { PALETAS } from '../src/lib/paletas.js'
 import { leerRef, nombreRef } from '../src/lib/ref.js'
+import { empezar } from '../diseno/stickers/piezas.mjs'
+import { BOCA, cabeza, contornoCabeza, OJO, rulo } from '../diseno/stickers/rulo-marca.mjs'
 
 const requerir = createRequire(import.meta.url)
 const letra = async (peso) => {
@@ -35,17 +37,23 @@ const loma = (y, alto, color, fase = 0) => `<path fill="${color}" d="M0 ${y + al
 // La franja de abajo. En 9:16 las redes tapan esa zona con sus botones: ahí no va nada que haga falta leer.
 const pie = (H, fondo, color, credito) => `<rect y="${H - 120}" width="${W}" height="120" fill="${fondo}"/>${texto('rollobiblia.com', W / 2, H - (credito ? 62 : 44), 48, 800, color, { centro: true })}${credito ? texto(CREDITO, W / 2, H - 24, 24, 500, color, { centro: true }) : ''}`
 
+// Rulo es la de los stickers (diseno/stickers/rulo-marca.mjs). `alto` es lo que mide en la imagen; pisa en (x, y).
+const poner = (dibujo, x, y, alto, giro = 0) => `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${alto / 400}) translate(-200 -448)">${dibujo}</g>`
+const saluda = () => rulo({ cara: OJO.feliz() + BOCA.abierta(1.3), brazos: [[36, 78], [-138, 92]], giro: -4 })
+const telefono = `<rect x="158" y="262" width="84" height="132" rx="15" fill="${N}"/><rect x="166" y="271" width="68" height="114" rx="8" fill="${SOL}"/>`
+empezar('redes')
+
 const placas = {
   'historia-soy-rulo': (H, y) => `<rect width="${W}" height="${H}" fill="${SOL}"/>
     ${texto(['Hola,', 'soy Rulo'], M, y + 150, 170, 800, N)}
     ${texto(['El rulo de mi frente es un rollo:', 'ahí llevo la Biblia para leerla contigo.'], M + 4, y + 430, 54, 500, N, { salto: 1.22 })}
-    ${poner(oveja({ ojos: 'feliz' }), 540, H - 150, H - y - 750)}${pie(H, N, SOL)}`,
+    ${poner(saluda(), 540, H - 150, H - y - 750)}${pie(H, N, SOL)}`,
   '05-te-perdiste': (H, y) => {
     const p = PALETAS[0]
     return `<defs><radialGradient id="luz"><stop offset="0" stop-color="${SOL}" stop-opacity=".5"/><stop offset="1" stop-color="${SOL}" stop-opacity="0"/></radialGradient></defs>
     <rect width="${W}" height="${H}" fill="${p.hondo}"/>${texto(['¿Te perdiste', 'deslizando?'], M, y + 120, 142, 800, p.tinta)}
     ${texto(['Hay un Pastor que deja las noventa y nueve', 'y sale a buscarte.'], M + 4, y + 360, 50, 500, p.tinta, { salto: 1.22 })}${texto('Lucas 15:4', M + 4, y + 500, 44, 800, p.b)}
-    <circle cx="540" cy="${H - 390}" r="440" fill="url(#luz)"/>${poner(oveja({ mira: [0, 5], telefono: SOL }), 540, H - 150, 540)}${pie(H, p.campo, p.tinta)}`
+    <circle cx="540" cy="${H - 390}" r="440" fill="url(#luz)"/>${poner(rulo({ cara: OJO.abiertos(0, 5) + BOCA.recta(), pecho: telefono, brazos: [[-52, 62, 112, 300], [52, 62, 288, 300]], alFrente: [1, 1] }), 540, H - 150, 540)}${pie(H, p.campo, p.tinta)}`
   },
   '08-cuenta-versiculos': (H, y) => {
     const p = PALETAS[4], r = azar(7), l = renglones(`«${biblia('PSA.4.8').replace(/\.$/, '')}».`, 54, 800, W - M * 2 - 88)
@@ -53,7 +61,7 @@ const placas = {
     ${texto(['Cuenta versículos,', 'no ovejas.'], M, y + 110, 124, 800, p.tinta)}
     <rect x="${M}" y="${y + 300}" width="${W - M * 2}" height="${l.length * 62 + 130}" rx="44" fill="${p.hondo}"/>
     ${texto(l, M + 44, y + 380, 54, 800, p.tinta, { salto: 1.15 })}${texto('Salmos 4:8', M + 44, y + 380 + l.length * 62 + 10, 42, 500, p.b)}
-    ${loma(H - 330, 160, p.a, .05)}${poner(oveja({ ojos: 'dormida' }), 500, H - 150, 480, -4)}
+    ${loma(H - 330, 160, p.a, .05)}${poner(rulo({ cara: OJO.dormida() + BOCA.w(), giro: 6 }), 500, H - 150, 480, -4)}
     ${texto('z', 740, H - 430, 60, 800, p.c)}${texto('z', 810, H - 490, 84, 800, p.c)}${texto('z', 890, H - 560, 112, 800, p.c)}${pie(H, p.hondo, '#ffffff', true)}`
   },
 }
@@ -77,6 +85,14 @@ mkdirSync(D, { recursive: true })
 for (const [nombre, dibujar] of Object.entries(placas)) for (const [formato, H, y] of [['4x5', 1350, 90], ['9x16', 1920, 260]]) {
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${dibujar(H, y)}</svg>`)).jpeg({ quality: 90, mozjpeg: true }).toFile(new URL(`${nombre}-${formato}.jpg`, D).pathname)
 }
+// La portada de Facebook. La computadora le recorta arriba y abajo y el teléfono los costados: lo que importa va en el centro (de 180 a 1460 y de 60 a 660), con lugar abajo, a la izquierda y en el centro (de 650 a 970), para la foto de perfil.
+{
+  const p = PALETAS[0], [ancha, alta] = [1640, 720]
+  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ancha}" height="${alta}" viewBox="0 0 ${ancha} ${alta}"><rect width="${ancha}" height="${alta}" fill="${SOL}"/>
+    <g transform="scale(${ancha / W} 1)">${loma(560, 120, p.b, .05)}${loma(630, 90, p.campo, -.05)}</g>
+    ${texto(['Lee la Biblia', 'deslizando.'], 200, 180, 112, 800, N)}${texto('Con historias, amigos y juegos', 205, 358, 45, 500, N)}${texto('rollobiblia.com', 205, 412, 45, 800, N)}
+    ${poner(saluda(), 1200, 650, 540)}</svg>`)).png().toFile(new URL('00-portada-facebook.png', D).pathname)
+}
 // Sin esquinas redondas: cada red la recorta en círculo.
-await sharp(Buffer.from(icono(SOL, undefined, 0)), { density: 150 }).resize(1080).png().toFile(new URL('00-perfil.png', D).pathname)
+await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="-180 -186 360 360"><rect x="-180" y="-186" width="360" height="360" fill="${SOL}"/>${contornoCabeza()}${cabeza({ cara: OJO.abiertos() + BOCA.abierta(1.2) })}</svg>`)).png().toFile(new URL('00-perfil.png', D).pathname)
 console.log(Object.keys(placas).join(', '))

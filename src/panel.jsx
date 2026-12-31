@@ -5,7 +5,7 @@ import { pedir } from './lib/api.js'
 import { EDADES, GENEROS, PAISES } from './datos/sobre.js'
 
 const SOBRE = { pais: ['Países', PAISES], edad: ['Edades', EDADES], genero: ['Género', GENEROS] }
-const NOMBRE_RED = { ig: 'Instagram', tt: 'TikTok', enlace: 'Enlace de un amigo', otra: 'Otro sitio', directo: 'Directo' }
+const NOMBRE_RED = { ig: 'Instagram', fb: 'Facebook', tt: 'TikTok', enlace: 'Enlace de un amigo', otra: 'Otro sitio', directo: 'Directo' }
 const MOTIVO = { acoso: 'Acoso', sexual: 'Contenido sexual', suplantacion: 'Se hace pasar por otra persona', otro: 'Otro motivo' }
 
 const num = (n) => n.toLocaleString('es')

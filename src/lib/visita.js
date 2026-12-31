@@ -1,9 +1,9 @@
 // Cuenta desde qué red llega la gente. Al servidor va solo «una visita, por esta red»: sin cuenta y sin número de dispositivo.
 // Cada dispositivo cuenta una vez por día; por dónde llegó la primera vez queda anotado en él.
 const CLAVE = 'rollo-visita'
-export const REDES = ['ig', 'tt', 'enlace', 'otra', 'directo']
+export const REDES = ['ig', 'fb', 'tt', 'enlace', 'otra', 'directo']
 
-// En los perfiles el enlace lleva ?r=ig o ?r=tt. Sin eso, dice algo la página de la que viene.
+// En los perfiles el enlace lleva ?r=ig, ?r=fb o ?r=tt. Sin eso, dice algo la página de la que viene.
 export function redDe({ search = '', hash = '' }, viene = '') {
   const r = new URLSearchParams(search).get('r')
   if (REDES.includes(r)) return r
@@ -11,6 +11,7 @@ export function redDe({ search = '', hash = '' }, viene = '') {
   let sitio = ''
   try { sitio = new URL(viene).hostname } catch { /* no viene de ninguna */ }
   if (/(^|\.)instagram\.com$/.test(sitio)) return 'ig'
+  if (/(^|\.)(facebook|fb)\.com$/.test(sitio)) return 'fb' // también l. y lm.facebook.com, por donde pasan sus enlaces
   if (/(^|\.)tiktok\.com$/.test(sitio)) return 'tt'
   return sitio && !/(^|\.)rollobiblia\.com$/.test(sitio) ? 'otra' : 'directo'
 }

@@ -198,14 +198,15 @@ test('la página de administración: lectores y visitas por día, y de las denun
 
 test('las visitas se suman por red, sin cuenta y sin guardar de quién son', async () => {
   for (const v of [{ red: 'ig' }, { red: 'ig' }, { red: 'ig', vuelve: true }, { red: 'tt', vuelve: false }]) assert.equal((await api('visita', v)).estado, 200)
-  for (const red of ['facebook', '', null, ['ig']]) assert.equal((await api('visita', { red })).estado, 400)
+  for (const red of ['cualquiera', '', null, ['ig']]) assert.equal((await api('visita', { red })).estado, 400)
+  assert.equal((await api('visita', { red: 'fb' })).estado, 200)
   const token = await alta('visitas.jefa')
   const bd = new DatabaseSync(join(dir, 'bd.sqlite'))
   bd.exec("UPDATE usuarios SET admin = 1 WHERE usuario = 'visitas.jefa'")
   assert.deepEqual(bd.prepare('PRAGMA table_info(visitas)').all().map((c) => c.name), ['dia', 'red', 'vuelve', 'n'])
   bd.exec("INSERT INTO visitas VALUES (date('now', '-20 days'), 'tt', 0, 5), (date('now', '-60 days'), 'tt', 0, 9)")
   bd.close()
-  assert.deepEqual((await api('panel', { token })).visitas, [{ red: 'tt', nuevas: 1, vuelven: 0, seis: 6 }, { red: 'ig', nuevas: 2, vuelven: 1, seis: 2 }])
+  assert.deepEqual((await api('panel', { token })).visitas, [{ red: 'tt', nuevas: 1, vuelven: 0, seis: 6 }, { red: 'ig', nuevas: 2, vuelven: 1, seis: 2 }, { red: 'fb', nuevas: 1, vuelven: 0, seis: 1 }])
   const php = readFileSync('servidor/publico/index.php', 'utf8')
   assert.deepEqual(php.match(/const REDES = \[([^\]]*)\]/)[1].match(/\w+/g), REDES, 'la app y el servidor tienen las mismas')
 })
