@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { A_MANO, LOCALES, cortar } from './src/lib/biblia.js'
 import { leerRef } from './src/lib/ref.js'
+import { ponerPortada, portadaCarga } from './scripts/portada-carga.mjs'
 
 // biblia/<versión>/temas.json: el texto de los pasajes que trae Para ti.
 function pasajesDeTemas() {
@@ -64,13 +65,20 @@ const arranque = {
   },
 }
 
+const portada = {
+  name: 'portada-de-carga',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: async (pagina) => ponerPortada(pagina, await portadaCarga()) },
+}
+
 export default defineConfig({
   base: './',
-  plugins: [datosAvisos, arranque,
+  plugins: [datosAvisos, arranque, portada,
     react(),
     pasajesDeTemas(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: 'script-defer', // sin esto, la página espera ese archivo antes de mostrar la portada
       includeManifestIcons: false,
       includeAssets: ['icono.svg', 'icono-180.png'],
       manifest: {
