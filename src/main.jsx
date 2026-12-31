@@ -6,8 +6,11 @@ import './estilos.css'
 import { iniciarActualizacion } from './lib/actualizar.js'
 import App from './App.jsx'
 import { Falla } from './falla.jsx'
+import { leer } from './lib/guardado.js'
+import { ponerTema } from './lib/tema.js'
 
 iniciarActualizacion()
+ponerTema(leer().tema) // antes de dibujar nada, para que no cambie de color a la vista
 
 // Solo existe en iOS, y es true al abrirla desde la pantalla de inicio.
 if (navigator.standalone) document.documentElement.classList.add('instalada')

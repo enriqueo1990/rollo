@@ -1,0 +1,260 @@
+/* ── Mensajes ── La lista, las invitaciones, la conversación y los grupos. */
+
+/* Crear la cuenta o entrar */
+.entrada-cuenta { display: grid; gap: var(--e4); max-width: 480px; margin-inline: auto; }
+.entrada-cuenta .segmentos { margin-top: var(--e1); }
+.entrada-cuenta .enlace { justify-self: center; }
+
+/* Las conversaciones: sin rayas, con la foto grande y el tiempo pegado a lo último que se dijo. */
+.chats button { width: 100%; min-height: 74px; padding: 8px 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; text-align: left; line-height: 1.25; }
+.chats .retrato { grid-area: 1 / 1 / 3; display: grid; }
+.chats strong, .chats button > span:not(.retrato) { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chats strong { align-self: end; font-size: var(--letra-3); font-weight: var(--peso-fuerte); }
+.chats button > span:not(.retrato) { align-self: start; color: var(--tenue); }
+.chats [data-nuevo] button > span, .chats [data-nuevo] > span:not(.retrato) { color: var(--texto); font-weight: var(--peso-fuerte); }
+.chats i { grid-area: 1 / 3 / 3; }
+.chats i[data-calla] { background: var(--tenue); }
+.chats .ultimo { display: flex; }
+.chats .ultimo > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chats .ultimo > .callado { flex: none; align-self: center; display: grid; margin-left: 6px; color: var(--tenue); }
+.chats time { flex: none; margin-left: 8px; color: var(--tenue); font-size: var(--letra-2); font-weight: var(--peso); align-self: center; }
+.chats li > .boton { display: block; width: auto; min-height: var(--toque); flex: none; padding: 8px 18px; }
+.chats .libro-hoy { width: 56px; height: 56px; border-radius: var(--r-3); background: var(--resaltador); color: var(--sobre-resaltador); }
+.chats .libro-hoy svg { width: 28px; height: 28px; }
+.chats .pasaje-hoy span:not(.retrato) { white-space: normal; }
+/* Un grupo: dos caras, para no confundirlo con una persona. */
+.chats .de-varios { --medida: 56px; position: relative; display: block; border-radius: 0; overflow: visible; }
+.de-varios .encimadas { display: contents; }
+.de-varios .retrato { position: absolute; top: 0; right: 0; display: grid; }
+.de-varios .encimadas .retrato + .retrato, .de-varios > .retrato { inset: auto auto 0 0; margin: 0; box-shadow: 0 0 0 2.5px var(--fondo); }
+@media (min-width: 860px) { .conversaciones button { grid-template-columns: auto minmax(0, max-content) auto; justify-content: start; } }
+
+/* Invitaciones: cada una sobre el color de quien invita. */
+.invitaciones { margin: 6px 0 var(--e5); }
+.titulo-invitaciones { display: flex; align-items: center; justify-content: space-between; min-height: var(--toque); }
+.pantalla .titulo-invitaciones h2 { margin: 0; font-size: var(--letra-4); }
+.titulo-invitaciones button { display: none; min-height: var(--toque); padding: 0 4px; font-weight: var(--peso-fuerte); color: var(--accion); }
+.invitaciones > .menor { margin-top: var(--e2); }
+.tarjetas-invitacion { display: grid; }
+.tarjetas-invitacion[data-varias] { display: flex; gap: 12px; margin: 0 calc(-1 * var(--orilla)); padding: 0 var(--orilla); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--orilla); scrollbar-width: none; }
+.tarjetas-invitacion::-webkit-scrollbar { display: none; }
+.tarjetas-invitacion[data-varias] > li { flex: none; width: min(86%, 340px); scroll-snap-align: start; }
+.tarjetas-invitacion:not([data-varias]) > li { max-width: 440px; }
+.convite { --baja: color-mix(in srgb, var(--tinta) 80%, var(--campo)); --relleno: color-mix(in srgb, var(--tinta) 13%, transparent); display: flex; flex-direction: column; min-width: 0; border-radius: var(--r-3); overflow: hidden; background: var(--campo); color: var(--tinta); }
+.convite .cabeza { display: flex; align-items: center; gap: 12px; padding: 16px 16px 0; text-align: left; }
+.convite .cabeza:focus-visible { outline-color: var(--tinta); outline-offset: -5px; border-radius: var(--r-3); }
+/* El punto: todavía no la abrió. El mismo rojo que las cuenta en la barra. */
+.cara-invita { position: relative; flex: none; }
+.cara-invita > i { position: absolute; top: -1px; right: -1px; width: 12px; height: 12px; border-radius: 50%; background: var(--rojo); box-shadow: 0 0 0 2px var(--papel); }
+.convite .cabeza .retrato { background: var(--relleno) !important; }
+.quien-invita { min-width: 0; display: grid; gap: 1px; line-height: 1.2; }
+.quien-invita strong { font-size: var(--letra-4); font-weight: var(--peso-titulo); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.quien-invita > span { font-size: var(--letra-2); color: var(--baja); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convite .dice { padding: 10px 16px 0; line-height: 1.35; overflow-wrap: anywhere; }
+.convite .gente { display: flex; align-items: center; gap: 8px; padding: 10px 16px 0; line-height: 1.2; }
+.convite .gente > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convite .encimadas { padding-left: 2px; }
+.convite .encimadas .retrato { box-shadow: 0 0 0 1.5px var(--tinta); }
+.convite .responde { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding: 14px 16px 16px; }
+.convite .responde .boton { flex: 1; min-height: var(--toque); padding: 8px 12px; background: var(--tinta); color: var(--campo); }
+.convite .responde .boton.claro { background: var(--relleno); color: var(--tinta); }
+.convite .responde .boton:focus-visible { outline-color: var(--tinta); outline-offset: 2px; }
+@media (hover: hover) { .convite .responde .boton.claro:hover { background: color-mix(in srgb, var(--tinta) 20%, transparent); } }
+.convite[data-grande] { width: 100%; max-width: 400px; margin: 0 auto; border-radius: var(--r-4); }
+.convite[data-grande] .cabeza { flex-direction: column; gap: 14px; padding: 28px 24px 0; text-align: center; }
+.convite[data-grande] strong { font-size: var(--letra-5); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
+.convite[data-grande] .quien-invita { gap: 4px; }
+.convite[data-grande] .dice { padding: 16px 28px 0; font-size: var(--letra-lectura); text-align: center; text-wrap: balance; }
+.convite[data-grande] .responde { padding: 28px 16px 16px; }
+.convite[data-grande] .responde .boton { min-height: 50px; }
+.convite[data-grande]:not(:has(.responde)) { padding-bottom: 28px; }
+.bajo-invitacion { max-width: 360px; margin: 0 auto; display: grid; justify-items: center; gap: 2px; padding: 12px 6px 0; text-align: center; text-wrap: balance; }
+.suave { min-height: var(--toque); padding: 0 14px; color: var(--tenue); text-decoration: underline; text-decoration-color: var(--marco); text-underline-offset: 4px; }
+/* En el teléfono se deslizan todas; donde van en columnas, primero tres. */
+@media (min-width: 860px) {
+  .tarjetas-invitacion[data-varias] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .tarjetas-invitacion[data-varias] > li { width: auto; }
+  .tarjetas-invitacion:not([data-todas]) > li:nth-child(n + 4) { display: none; }
+  .titulo-invitaciones button { display: block; }
+}
+@media (max-height: 640px) {
+  .convite[data-grande] .cabeza { padding-top: 18px; gap: 8px; }
+  .convite[data-grande] .retrato { --medida: 60px !important; }
+  .convite[data-grande] strong { font-size: var(--letra-5); }
+  .convite[data-grande] .dice { font-size: var(--letra-3); padding-top: 10px; }
+  .convite[data-grande] .responde { padding-top: 18px; }
+}
+/* Lo que se le propone a alguien antes de poder escribirse, y lo que se encontró al buscarlo. */
+.umbral, .encontrado, .invita-sobre, .quienes { border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+.umbral { display: grid; gap: var(--e3); padding: 16px; }
+.presentarse { display: grid; gap: var(--e3); }
+.encontrado { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; max-width: 520px; padding: 14px 16px; }
+.encontrado > p { line-height: 1.25; }
+.encontrado strong, .encontrado p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.encontrado > .boton { min-height: var(--toque); padding: 8px 18px; }
+.encontrado .enviada { color: var(--tenue); font-weight: var(--peso-fuerte); }
+.encontrado > :is(.presentarse, .menor, .error, .botones, .umbral) { grid-column: 1 / -1; margin-top: 8px; }
+.encontrado > .umbral { padding: 0; box-shadow: none; }
+
+/* ── La conversación ──
+   Usa toda la pantalla, también el lugar de la barra de abajo. La barra sigue debajo:
+   al volver deslizando, aparece junto con la lista. */
+.app[data-chat] > [data-vista=mensajes] { grid-row: 1 / 3; z-index: 2; background: none; }
+.app[data-chat] .tras-chat { margin-bottom: calc(env(safe-area-inset-bottom) + 62px); }
+.chat { z-index: 2; display: flex; flex-direction: column; padding: 0 max(12px, calc(50% - 420px)); overflow: hidden; box-shadow: -8px 0 24px rgb(6 20 32 / .14); animation: entrar-chat .28s var(--curva); }
+@keyframes entrar-chat { from { transform: translateX(100%); } }
+/* Con el teclado abierto la caja queda pegada a él y el encabezado sigue a la vista. */
+.chat[data-teclado] { height: calc(var(--alto) + var(--corre)); padding-top: var(--corre); }
+.chat[data-teclado] .pie { padding-bottom: 2px; }
+.cima, .chat > .pie { position: relative; z-index: 1; flex: none; }
+.cima { padding-top: calc(env(safe-area-inset-top) + 4px); }
+/* Lo que pasa por debajo se desvanece, en vez de cortarse contra una raya. */
+.cima::after, .chat > .pie::before { content: ''; position: absolute; left: 0; right: 0; height: 14px; pointer-events: none; }
+.cima::after { top: 100%; background: linear-gradient(var(--fondo), transparent); }
+.chat > .pie::before { bottom: 100%; background: linear-gradient(transparent, var(--fondo)); }
+.chat > .pie { padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 6px)); }
+.cima > header { display: flex; align-items: center; gap: 4px; min-height: 52px; margin: 0 -6px; }
+.chat h1 { flex: 1; min-width: 0; font-size: var(--letra-3); font-weight: var(--peso-fuerte); line-height: 1.15; padding-left: 6px; letter-spacing: 0; overflow-wrap: anywhere; }
+.chat h1 small { display: block; font-size: var(--letra-1); font-weight: var(--peso); color: var(--tenue); }
+.chat .escribiendo { color: var(--accion); }
+/* iOS desenfoca lo que queda justo debajo de la hora: el nombre y el título empiezan más abajo. */
+.instalada .cima { padding-top: calc(env(safe-area-inset-top) + 18px); }
+.lectura-viva { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; padding: 10px 10px 10px 16px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); text-align: left; line-height: 1.25; }
+.lectura-viva small { display: block; color: var(--tenue); font-size: var(--letra-1); }
+.lectura-viva u { padding: 7px 14px; border-radius: var(--r-lleno); background: var(--suave); font-weight: var(--peso-fuerte); font-size: var(--letra-2); text-decoration: none; }
+
+.hilo { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; padding: 14px 0 8px; }
+.hilo li { position: relative; align-self: flex-start; max-width: 78%; }
+.hilo li:first-child { margin-top: auto; }
+/* Los mensajes seguidos de una persona van juntos; el primero de cada grupo toma distancia. */
+.hilo li[data-abre] { margin-top: 9px; }
+.hilo li[data-amor] { margin-bottom: 15px; }
+.hilo li[data-suyo] { padding-left: 36px; }
+.hilo li > .retrato { position: absolute; left: 0; bottom: 0; }
+.hilo [data-mio] { align-self: flex-end; }
+.hilo p { white-space: pre-wrap; line-height: 1.3; }
+/* La misma burbuja en el chat y en el pasaje de hoy: la esquina corta mira a quien habla. */
+.globo, .eco-globo { padding: 10px 16px 12px; border-radius: var(--r-cola) var(--r-3) var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+[data-mio] .globo, [data-mio] .eco-globo { border-radius: var(--r-3) var(--r-cola) var(--r-3) var(--r-3); background: var(--mio, var(--petroleo)); color: var(--papel); box-shadow: none; }
+.hilo .globo { padding: 8px 14px 9px; border-radius: var(--r-3); }
+.hilo [data-suyo][data-abre] > .globo { border-top-left-radius: 6px; }
+.hilo [data-mio][data-abre] > .globo { border-top-right-radius: 6px; }
+.globo { position: relative; overflow-wrap: anywhere; touch-action: pan-y; }
+@media (hover: none) { .globo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+.flecha-responder { position: absolute; left: 42px; top: 50%; translate: 0 -50%; color: var(--tenue); opacity: 0; transition: opacity .12s; }
+[data-mio] > .flecha-responder { left: auto; right: 6px; scale: -1 1; }
+.flecha-responder:has(+ .globo[style*=px]) { opacity: .45; }
+.flecha-responder:has(+ .globo[data-listo]) { opacity: 1; color: var(--accion); }
+.citado { display: block; width: 100%; margin: 2px 0 7px; padding: 6px 11px; border-radius: var(--r-1); background: color-mix(in srgb, currentColor 9%, transparent); text-align: left; font-size: var(--letra-2); line-height: 1.25; }
+[data-mio] .citado { background: rgb(255 255 255 / .17); }
+.citado strong, .citado span { display: block; }
+.citado span, .respondiendo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amor { position: absolute; bottom: -14px; right: 10px; display: flex; align-items: center; gap: 3px; height: 25px; padding: 0 7px; border-radius: var(--r-lleno); background: var(--superficie); color: var(--corazon); box-shadow: 0 0 0 1.5px var(--fondo), 0 1px 3px rgb(6 44 61 / .25); font-size: var(--letra-1); font-weight: var(--peso-fuerte); animation: brotar .3s var(--rebote); }
+[data-mio] .amor { right: auto; left: 10px; }
+.amor svg { width: 15px; height: 15px; }
+.gestos { position: absolute; top: 50%; left: calc(100% + 4px); translate: 0 -50%; display: flex; opacity: 0; pointer-events: none; }
+[data-mio] .gestos { left: auto; right: calc(100% + 4px); }
+.gestos button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--tenue); }
+.gestos svg { width: 19px; height: 19px; }
+.gestos [aria-pressed=true] { color: var(--corazon); }
+.gestos:focus-within { opacity: 1; pointer-events: auto; background: var(--superficie); border-radius: var(--r-3); }
+@media (hover: hover) { .hilo li:hover .gestos { opacity: 1; pointer-events: auto; } .gestos button:hover { background: var(--suave); } }
+.señalado .globo { animation: señalar 1.1s ease-out; }
+@keyframes señalar { 0%, 45% { box-shadow: 0 0 0 4px var(--lampara); } }
+.hilo .hora, .hilo .visto { color: var(--tenue); font-size: var(--letra-1); }
+.hilo .hora { align-self: center; max-width: none; padding: 12px 0 3px; }
+.hilo .visto { align-self: flex-end; padding-right: 6px; }
+.hilo .vacio { align-self: center; padding: 10px 12px; color: var(--tenue); font-size: var(--letra-2); line-height: 1.35; text-align: center; text-wrap: balance; }
+.hilo .anteriores { align-self: center; margin: 4px auto 10px; }
+.sugeridas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.sugeridas button, .rapidas button { flex: none; min-height: var(--toque); padding: 6px 16px; border-radius: var(--r-lleno); background: var(--superficie); box-shadow: var(--sombra-1); color: var(--accion); font-size: var(--letra-2); font-weight: var(--peso-fuerte); }
+.rapidas { display: flex; gap: 7px; margin: 0 -12px 8px; padding: 2px 12px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.rapidas::-webkit-scrollbar { display: none; }
+
+/* Los pasajes van sueltos: la tarjeta ya es una forma. Lo que se escribe con ellos lleva su propio globo. */
+.hilo .globo[data-suelto] { display: grid; justify-items: start; gap: 5px; padding: 3px 0 0; background: none; box-shadow: none; color: var(--texto); }
+.hilo [data-mio] > .globo[data-suelto] { justify-items: end; }
+.globo[data-suelto] > .captura { width: 208px; border-radius: var(--r-3); }
+.globo[data-suelto] > p:not(.reaccion) { padding: 8px 14px 9px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+[data-mio] > .globo[data-suelto] > p:not(.reaccion) { background: var(--mio, var(--petroleo)); color: var(--papel); box-shadow: none; }
+.globo[data-suelto] > .citado { margin: 0; width: auto; max-width: 100%; }
+[data-mio] > .globo[data-suelto] > .citado { background: var(--suave); }
+.hilo .de-hoy { font-size: var(--letra-1); color: var(--tenue); }
+/* La historia citada, en chico. */
+.globo[data-hoy] > .captura { width: 96px; aspect-ratio: 9 / 16; border-radius: var(--r-2); }
+.reaccion { font-size: var(--emoji-3); line-height: 1.1; }
+/* Los stickers de Rulo: sin globo, sobre su ficha. */
+.hilo .globo[data-sticker] { background: none; padding: 3px 0 0; box-shadow: none; }
+.hilo .globo > .sticker { display: block; background: var(--lampara); border-radius: var(--r-3); }
+.invitacion { display: grid; gap: 2px; text-align: left; padding: 4px 0; line-height: 1.25; }
+.invitacion strong { font-size: var(--letra-4); font-weight: var(--peso-fuerte); }
+.invitacion em { font-style: normal; }
+.invitacion u { justify-self: start; margin-top: 6px; padding: 7px 14px; border-radius: var(--r-lleno); background: color-mix(in srgb, currentColor 14%, transparent); font-size: var(--letra-2); font-weight: var(--peso-fuerte); text-decoration: none; }
+.globo .dejo { margin-top: 6px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.hilo .globo > .boton { display: flex; min-height: var(--toque); margin: 8px 0 5px; padding: 8px 22px; }
+/* Un pedido de oración no puede parecer un mensaje más. */
+.hilo li .globo[data-oracion] { padding: 15px 17px; background: var(--oracion); color: var(--sobre-oracion); box-shadow: inset 0 0 0 1.5px var(--oracion-borde); }
+.titulo-oracion { display: block; font-size: var(--letra-2); font-weight: var(--peso-fuerte); margin-bottom: 7px; }
+.globo[data-oracion] > p { font-size: var(--letra-lectura); line-height: 1.3; }
+.ore { display: block; width: 100%; min-height: 50px; margin-top: 13px; padding: 8px 20px; border-radius: var(--r-lleno); background: var(--sobre-oracion); color: var(--oracion); font-weight: var(--peso-fuerte); }
+.orando { display: block; margin-top: 10px; font-size: var(--letra-2); font-weight: var(--peso-fuerte); }
+.rapidas .fuerte { background: var(--sobre-oracion); color: var(--oracion); }
+/* Lo que se acaba de mandar */
+.globo[data-saliendo] { transition: opacity .2s; }
+.globo[data-saliendo=enviando], .globo[data-saliendo=espera] { opacity: .72; }
+.no-salio { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; }
+.no-salio p { width: 100%; color: var(--peligro); font-size: var(--letra-2); font-weight: var(--peso-fuerte); text-align: right; }
+.hilo li[data-llega] { transform-origin: 0 100%; animation: llegar-globo .28s var(--curva); }
+.hilo li[data-llega][data-mio] { transform-origin: 100% 100%; }
+@keyframes llegar-globo { from { transform: translateY(18px) scale(.9); opacity: 0; } }
+
+/* Donde se escribe. Una sola pieza: los botones viven dentro de la caja de texto. */
+.chat > .pie > :is(.error, .alerta, .umbral) { margin-bottom: 8px; }
+.respondiendo { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 14px; margin-bottom: 8px; border-radius: var(--r-2); background: var(--suave); line-height: 1.25; }
+.respondiendo p { flex: 1; min-width: 0; font-size: var(--letra-2); }
+.respondiendo strong, .respondiendo span { display: block; }
+.respondiendo strong { color: var(--accion); }
+.pie > form { display: flex; align-items: flex-end; padding: 4px; border-radius: var(--r-4); background: var(--superficie); box-shadow: var(--sombra-1); }
+.pie > form:has(textarea:focus-visible) { box-shadow: 0 0 0 1.5px var(--accion); }
+.pie > form textarea, .pie > form textarea:focus-visible { flex: 1; min-width: 0; min-height: 0; margin: 0; padding: 10px 8px; border: 0; background: none; box-shadow: none; line-height: 25px; resize: none; field-sizing: content; max-height: 130px; }
+.pie > .sin-mas textarea { padding-left: 14px !important; }
+.pie > form .icono { background: var(--mio, var(--petroleo)); color: var(--papel); }
+.pie > form .con-rulo-boton { background: none; }
+.respondiendo, .rapidas { animation: asomar-abajo .2s var(--curva); }
+.rulo-pie { padding: 6px 12px; text-align: center; text-wrap: balance; }
+/* Sin mensajes todavía, la invitación va al centro y no pegada abajo. */
+.chat > .pie:has(> .convite) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.chat:has(> .pie > .convite) > .hilo:empty { display: none; }
+.hilo:empty + .pie:has(> .convite) { margin-block: auto; }
+
+/* ── Grupos ── */
+.escribe { display: block; margin-bottom: 1px; font-size: var(--letra-1); line-height: 1.25; color: var(--quien); }
+[data-tema=oscuro] .escribe { color: color-mix(in oklab, var(--quien) 45%, var(--papel)); }
+.globo[data-suelto] > .escribe, .globo[data-sticker] > .escribe { padding: 0 4px 4px; }
+.personas li { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 0; }
+.personas li:has(> .al-invitar) { flex-wrap: wrap; }
+.personas li > p { flex: 1; min-width: 0; line-height: 1.25; }
+.personas strong, .personas p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personas p span, .personas .enviada { color: var(--tenue); font-size: var(--letra-2); }
+.personas li > .boton { flex: none; min-height: var(--toque); padding: 8px 16px; font-size: var(--letra-2); }
+.personas .icono { color: var(--tenue); }
+.hoja .personas { padding: 4px 6px 4px 14px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+.al-invitar { flex-basis: 100%; padding: 4px 0 10px; }
+.invitado { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 6px; }
+.invitado > * { max-width: 400px; margin-inline: auto; }
+.invitado > .error { margin-top: 12px; }
+.invitado > .menor { margin-top: 16px; padding: 0 12px; text-align: center; text-wrap: balance; }
+.quienes { margin-top: 12px; padding: 16px 16px 8px; }
+.quienes .rotulo:not(:first-child) { margin-top: 14px; }
+.quienes > .menor { padding: 4px 0 8px; }
+.crear-grupo { display: grid; gap: var(--e4); }
+.crear-grupo > div { display: grid; gap: var(--e2); }
+.hoja .crear-grupo .rotulo { font-size: var(--letra-3); color: inherit; } /* acá es la etiqueta de un campo */
+/* Se elige a varios: se ven todos, sin deslizar de costado, y el botón queda siempre a mano. */
+.elegir-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 14px 4px; width: 100%; margin: 0; padding: 5px 0; overflow: visible; }
+.elegir-amigos > button { position: relative; width: 100%; }
+.elegir-amigos > [aria-pressed=true]::after { content: '✓'; position: absolute; top: 42px; left: calc(50% + 13px); width: 24px; height: 24px; border-radius: 50%; background: var(--accion); color: var(--sobre-accion); box-shadow: 0 0 0 2px var(--fondo); font-size: var(--letra-1); font-weight: var(--peso-fuerte); line-height: 24px; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat, .amor, .señalado .globo, .hilo li[data-llega], .respondiendo, .rapidas { animation: none !important; }
+}

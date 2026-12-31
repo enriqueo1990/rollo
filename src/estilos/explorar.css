@@ -1,0 +1,117 @@
+/* ── Explorar ── El color lo ponen los pasajes, los temas y las historias. Todo lo demás es papel. */
+.explorar { padding-top: 0; }
+/* Buscar y cambiar de sección quedan siempre a mano. Detrás de la barra de estado no asoma lo que pasa por debajo. */
+[data-vista=explorar]::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--fondo); }
+.explorar .titular { padding-top: calc(env(safe-area-inset-top) + 8px); min-height: calc(env(safe-area-inset-top) + 64px); }
+.tapa { position: sticky; z-index: 1; top: env(safe-area-inset-top); margin: 0 calc(-1 * var(--orilla)); padding: 6px var(--orilla) 14px; background: linear-gradient(var(--fondo) calc(100% - 12px), transparent); }
+.explorar .entrada { font-size: var(--letra-2); }
+.explorar section > .entrada { margin: -6px 0 var(--e3); }
+.seccion > .entrada:first-child { padding: 4px 0; }
+.seccion > section:first-child > h2:first-child { margin-top: var(--e2); }
+
+.busca { display: flex; align-items: center; gap: var(--e2); }
+.buscador { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--e2); min-height: 50px; padding: 0 4px 0 16px; border-radius: var(--r-lleno); background: var(--superficie); box-shadow: var(--sombra-1); color: var(--tenue); }
+.buscador:focus-within { box-shadow: 0 0 0 2px var(--accion); }
+.buscador svg { flex: none; }
+.buscador input:not([type=radio], [type=checkbox], [type=range]) { flex: 1; min-width: 0; min-height: 50px; margin: 0; border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; outline: none; appearance: none; }
+.buscador input::-webkit-search-cancel-button { display: none; }
+.cancelar { min-height: var(--toque); padding: 0 6px; font-weight: var(--peso-fuerte); color: var(--accion); }
+.explorar .segmentos { margin-top: 12px; }
+.pruebas > div, .atajos, .animos { display: flex; flex-wrap: wrap; gap: var(--e2); }
+
+/* Hoy */
+.tarjeta-hoy { display: block; width: 100%; border-radius: var(--r-3); overflow: hidden; text-align: left; }
+.tarjeta-hoy > span { display: grid; gap: 10px; padding: 18px 20px 8px; }
+.tarjeta-hoy small { font-size: var(--letra-2); font-weight: var(--peso-fuerte); }
+.tarjeta-hoy strong { min-height: 2.3em; font-size: var(--letra-cita); font-weight: var(--peso-titulo); line-height: 1.15; letter-spacing: -.01em; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+.tarjeta-hoy b { font-weight: var(--peso-fuerte); }
+.tarjeta-hoy svg { display: block; width: 100%; height: 92px; }
+.tarjeta-hoy:active:not(:disabled), .seguimos button:active, .lecturas button:active { scale: .985; }
+.animos button { display: inline-flex; align-items: center; gap: 9px; min-height: var(--toque); padding: 6px 16px 6px 12px; border-radius: var(--r-lleno); background: var(--superficie); box-shadow: var(--sombra-1); font-size: var(--letra-2); font-weight: var(--peso-fuerte); }
+/* Un recorte de papel del color del tema: cielo arriba, loma abajo. */
+.color { flex: none; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(var(--campo) 55%, var(--hondo) 55%); box-shadow: 0 0 0 1px rgb(6 44 61 / .1); }
+
+/* Sigue donde quedaste, y las lecturas: papel blanco, y cuánto va. */
+.seguimos, .lecturas { display: grid; gap: 10px; }
+.seguimos button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; width: 100%; height: 100%; padding: 14px 16px 16px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); text-align: left; line-height: 1.25; }
+.seguimos strong, .lecturas strong { display: block; font-size: var(--letra-4); font-weight: var(--peso-fuerte); line-height: 1.15; }
+.seguimos small, .lecturas small { display: block; font-size: var(--letra-2); color: var(--tenue); }
+.seguimos em, .lecturas em { font-style: normal; font-weight: var(--peso-fuerte); font-size: var(--letra-2); }
+.seguimos .avance { grid-column: 1 / -1; color: var(--accion); }
+.lecturas button { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: stretch; width: 100%; height: 100%; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); overflow: hidden; text-align: left; line-height: 1.25; }
+.lecturas button > svg { width: 100%; height: 100%; min-height: 104px; }
+.lecturas button > span { display: grid; align-content: center; gap: 3px; padding: 13px 16px 14px; }
+.lecturas .tramos { margin: 7px 0 3px; color: var(--accion); }
+.lecturas .tramos i { height: 4px; }
+.lecturas em { color: var(--tenue); }
+
+/* Temas e historias: mosaicos con su paisaje. */
+.temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.temas button { position: relative; display: block; width: 100%; height: 136px; border-radius: var(--r-3); overflow: hidden; text-align: left; }
+.temas button > svg { position: absolute; left: 0; top: 32px; width: 100%; height: auto; overflow: visible; }
+.temas strong { position: absolute; z-index: 1; inset: 14px 40px auto clamp(12px, 4vw, 16px); font-size: clamp(var(--letra-3), 5.1vw, var(--letra-4)); font-weight: var(--peso-titulo); line-height: 1.05; text-wrap: balance; }
+.temas button:focus-visible, .estante button:focus-visible, .lecturas button:focus-visible { outline-offset: -5px; border-radius: var(--r-3); }
+.temas button:focus-visible { outline-color: currentColor; }
+.sigues { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.mas-historias { margin-top: 12px; }
+section:has(> .lecturas) + .pastilla { margin-top: 24px; }
+.portada { position: relative; flex: none; height: 124px; padding: 14px 18px; border-radius: var(--r-3); overflow: hidden; font-weight: var(--peso-fuerte); }
+.portada svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 72%; }
+.portada span { position: relative; }
+
+/* Libros: cada uno con el sello que lleva en el rollo. */
+.parte { display: flex; gap: clamp(14px, 5vw, 22px); }
+.parte button { white-space: nowrap; min-height: var(--toque); font-weight: var(--peso-fuerte); color: var(--tenue); }
+.parte [aria-pressed=true] { color: var(--accion); box-shadow: inset 0 -2.5px var(--accion); }
+.parte button:focus-visible { outline-offset: -2px; }
+.estante { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.estante button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 9px; width: 100%; height: 100%; min-height: 56px; padding: 9px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-size: var(--letra-2); font-weight: var(--peso-fuerte); line-height: 1.1; text-align: left; hyphens: auto; overflow-wrap: break-word; }
+.estante .sello { grid-row: 1 / span 2; width: 36px; height: 36px; font-size: var(--letra-1); letter-spacing: -.02em; background: var(--campo); color: var(--tinta); }
+.estante button:not(:has(.avance)) .sello { grid-row: auto; }
+.estante .avance { grid-column: 2; align-self: end; margin-top: 6px; color: var(--accion); }
+.caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 7px; }
+.caps button { height: 48px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-weight: var(--peso-fuerte); }
+.caps [data-leido] { background: var(--accion); color: var(--sobre-accion); }
+.versiculos { display: grid; gap: var(--e3); animation: desplegar var(--medio) var(--curva); }
+.versiculos .fila { display: flex; align-items: center; margin-left: -10px; }
+
+/* Resultados de buscar y muestras de un tema */
+.resultados .entrada { margin: 4px 0 10px; }
+.atajos { margin-bottom: 14px; }
+.atajos button { min-height: var(--toque); padding: 8px 18px; border-radius: var(--r-lleno); background: var(--accion); color: var(--sobre-accion); font-weight: var(--peso-fuerte); }
+.hallados { border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); overflow: hidden; }
+.hallados li + li { border-top: 1px solid var(--linea); }
+.hallados button { display: grid; gap: 3px; width: 100%; padding: 14px 16px; text-align: left; }
+.hallados button:active:not(:disabled) { scale: none; background: var(--suave); }
+.hallados button:focus-visible { outline-offset: -5px; border-radius: var(--r-2); }
+.hallados strong { font-size: var(--letra-2); font-weight: var(--peso-fuerte); color: var(--accion); }
+.hallados span { line-height: 1.4; }
+.hallados mark { border-radius: .2em; }
+.resultados > .boton { margin-top: 16px; }
+
+/* Leer el capítulo y comparar versiones */
+.capitulo, .versiones { flex: 0 1 auto; overflow-y: auto; min-height: 120px; display: grid; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+.capitulo { gap: 6px; padding: 16px 18px; font-size: var(--letra-lectura); line-height: 1.5; }
+.capitulo [data-marca] { background: var(--resaltador); color: var(--sobre-resaltador); border-radius: var(--r-1); padding: 2px 8px; margin: 0 -8px; }
+.capitulo sup { font-size: var(--letra-1); font-weight: var(--peso-fuerte); color: var(--tenue); line-height: 0; }
+.capitulo [data-marca] sup { color: inherit; }
+.versiones li { display: grid; gap: 6px; justify-items: start; padding: 16px 18px; }
+.versiones li + li { border-top: 1px solid var(--linea); }
+.hoja .versiones h3 { font-size: var(--letra-2); color: var(--accion); }
+.versiones .menor a { color: inherit; font-weight: inherit; text-decoration: none; }
+.versiones p:not(.menor) { font-size: var(--letra-lectura); line-height: 1.4; }
+
+@media (min-width: 700px) {
+  .temas { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .seguimos, .lecturas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estante { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+}
+
+/* Lo que entra, se acomoda. Sin desvanecer las listas: la pantalla nunca queda en blanco. */
+.seccion :is(.temas, .lecturas) > li { animation: acomodarse .3s var(--curva) backwards; }
+.seccion :is(.temas, .lecturas) > li:nth-child(2) { animation-delay: 30ms; }
+.seccion :is(.temas, .lecturas) > li:nth-child(3) { animation-delay: 60ms; }
+.seccion :is(.temas, .lecturas) > li:nth-child(n + 4) { animation-delay: 90ms; }
+@keyframes acomodarse { from { transform: translateY(20px); } }
+@keyframes desplegar { from { transform: translateY(-10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .seccion li, .versiculos { animation: none !important; } }
