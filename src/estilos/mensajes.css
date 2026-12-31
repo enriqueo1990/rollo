@@ -1,3 +1,4 @@
+/* @modulo mensajes.jsx, grupos.jsx, invitacion.jsx, invitar.jsx @presta .chats a eco */
 /* ── Mensajes ── La lista, las invitaciones, la conversación y los grupos. */
 
 /* Crear la cuenta o entrar */
@@ -19,9 +20,6 @@
 .chats .ultimo > .callado { flex: none; align-self: center; display: grid; margin-left: 6px; color: var(--tenue); }
 .chats time { flex: none; margin-left: 8px; color: var(--tenue); font-size: var(--letra-2); font-weight: var(--peso); align-self: center; }
 .chats li > .boton { display: block; width: auto; min-height: var(--toque); flex: none; padding: 8px 18px; }
-.chats .libro-hoy { width: 56px; height: 56px; border-radius: var(--r-3); background: var(--resaltador); color: var(--sobre-resaltador); }
-.chats .libro-hoy svg { width: 28px; height: 28px; }
-.chats .pasaje-hoy span:not(.retrato) { white-space: normal; }
 /* Un grupo: dos caras, para no confundirlo con una persona. */
 .chats .de-varios { --medida: 56px; position: relative; display: block; border-radius: 0; overflow: visible; }
 .de-varios .encimadas { display: contents; }
@@ -85,7 +83,7 @@
   .convite[data-grande] .responde { padding-top: 18px; }
 }
 /* Lo que se le propone a alguien antes de poder escribirse, y lo que se encontró al buscarlo. */
-.umbral, .encontrado, .invita-sobre, .quienes { border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+.umbral, .encontrado, .quienes { border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
 .umbral { display: grid; gap: var(--e3); padding: 16px; }
 .presentarse { display: grid; gap: var(--e3); }
 .encontrado { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; max-width: 520px; padding: 14px 16px; }
@@ -123,7 +121,7 @@
 .lectura-viva small { display: block; color: var(--tenue); font-size: var(--letra-1); }
 .lectura-viva u { padding: 7px 14px; border-radius: var(--r-lleno); background: var(--suave); font-weight: var(--peso-fuerte); font-size: var(--letra-2); text-decoration: none; }
 
-.hilo { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; padding: 14px 0 8px; }
+.hilo { touch-action: pan-y pinch-zoom; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 3px; padding: 14px 0 8px; }
 .hilo li { position: relative; align-self: flex-start; max-width: 78%; }
 .hilo li:first-child { margin-top: auto; }
 /* Los mensajes seguidos de una persona van juntos; el primero de cada grupo toma distancia. */
@@ -133,9 +131,9 @@
 .hilo li > .retrato { position: absolute; left: 0; bottom: 0; }
 .hilo [data-mio] { align-self: flex-end; }
 .hilo p { white-space: pre-wrap; line-height: 1.3; }
-/* La misma burbuja en el chat y en el pasaje de hoy: la esquina corta mira a quien habla. */
-.globo, .eco-globo { padding: 10px 16px 12px; border-radius: var(--r-cola) var(--r-3) var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
-[data-mio] .globo, [data-mio] .eco-globo { border-radius: var(--r-3) var(--r-cola) var(--r-3) var(--r-3); background: var(--mio, var(--petroleo)); color: var(--papel); box-shadow: none; }
+/* La burbuja: la esquina corta mira a quien habla. La del pasaje de hoy (eco.css) tiene la misma forma. */
+.globo { padding: 10px 16px 12px; border-radius: var(--r-cola) var(--r-3) var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+[data-mio] .globo { border-radius: var(--r-3) var(--r-cola) var(--r-3) var(--r-3); background: var(--mio, var(--petroleo)); color: var(--papel); box-shadow: none; }
 .hilo .globo { padding: 8px 14px 9px; border-radius: var(--r-3); }
 .hilo [data-suyo][data-abre] > .globo { border-top-left-radius: 6px; }
 .hilo [data-mio][data-abre] > .globo { border-top-right-radius: 6px; }

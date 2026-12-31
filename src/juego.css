@@ -1,3 +1,4 @@
+/* @modulo juego.jsx */
 /* ── Camino a casa ── */
 .juego { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--cielo); color: var(--tinta); transition: color .9s; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .juego:focus { outline: none; }

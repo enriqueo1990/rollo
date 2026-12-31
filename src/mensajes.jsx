@@ -298,7 +298,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
                 {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraDeChat g={c} />}
                 <strong>{c.nombre}</strong>
                 <span className="ultimo"><span>{c.usuario ? loUltimo(c) : loUltimoDe(c)}</span><time>{hace(c.t)}</time>{c.silencio && <span className="callado"><Callado /><span className="solo-lector">Silenciado</span></span>}</span>
-                {c.nuevos > 0 && <i data-calla={c.silencio || undefined} aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
+                {c.nuevos > 0 && <i className="contador" data-calla={c.silencio || undefined} aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
             </li>
             </Fragment>
@@ -343,7 +343,7 @@ function FilaRulo({ m, nuevo, abrir }) {
         <CaraRulo medida={56} />
         <strong>Rulo</strong>
         <span className="ultimo"><span>{m.texto}</span><time>{hace(m.t)}</time></span>
-        {nuevo && <i className="punto" aria-label="Sin leer" />}
+        {nuevo && <i className="contador punto" aria-label="Sin leer" />}
       </button>
     </li>
   )
@@ -478,7 +478,7 @@ export function OfrecerAvisos({ oferta: [estado, setEstado], nombre }) {
     setOcupado(false)
   }
   return (
-    <div className="umbral ofrece-avisos">
+    <div className="umbral">
       <p>{estado === 'instalar' ? `Para que tu iPhone te avise cuando ${nombre} te responda, toca Compartir en Safari y luego «Agregar a inicio».`
         : estado === 'bloqueados' ? `Los avisos están bloqueados. Para saber cuándo ${nombre} te responde, actívalos en los ajustes de tu dispositivo.`
           : `Activa los avisos y te avisamos cuando ${nombre} te responda.`}</p>
