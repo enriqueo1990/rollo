@@ -131,6 +131,66 @@ instalar('5-instalar-android', 'En Android', [['Abre rollobiblia.com en Chrome']
     ${texto('rollobiblia.com', 78, 1010, 50, 800, p.b)}`)
 }
 
+// 10. Qué es, con capturas de la app (diseno/promos/capturas).
+{
+  const p = PALETAS[0], w = 292, h = w * 800 / 390
+  const captura = (archivo, i, lineas) => {
+    const x = 78 + i * (w + 24), y = 440, src = `data:image/jpeg;base64,${readFileSync(new URL(`../diseno/promos/capturas/${archivo}.jpg`, import.meta.url)).toString('base64')}`
+    return `<rect x="${x - 7}" y="${y - 7}" width="${w + 14}" height="${h + 14}" rx="41" fill="${C}"/><clipPath id="c${i}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="34"/></clipPath><image clip-path="url(#c${i})" href="${src}" x="${x}" y="${y}" width="${w}" height="${h}"/>`
+      + texto(lineas, x + w / 2, y + h + 62, 37, 800, p.b, { centro: true, salto: 1.14 })
+  }
+  pieza('10-que-es', 1080, 1350, `<rect width="1080" height="1350" fill="${p.hondo}"/>
+    ${texto(['La Biblia, con el gesto', 'de tus redes'], 74, 146, 98, 800, p.tinta)}
+    ${texto(['Cada vez que deslizas, aparece la frase que sigue', 'del mismo versículo.'], 78, 326, 43, 500, p.tinta, { salto: 1.2 })}
+    ${captura('frase-1', 0, ['Lees una frase'])}${captura('frase-2', 1, ['Deslizas y sigue'])}${captura('explorar', 2, ['O buscas tú'])}
+    ${texto(['Gratis, sin anuncios y sin crear una cuenta.', 'En NBLA, NVI, NTV, Nueva Biblia Viva y RV 1909.'], 78, 1176, 41, 500, p.tinta, { salto: 1.25 })}
+    ${texto('rollobiblia.com', 78, 1306, 52, 800, p.b)}`)
+}
+// 11 y 12. Instalar paso a paso, con el dibujo de lo que hay que tocar. Los nombres de los botones cambian con cada
+// versión de Safari y de Chrome: revisarlos antes de volver a publicarlas.
+{
+  const X = 684, A = 318, H = 178, gris = '#d9d3c3', medio = '#8a8f96'
+  const puntos3 = (x, y, r, sep, vertical) => [-1, 0, 1].map((k) => `<circle cx="${x + (vertical ? 0 : k * sep)}" cy="${y + (vertical ? k * sep : 0)}" r="${r}" fill="${N}"/>`).join('')
+  const compartir = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="${N}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -8H-20V28H20V-8H10M0 12V-32M-12 -21L0 -33L12 -21"/></g>`
+  const mas = (x, y) => `<rect x="${x - 21}" y="${y - 21}" width="42" height="42" rx="11" fill="none" stroke="${N}" stroke-width="5"/><path d="M${x - 10} ${y}h20M${x} ${y - 10}v20" stroke="${N}" stroke-width="5" stroke-linecap="round"/>`
+  const halo = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${SOL}"/>`
+  // Cada dibujo se hace en un cuadro de A × H.
+  const direccion = `<rect x="22" y="55" width="${A - 44}" height="68" rx="34" fill="#fff"/>${texto('rollobiblia.com', A / 2, 100, 36, 800, N, { centro: true })}`
+  const menu = (dibujo, lineas) => `<rect x="18" y="${H / 2 - 52}" width="${A - 36}" height="104" rx="22" fill="${SOL}"/>${dibujo}${texto(lineas, 88, H / 2 + (lineas.length > 1 ? -5 : 10), lineas.length > 1 ? 26 : 29, 800, N, { salto: 1.1 })}`
+  const DIBUJOS = {
+    direccion,
+    iphone2: `${halo(82, 89, 52)}${puntos3(82, 89, 7, 21)}<path d="M150 89h26m-11 -11l11 11l-11 11" fill="none" stroke="${medio}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>${halo(240, 89, 52)}${compartir(240, 91, .95)}`,
+    iphone3: menu(mas(54, H / 2), ['Agregar a inicio']),
+    iphone4: `<image href="${sello}" x="24" y="45" width="88" height="88"/>${pastilla('Agregar', 134, 57, 34, N, C)}`,
+    android2: `<rect x="22" y="55" width="206" height="68" rx="34" fill="#fff"/>${texto('rollobiblia…', 44, 99, 31, 500, N)}${halo(270, 89, 40)}${puntos3(270, 89, 6.5, 18, true)}`,
+    android3: menu(mas(54, H / 2), ['Agregar a la', 'pantalla principal']),
+    android4: `<image href="${sello}" x="24" y="45" width="88" height="88"/>${pastilla('Instalar', 134, 57, 34, N, C)}`,
+  }
+  const paso = (nombre, titulo, pasos) => pieza(nombre, 1080, 1350, `<rect width="1080" height="1350" fill="${SOL}"/>
+    ${texto(titulo, 74, 150, 112, 800, N)}
+    ${texto('No está en la tienda: se instala desde el navegador.', 78, 334, 41, 500, N)}
+    ${poner(cabeza({ mira: [-14, 14], rubor: true }), 866, 436, 420, 8)}
+    ${pasos.map(([dibujo, lineas, nota], i) => {
+      const y = 382 + i * (H + 26), alto = lineas.length * 54 + (nota?.length ?? 0) * 40, y0 = y + (H - alto) / 2 + 42
+      return `<rect x="58" y="${y}" width="964" height="${H}" rx="40" fill="${C}"/><circle cx="126" cy="${y + H / 2}" r="42" fill="${N}"/>${texto(String(i + 1), 126, y + H / 2 + 18, 54, 800, SOL, { centro: true })}`
+        + texto(lineas, 196, y0, 47, 800, N, { salto: 1.12 }) + (nota ? texto(nota, 196, y0 + lineas.length * 53 - 6, 34, 500, N, { salto: 1.14 }) : '')
+        + `<path d="M${X - 6} ${y}h${1022 - X + 6 - 40}a40 40 0 0 1 40 40v${H - 80}a40 40 0 0 1 -40 40h-${1022 - X + 6 - 40}z" fill="${gris}"/><g transform="translate(${X + 7} ${y})">${DIBUJOS[dibujo]}</g>`
+    }).join('')}
+    ${texto('Listo: Rulo ya está entre tus apps.', 540, 1284, 50, 800, N, { centro: true })}`)
+  paso('11-iphone-paso-a-paso', ['Instálala en', 'tu iPhone'], [
+    ['direccion', ['Abre rollobiblia.com', 'en Safari']],
+    ['iphone2', ['Toca los tres puntos', 'y «Compartir»'], ['¿Sin puntos? Toca Compartir.']],
+    ['iphone3', ['Elige «Agregar', 'a inicio»'], ['Si no aparece, toca «Ver más».']],
+    ['iphone4', ['Toca «Agregar»'], ['Está arriba, a la derecha.']],
+  ])
+  paso('12-android-paso-a-paso', ['Instálala en', 'tu Android'], [
+    ['direccion', ['Abre rollobiblia.com', 'en Chrome']],
+    ['android2', ['Toca los tres puntos'], ['Están arriba, a la derecha.']],
+    ['android3', ['Elige «Agregar a la', 'pantalla principal»']],
+    ['android4', ['Toca «Instalar»'], ['Y confirma, si te lo pide.']],
+  ])
+}
+
 const D = new URL('../diseno/promos/', import.meta.url)
 for (const [nombre, { svg }] of Object.entries(piezas)) await sharp(Buffer.from(svg)).jpeg({ quality: 90, mozjpeg: true }).toFile(new URL(`${nombre}.jpg`, D).pathname)
 // La hoja: todas juntas, para elegir de un vistazo.
