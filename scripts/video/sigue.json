@@ -3,7 +3,8 @@
 {"esc": "ley", "dura": 4, "antes": 0.5, "texto": "Firmó una ley.||Y por esa ley,||Daniel terminó en|el foso de los leones.", "voz": "[storytelling] Firmó una ley. [worried] Y por esa ley, Daniel terminó en el foso de los leones.", "pausa": 0.35},
 {"esc": "piedra", "dura": 3.5, "antes": 0.35, "texto": "Taparon el foso|con una piedra.||Y el rey volvió|a su palacio.", "voz": "[serious] Taparon el foso con una piedra. [softly] Y el rey volvió a su palacio.", "pausa": 0.45},
 {"esc": "ojo", "dura": 3.5, "antes": 0.35, "despues": 0.5, "texto": "No cenó.||Y no pegó un ojo|en toda la noche.", "voz": "[whispers] No cenó. Y no pegó un ojo en toda la noche.", "pausa": 0.5},
-{"esc": "temprano", "dura": 5, "antes": 0.35, "despues": 3.6, "texto": "Muy temprano,||salió corriendo al|foso y gritó:", "voz": "[breathless] Muy temprano, salió corriendo al foso y gritó:"},
-{"esc": "entonces", "dura": 3, "antes": 0.3, "despues": 0.4, "texto": "Y entonces…||No, no.||Eso léelo tú.", "voz": "[excited] Y entonces… [stops himself] No, no. [playfully] Eso léelo tú.", "pausa": 0.4},
+{"esc": "temprano", "dura": 2.5, "antes": 0.35, "despues": 0.15, "texto": "Muy temprano,||salió corriendo al|foso y gritó:", "voz": "[breathless] Muy temprano, salió corriendo al foso y gritó:"},
+{"esc": "shh", "dura": 4, "antes": 0.1, "despues": 2.6, "texto": "Shhh…||Esto léelo tú.", "voz": "[whispers] Shhh… Esto léelo tú.", "pausa": 0.4},
+{"esc": "entonces", "dura": 3, "antes": 0.3, "despues": 0.4, "texto": "Y entonces…||No, no.||El final también|lo lees tú.", "voz": "[excited] Y entonces… [stops himself] No, no. [playfully] El final también lo lees tú.", "pausa": 0.4},
 {"esc": "leelo", "dura": 5, "despues": 2.8, "antes": 0.35, "texto": "Se llama «Daniel|y los leones».||Desliza, y|sigue tú.", "voz": "[cheerfully] Se llama Daniel y los leones. [warmly] Desliza, y sigue tú.", "pausa": 0.4}
 ]
