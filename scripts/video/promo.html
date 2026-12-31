@@ -58,7 +58,7 @@ const S=F.map(f=>{const e=document.createElement('div');e.style.cssText='positio
 V.append($('#t').content.cloneNode(true));const svg=$('#rulo');V.append(svg);
 {/*RULO_JS*/}
 const papeles=Array.from({length:60},(_,i)=>{const e=el('papel');e.style.background=['#ff8a5c','#2aa9c9','#fff6e3','#e8385f','#0b5673'][i%5];return e});
-const oks=['Gratis.','Sin anuncios.','Lees sin crear cuenta.'].map(x=>el('ok',`<i><svg width="54" height="54" viewBox="0 0 54 54"><path d="M10 28l12 12L44 15" fill="none" stroke="${Y}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>${x}`));
+const oks=['Con historias.','Con juegos.','Con tus amigos.'].map(x=>el('ok',`<i><svg width="54" height="54" viewBox="0 0 54 54"><path d="M10 28l12 12L44 15" fill="none" stroke="${Y}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></i>${x}`));
 const url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
 const txt=el('#txt');
 // textos: [desde, hasta, y, tamaño, líneas, cada cuánto entra una palabra]
