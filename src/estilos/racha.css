@@ -16,7 +16,7 @@
 .festejo h2 { font-size: var(--letra-grande); max-width: 14ch; }
 .festejo > p { max-width: 26ch; font-size: var(--letra-3); opacity: .85; }
 .festejo .boton { background: var(--lampara); color: var(--noche); min-width: 220px; }
-.festejo .rulo-vivo { width: auto; height: clamp(112px, 20vh, 186px); margin-bottom: -8px; }
+.festejo .rulo-vivo { width: auto; height: clamp(119px, 21.2vh, 197px); margin: -7px 0 -8px; }
 
 .semana { display: flex; justify-content: center; gap: clamp(5px, 2vw, 8px); }
 .semana li { display: grid; place-items: center; width: clamp(29px, 8.8vw, 34px); aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, currentColor 12%, transparent); font-size: var(--letra-1); font-weight: var(--peso-fuerte); }
@@ -67,7 +67,7 @@
 
 /* En un teléfono bajo, Rulo se achica para que el botón no quede debajo del menú. */
 @media (max-height: 620px) {
-  .festejo .rulo-vivo { height: 74px; }
+  .festejo .rulo-vivo { height: 78px; }
   .festejo h2 { font-size: var(--letra-5); max-width: none; }
   .festejo .logros { margin: 0; }
   .festejo .logros dd b { font-size: var(--letra-6); }

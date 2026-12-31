@@ -91,12 +91,15 @@ export default defineConfig({
         background_color: '#0b5673',
         theme_color: '#0b5673',
         icons: [
-          { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icono-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icono-mascara-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icono-192.png?v=3', sizes: '192x192', type: 'image/png' },
+          { src: 'icono-512.png?v=3', sizes: '512x512', type: 'image/png' },
+          { src: 'icono-mascara-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
+        // La versión nueva toma el control sola (src/lib/actualizar.js elige cuándo recargar). El plugin solo lo pone por su cuenta con injectRegister automático.
+        skipWaiting: true,
+        clientsClaim: true,
         // Con su huella, para que el teléfono no use el de la versión anterior que tenga guardado.
         importScripts: [`avisos.js?${createHash('sha256').update(readFileSync(new URL('public/avisos.js', import.meta.url))).digest('hex').slice(0, 8)}`],
         globIgnores: ['avisos.js', 'icono-*512.png', 'arranque/*'], // los íconos grandes y el arranque los pide el sistema
