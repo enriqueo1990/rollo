@@ -10,6 +10,7 @@ test('los avisos de la app de iPhone van por Apple', async () => {
   const febe = await alta('febe'); const apolo = await alta('apolo')
   const aparato = 'ab'.repeat(32)
   assert.equal((await api('llaveAvisos', { token: febe })).apple, false, 'sin la llave de Apple no se ofrecen')
+  assert.equal((await api('recibirAvisos', { token: febe, destino: `apns:${aparato}` })).estado, 400, 'ni se registran')
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
   writeFileSync(join(dir, 'apns.p8'), privateKey.export({ type: 'pkcs8', format: 'pem' }))
   writeFileSync(join(dir, 'apns.json'), JSON.stringify({ equipo: 'EQUIPO', llave: 'LLAVE' }))

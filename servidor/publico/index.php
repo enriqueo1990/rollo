@@ -440,7 +440,7 @@ function credencialApple(): string {
     rename($temporal, $guardada);
     return $jwt;
 }
-// El texto que se ve si el teléfono no llega a completarlo con el pasaje (ios/Avisos).
+// El texto que se ve si el teléfono no llega a completarlo con el pasaje (ios/Completar).
 function paraApple(array $a): array {
     $texto = $a['texto'] ?? 'Tienes un mensaje nuevo';
     if (isset($a['dia'])) [$titulo, $texto] = ['Pasaje de hoy', 'Ya está el de hoy'];
@@ -1010,7 +1010,7 @@ function atender(array $e, string $ip): array {
             return ['llave' => b64(punto(llaveAvisos())), 'apple' => hayApple()];
         case 'recibirAvisos':
             [$destino, $publica, $secreto] = [campo($e, 'destino', 1000), campo($e, 'publica', 100), campo($e, 'secreto', 40)];
-            if (preg_match(DE_APPLE, $destino)) [$publica, $secreto] = ['', '']; // Apple no los usa
+            if (hayApple() && preg_match(DE_APPLE, $destino)) [$publica, $secreto] = ['', '']; // Apple no los usa
             elseif (!destinoValido($destino) || strlen(deB64($publica)) !== 65 || strlen(deB64($secreto)) !== 16) fallar(400, 'Este navegador no puede recibir avisos');
             limitar("avisos|$id", 60, 3600);
             $version = campo($e, 'version', 10) ?: null;
