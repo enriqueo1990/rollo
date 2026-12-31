@@ -85,12 +85,12 @@ mkdirSync(D, { recursive: true })
 for (const [nombre, dibujar] of Object.entries(placas)) for (const [formato, H, y] of [['4x5', 1350, 90], ['9x16', 1920, 260]]) {
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${dibujar(H, y)}</svg>`)).jpeg({ quality: 90, mozjpeg: true }).toFile(new URL(`${nombre}-${formato}.jpg`, D).pathname)
 }
-// La portada de Facebook. La computadora le recorta arriba y abajo y el teléfono los costados: lo que importa va en el centro (de 180 a 1460 y de 60 a 660), con lugar abajo a la izquierda para la foto de perfil.
+// La portada de Facebook. La computadora le recorta arriba y abajo y el teléfono los costados: lo que importa va en el centro (de 180 a 1460 y de 60 a 660), con lugar abajo, a la izquierda y en el centro (de 650 a 970), para la foto de perfil.
 {
   const p = PALETAS[0], [ancha, alta] = [1640, 720]
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ancha}" height="${alta}" viewBox="0 0 ${ancha} ${alta}"><rect width="${ancha}" height="${alta}" fill="${SOL}"/>
     <g transform="scale(${ancha / W} 1)">${loma(560, 120, p.b, .05)}${loma(630, 90, p.campo, -.05)}</g>
-    ${texto(['Lee la Biblia', 'deslizando.'], 200, 210, 132, 800, N)}${texto('Con historias, amigos y juegos', 206, 420, 50, 500, N)}${texto('rollobiblia.com', 206, 482, 50, 800, N)}
+    ${texto(['Lee la Biblia', 'deslizando.'], 200, 180, 112, 800, N)}${texto('Con historias, amigos y juegos', 205, 358, 45, 500, N)}${texto('rollobiblia.com', 205, 412, 45, 800, N)}
     ${poner(saluda(), 1200, 650, 540)}</svg>`)).png().toFile(new URL('00-portada-facebook.png', D).pathname)
 }
 // Sin esquinas redondas: cada red la recorta en círculo.
