@@ -52,6 +52,7 @@ function actualizar(PDO $bd): void {
         CREATE INDEX IF NOT EXISTS intentos_clave ON intentos (clave, t);
         CREATE INDEX IF NOT EXISTS intentos_t ON intentos (t);
         CREATE TABLE IF NOT EXISTS recuperos (hash TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS confirmaciones (hash TEXT PRIMARY KEY, usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, vence INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS avisos (destino TEXT PRIMARY KEY, sesion TEXT NOT NULL REFERENCES sesiones ON DELETE CASCADE, publica TEXT NOT NULL, secreto TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS avisos_sesion ON avisos (sesion);
         CREATE TABLE IF NOT EXISTS historias (usuario INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, t INTEGER NOT NULL, ref TEXT NOT NULL, vista TEXT, frase TEXT NOT NULL DEFAULT \'\', PRIMARY KEY (usuario, t));
@@ -113,6 +114,10 @@ function actualizar(PDO $bd): void {
     if (!in_array('aceptada', $columnas('invitaciones'), true)) $bd->exec('ALTER TABLE invitaciones ADD COLUMN aceptada INTEGER NOT NULL DEFAULT 0');
     // Opcional, y solo para recuperar la contraseña.
     if (!in_array('correo', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN correo TEXT');
+    // Si abrió el enlace que le mandamos: así se sabe que está bien escrito y es suyo.
+    if (!in_array('confirmado', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN confirmado INTEGER NOT NULL DEFAULT 0');
+    // La huella del código para recuperar la cuenta sin correo.
+    if (!in_array('rescate', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN rescate TEXT');
     if (!in_array('bio', $columnas('usuarios'), true)) $bd->exec("ALTER TABLE usuarios ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
     // Las notas solo se reciben si la persona lo pidió.
     if (!in_array('notas', $columnas('usuarios'), true)) $bd->exec('ALTER TABLE usuarios ADD COLUMN notas INTEGER NOT NULL DEFAULT 0');
@@ -199,7 +204,7 @@ const SOBRE = [
     'genero' => ['m', 'h'],
 ];
 const MINIMO = 5; // con menos respuestas, un total ya señala a alguien
-function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'abierto' => (bool) $u['abierto'], 'visto' => (bool) $u['visto'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
+function propio(array $u): array { return ficha($u) + ['sobre' => fila('SELECT pais, edad, genero FROM sobre WHERE usuario = ?', [$u['id']])] + ['correo' => $u['correo'], 'confirmado' => (bool) $u['confirmado'], 'rescate' => $u['rescate'] !== null, 'abierto' => (bool) $u['abierto'], 'visto' => (bool) $u['visto'], 'terminos' => $u['terminos'] >= TERMINOS] + ($u['admin'] ? ['admin' => true] : []); }
 
 // Se vuelve a dibujar siempre: lo que se guarda es una imagen nuestra, no el archivo que llegó.
 // En WebP pesa cerca de la mitad que en JPEG; si pasa del tope, baja la calidad.
@@ -295,6 +300,32 @@ function mandarCorreo(string $para, string $asunto, string $texto): void {
     }
 }
 
+// Confirmar el correo. Los topes cuidan a quien no lo pidió y dejan lugar, en lo que Brevo permite por día, para recuperar contraseñas.
+const CONFIRMAN = 150; // por día, entre todos
+function mandarConfirmacion(array $u): void {
+    limitar('confirmar|' . mb_strtolower($u['correo']), 3, 86400, 'Ya te enviamos varios correos hoy. Mira también en el correo no deseado');
+    limitar('confirman', CONFIRMAN, 86400, 'Hoy no podemos enviar más correos. Prueba mañana');
+    $codigo = bin2hex(random_bytes(32));
+    correr('DELETE FROM confirmaciones WHERE usuario = ? OR vence < ?', [$u['id'], time()]);
+    correr('INSERT INTO confirmaciones VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3 * 86400]);
+    mandarCorreo($u['correo'], 'Confirma tu correo en Rollo Biblia', "Hola:\n\nAlguien puso este correo en la cuenta @{$u['usuario']} de Rollo Biblia. Si eres tú, confírmalo aquí:\n\nhttps://rollobiblia.com/#correo=$codigo\n\nEl enlace sirve durante tres días. Si no fuiste tú, ignora este correo.\n\nRollo");
+}
+// Después de responder, para no hacer esperar. Si no sale, se puede volver a pedir.
+function confirmarDespues(int $id): void {
+    $GLOBALS['despues'] = function () use ($id) { try { mandarConfirmacion(fila('SELECT * FROM usuarios WHERE id = ?', [$id])); } catch (Fallo $x) { error_log("Confirmar: {$x->getMessage()}"); } };
+}
+
+// El código de recuperación: dieciséis letras y números, sin los que se confunden al copiarlos a mano.
+const LETRAS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function nuevoRescate(): string {
+    $c = '';
+    for ($i = 0; $i < 16; $i++) $c .= LETRAS[random_int(0, 31)];
+    return implode('-', str_split($c, 4));
+}
+function huellaRescate(string $c): string {
+    return hash('sha256', strtr(preg_replace('/[^0-9A-Z]/', '', strtoupper($c)), ['O' => '0', 'I' => '1', 'L' => '1']));
+}
+
 // ── Avisos al teléfono (Web Push: RFC 8291 y 8292) ──
 const EC = ['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC];
 function b64(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
@@ -363,21 +394,53 @@ function notificar(int $para, array $aviso): void {
     if (isset($aviso['dice'])) $aviso['dice'] = mb_substr($aviso['dice'], 0, 240);
     empujar($aparatos, $aviso);
 }
+const JUNTOS = 50; // avisos que salen a la vez
 function empujar(array $aparatos, array $aviso, int $dura = 259200): void {
     $llave = llaveAvisos();
-    foreach ($aparatos as $a) {
-        $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
-        try {
-            @file_get_contents($a['destino'], false, stream_context_create(['http' => [
-                'method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0,
-                'header' => ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
-                'content' => cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
-            ]]));
-            $estado = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
-            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$a['destino']]); // ya no existe
-            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($a['destino'], PHP_URL_HOST));
-        } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+    foreach (array_chunk($aparatos, JUNTOS) as $tanda) {
+        $pedidos = [];
+        foreach ($tanda as $a) {
+            $texto = json_encode($a['detalle'] ? $aviso : array_diff_key($aviso, ['dice' => 1, 'solo' => 1]), JSON_UNESCAPED_UNICODE);
+            try {
+                $pedidos[$a['destino']] = [
+                    ['Authorization: ' . credencial($a['destino'], $llave), 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream', "TTL: $dura", 'Urgency: high'],
+                    cifrarAviso($texto, deB64($a['publica']), deB64($a['secreto'])),
+                ];
+            } catch (Throwable $x) { error_log("Aviso: {$x->getMessage()}"); }
+        }
+        foreach (mandarJuntos($pedidos) as $destino => $estado) {
+            if ($estado === 404 || $estado === 410) correr('DELETE FROM avisos WHERE destino = ?', [$destino]); // ya no existe
+            elseif ($estado < 200 || $estado > 299) error_log("Aviso: $estado de " . parse_url($destino, PHP_URL_HOST));
+        }
     }
+}
+// Cada pedido es [cabeceras, cuerpo], por dirección. Devuelve con qué código respondió cada una; 0 si no respondió.
+function mandarJuntos(array $pedidos): array {
+    $estados = [];
+    if (!function_exists('curl_multi_init')) { // sin la extensión curl, de a uno
+        foreach ($pedidos as $destino => [$cabeceras, $cuerpo]) {
+            http_clear_last_response_headers();
+            @file_get_contents($destino, false, stream_context_create(['http' => ['method' => 'POST', 'timeout' => 6, 'ignore_errors' => true, 'follow_location' => 0, 'header' => $cabeceras, 'content' => $cuerpo]]));
+            $estados[$destino] = (int) (explode(' ', http_get_last_response_headers()[0] ?? '')[1] ?? 0);
+        }
+        return $estados;
+    }
+    $varios = curl_multi_init();
+    $hilos = [];
+    foreach ($pedidos as $destino => [$cabeceras, $cuerpo]) {
+        $hilos[$destino] = $c = curl_init($destino);
+        curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $cuerpo, CURLOPT_HTTPHEADER => $cabeceras, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 6]);
+        curl_multi_add_handle($varios, $c);
+    }
+    do {
+        $bien = curl_multi_exec($varios, $quedan) === CURLM_OK;
+        if ($bien && $quedan) curl_multi_select($varios, 1);
+    } while ($bien && $quedan);
+    foreach ($hilos as $destino => $c) {
+        $estados[$destino] = curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        curl_multi_remove_handle($varios, $c);
+    }
+    return $estados;
 }
 // De qué versión de la Biblia era la tarjeta.
 function versionDe(?string $vista): ?string { return $vista ? explode('.', $vista)[3] ?? null : null; }
@@ -387,6 +450,13 @@ function abrirSesion(array $u): array {
     $token = bin2hex(random_bytes(32));
     correr('INSERT INTO sesiones VALUES (?, ?, ?)', [hash('sha256', $token), $u['id'], time()]);
     return ['token' => $token, 'yo' => propio($u)];
+}
+
+// Con contraseña nueva: se cierra lo que estaba abierto y se entra.
+function entrarDeNuevo(int $id): array {
+    correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+    correr('DELETE FROM sesiones WHERE usuario_id = ?', [$id]);
+    return abrirSesion(fila('SELECT * FROM usuarios WHERE id = ?', [$id]));
 }
 
 function quien(array $e): array {
@@ -701,13 +771,17 @@ function atender(array $e, string $ip): array {
         }
         $clave = claveNueva($e, 'clave');
         limitar("registro|$ip", 80, 3600);
+        // La app pide elegir correo o código. Aquí no se exige: las versiones ya instaladas no lo preguntan.
+        $codigo = empty($e['rescate']) ? null : nuevoRescate();
         try {
-            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, creado, terminos) VALUES (?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, time(), TERMINOS]);
+            correr('INSERT INTO usuarios (usuario, nombre, clave, correo, rescate, creado, terminos) VALUES (?, ?, ?, ?, ?, ?, ?)', [$usuario, $nombre, $clave, $correo, $codigo ? huellaRescate($codigo) : null, time(), TERMINOS]);
         } catch (PDOException $x) {
             if ($x->getCode() === '23000') fallar(409, 'Ese usuario ya está en uso. Prueba con otro');
             throw $x;
         }
-        return abrirSesion(fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]));
+        $u = fila('SELECT * FROM usuarios WHERE usuario = ?', [$usuario]);
+        if ($correo) confirmarDespues($u['id']);
+        return abrirSesion($u) + ($codigo ? ['codigo' => $codigo] : []);
     }
     if ($accion === 'entrar') {
         $usuario = usuarioOCorreo($e);
@@ -744,10 +818,30 @@ function atender(array $e, string $ip): array {
         $hash = hash('sha256', is_string($e['codigo'] ?? null) ? $e['codigo'] : '');
         $u = fila('SELECT u.* FROM recuperos r JOIN usuarios u ON u.id = r.usuario_id WHERE r.hash = ? AND r.vence > ? AND u.suspendido = 0', [$hash, time()]);
         if (!$u) fallar(410, 'Ese enlace ya no sirve. Pide otro desde Olvidé mi contraseña');
-        correr('UPDATE usuarios SET clave = ? WHERE id = ?', [claveNueva($e, 'nueva'), $u['id']]);
-        correr('DELETE FROM recuperos WHERE usuario_id = ?', [$u['id']]);
-        correr('DELETE FROM sesiones WHERE usuario_id = ?', [$u['id']]);
-        return abrirSesion($u);
+        // El enlace llegó a su correo: queda confirmado.
+        correr('UPDATE usuarios SET clave = ?, confirmado = 1 WHERE id = ?', [claveNueva($e, 'nueva'), $u['id']]);
+        return entrarDeNuevo($u['id']);
+    }
+    if ($accion === 'usarRescate') {
+        $usuario = usuarioOCorreo($e);
+        limitar("rescate|$ip", 30, 3600);
+        limitar("rescate|$usuario", 10, 3600);
+        $huella = huellaRescate(campo($e, 'codigo', 40));
+        $u = null;
+        foreach (cuentasDe($usuario) as $c) if ($c['rescate'] !== null && !$c['suspendido'] && hash_equals($c['rescate'], $huella)) { $u = $c; break; }
+        if (!$u) fallar(403, 'El usuario o el código no coinciden');
+        // Sirve una sola vez.
+        if (!correr('UPDATE usuarios SET clave = ?, rescate = NULL WHERE id = ? AND rescate = ?', [claveNueva($e, 'nueva'), $u['id'], $huella])->rowCount()) fallar(403, 'El usuario o el código no coinciden');
+        correr('DELETE FROM intentos WHERE clave = ?', ["rescate|$usuario"]);
+        return entrarDeNuevo($u['id']);
+    }
+    if ($accion === 'confirmarCorreo') {
+        // Sin sesión: el enlace puede abrirse en otro navegador. Abrirlo dos veces da lo mismo.
+        limitar("confirmarCorreo|$ip", 60, 3600);
+        $c = fila('SELECT usuario FROM confirmaciones WHERE hash = ? AND vence > ?', [hash('sha256', is_string($e['codigo'] ?? null) ? $e['codigo'] : ''), time()]);
+        if (!$c) fallar(410, 'Ese enlace ya no sirve. Pide otro en «Cuenta y avisos»');
+        correr('UPDATE usuarios SET confirmado = 1 WHERE id = ? AND correo IS NOT NULL', [$c['usuario']]);
+        return [];
     }
 
     $yo = quien($e);
@@ -855,9 +949,23 @@ function atender(array $e, string $ip): array {
             return [];
         case 'cambiarCorreo':
             comprobar($e, $yo);
-            correr('UPDATE usuarios SET correo = ? WHERE id = ?', [correo($e), $id]);
-            correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+            $correo = correo($e);
+            if ($correo !== $yo['correo']) {
+                correr('UPDATE usuarios SET correo = ?, confirmado = 0 WHERE id = ?', [$correo, $id]);
+                correr('DELETE FROM recuperos WHERE usuario_id = ?', [$id]);
+                correr('DELETE FROM confirmaciones WHERE usuario = ?', [$id]);
+                if ($correo) confirmarDespues($id);
+            }
             return ['yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
+        case 'pedirConfirmacion':
+            if (!$yo['correo']) fallar(400, 'Tu cuenta no tiene un correo');
+            if (!$yo['confirmado']) mandarConfirmacion($yo);
+            return ['yo' => propio($yo)];
+        case 'crearRescate':
+            comprobar($e, $yo);
+            $codigo = nuevoRescate();
+            correr('UPDATE usuarios SET rescate = ? WHERE id = ?', [huellaRescate($codigo), $id]);
+            return ['codigo' => $codigo, 'yo' => propio(fila('SELECT * FROM usuarios WHERE id = ?', [$id]))];
         case 'borrarCuenta':
             comprobar($e, $yo);
             correr('DELETE FROM usuarios WHERE id = ?', [$id]);

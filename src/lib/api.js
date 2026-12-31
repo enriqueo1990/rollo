@@ -79,7 +79,8 @@ async function hacerPedido(accion, datos) {
   return salida
 }
 
-export const acceder = async (accion, datos) => { const { token, yo } = await pedir(accion, datos); poner({ token, yo, chats: null, hoy: null, historias: [], lecturas: [] }); refrescar() }
+export const entrarCon = ({ token, yo }) => { poner({ token, yo, chats: null, hoy: null, historias: [], lecturas: [] }); refrescar() }
+export const acceder = async (accion, datos) => entrarCon(await pedir(accion, datos))
 export const urlFoto = (id) => `${URL_API}?foto=${id}`
 export const editarPerfil = async (datos) => { const { yo } = await pedir('editarPerfil', datos); poner({ yo }) }
 export const perfilDe = (con) => pedir('perfilDe', { con })
@@ -88,6 +89,8 @@ export const mostrarVisto = async (si) => { const { yo } = await pedir('mostrarV
 export const fijar = async (fijados) => { const { yo } = await pedir('fijar', { fijados }); poner({ yo }) }
 export const aceptarTerminos = async () => { const { yo } = await pedir('aceptarTerminos'); poner({ yo }) }
 export const contarSobre = async (datos) => { const { yo } = await pedir('sobre', datos); poner({ yo }) }
+export const pedirConfirmacion = async () => { const { yo } = await pedir('pedirConfirmacion'); poner({ yo }) }
+export const crearRescate = async (datos) => { const { codigo, yo } = await pedir('crearRescate', datos); poner({ yo }); return codigo }
 export const cambiarCorreo = async (datos) => { const { yo } = await pedir('cambiarCorreo', datos); poner({ yo }) }
 // Las fotos de los amigos no quedan en el dispositivo de quien ya no está.
 const olvidarFotos = () => globalThis.caches?.delete('fotos').catch(() => {})

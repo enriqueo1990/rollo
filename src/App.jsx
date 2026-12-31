@@ -99,6 +99,14 @@ function codigoDeClave() {
 }
 const codigoInicial = codigoDeClave()
 
+// …/#correo=… viene del correo para confirmarlo. Puede abrirse en otro navegador, sin la cuenta.
+function correoPorConfirmar() {
+  const codigo = location.hash.match(/^#correo=([0-9a-f]{64})$/)?.[1]
+  if (codigo) history.replaceState(null, '', location.pathname + location.search)
+  return codigo
+}
+const correoInicial = correoPorConfirmar()
+
 // …/#con=usuario o …/#grupo=cuál viene de tocar un aviso.
 function conversacion() {
   const grupo = location.hash.match(/^#grupo=(\d{1,12})$/)?.[1]
@@ -384,12 +392,16 @@ export default function App() {
     return () => navigator.serviceWorker?.removeEventListener('message', oir)
   }, [])
   useEffect(() => { if (chats) (nuevos ? navigator.setAppBadge?.(nuevos) : navigator.clearAppBadge?.())?.catch(() => {}) }, [chats, nuevos])
+  const confirmar = (codigo) => pedir('confirmarCorreo', { codigo }).then(() => { setAviso('Correo confirmado. Con él recuperas tu cuenta'); refrescar() }, (x) => setAviso(x.message))
+  useEffect(() => { if (correoInicial) confirmar(correoInicial) }, [])
   useEffect(() => {
     const oir = () => {
       setPideAdmin(enAdmin())
       if (enAdmin()) { setHoja(null); setVista('perfil'); return }
       const c = codigoDeClave()
       if (c) { setCodigo(c); setVista('mensajes'); return }
+      const correo = correoPorConfirmar()
+      if (correo) { confirmar(correo); return }
       const aviso = desdeAviso()
       if (aviso?.dia) { abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true }); return }
       if (aviso?.mensajes) { setHoja(null); setCon(null); setVista('mensajes'); return }
@@ -535,7 +547,7 @@ export default function App() {
         }} />}
       {P && hoja?.tipo === 'guardado' && <P.HojaGuardado key={hoja.ref} refe={hoja.ref} ver={() => setHoja({ tipo: 'ver', ref: hoja.ref, vista: g.vistas[hoja.ref], persona: yo ?? { usuario: '', nombre: 'Tu tarjeta' }, subtitulo: 'Guardada en Mi perfil', volver: hoja })} acciones={acciones} cerrar={() => setHoja(null)} leer={() => abrir({ tipo: 'parati', ref: hoja.ref })} />}
       {P && hoja?.tipo === 'elegir' && yo && <P.HojaElegir avisar={setAviso} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'cuenta' && yo && <P.HojaCuenta abre={hoja.abre} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'versiones' && <P.HojaVersiones refe={hoja.ref} elegir={(version) => { setHoja(null); seguirAqui({ version }) }} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'memoria' && <P.HojaMemoria refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} version={g.version} cerrar={() => setHoja(hoja.volver ?? null)} />}
       {P && hoja?.tipo === 'rachaNueva' && <P.HojaRachaNueva cerrar={() => setHoja(null)} />}
