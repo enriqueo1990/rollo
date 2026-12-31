@@ -23,7 +23,7 @@ if __name__=='__main__':
     for g in json.load(open(f'{AQUI}/{sys.argv[1]}.json')):
         f=f"{AQUI}/voz/{g['esc']}"
         if not os.path.exists(f+'.mp3'): continue
-        v=np.pad(leer(f+'.mp3'),(SR//5,SR//5));n=len(v)//3;v=v[:n*3].reshape(-1,3).mean(1) # a 16 kHz, con silencio en las puntas
+        v=np.pad(leer(f+'.mp3',g.get('pausa')),(SR//5,SR//5));n=len(v)//3;v=v[:n*3].reshape(-1,3).mean(1) # a 16 kHz, con silencio en las puntas
         v=(np.clip(v*1.5,-1,1)*32767).astype('<i2').tobytes()
         ws=[limpia(w) for w in re.sub(r'\[.*?\]','',g['voz']).split()];ws=[w for w in ws if w]
         d=Decoder(hmm=m+'/en-us',lm=None,dict=None,loglevel='FATAL',beam=0,wbeam=0,pbeam=0,maxhmmpf=-1,bestpath=False)

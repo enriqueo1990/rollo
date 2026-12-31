@@ -4,6 +4,7 @@
 //   node scripts/video/grabar.cjs amigos [clip…]                (el video de los amigos: ocho clips que se siguen; con nombres, solo esos)
 //   node scripts/video/grabar.cjs rulo                          (la bienvenida y el chat de novedades)
 //   PANTALLA=llena node scripts/video/grabar.cjs pases [verso|historia|chat]   (Juan 10:27 en dos frases, una historia y un chat, a pantalla completa)
+//   PANTALLA=llena node scripts/video/grabar.cjs sigue [foso|sella|noche|grito]   (Daniel y los leones, en cuatro momentos)
 //   node scripts/video/grabar.cjs juego camino segundos semilla   (camino desde 0; lo juega el piloto de tests/juego.test.mjs)
 //   node scripts/video/grabar.cjs semillas 1                      (qué versículos salen con cada semilla, para elegir)
 // Necesita la app en el puerto 5199 y la API en el 5198: las levanta hacer.sh.
@@ -110,6 +111,11 @@ const CL={
    const e=(q,d)=>async()=>{await api('enviar',{...q,...d});await p.clock.runFor(3000);await p.waitForTimeout(600)};
    await grabar(p,'pases-chat',T(2),{[T(.15)]:e(A,{ref:'ISA.41.10',vista:'6.montes.31.nbv'}),[T(1)]:e(B,{texto:':rulo-abraza:'})});await b.close()};
   const cuales={verso,historia,chat},pide=process.argv.slice(3);await Promise.all(Object.keys(cuales).filter(n=>!pide.length||pide.includes(n)).map(n=>cuales[n]()))},
+ async sigue(){
+  // Cada momento: cuántas frases pasar antes de grabar, cuánto graba y en qué segundos se desliza
+  const M={foso:[10,6,[.5,1.4,2.4,3.6]],sella:[17,5,[.4,1.3,2.2]],noche:[23,5.5,[.4,1.3,2.2]],grito:[27,8,[.3,.8,1.3,1.8,2.2,2.6,3]]},pide=process.argv.slice(3);
+  await Promise.all(Object.entries(M).filter(([n])=>!pide.length||pide.includes(n)).map(async([n,[antes,dura,toques]])=>{const{b,p}=await abrir('#p=historia:leones&v=nbv');
+   for(let i=0;i<antes;i++){await sig(p)();await p.waitForTimeout(700)}await grabar(p,'sigue-'+n,T(dura),Object.fromEntries(toques.map(s=>[T(s),sig(p)])));await b.close()}))},
  async juego(){const n=+process.argv[3]||0,q=+(process.argv[4]||4),sem=+(process.argv[5]||1);
   const src=fs.readFileSync(RAIZ+'/tests/juego.test.mjs','utf8');const pil=src.slice(src.indexOf('const copia'),src.indexOf('function jugar')).replace('const copia','const DT = 1/60\nconst copia');
   const ruta=(p)=>p.route('**/src/juego.jsx*',async r=>{const x=await r.fetch();let t=await x.text();const a=t.length;

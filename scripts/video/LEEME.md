@@ -8,6 +8,7 @@ La app grabada de verdad, Rulo animado y música propia.
 | `amigos` | Cómo usarla con amigos, en seis pasos | `diseno/promos/9-video-amigos-60s.mp4` |
 | `rulo` | Rulo se presenta como admin, 48 segundos con voz | `diseno/promos/10-video-rulo-48s.mp4` |
 | `pases` | «¡No me pases!», el primero de la serie de Rulo: se presenta y muestra cómo se lee deslizando | sin publicar |
+| `sigue` | «¿Y cómo sigue?», el segundo de la serie: las historias, con Daniel 6 hasta la pregunta del rey | sin publicar |
 
 ```bash
 scripts/video/hacer.sh amigos              # todo, unos minutos
@@ -24,6 +25,8 @@ El video queda en `.video/`, que no se sube. Hace falta `npm install`, PHP, ffmp
 | `rulo.html`, `rulo.py`, `rulo.json` | El de Rulo. Lo que dice y cuánto dura cada escena van en `rulo.json`; la voz, los tiempos y la boca se calculan solos |
 | `voz.py` | Le pide a ElevenLabs la voz de Rulo y la deja en `voz/`, que sí está en el repo: solo hace falta correrlo si cambia lo que dice, y gasta créditos. Sin esas grabaciones, Rulo balbucea. En `rulo.json`, `voz` es lo que dice con indicaciones de actuación. La voz de Rulo es Diego Casta - Playful Cartoon Character (`4iF0AGH0zw7LlGU0xWqX`); no cambiarla entre videos |
 | `pases.html`, `pases.py`, `pases.json` | El primero de la serie. Los siguientes se arman igual: el guion en el `.json`, y la voz, los tiempos y la boca con `habla.py` |
+| `sigue.html`, `sigue.py`, `sigue.json` | El segundo de la serie |
+| `serie.js`, `serie.css` | Lo común a la serie: el dibujo de Rulo, el globo, la boca, la mano y las grabaciones de la app |
 | `habla.py` | La voz de Rulo para los videos de la serie. La línea sin grabación sale como balbuceo |
 | `tiempos.py` | Ubica cada palabra de la voz para que los globos la sigan. Se corre después de `voz.py` |
 | `sonidos.py` | Los instrumentos que usan los dos, sin archivos de terceros |

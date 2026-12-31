@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- «¿Y cómo sigue?», el segundo de la serie de Rulo: Daniel 6 desde el rey que no duerme, hasta la pregunta y ni una palabra más.
+     Lo que dice y cuánto dura cada escena está en sigue.json; los tiempos de la voz y la boca los calcula sigue.py.
+     Lo común a la serie está en serie.js y serie.css. -->
+<html lang="es"><meta charset="utf-8"><style>
+/*FACES*/
+/*SERIE_CSS*/
+#v{background:#1d1148}
+#url{left:120px;width:840px;height:170px;border-radius:85px;background:#0c2238;color:#fff6e3;font-size:108px;display:grid;place-items:center;padding-bottom:12px;top:500px}
+#pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:30px;color:#0c2238;top:710px}
+.app{background:#2a0f45}.app img{top:-150px!important}
+</style><div id="v"></div>
+<template id="t"><style>*{transition:none!important}svg{overflow:visible;display:block;width:100%;height:100%}#tel{display:none}
+/*RULO_CSS*/
+</style><!--RULO--></template>
+<script>
+const GUION=/*GUION*/,TI=/*TIEMPOS*/;
+/*SERIE*/
+// Los cortes, con los mismos tiempos que sigue.py
+const A=Q.ley.a,FIN=fin(Q.leelo)+.15,NO=Q.entonces.a+Q.entonces.antes+Q.entonces.en[1],TU=Q.entonces.a+Q.entonces.antes+Q.entonces.en[2];
+const carta=(c,h)=>{const e=el('hoja',h);e.style.background=c;return e};
+const cuarto=carta('#1d1148',`<svg viewBox="0 0 1080 1920"><g transform="translate(0 -160)"><rect x="600" y="330" width="380" height="520" rx="190" fill="#0f0a30" stroke="#3a2a78" stroke-width="26"/><circle cx="830" cy="540" r="82" fill="#fbe7a1"/><circle cx="866" cy="516" r="72" fill="#0f0a30"/>${[[690,500],[720,640],[880,690],[780,760],[690,760]].map(([x,y],i)=>`<circle class="estrella" cx="${x}" cy="${y}" r="${5+i%3*2}" fill="#fff6e3"/>`).join('')}<path d="M570 850H1010V890H570Z" fill="#3a2a78"/></g><path d="M-20 1080Q-20 1010 60 1010H1020Q1100 1010 1100 1080V1920H-20Z" fill="#54308c"/><rect x="150" y="1130" width="780" height="420" rx="150" fill="#d9d2ee"/><path d="M200 1240Q240 1190 330 1180M880 1240Q850 1190 770 1180" fill="none" stroke="#b3a6d8" stroke-width="14" stroke-linecap="round"/></svg>`);
+const app=[0,1].map(()=>{const e=el('hoja','<img>');e.classList.add('app');return e}),visto=['',''];
+const alba=carta('#8a3f7c',loma('#a65492','#5f2a63')),ultima=carta('#ffc64a',loma('#ffd77c','#e2a52e')),url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
+const rulo=oveja();
+// Las patas con las que se tapa la boca: van sobre la cara, con borde claro para que se vean.
+rulo.$('#todo').insertAdjacentHTML('beforeend','<g id="tapa" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>');
+// La frazada va delante de Rulo
+const manta=el('hoja',`<svg viewBox="0 0 1080 1920"><path d="M-20 1520Q260 1430 540 1450T1100 1520V1920H-20Z" fill="#2f7fc4"/><path d="M-20 1520Q260 1430 540 1450T1100 1520V1610Q820 1530 540 1540T-20 1610Z" fill="#fff6e3"/>${[[150,1720],[420,1660],[690,1700],[950,1740],[280,1850],[560,1820],[830,1870]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0-34L9-10L34-9L14 7L21 32L0 18L-21 32L-14 7L-34-9L-9-10Z" fill="#ffc64a"/>`).join('')}</svg>`);
+const globo=el('#globo'),mano=pon_mano();
+const CLIPS=[['foso',Q.ley.a,z=>z-Q.ley.antes-Q.ley.en[2]+1.35,180],['sella',Q.piedra.a,z=>z-.25,150],['noche',Q.ojo.a,z=>z-Q.ojo.antes-Q.ojo.en[1]+1.3,165],['grito',Q.temprano.a,z=>z-.2,240]];
+
+async function cuadro(t){
+  let i=0;while(i+1<S.length&&t>=S[i+1].a-.001)i++;const s=S[i],esc=s.esc,u=t-s.a;
+  // el cuarto de Rulo, que se va hacia arriba cuando empieza la historia
+  const sube=out(p(t,A,.42)),dy=-sube*1920;
+  for(const e of [cuarto,manta]){e.style.display=sube<1?'':'none';e.style.transform=`translateY(${dy}px)`}
+  cuarto.querySelectorAll('.estrella').forEach((e,k)=>e.setAttribute('opacity',.55+.45*Math.sin(t*2.2+k*1.9)));
+  // la app: cuatro momentos de la historia
+  app.forEach(e=>e.style.display='none');
+  if(t>=A&&t<Q.entonces.a+.5){
+    let k=0;while(k+1<CLIPS.length&&t>=CLIPS[k+1][1])k++;const q=out(p(t,CLIPS[k][1],.42)),f=c=>toma('sigue-'+c[0],Math.max(0,c[2](t-c[1])),c[3]);
+    if(k&&q<1){await pone(1,f(CLIPS[k-1]));app[1].style.display='';app[1].style.transform=`translateY(${-q*1920}px)`}
+    await pone(0,f(CLIPS[k]));app[0].style.display='';app[0].style.transform=`translateY(${(1-q)*1920}px)`;
+  }
+  const aq=out(p(t,Q.entonces.a,.42)),uq=out(p(t,Q.leelo.a,.42));
+  alba.style.display=t>=Q.entonces.a&&uq<1?'':'none';alba.style.transform=`translateY(${(1-aq)*1920}px)`;
+  ultima.style.display=t>=Q.leelo.a?'':'none';ultima.style.transform=`translateY(${(1-uq)*1920}px)`;
+  // Rulo: en la cama, chiquito al costado de la historia, delante del foso, y grande para el final
+  let x=540,y=1735,k=2.1,g='',tapa=0;
+  if(t<A+.42){y+=dy;g=esc==='insomne'&&u>s.antes+s.en[1]-.1?'picara':''}
+  if(t>=A+.1&&t<Q.entonces.a){const m=back(p(t,A+.12,.4));x=mz(1300,915,m);y=1690;k=.92;
+    if(esc==='temprano'){const n=io(p(t,s.a+.05,.5));x=mz(915,560,n);y=mz(1690,1452,n)-Math.sin(n*Math.PI)*230;k=mz(.92,1.02,n)}}
+  else if(t>=Q.entonces.a){const m=io(p(t,Q.entonces.a,.5));x=mz(560,540,m);y=mz(1452,1640,m)-Math.sin(m*Math.PI)*200;k=mz(1.02,2.35,m);
+    tapa=io(p(t,NO-.08,.16))*(1-io(p(t,TU-.12,.2)));g=t<NO-.08?'celebra':t<TU-.12?'':'guina'}
+  if(t>=Q.leelo.a){g=u<s.antes+s.en[1]?'saluda':'celebra';const v=p(t,FIN+.02,.5);y-=v*v*2500;if(t>FIN+.9){const n=back(p(t,FIN+.9,.5));g='saluda';k=1.7;y=mz(2700,1690,n)}}
+  rulo.e.style.display=y<-60||y>3000?'none':'';dibuja(rulo,g,x,y,k,t+.8);
+  // se tapa la boca con las dos patas
+  for(const id of ['#brazo-i','#brazo-d'])rulo.$(id).style.display=tapa?'none':'';
+  rulo.$('#tapa').innerHTML=tapa?[-1,1].map(d=>{const L=`M${200+d*88} 292Q${200+d*mz(130,96,tapa)} ${mz(340,262,tapa)} ${200+d*mz(140,13,tapa)} ${mz(370,236,tapa)}`;return `<path d="${L}" stroke="#fff6e3" stroke-width="38"/><path d="${L}" stroke="#0c2238" stroke-width="25"/>`}).join(''):'';
+  const inicio=[Q.temprano.a+.55,Q.entonces.a,NO,TU,Q.leelo.a,Q.leelo.a+Q.leelo.antes+Q.leelo.en[1]].filter(z=>z<=t).pop()??-9,est=Math.sin(p(t,inicio,.32)*Math.PI)*.07,largo=t>FIN&&t<FIN+.8?.18*p(t,FIN,.2):0;
+  rulo.e.style.transform=`rotate(${tapa*Math.sin(t*24)*1.5}deg) scale(${1+est*.7-largo*.5},${1-est+largo})`;
+  boca(rulo,t,t>FIN-.1);if(t>FIN+.9)rulo.$('#boca-abierta').style.cssText='display:block';if(tapa>.5)rulo.$('#boca-abierta').style.display='none';
+  const G={insomne:{x,y:672,letra:112},leelo:{x,y:250,letra:120,hasta:FIN+.12},entonces:{x,y:270,letra:132},temprano:{x,y:1520,letra:78,punta:'arriba'}}[esc]??{x:775,y:1475,letra:72,punta:'derecha'};
+  habla(globo,s,t,G);
+  // la mano: abre la historia y, al final, se lleva a Rulo
+  let X=1500,Z=1500,ap=1;const pasa=(a,x,y0,y1)=>{const w=out(p(t,a-.3,.26)),z=out(p(t,a-.02,.34)),v=io(p(t,a+.34,.3));if(t>=a-.3&&t<a+.64){X=mz(1300,x,w)+v*620;Z=mz(y0+250,y0,w)+(y1-y0)*z+v*260;ap=1-.05*p(t,a-.05,.05)}};
+  pasa(A,820,1400,760);pasa(FIN,850,1500,520);
+  mano.style.display=X<1290?'':'none';mano.style.left=X+'px';mano.style.top=Z+'px';mano.style.transform=`scale(${ap*.92})`;
+  const n=back(p(t,FIN+.45,.4));url.style.cssText=`display:${n>0?'':'none'};transform:scale(${n})`;pie.style.cssText=`display:${n>0?'':'none'};opacity:${.85*p(t,FIN+.7,.3)}`;
+}
+</script></html>

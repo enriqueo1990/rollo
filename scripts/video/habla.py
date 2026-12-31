@@ -1,12 +1,18 @@
 # La voz de Rulo para un video de la serie: preparar(video) lee su guion y dice cuándo va cada línea y cuánto abre la boca.
 # Usa las grabaciones de voz.py; la línea que no tenga grabación sale como balbuceo, para poder revisar el resto.
 # En el guion, «||» cambia de globo y «|» de renglón; «antes» es lo que tarda en hablar al empezar la escena, y «dura», lo mínimo que dura.
+# «pausa» acorta los silencios largos de la grabación; después de cambiarla hay que volver a correr tiempos.py.
 import re,subprocess
 from sonidos import *
 AQUI=os.path.dirname(os.path.abspath(__file__))
-def leer(f):
+def leer(f,pausa=None): # con «pausa», los silencios de la línea se acortan a esos segundos
     a=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-f','s16le','-ac','1','-ar',str(SR),'-'],capture_output=True,check=True).stdout,'<i2')/32768
     n=SR//50;e=np.sqrt(np.convolve(a*a,np.ones(n)/n,'same'));on=np.where(e>e.max()*.05)[0];a=a[max(0,on[0]-n):on[-1]+3*n]
+    if pausa:
+        e=np.sqrt(np.convolve(a*a,np.ones(n)/n,'same'));on=np.where(e>e.max()*.05)[0];ok=np.ones(len(a),bool);m=int(pausa*SR/2)
+        for i,j in zip(on,on[1:]):
+            if j-i>2*m: ok[i+m:j-m]=False
+        a=a[ok]
     return a/np.sqrt((a[np.abs(a)>.02]**2).mean())*.2 # todas las líneas, al mismo volumen
 FORM={'a':(850,1500),'e':(520,2150),'i':(340,2700),'o':(520,980),'u':(360,830)}
 def silaba(v,f0,f1,d):
@@ -33,7 +39,7 @@ def preparar(video):
     G=json.load(open(f'{AQUI}/{video}.json'));t=0;falta=[]
     for g in G:
         f=f"{AQUI}/voz/{g['esc']}.mp3"
-        g['v']=leer(f) if os.path.exists(f) else balbuceo(g['texto'])
+        g['v']=leer(f,g.get('pausa')) if os.path.exists(f) else balbuceo(g['texto'])
         if not os.path.exists(f): falta.append(g['esc'])
         g['d']=len(g['v'])/SR;g['globos']=globos(g);g['en']=[x[0][0] for x in g['globos']];g['a']=t;g['dura']=float(max(g['dura'],np.ceil((g['antes']+g['d']+g.get('despues',.25))*2)/2));t+=g['dura']
     if falta: print('Sin grabar, balbucea:',', '.join(falta))
