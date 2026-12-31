@@ -1,17 +1,22 @@
 // Rulo con las piezas y medidas de la app y del video (src/lib/rulo-vivo.js). Eso no cambia: rulo, cara redonda, orejas, cuerpo, patas y colores.
 // Lo único que se mejora: ojos con fondo blanco, un contorno solo por fuera, una sombra suave bajo la cabeza, patas que se estiran un poco y boca un poco más grande al reír.
 // Los disfraces van por detrás del copete: el rulo siempre se ve entero.
-import { T, L, LS, O, C, Y, YS, B, g, p, c, e, recorte, vol, linea, ESP } from './piezas.mjs'
+import { T, L, LS, O, C, Y, YS, B, g, p, c, e, recorte, vol, linea, gota, ESP } from './piezas.mjs'
 
 const nube = (x, y, d, r, n, a0) => Array.from({ length: n }, (_, i) => [x + d * Math.cos(a0 + i * 2 * Math.PI / n), y + (d + 3) * Math.sin(a0 + i * 2 * Math.PI / n), r])
 const CUERPO = nube(200, 300, 62, 42, 9, 0.35).concat([[200, 300, 74]]), CABEZA = nube(0, 0, 66, 42, 9, 0.35).concat([[0, 0, 76]])
 const bolas = (l, f, x = 0) => l.map(([X, Y2, r]) => c(X, Y2, r + x, f)).join('')
 const palo = (x, y, a, l, w, f, x2 = 0) => g(`translate(${x} ${y}) rotate(${a})`, `<rect x="${-w / 2 - x2}" y="${-w / 2 - x2}" width="${w + x2 * 2}" height="${l + x2 * 2}" rx="${w / 2 + x2}" fill="${f}"/>`)
 const W = 8
-// Una pieza que se mueve en el chat (src/estilos/sticker.css). origen: desde dónde gira o crece.
-export const mueve = (que, s, origen) => `<g class="mv mv-${que}"${origen ? ` style="transform-origin:${origen.map((v) => `${v}px`).join(' ')}"` : ''}>${s}</g>`
+// Una pieza que se mueve en el chat (src/estilos/sticker.css). origen: desde dónde gira o crece. antes: segundos que lleva de ventaja, para que las iguales no vayan a la par.
+export const mueve = (que, s, origen, antes) => {
+  const estilo = [origen && `transform-origin:${origen.map((v) => `${v}px`).join(' ')}`, antes && `animation-delay:-${antes}s`].filter(Boolean).join(';')
+  return `<g class="mv mv-${que}"${estilo ? ` style="${estilo}"` : ''}>${s}</g>`
+}
 const HOMBRO = [[116, 268], [284, 268]]
 export const conBrazo = (i, s, [x, y] = HOMBRO[i]) => mueve(`brazo-${'id'[i]}`, s, [x, y])
+
+export const cae = (x, y, k, antes, a) => mueve('gota', gota(x, y, k, a), [x, y], antes)
 
 export const OJO = {
   abiertos: (mx = 0, my = 0) => mueve('ojos', c(-24, 24, 13, B) + c(24, 24, 13, B) + mueve('iris', c(-24 + mx, 25 + my, 6, T) + c(24 + mx, 25 + my, 6, T))),
@@ -26,7 +31,7 @@ export const BOCA = {
   w: () => linea('M-11 50q5.5 8 11 0q5.5 8 11 0', 4.5, B),
   // La de la app, y k para reír más fuerte.
   abierta: (k = 1.3) => g(`translate(0 47) scale(${k})`, p('M-13 0H13Q13 18 0 18Q-13 18 -13 0Z', C, 4, B)),
-  o: (k = 1) => e(0, 58, 9 * k, 12 * k, C, 5, B),
+  o: (k = 1) => mueve('boca', e(0, 58, 9 * k, 12 * k, C, 5, B), [0, 58]),
   lengua: () => e(6.5, 58, 6, 8.5, C) + linea('M-13 50q6.5 9 13 0q6.5 9 13 0', 4.5, B),
   recta: () => linea('M-10 54h20', 4.5, B),
   triste: () => linea('M-10 59q10 -11 20 0', 4.5, B),
@@ -47,8 +52,8 @@ export const sombraCabeza = () => bolas(CABEZA, LS)
 
 // De cuerpo entero, en el cuadro de la app: cabeza en (200, 172), cuerpo en (200, 300), pisa en 428.
 // ropa va sobre el cuerpo; pecho, sobre la ropa; alFrente pone una pata sobre la cara, con filo claro para que se vea.
-export const rulo = ({ brazos = [[28, 76], [-28, 76]], patas = [[0, 90], [0, 90]], giro = 0, alFrente = [0, 0], ropa = '', pecho = '', mangas, manto = '', ...cab } = {}) => {
-  const enCabeza = (...s) => g(`rotate(${giro} 200 225) translate(200 172)`, mueve('cabeza', s.join(''))), pie = (i) => palo(i ? 229 : 171, 351, patas[i][0], patas[i][1], 26, T)
+export const rulo = ({ brazos = [[28, 76], [-28, 76]], patas = [[0, 90], [0, 90]], giro = 0, alFrente = [0, 0], ropa = '', pecho = '', mangas, manto = '', patea = false, ...cab } = {}) => {
+  const enCabeza = (...s) => g(`rotate(${giro} 200 225) translate(200 172)`, mueve('cabeza', s.join(''))), unPie = (i) => palo(i ? 229 : 171, 351, patas[i][0], patas[i][1], 26, T), pie = (i) => patea ? mueve(`pie-${'id'[i]}`, unPie(i), [i ? 229 : 171, 351]) : unPie(i)
   const brazo = (i) => !brazos[i] ? '' : conBrazo(i, (alFrente[i] ? pata(i, brazos[i], L, 5) : '') + pata(i, brazos[i]) + (mangas ? manga(i, brazos[i], mangas[i % mangas.length]) : ''), brazos[i].length > 2 ? brazos[i].slice(2) : undefined)
   return mueve('todo', (manto && enCabeza(manto)) + pie(0) + pie(1) + bolas(CUERPO, T, W) + enCabeza(contornoCabeza())
     + bolas(CUERPO, L) + ropa + recorte(bolas(CUERPO, L), ropa ? '' : g('translate(0 13)', enCabeza(sombraCabeza()))) + pecho + [0, 1].filter((i) => !alFrente[i]).map(brazo).join('')

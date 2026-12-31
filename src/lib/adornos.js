@@ -29,7 +29,7 @@ export const STICKERS = [
   ['Brillos', estrella(38, 42, 34, amarillo, 4) + estrella(76, 70, 20, amarillo, 4) + estrella(78, 22, 14, amarillo, 4)],
   ['Mariposa', elipse(28, 36, 22, 17, rosa, 25) + elipse(72, 36, 22, 17, rosa, -25) + elipse(32, 68, 16, 13, lila, -25) + elipse(68, 68, 16, 13, lila, 25) + linea('M50 28V78', noche, 6) + linea('M50 28C46 16 40 12 35 12M50 28C54 16 60 12 65 12', noche, 3)],
   ['Cinta', trazo('M2 38H98V62H2Z', rosa) + [12, 34, 56, 78].map((x) => trazo(`M${x} 38H${x + 9}L${x + 1} 62H${x - 8}Z`, crema)).join('')],
-  ...RULOS.map(([g, n]) => [`Rulo: ${n}`, null, archivoDe(g)]), // los mismos del chat; ya traen su borde
+  ...RULOS.map(([g, n]) => [`Rulo: ${n}`, null, archivoDe(g), g]), // los mismos del chat; ya traen su borde
 ]
 // En qué orden se ofrecen: Rulo primero. El lugar en la lista (que es lo que viaja) no cambia.
 export const ORDEN_STICKERS = STICKERS.map((_, i) => i).sort((a, b) => STICKERS[b][0].startsWith('Rulo: ') - STICKERS[a][0].startsWith('Rulo: '))
@@ -49,6 +49,8 @@ export const ladoDe = (t) => 90 + t * 16 // en una tarjeta de 1080 de ancho
 
 // Los stickers y los emojis ocupan dos letras de lista: entran 72 de cada uno.
 export const idSticker = (i) => `${'sr'[Math.floor(i / 36)]}${de36(i % 36, 1)}`
+// Con qué nombre se cuenta cuánto lo usa: Rulo suma lo mismo desde el chat que desde una tarjeta.
+export const claveDe = (i) => STICKERS[i][3] ?? idSticker(i)
 export const idEmoji = (i) => `${'ef'[Math.floor(i / 36)]}${de36(i % 36, 1)}`
 export const idPalabra = (i) => `p${de36(i, 1)}`
 
@@ -73,7 +75,7 @@ export function frasesDe(trozos = []) {
 export function queEs(id, frases = []) {
   const n = parseInt(id[1], 36)
   if (id[0] === 't') return frases[n] && { tipo: 'palabra', nombre: frases[n][1], color: COLORES_FRASE[frases[n][0]] ?? noche, propia: true }
-  if ('sr'.includes(id[0])) { const s = STICKERS['sr'.indexOf(id[0]) * 36 + n]; return s && { tipo: 'sticker', nombre: s[0], svg: s[1], archivo: s[2] } }
+  if ('sr'.includes(id[0])) { const s = STICKERS['sr'.indexOf(id[0]) * 36 + n]; return s && { tipo: 'sticker', nombre: s[0], svg: s[1], archivo: s[2], clave: s[3] ?? id } }
   if (id[0] === 'p') return PALABRAS[n] && { tipo: 'palabra', nombre: PALABRAS[n][0], color: PALABRAS[n][1] }
   const e = 'ef'.includes(id[0]) && EMOJIS['ef'.indexOf(id[0]) * 36 + n]
   return e ? { tipo: 'emoji', nombre: e } : undefined

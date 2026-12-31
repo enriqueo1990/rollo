@@ -388,18 +388,35 @@ test('la racha cuenta días seguidos, perdona uno por semana y no castiga el de 
 })
 
 test('los stickers de Rulo se reconocen por su código y tienen su dibujo', async () => {
-  const { STICKERS, SE_MUEVEN, stickerDe, codigoDe, nombreDe } = await import('../src/datos/stickers.js')
+  const { STICKERS, stickerDe, codigoDe, nombreDe } = await import('../src/datos/stickers.js')
   const css = readFileSync('src/estilos/sticker.css', 'utf8')
   assert.ok(css.indexOf('[data-quieto]') > css.lastIndexOf('[data-gesto='), 'la pausa va al final, o los gestos la deshacen')
-  for (const g of SE_MUEVEN) assert.ok(css.includes(`[data-gesto=${g}]`) && STICKERS.some(([x]) => x === g), g)
   for (const [g, n] of STICKERS) {
+    assert.ok(css.includes(`[data-gesto=${g}]`), `${g} no tiene movimiento`)
     assert.equal(stickerDe(codigoDe(g)), g); assert.equal(nombreDe(g), n)
     // Un solo renglón con su cuadro, sin nada de afuera: va tal cual dentro de la página.
     const svg = readFileSync(`public/stickers/${g}.svg`, 'utf8')
     assert.match(svg, /^<svg [^>]*viewBox="[-\d. ]+">.*<\/svg>$/, g)
     assert.doesNotMatch(svg.replace('http://www.w3.org/2000/svg', ''), /NaN|undefined|<script|\son\w+=|https?:/, g)
+    // Una regla que nombra una pieza que el dibujo no tiene no mueve nada.
+    for (const [, pieza] of css.matchAll(new RegExp(`\\[data-gesto=${g}\\] \\.(mv-[a-z-]+)`, 'g'))) assert.ok(svg.includes(` ${pieza}"`), `${g}: ${pieza}`)
   }
   assert.equal(stickerDe('hola :rulo-ora:'), null); assert.equal(stickerDe(':rulo-nada:'), null); assert.equal(stickerDe(':rulo-constructor:'), null); assert.equal(stickerDe(''), null); assert.equal(stickerDe(undefined), null)
+})
+
+test('los stickers que más usa salen primero, y el que dejó de usar baja solo', async () => {
+  const { conUso, porUso } = await import('../src/lib/usados.js')
+  const { STICKERS, claveDe, idSticker, queEs } = await import('../src/lib/adornos.js')
+  const lista = ['a', 'b', 'c', 'd'], dia = 864e5, orden = (u, t) => porUso(lista, (x) => x, u, t).join('')
+  assert.equal(orden({}, 0), 'abcd')
+  let u = conUso({}, 'c', 0); assert.equal(orden(u, 0), 'cabd')
+  u = conUso(conUso(u, 'd', 1), 'd', 2); assert.equal(orden(u, 3), 'dcab', 'dos usos pesan más que uno')
+  u = conUso(u, 'b', 40 * dia); assert.equal(orden(u, 40 * dia), 'bdca', 'uno de hoy pasa a dos de hace más de un mes')
+  assert.equal(orden(u, 0), 'dbca', 'un reloj atrasado no rompe el orden')
+  assert.deepEqual(lista, ['a', 'b', 'c', 'd'])
+  assert.deepEqual(cambiarDueño({ dueño: 'ana', corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, stickers: u }, null).stickers, {}, 'los de otra persona no pasan')
+  STICKERS.forEach((_, i) => assert.equal(queEs(idSticker(i)).clave, claveDe(i)))
+  assert.equal(new Set(STICKERS.map((_, i) => claveDe(i))).size, STICKERS.length)
 })
 
 test('las partes para elegir son ideas completas', () => {

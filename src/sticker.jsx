@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { SE_MUEVEN, archivoDe } from './datos/stickers.js'
+import { STICKERS, archivoDe } from './datos/stickers.js'
+import { misStickers } from './lib/usados.js'
 
-// El dibujo de los que se mueven va dentro de la página: como imagen no se le pueden mover las piezas.
+// El dibujo va dentro de la página: como imagen no se le pueden mover las piezas.
 const listos = new Map(), pedidos = new Map()
 function traer(gesto) {
   if (!pedidos.has(gesto)) {
@@ -13,6 +14,13 @@ function traer(gesto) {
   return pedidos.get(gesto)
 }
 
+const gestoDe = ([gesto]) => gesto
+// Los stickers para elegir, primero los que más usa. El orden queda fijo mientras están a la vista: nada se corre bajo el dedo.
+export function PorUso({ lista = STICKERS, claveDe = gestoDe, children }) {
+  const [orden] = useState(() => misStickers(lista, claveDe))
+  return orden.map(children)
+}
+
 // Un sticker de Rulo. Se mueve unos segundos y se queda quieto; `siempre` lo deja moviéndose (para elegirlo).
 // Mientras llega el dibujo, o si no llega, está la imagen: es el mismo archivo.
 export function Sticker({ gesto, nombre, medida = 112, siempre = false }) {
@@ -20,7 +28,7 @@ export function Sticker({ gesto, nombre, medida = 112, siempre = false }) {
   const [quieto, setQuieto] = useState(false)
   const listo = listos.get(gesto)
   useEffect(() => {
-    if (listo || !SE_MUEVEN.has(gesto)) return
+    if (listo) return
     let activo = true
     traer(gesto).then(() => activo && trajo((n) => n + 1), () => {})
     return () => { activo = false }

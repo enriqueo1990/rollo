@@ -6,8 +6,9 @@ import { Captura, adelantar } from './captura.jsx'
 import { Brillo, Cerrar, Compartir, Libro, Marcador, Puntos } from './iconos.jsx'
 import { useCuenta, pedir, refrescar, sinVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
-import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
-import { Sticker } from './sticker.jsx'
+import { stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
+import { PorUso, Sticker } from './sticker.jsx'
+import { usarSticker } from './lib/usados.js'
 import { Rulo } from './rulo.jsx'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { pasajeDelDia } from './lib/dia.js'
@@ -433,7 +434,7 @@ export function HojaHoy({ usuario, t: enCual, nueva, subir, personalizar, cerrar
         conStickers ? (
           <div className="tira-stickers" role="group" aria-label="Responder con un sticker de Rulo">
             <button className="volver-caritas" aria-label="Volver a las reacciones" onClick={() => setConStickers(false)}><Cerrar /></button>
-            {STICKERS.map(([g, n]) => <button key={g} disabled={ocupado} onClick={() => mandar(codigoDe(g))}><Sticker gesto={g} nombre={n} medida={74} /></button>)}
+            <PorUso>{([g, n]) => <button key={g} disabled={ocupado} onClick={() => { usarSticker(g); mandar(codigoDe(g)) }}><Sticker gesto={g} nombre={n} medida={74} /></button>}</PorUso>
           </div>
         ) : (
           <div className="reacciones" role="group" aria-label="Reaccionar">

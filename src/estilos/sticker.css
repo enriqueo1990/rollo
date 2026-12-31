@@ -48,6 +48,98 @@
 @keyframes st-humo { 50% { transform: scale(.72); } }
 .sticker[data-gesto=duerme] .mv-cabeza { animation: st-duerme 4.6s ease-in-out infinite; }
 @keyframes st-duerme { 50% { transform: translateY(6px) rotate(1.5deg); } }
+/* Los personajes de la Biblia. */
+.sticker[data-gesto=moises] .mv-roca { animation: st-tambalea 1.8s ease-in-out infinite; }
+.sticker[data-gesto=moises] .mv-iris { animation: st-mira-lado 3.6s ease-in-out infinite; }
+@keyframes st-tambalea { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: rotate(-4deg); } 20% { transform: rotate(3deg); } }
+@keyframes st-mira-lado { 0%, 45%, 100% { transform: none; } 55%, 90% { transform: translateX(-10px); } }
+.sticker[data-gesto=noe] .mv-mece { animation: st-mece 3.4s ease-in-out infinite; }
+.sticker[data-gesto=noe] .mv-gota, .sticker[data-gesto=gedeon] .mv-gota { animation: st-cae .9s linear infinite; }
+@keyframes st-mece { 25% { transform: rotate(-1.3deg); } 75% { transform: rotate(1.3deg); } }
+@keyframes st-cae { 0% { transform: translateY(-12px) scale(.5); } 35% { transform: translateY(-3px); } 70% { transform: translateY(6px); } 100% { transform: translateY(12px) scale(.5); } }
+.sticker[data-gesto=david] .mv-honda { animation: st-honda .7s ease-in-out infinite; }
+.sticker[data-gesto=david] .mv-dedo { animation: st-dedo 1.8s ease-in-out infinite; }
+@keyframes st-honda { 25% { transform: rotate(-3.5deg); } 75% { transform: rotate(3.5deg); } }
+@keyframes st-dedo { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-9px); } }
+.sticker[data-gesto=jonas] .mv-todo { animation: st-flota 2.2s ease-in-out infinite; }
+.sticker[data-gesto=jonas] .mv-brazo-i { animation: st-agita .8s ease-in-out infinite; }
+.sticker[data-gesto=jonas] .mv-cola { animation: st-cola 1.6s ease-in-out infinite; }
+.sticker[data-gesto=jonas] .mv-pupila { animation: st-pupila 4.4s ease-in-out infinite; }
+@keyframes st-flota { 50% { transform: translateY(8px); } }
+@keyframes st-cola { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@keyframes st-pupila { 0%, 50%, 100% { transform: none; } 60%, 90% { transform: translateX(15px); } }
+.sticker[data-gesto=daniel] .mv-cabeza { animation: st-duerme 4.6s ease-in-out infinite; }
+.sticker[data-gesto=daniel] .mv-leon { animation: st-ronca 4.6s ease-in-out infinite; }
+@keyframes st-ronca { 50% { transform: translateY(5px) scale(1.015, .985); } }
+.sticker[data-gesto=ester] .mv-brazo-d { animation: st-agita 1.5s ease-in-out infinite; }
+.sticker[data-gesto=zaqueo] .mv-todo { animation: st-espia 2.8s ease-in-out infinite; }
+.sticker[data-gesto=zaqueo] .mv-cabeza { animation: none; }
+.sticker[data-gesto=zaqueo] .mv-iris { animation: st-busca 2.8s ease-in-out infinite; }
+@keyframes st-espia { 0%, 45%, 100% { transform: none; } 60%, 80% { transform: translateY(26px); } }
+@keyframes st-busca { 0%, 45%, 100% { transform: none; } 15%, 30% { transform: translateX(8px); } }
+.sticker[data-gesto=jose] .mv-todo { animation: st-luce 1.6s ease-in-out infinite; }
+.sticker[data-gesto=jose] .mv-brazo-i { animation: st-agita .8s ease-in-out infinite; }
+.sticker[data-gesto=jose] .mv-brazo-d { animation: st-agita-al-reves .8s ease-in-out infinite; }
+@keyframes st-luce { 25% { transform: rotate(-1.3deg); } 75% { transform: rotate(1.3deg); } }
+.sticker[data-gesto=lazaro] .mv-todo { animation: st-estira 3s ease-in-out infinite; }
+.sticker[data-gesto=lazaro] .mv-brazo-i { animation: st-estira-i 3s ease-in-out infinite; }
+.sticker[data-gesto=lazaro] .mv-brazo-d { animation: st-estira-d 3s ease-in-out infinite; }
+.sticker[data-gesto=lazaro] .mv-boca { animation: st-bosteza 3s ease-in-out infinite; }
+.sticker[data-gesto=lazaro] .mv-cinta { animation: st-cinta 1.5s ease-in-out infinite; }
+@keyframes st-estira { 0%, 100% { transform: scale(1.02, .97); } 50% { transform: scale(.99, 1.03); } }
+@keyframes st-estira-i { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(8deg); } }
+@keyframes st-estira-d { 0%, 100% { transform: rotate(14deg); } 50% { transform: rotate(-8deg); } }
+@keyframes st-bosteza { 0%, 100% { transform: scale(.8, .55); } 50% { transform: scale(1.15, 1.2); } }
+@keyframes st-cinta { 50% { transform: rotate(-9deg); } }
+.sticker[data-gesto=gedeon] .mv-nube { animation: st-nube 2.6s ease-in-out infinite; }
+.sticker[data-gesto=gedeon] .mv-cabeza { animation: st-niega 4s ease-in-out infinite; }
+@keyframes st-nube { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@keyframes st-niega { 0%, 60%, 100% { transform: none; } 15%, 45% { transform: translateX(-5px) rotate(-1.5deg); } 30% { transform: translateX(5px) rotate(1.5deg); } }
+.sticker[data-gesto=pedro] .mv-todo { animation: st-hunde 2.4s ease-in-out infinite; }
+.sticker[data-gesto=pedro] .mv-brazo-i { animation: st-agita .5s ease-in-out infinite; }
+.sticker[data-gesto=pedro] .mv-brazo-d { animation: st-agita-al-reves .5s ease-in-out infinite; }
+.sticker[data-gesto=pedro] .mv-olas { animation: st-olas 2.4s ease-in-out infinite; }
+.sticker[data-gesto=pedro] .mv-boca { animation: st-grita .5s ease-in-out infinite; }
+@keyframes st-hunde { 50% { transform: translateY(20px); } }
+@keyframes st-olas { 25% { transform: translate(-8px, -3px); } 75% { transform: translate(8px, 3px); } }
+@keyframes st-grita { 50% { transform: scale(.8, .7); } }
+
+/* Los de todos los días. */
+.sticker[data-gesto=jaja] .mv-todo { animation: st-carcajada .32s ease-in-out infinite; }
+.sticker[data-gesto=jaja] .mv-pie-i { animation: st-patea .32s ease-in-out infinite; }
+.sticker[data-gesto=jaja] .mv-pie-d { animation: st-patea-al-reves .32s ease-in-out infinite; }
+.sticker[data-gesto=jaja] .mv-ja { animation: st-ja .64s ease-in-out infinite; }
+.sticker[data-gesto=jaja] .mv-gota { animation: st-llora-risa .9s ease-out infinite; }
+@keyframes st-carcajada { 50% { transform: translateY(5px) scale(1.02, .985); } }
+@keyframes st-patea { 50% { transform: rotate(7deg); } }
+@keyframes st-patea-al-reves { 50% { transform: rotate(-7deg); } }
+@keyframes st-ja { 0%, 60%, 100% { transform: none; } 30% { transform: scale(1.07); } }
+@keyframes st-llora-risa { 0% { transform: translate(12px, 8px) scale(.5); } 50% { transform: none; } 100% { transform: translate(-5px, -1px) scale(.7); } }
+.sticker[data-gesto=cafe] .mv-cabeza { animation: st-cabecea 3.6s ease-in-out infinite; }
+@keyframes st-cabecea { 0%, 78%, 100% { transform: none; } 55%, 66% { transform: translateY(14px) rotate(5deg); } 70% { transform: translateY(-3px); } }
+.sticker[data-gesto=cumple] .mv-llama { animation: st-llama .5s ease-in-out infinite; }
+@keyframes st-llama { 25% { transform: rotate(-9deg) scale(.95, 1.08); } 75% { transform: rotate(9deg) scale(1.03, .9); } }
+.sticker[data-gesto=perdon] .mv-brazo-d { animation: st-ofrece 2.4s ease-in-out infinite; }
+.sticker[data-gesto=perdon] .mv-iris { animation: st-ruega 4.8s ease-in-out infinite; }
+@keyframes st-ofrece { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes st-ruega { 0%, 40%, 100% { transform: none; } 50%, 90% { transform: translate(-3px, -7px); } }
+.sticker[data-gesto=asombro] .mv-todo { animation: st-susto 1.6s ease-in-out infinite; }
+.sticker[data-gesto=asombro] .mv-cabeza { animation: none; }
+.sticker[data-gesto=asombro] .mv-boca { animation: st-boquiabierta 1.6s ease-in-out infinite; }
+@keyframes st-susto { 0%, 45%, 100% { transform: none; } 8% { transform: scale(1.02, .97); } 18%, 28% { transform: translateY(-6px) scale(.99, 1.01); } }
+@keyframes st-boquiabierta { 0%, 45%, 100% { transform: scale(.85); } 20%, 30% { transform: scale(1.15); } }
+.sticker[data-gesto=pena] .mv-cabeza { animation: st-niega 3.2s ease-in-out infinite; }
+.sticker[data-gesto=pena] .mv-brazo-d { animation: st-destapa 6.4s ease-in-out infinite; }
+@keyframes st-destapa { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: rotate(9deg); } }
+.sticker[data-gesto=visto] .mv-brazo-d { animation: st-muestra 1.8s ease-in-out infinite; }
+.sticker[data-gesto=visto] .mv-tilde { animation: st-late-fuerte 1.8s ease-in-out infinite; }
+@keyframes st-muestra { 0%, 40%, 100% { transform: none; } 10%, 30% { transform: rotate(-3deg); } 20% { transform: rotate(2deg); } }
+@keyframes st-late-fuerte { 0%, 40%, 100% { transform: none; } 20% { transform: scale(1.2); } }
+.sticker[data-gesto=bendice] .mv-sol { animation: st-sol 3.2s ease-in-out infinite; }
+.sticker[data-gesto=bendice] .mv-brazo-i { animation: st-agita 1.6s ease-in-out infinite; }
+.sticker[data-gesto=bendice] .mv-brazo-d { animation: st-agita-al-reves 1.6s ease-in-out infinite; }
+@keyframes st-sol { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+
 /* Va después de todos los gestos: cada `animation` vuelve a echarla a andar. */
 .sticker[data-quieto] .mv { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .sticker .mv { animation: none !important; } }
