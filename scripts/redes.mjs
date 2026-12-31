@@ -90,7 +90,7 @@ for (const [nombre, dibujar] of Object.entries(placas)) for (const [formato, H, 
   const p = PALETAS[0], [ancha, alta] = [1640, 720]
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ancha}" height="${alta}" viewBox="0 0 ${ancha} ${alta}"><rect width="${ancha}" height="${alta}" fill="${SOL}"/>
     <g transform="scale(${ancha / W} 1)">${loma(560, 120, p.b, .05)}${loma(630, 90, p.campo, -.05)}</g>
-    ${texto(['Lee la Biblia', 'deslizando.'], 200, 210, 132, 800, N)}${texto('Con historias, amigos y un juego', 206, 420, 50, 500, N)}${texto('rollobiblia.com', 206, 482, 50, 800, N)}
+    ${texto(['Lee la Biblia', 'deslizando.'], 200, 210, 132, 800, N)}${texto('Con historias, amigos y juegos', 206, 420, 50, 500, N)}${texto('rollobiblia.com', 206, 482, 50, 800, N)}
     ${poner(saluda(), 1200, 650, 540)}</svg>`)).png().toFile(new URL('00-portada-facebook.png', D).pathname)
 }
 // Sin esquinas redondas: cada red la recorta en círculo.
