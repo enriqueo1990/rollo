@@ -49,7 +49,7 @@ pieza('0-soy-rulo', 1080, 1920, `<rect width="1080" height="1920" fill="${SOL}"/
   ${texto(['Hola,', 'soy Rulo'], 78, 300, 190, 800, N)}
   ${texto(['El rulo de mi frente es un rollo:', 'ahí llevo la Biblia para leerla contigo.'], 82, 620, 56, 500, N, { salto: 1.22 })}
   ${texto('el rollo', 330, 800, 60, 800, N)}
-  ${poner(oveja({ ojos: 'feliz', rubor: true }), 540, 1750, 890)}
+  ${poner(oveja({ ojos: 'feliz' }), 540, 1750, 890)}
   <path d="M560 782C700 776 742 880 664 968" fill="none" stroke="${N}" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 26"/><path d="M700 962l-40 10 2-42" fill="none" stroke="${N}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
   ${pie(1080, 1920, N, 140)}`)
 // 1. El rebaño mira el teléfono; la nuestra también, pero pasta en otro lado.
@@ -59,9 +59,9 @@ pieza('0-soy-rulo', 1080, 1920, `<rect width="1080" height="1920" fill="${SOL}"/
     ${texto(['Mismo scroll.', 'Mejor pasto.'], 78, 400, 168, 800, p.hondo)}
     ${texto(['Lee la Biblia deslizando,', 'como en tus redes.'], 82, 720, 60, 500, p.hondo, { salto: 1.2 })}
     ${loma(1080, 1080, 200, '#a9c66f')}
-    ${[[170, 1190, 300], [470, 1130, 270], [760, 1160, 290], [990, 1230, 310]].map(([x, y, a]) => poner(oveja({ lana: gris, rulo: null, mira: [0, 16], telefono: '#9fb0c4' }), x, y, a)).join('')}
+    ${[[170, 1190, 300], [470, 1130, 270], [760, 1160, 290], [990, 1230, 310]].map(([x, y, a]) => poner(oveja({ lana: gris, rulo: null, mira: [0, 5], telefono: '#9fb0c4' }), x, y, a)).join('')}
     ${loma(1080, 1370, 240, p.a, .1)}
-    ${poner(oveja({ ojos: 'feliz', rubor: true, telefono: SOL }), 560, 1750, 700)}
+    ${poner(oveja({ ojos: 'feliz', telefono: SOL }), 560, 1750, 700)}
     ${pie(1080, 1920, '#ffffff', 150, p.hondo)}`)
 }
 // 2. De noche, en vez de contar ovejas.
@@ -76,14 +76,14 @@ pieza('0-soy-rulo', 1080, 1920, `<rect width="1080" height="1920" fill="${SOL}"/
     ${texto(['«En paz me acostaré,', 'y asimismo dormiré».'], 128, 990, 64, 800, p.tinta, { salto: 1.15 })}${texto('Salmos 4:8', 128, 1124, 44, 500, p.b)}
     ${loma(1080, 1600, 160, p.a, .05)}
     ${texto('z', 760, 1420, 64, 800, p.c)}${texto('z', 830, 1350, 92, 800, p.c)}${texto('z', 915, 1270, 124, 800, p.c)}
-    ${poner(oveja({ ojos: 'dormida', rubor: true }), 500, 1800, 570, -4)}
+    ${poner(oveja({ ojos: 'dormida' }), 500, 1800, 570, -4)}
     ${pie(1080, 1920, '#ffffff', 150, p.hondo)}`)
 }
 // 3. El Salmo 23 lo dice una oveja.
 pieza('3-mi-pastor', 1080, 1080, `<rect width="1080" height="1080" fill="${SOL}"/>
   ${texto(['Lee la Biblia', 'deslizando'], 70, 160, 124, 800, N)}
   ${texto('Gratis, sin anuncios y sin crear una cuenta.', 74, 352, 44, 500, N)}
-  ${poner(oveja({ mira: [-14, -6], rubor: true }), 770, 1330, 860)}
+  ${poner(oveja({ mira: [-5, -2] }), 770, 1330, 860)}
   ${telefono(86, 410, 310, 't3', ['Jehová es', 'mi pastor;', 'nada me', 'faltará.'], 'Salmos 23:1')}
   ${pastilla('rollobiblia.com', 560, 950, 46, N, C)}`)
 // 4 y 5. Cómo instalarla: la oveja pide un lugar entre las apps.
@@ -101,7 +101,7 @@ const instalar = (nombre, donde, pasos) => {
   pieza(nombre, 1080, 1920, `<rect width="1080" height="1920" fill="${SOL}"/>
     ${texto(['Hazme un lugar', 'entre tus apps'], 78, 260, 142, 800, N)}
     ${texto(['Rollo Biblia se instala desde el navegador,', 'sin pasar por la tienda.'], 82, 480, 50, 500, N, { salto: 1.22 })}
-    ${poner(cabeza({ mira: [-18, 2], rubor: true }), 815, 1310, 470, 12)}
+    ${poner(cabeza({ mira: [-5, 1] }), 815, 1310, 470, 12)}
     <rect x="${X}" y="${Y}" width="${w}" height="640" rx="64" fill="${N}"/><rect x="${X + 14}" y="${Y + 14}" width="${w - 28}" height="612" rx="52" fill="#12304d"/>${grilla}
     ${[[-70, -30, -24], [0, -62, 0], [70, -30, 24]].map(([dx, dy, a]) => `<rect x="${X + 28 + g + sep + g / 2 + dx - 5}" y="${Y + 70 + 2 * (g + 44) + dy - 34}" width="10" height="30" rx="5" fill="${SOL}" transform="rotate(${a} ${X + 28 + g + sep + g / 2 + dx} ${Y + 70 + 2 * (g + 44) + dy - 19})"/>`).join('')}
     ${pastilla(donde, 78, 1318, 40, N, C)}${lista}${pie(1080, 1920, N, 140)}${texto('Rulo', 880, 1262, 58, 800, N, { centro: true })}`)
@@ -116,7 +116,7 @@ instalar('5-instalar-android', 'En Android', [['Abre rollobiblia.com en Chrome']
     ${texto(['Gratis, sin anuncios y sin crear una cuenta.'], 114, 520, 56, 500, p.tinta)}
     ${loma(1920, 940, 150, p.a, .2)}${loma(1920, 1030, 90, p.hondo, -.1)}
     ${qr(114, 590, 330)}${texto(['Apunta la cámara', 'y empieza.'], 490, 700, 60, 800, p.tinta, { salto: 1.15 })}${texto('rollobiblia.com', 490, 850, 52, 800, p.b)}
-    ${poner(oveja({ ojos: 'feliz', rubor: true }), 1420, 1010, 780)}
+    ${poner(oveja({ ojos: 'feliz' }), 1420, 1010, 780)}
     ${texto('Rulo te espera adentro', 1420, 150, 50, 800, p.b, { centro: true })}`)
 }
 // 7. La oveja perdida, con el teléfono encendido en lo oscuro.
@@ -127,7 +127,7 @@ instalar('5-instalar-android', 'En Android', [['Abre rollobiblia.com en Chrome']
     ${texto(['¿Te perdiste', 'deslizando?'], 74, 190, 128, 800, p.tinta)}
     ${texto(['Hay un Pastor que deja las noventa y nueve', 'y sale a buscarte.'], 78, 400, 48, 500, p.tinta, { salto: 1.22 })}${texto('Lucas 15:4', 78, 540, 40, 500, p.b)}
     <circle cx="760" cy="850" r="330" fill="url(#luz)"/>
-    ${poner(oveja({ mira: [0, 16], telefono: SOL }), 760, 1010, 400)}
+    ${poner(oveja({ mira: [0, 5], telefono: SOL }), 760, 1010, 400)}
     ${texto('rollobiblia.com', 78, 1010, 50, 800, p.b)}`)
 }
 

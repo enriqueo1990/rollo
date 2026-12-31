@@ -299,7 +299,7 @@ const PORTADA = `<g class="lejanas" transform="translate(-400)">${ESTRELLAS}</g>
   + seguido(`<path d="M-1 132V98Q60 88 130 106T270 104 400 98V132Z" fill="${P.medio}"/>`)
   + `<g><rect x="330" y="78" width="44" height="28" rx="2" fill="#fff6e3"/><rect x="325" y="73" width="54" height="7" rx="2" fill="#c8421e"/><path d="M344 106V93a8 8 0 0 1 16 0v13Z" fill="#ffc64a"/></g>`
   + `<path d="M-800 118H400V140H-800Z" fill="${P.suelo}"/><path d="M-800 116H400V120H-800Z" fill="${P.borde}"/>`
-  + `<g transform="translate(262 117) scale(.86)"><g stroke="${N}" stroke-width="5.5" stroke-linecap="round"><path d="M-12-16-21-4M-6-16-10-3M8-16 15-3M13-16 24-6"/></g><g fill="${C}"><circle cx="-24" cy="-32" r="6"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${(Math.cos(i * 0.628) * 17 - 1).toFixed(1)}" cy="${(-27 + Math.sin(i * 0.628) * 10).toFixed(1)}" r="8.5"/>`).join('')}<circle cx="-1" cy="-28" r="14"/></g><g transform="translate(-5 -63) scale(.0625) translate(-160 -225)">${cabeza({ ojos: 'feliz', rubor: true })}</g></g>`
+  + `<g transform="translate(262 117) scale(.86)"><g stroke="${N}" stroke-width="5.5" stroke-linecap="round"><path d="M-12-16-21-4M-6-16-10-3M8-16 15-3M13-16 24-6"/></g>${[[N, 1.5], [C, 0]].map(([color, mas]) => `<g fill="${color}"><circle cx="-24" cy="-32" r="${6 + mas}"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${(Math.cos(i * 0.628) * 17 - 1).toFixed(1)}" cy="${(-27 + Math.sin(i * 0.628) * 10).toFixed(1)}" r="${8.5 + mas}"/>`).join('')}<circle cx="-1" cy="-28" r="${14 + mas}"/></g>`).join('')}<g transform="translate(-5 -63) scale(.0625) translate(-160 -225)">${cabeza({ ojos: 'feliz' })}</g></g>`
 export function EntradaJuego({ abrir }) {
   const { juego } = useGuardado(), va = llegados(juego)
   return (

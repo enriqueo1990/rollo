@@ -18,3 +18,10 @@ test('la portada es liviana y no pide nada a la red', async () => {
   assert.ok((html + estilo).length < 8000, `${(html + estilo).length} letras`)
   assert.doesNotMatch(html + estilo, /href|src=|url\(/)
 })
+
+// Con el registro diferido, el plugin deja de poner estas dos y la versión nueva espera a que se cierren todas las ventanas.
+test('la versión nueva toma el control sin esperar a que se cierre la app', () => {
+  const vite = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')
+  assert.match(vite, /skipWaiting: true/)
+  assert.match(vite, /clientsClaim: true/)
+})

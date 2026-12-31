@@ -58,7 +58,7 @@ function cara(ojos, rulo = RULO) {
   const id = ojos + rulo
   if (!caras[id]) {
     caras[id] = new Image()
-    caras[id].src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 225 704 690" width="264" height="259">${cabeza({ ojos, rulo, rubor: true })}</svg>`)}`
+    caras[id].src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 225 704 690" width="264" height="259">${cabeza({ ojos, rulo })}</svg>`)}`
   }
   return caras[id]
 }
@@ -86,6 +86,8 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
   // ── Piezas sueltas. Todas se apoyan en (0, 0) y crecen hacia arriba.
   const disco = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); g.fill() }
   const discos = (l, c) => { g.fillStyle = c; g.beginPath(); for (const [x, y, r] of l) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU) } g.fill() }
+  // El contorno de la lana, como el de la cabeza: los mismos discos, un poco más grandes, por detrás.
+  const filo = (l, mas) => l.map(([x, y, r]) => [x, y, r + mas])
   const oval = (x, y, a, b, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r, 0, TAU); g.fill() }
   const poli = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill() }
   const caja = (x, y, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, a, b, r); g.fill() }
@@ -246,6 +248,7 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
   function bola() {
     const l = []
     for (let i = 0; i < 8; i++) l.push([Math.cos((i / 8) * TAU) * 13, Math.sin((i / 8) * TAU) * 13, 8.5])
+    discos(filo(l, 1.5), N)
     discos([...l, [0, 0, 16]], C)
     g.strokeStyle = RULO; g.lineWidth = 4.4; g.lineCap = 'round'; g.beginPath()
     for (let i = 0; i <= 50; i++) { const q = i / 50, a = q * 2.1 * TAU, r = 13 * (1 - q * 0.88); g.lineTo(Math.cos(a) * r, Math.sin(a) * r) }
@@ -262,7 +265,9 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
     en(0, -sube, () => {
       const l = [[-27, -37, 7]]
       for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; l.push([Math.cos(a) * 19 - 1, -31 + Math.sin(a) * 11, 9.6]) }
-      discos(l.map(([x, y, r]) => [x, y + 3, r]), '#e8d6ae')
+      const bajo = l.map(([x, y, r]) => [x, y + 3, r])
+      discos(filo([...l, ...bajo], 1.5), N)
+      discos(bajo, '#e8d6ae')
       discos([...l, [-1, -32, 17]], C)
       const im = cara(o), q = colgado || parado ? 0 : Math.max(-0.2, Math.min(0.22, -e.vy / 3200))
       if (im.complete) en(19, -47, () => g.drawImage(im, -24, -23.5, 48, 47), 1, q)
@@ -272,7 +277,9 @@ export function crearDibujo(lienzo, { quieto = false } = {}) {
   const alas = (abre) => { const m = Math.sin(t * 9) * 0.12 * abre; for (const [x, c, d] of [[-9, '#e8d6ae', 0.16], [-3, '#ffffff', 0]]) for (let i = 0; i < 4; i++) hoja(x, -40, (26 + i * 9) * (0.35 + 0.65 * abre), 6.5, Math.PI + 0.12 + (i * 0.26 + 0.1) * abre + m + d, c) }
   const cordero = (f, y) => en(0, -y, () => {
     for (const [x, d] of [[-8, 0], [-3, 2], [5, 3.3], [9, 5]]) raya([[x, -10], [x + (y > 1 ? (x < 0 ? -5 : 5) : Math.sin(f + d) * 6), y > 1 ? -4 : -Math.max(0, Math.cos(f + d)) * 5 - 1.6]], N, 3.8)
-    discos([[-11, -18, 7], [-3, -21, 8], [6, -19, 8], [0, -14, 8], [-16, -21, 4]], C)
+    const l = [[-11, -18, 7], [-3, -21, 8], [6, -19, 8], [0, -14, 8], [-16, -21, 4]]
+    discos(filo(l, 1), N)
+    discos(l, C)
     const im = cara('feliz', null)
     if (im.complete) g.drawImage(im, -1, -41, 27, 26.5)
   })
