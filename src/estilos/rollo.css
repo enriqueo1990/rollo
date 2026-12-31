@@ -139,3 +139,27 @@
   .pista, .reaccionar span, .memoria { animation: none !important; }
   .latido { animation-name: apagarse; }
 }
+
+/* ── El escenario de una historia (lib/escenario.js) ── Queda quieto detrás de las tarjetas, que sobre él son solo texto. */
+.esc-fondo { position: absolute; inset: 0; overflow: hidden; contain: strict; pointer-events: none; }
+.esc-cielo { position: absolute; inset: 0; will-change: opacity; }
+.esc-nodo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform, opacity; }
+.esc-nodo > svg { position: absolute; display: block; overflow: visible; }
+.tarjeta[data-escena] { background: none; will-change: transform, opacity; }
+.tarjeta[data-escena] .fijo { padding-bottom: var(--dibujo); } /* el texto nunca pisa el dibujo */
+.tarjeta[data-escena] .verso { height: 100%; }
+/* Lo que se mueve solo, muy poco. Se detiene cuando el rollo no está a la vista. */
+.esc-nodo > [data-vive=ondea] { animation: esc-ondea 1.7s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=mece] { animation: esc-mece 2.6s ease-in-out infinite alternate; } /* lo ancho no gira: en los bordes se inclinaría */
+.esc-nodo > [data-vive=corre] { animation: esc-corre 3.4s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=respira] { animation: esc-respira 2.6s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=late] { animation: esc-late 2.8s ease-in-out infinite alternate; }
+.esc-nodo > [data-vive=arde] { animation: esc-arde .9s ease-in-out infinite alternate; }
+[inert] .esc-fondo [data-vive] { animation-play-state: paused; }
+@keyframes esc-ondea { from { rotate: -3deg; } to { rotate: 7deg; } }
+@keyframes esc-mece { from { transform: skewX(-.6deg); } to { transform: skewX(1.1deg); } }
+@keyframes esc-corre { from { translate: -5px -2px; } to { translate: 6px 3px; } }
+@keyframes esc-respira { from { translate: 0 0; } to { translate: 0 -1.4px; } }
+@keyframes esc-late { from { opacity: .72; } to { opacity: 1; } }
+@keyframes esc-arde { 0% { transform: skewX(-4deg) scaleY(.94); } 45% { transform: skewX(3deg) scaleY(1.06); } 100% { transform: skewX(-1deg) scaleY(.98); } }
+@media (prefers-reduced-motion: reduce) { .esc-nodo > [data-vive] { animation: none; } }

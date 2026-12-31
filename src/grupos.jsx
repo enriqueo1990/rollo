@@ -1,4 +1,5 @@
 // Grupos de chat. Quien lo crea invita a sus amigos; cada uno ve quiénes están y decide si entra.
+import { historiaDe } from './datos/historias.js'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCuenta, pedir, charlas, salida, refrescar } from './lib/api.js'
 import { limpiarAviso, oirAvisos } from './lib/avisos.js'
@@ -382,7 +383,7 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
     responder, amar, irA,
     verOpciones: (m) => setHoja({ m }),
     abrirJuego: () => abrirHoja({ tipo: 'juego' }),
-    abrirPasaje: (ref, m) => abrirHoja({ tipo: 'ver', ref, vista: m.vista, persona: m.mio ? yo : m.de, subtitulo: m.mio ? 'La enviaste tú' : 'La envió al grupo', leer: () => abrirPasaje(ref, m.mio ? undefined : m.de.nombre) }),
+    abrirPasaje: (ref, m) => historiaDe(ref) ? abrirPasaje(ref) : abrirHoja({ tipo: 'ver', ref, vista: m.vista, persona: m.mio ? yo : m.de, subtitulo: m.mio ? 'La enviaste tú' : 'La envió al grupo', leer: () => abrirPasaje(ref, m.mio ? undefined : m.de.nombre) }),
   }
   const fijas = useMemo(() => Object.fromEntries(Object.keys(vivas.current).map((k) => [k, (...a) => vivas.current[k](...a)])), [])
   // Quien quedó bloqueado deja de verse: se arma todo de nuevo.

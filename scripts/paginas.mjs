@@ -1,5 +1,5 @@
 // Una página por pasaje, para que WhatsApp y las demás muestren el versículo al pegar el enlace:
-// dist/p/PSA.23.1/ y dist/p/PSA.23.1/nbv/. Quien la abre pasa directo a la app.
+// dist/p/PSA.23.1/ y dist/p/PSA.23.1/nbv/. Y una por historia: dist/p/historia-goliat/. Quien la abre pasa directo a la app.
 // Corre después de `vite build`. Con PAGINAS=6 hace solo unas pocas, para probar.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -9,6 +9,10 @@ import sharp from 'sharp'
 import wawoff2 from 'wawoff2'
 import { CITA, CITAS } from '../src/datos/citas.js'
 import { LIBRO } from '../src/datos/libros.js'
+import { HISTORIAS, refHistoria } from '../src/datos/historias.js'
+import { ESCENAS } from '../src/escenas/lista.js'
+import { PORTADAS, portadaDe } from '../src/escenas/portadas.js'
+import { PALETAS } from '../src/lib/paletas.js'
 import { leerRef, nombreRef } from '../src/lib/ref.js'
 import { CON_PAGINA, rutaDe } from '../src/lib/enlace.js'
 import { cortar, LOCALES, VERSIONES } from '../src/lib/biblia.js'
@@ -84,8 +88,13 @@ const limpio = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', 
 
 function pagina(ref, texto, version, ruta) {
   const cita = CITA[ref]
-  const titulo = limpio(cita?.pregunta ?? cita?.autor ?? nombreRef(ref))
-  const cuerpo = limpio(texto)
+  return armarPagina({
+    ref, version, ruta, titulo: limpio(cita?.pregunta ?? cita?.autor ?? nombreRef(ref)), cuerpo: limpio(texto),
+    pie: limpio(cita ? `${cita.autor}. ${cita.detalle}` : VERSIONES[version].credito ?? VERSIONES[version].nombre),
+  })
+}
+
+function armarPagina({ ref, version, ruta, titulo, cuerpo, pie }) {
   const url = `${SITIO}/${ruta}`
   const destino = JSON.stringify(`#p=${ref}&v=${version}`)
   return `<!doctype html>
@@ -114,11 +123,27 @@ location.replace('/' + (v ? ${destino}.replace(/v=.*/, 'v=' + v[1]) : ${destino}
 <body>
 <h1>${titulo}</h1>
 <p>${cuerpo}</p>
-<p>${limpio(cita ? `${cita.autor}. ${cita.detalle}` : VERSIONES[version].credito ?? VERSIONES[version].nombre)}</p>
+<p>${pie}</p>
 <p><a href="/">Leer en Rollo Biblia</a></p>
 </body>
 </html>
 `
+}
+
+// La vista previa de una historia: la escena de su portada, con el título en el cielo.
+async function dibujoHistoria({ id, titulo }) {
+  const p = PALETAS[ESCENAS[id].color], alto = H - 58
+  const escena = portadaDe(await ESCENAS[id].bajar(), PORTADAS[id], alto, W / alto)
+  let px = 74
+  while (medir(titulo, px, 800) > W - MARGEN * 2) px -= 2
+  const firma = 'rollobiblia.com'
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    ${escena}
+    <rect y="${alto - 1}" width="${W}" height="${H - alto + 1}" fill="${p.hondo}"/>
+    ${trazos('Una historia de la Biblia', MARGEN, 78, 32, 500, p.tinta)}
+    ${trazos(titulo, MARGEN, 88 + px * 0.86, px, 800, p.tinta)}
+    ${trazos(firma, (W - medir(firma, 32, 800)) / 2, H - 19, 32, 800, '#ffffff')}
+  </svg>`
 }
 
 const libros = new Map()
@@ -147,6 +172,13 @@ if (process.env.PAGINAS) trabajos = trabajos.filter((_, i) => i % Math.ceil(trab
 
 const inicio = Date.now()
 let peso = 0
+for (const h of HISTORIAS) {
+  const ref = refHistoria(h.id), ruta = rutaDe(ref), carpeta = new URL(ruta, dist)
+  mkdirSync(carpeta, { recursive: true })
+  writeFileSync(new URL('index.html', carpeta), armarPagina({ ref, version: 'nbv', ruta, titulo: limpio(h.titulo), cuerpo: limpio(h.intro), pie: 'Una historia de la Biblia, ilustrada y con música.' }))
+  const { size } = await sharp(Buffer.from(await dibujoHistoria(h))).jpeg({ quality: 80, mozjpeg: true }).toFile(new URL('imagen.jpg', carpeta).pathname)
+  peso += size
+}
 const cola = [...trabajos]
 await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => {
   for (let t; (t = cola.shift());) {
@@ -164,4 +196,4 @@ await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, as
     }
   }
 }))
-console.log(`${trabajos.length} páginas, ${(peso / 1e6).toFixed(1)} MB de imágenes, ${((Date.now() - inicio) / 1000).toFixed(1)} s`)
+console.log(`${trabajos.length + HISTORIAS.length} páginas, ${(peso / 1e6).toFixed(1)} MB de imágenes, ${((Date.now() - inicio) / 1000).toFixed(1)} s`)

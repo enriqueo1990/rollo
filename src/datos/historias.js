@@ -22,6 +22,13 @@ export const HISTORIAS = [
 
 export const HISTORIA = Object.fromEntries(HISTORIAS.map((x) => [x.id, x]))
 
+// Una historia entera viaja por enlaces y mensajes como «historia:goliat». Lo que llega de afuera puede venir dañado.
+export const refHistoria = (id) => `historia:${id}`
+export const historiaDe = (ref) => {
+  const id = typeof ref === 'string' && ref.startsWith('historia:') ? ref.slice(9) : ''
+  return Object.hasOwn(HISTORIA, id) ? HISTORIA[id] : null
+}
+
 // La que sigue a esta entre las que faltan leer; si ya leyó todas, la siguiente de la lista.
 export function otraHistoria(id, leidas) {
   const i = HISTORIAS.findIndex((x) => x.id === id)

@@ -145,6 +145,21 @@ test('recuperar y cambiar la contraseña', async () => {
   assert.equal((await api('recuperar', { usuario: 'gabi' })).estado, 502)
 })
 
+test('los correos usan los colores de la app y llevan el mismo enlace en el botón, escrito y en texto plano', async () => {
+  brevoFalla = false; enviados.length = 0
+  await api('registro', { usuario: 'carta', nombre: 'Carta', clave, edad: true, correo: 'carta@prueba.test' })
+  await llegan(1)
+  await api('recuperar', { usuario: 'carta' })
+  const tokens = readFileSync('src/estilos/tokens.css', 'utf8').toLowerCase()
+  assert.equal(enviados.length, 2)
+  for (const { htmlContent: html, textContent } of enviados) {
+    const enlace = textContent.match(/https:\S+/)[0]
+    assert.equal(html.split(enlace).length - 1, 2); assert.ok(html.includes(`href="${enlace}"`)); assert.ok(html.includes('@carta'))
+    const sueltos = [...new Set(html.replaceAll(enlace, '').match(/#[0-9a-f]{6}\b/gi))].filter((c) => !tokens.includes(c) && c !== '#ffffff')
+    assert.deepEqual(sueltos, [], 'colores que no son de la app')
+  }
+})
+
 test('el correo se confirma con el enlace que llega', async () => {
   brevoFalla = false; enviados.length = 0
   const enlace = () => enviados.at(-1).textContent.match(/#correo=([0-9a-f]{64})/)[1]
@@ -1086,6 +1101,24 @@ test('los avisos de un grupo también llegan a la app de iPhone, juntos y sin lo
   assert.deepEqual([uno.aps.alert, uno.aps['thread-id'], uno.rollo.grupo], [{ title: 'Los del jueves', body: 'IPH.ANA: hola a todos' }, `grupo-${id}`, id])
   await api('preferirAvisos', { token: t.beto, detalle: false, hora: null })
   assert.equal((await llega('secreto')).aps.alert.body, 'IPH.ANA escribió')
+})
+
+test('una historia entera se manda a un amigo y a un grupo, y no sirve para guardar', async () => {
+  const { t, id, g, entra } = await grupoDe('gh', ['beto'])
+  await entra('beto')
+  const ref = 'historia:goliat'
+  assert.ok((await api('enviar', { token: t.ana, con: 'gh.beto', ref, texto: 'Para los chicos' })).id)
+  assert.ok((await g('enviarGrupo', 'ana', { ref })).id)
+  const ultimo = (r) => { const m = r.mensajes.at(-1); return [m.ref, m.texto, m.vista] }
+  assert.deepEqual(ultimo(await api('chat', { token: t.beto, con: 'gh.ana' })), [ref, 'Para los chicos', null])
+  assert.deepEqual(ultimo(await g('chatGrupo', 'beto')), [ref, '', null])
+  for (const mala of ['historia:', 'historia:Goliat', 'historia:a.b', 'historia:<b>', `historia:${'a'.repeat(21)}`, 'historia:goliat\n']) {
+    const r = await api('enviar', { token: t.ana, con: 'gh.beto', ref: mala })
+    // El salto de línea del final se recorta como en cualquier campo.
+    if (!mala.endsWith('\n')) assert.equal(r.estado, 400, mala)
+  }
+  assert.equal((await api('sincronizar', { token: t.ana, cambios: [{ ref, t: 100, si: true }] })).estado, 400)
+  assert.equal((await api('ponerHoy', { token: t.ana, ref })).estado, 400)
 })
 
 test('una base de antes: las rechazadas esperan 30 días desde que se actualiza', async () => {

@@ -35,11 +35,11 @@ function pasajesDeTemas() {
 const datosAvisos = {
   name: 'datos-avisos',
   async generateBundle() {
-    const [{ LIBRO }, { CITAS }, { CON_PAGINA }, { DEL_DIA }] = await Promise.all(['datos/libros', 'datos/citas', 'lib/enlace', 'lib/dia'].map((m) => import(pathToFileURL(`${process.cwd()}/src/${m}.js`))))
+    const [{ LIBRO }, { CITAS }, { CON_PAGINA }, { DEL_DIA }, { HISTORIAS }] = await Promise.all(['datos/libros', 'datos/citas', 'lib/enlace', 'lib/dia', 'datos/historias'].map((m) => import(pathToFileURL(`${process.cwd()}/src/${m}.js`))))
     this.emitFile({ type: 'asset', fileName: 'avisos.json', source: JSON.stringify({
       libros: Object.fromEntries(Object.entries(LIBRO).map(([id, l]) => [id, l.nombre])),
       citas: Object.fromEntries(CITAS.map((c) => [c.id, [c.autor, c.pregunta ?? c.texto]])),
-      paginas: [...CON_PAGINA], dias: DEL_DIA,
+      paginas: [...CON_PAGINA], dias: DEL_DIA, historias: Object.fromEntries(HISTORIAS.map((h) => [h.id, h.titulo])),
     }) })
   },
 }
@@ -100,6 +100,11 @@ export default defineConfig({
           urlPattern: /\/biblia\/.*\.json$/,
           handler: 'StaleWhileRevalidate',
           options: { cacheName: 'biblia' },
+        }, {
+          // Las portadas de las historias quedan guardadas después de verlas una vez.
+          urlPattern: /\/historias\/.*\.webp$/,
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'historias' },
         }, {
           // Capítulos de las versiones con derechos: como mucho una semana en el teléfono.
           urlPattern: ({ url }) => url.pathname.endsWith('/biblia.php'),

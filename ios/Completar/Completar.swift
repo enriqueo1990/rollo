@@ -58,10 +58,10 @@ private func corto(_ t: String, _ n: Int) -> String {
   return c + "…"
 }
 
-/// avisos.json: lo arma vite.config.js con los nombres de los libros, las citas y los pasajes de cada día.
+/// avisos.json: lo arma vite.config.js con los nombres de los libros, las citas, los pasajes de cada día y las historias.
 private struct Datos {
   static let sitio = URL(string: "https://rollobiblia.com/")!
-  let libros: [String: String], citas: [String: [String]], paginas: Set<String>, dias: [String]
+  let libros: [String: String], citas: [String: [String]], paginas: Set<String>, dias: [String], historias: [String: String]
 
   static func json(_ ruta: String) async throws -> Any {
     let (d, r) = try await URLSession.shared.data(from: sitio.appendingPathComponent(ruta))
@@ -72,7 +72,7 @@ private struct Datos {
   static func traer() async throws -> Datos {
     guard let j = try await json("avisos.json") as? [String: Any], let libros = j["libros"] as? [String: String], let citas = j["citas"] as? [String: [String]],
           let paginas = j["paginas"] as? [String], let dias = j["dias"] as? [String], !dias.isEmpty else { throw URLError(.cannotParseResponse) }
-    return Datos(libros: libros, citas: citas, paginas: Set(paginas), dias: dias)
+    return Datos(libros: libros, citas: citas, paginas: Set(paginas), dias: dias, historias: j["historias"] as? [String: String] ?? [:])
   }
 
   /// El mismo cálculo que `delDia`: la fecha del teléfono, contada en días.
@@ -86,6 +86,10 @@ private struct Datos {
   func pasaje(_ ref: String, version: String?) async throws -> (nombre: String, texto: String?, imagen: URL?) {
     let v = version == "rv1909" ? "rv1909" : "nbv"
     let base = "p/\(ref.replacingOccurrences(of: ":", with: "-"))/"
+    if ref.hasPrefix("historia:") { // una historia entera: va su portada, que ya está en JPG (iOS no adjunta WebP)
+      guard let titulo = historias[String(ref.dropFirst("historia:".count))] else { return ("una historia", nil, nil) }
+      return ("la historia «\(titulo)»", nil, Self.sitio.appendingPathComponent(base + "imagen.jpg"))
+    }
     if let c = citas[ref], c.count > 1 { return (c[0], c[1], Self.sitio.appendingPathComponent(base + "imagen.jpg")) }
     let partes = ref.split(separator: ".").map(String.init)
     guard partes.count == 3, let libro = libros[partes[0]], let cap = Int(partes[1]) else { throw URLError(.cannotParseResponse) }

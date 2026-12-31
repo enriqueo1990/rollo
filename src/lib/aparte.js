@@ -1,5 +1,6 @@
 // Lo que Para ti trae aparte de los pasajes sueltos: una historia, una oración o un pasaje guardado para repasar.
 import { HISTORIAS } from '../datos/historias.js'
+import { conEscena } from '../escenas/lista.js'
 import { ORACIONES } from '../datos/oraciones.js'
 import { temporadaDe } from '../datos/fechas.js'
 import { textoDe } from './biblia.js'
@@ -26,8 +27,8 @@ const candidatos = {
 export async function armarHistoria(h, version) {
   const textos = await Promise.all(h.partes.map((r) => textoDe(version, r)))
   const de = h.partes.length
-  return [{ tipo: 'historia', titulo: h.titulo, intro: h.intro, motivo: h.motivo, de },
-    ...h.partes.map((ref, i) => ({ tipo: 'verso', ref, texto: textos[i], motivo: h.motivo, historia: `${h.titulo}, ${i + 1} de ${de}`, ...(i === de - 1 && { termina: h.id }) }))]
+  return [{ tipo: 'historia', id: h.id, titulo: h.titulo, intro: h.intro, motivo: h.motivo, de, ...conEscena(h.id, 0) },
+    ...h.partes.map((ref, i) => ({ tipo: 'verso', ref, texto: textos[i], motivo: h.motivo, historia: `${h.titulo}, ${i + 1} de ${de}`, ...conEscena(h.id, i), ...(i === de - 1 && { termina: h.id }) }))]
 }
 
 const armar = {

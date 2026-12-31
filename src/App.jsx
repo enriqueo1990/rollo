@@ -1,13 +1,14 @@
 import { useLados } from './lib/lados.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
-import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
+import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil, Musica } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
 import { avisoTocado, oirAvisos, ofrecerAvisos, ponerNumero } from './lib/avisos.js'
 import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { conAparte } from './lib/aparte.js'
-import { HISTORIA } from './datos/historias.js'
+import { HISTORIA, historiaDe } from './datos/historias.js'
 import { racha, conDia, METAS } from './lib/racha.js'
+import { conMusica } from './escenas/lista.js'
 import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
 import { Lampara, textoRacha } from './lampara.jsx'
@@ -75,7 +76,7 @@ function enlazado() {
   history.replaceState(null, '', location.pathname + location.search)
   // Quien llega por primera vez lee la misma versión que le enviaron; los demás, la suya.
   if (e?.de && e.de !== cuenta().yo?.usuario) {
-    guardar({ invita: { de: e.de, ref: e.ref, t: Date.now(), codigo: e.codigo } })
+    guardar({ invita: { de: e.de, ref: e.ref, historia: e.historia, t: Date.now(), codigo: e.codigo } })
     abrirCodigo().catch(() => {}) // sin conexión, se prueba otra vez al confirmar
   }
   if (e && !leer().aprendio && Object.hasOwn(VERSIONES, e.version ?? '')) guardar({ version: e.version })
@@ -87,9 +88,9 @@ function pendiente() {
   return invita?.t > Date.now() - 3 * 864e5 && invita.de !== cuenta().yo?.usuario ? { ...invita, vuelve: true } : undefined
 }
 const llegada = enlazado() ?? pendiente()
-const deEnlace = (e) => ({ tipo: 'parati', ref: e?.ref, invita: e?.de && e.de !== cuenta().yo?.usuario ? e.de : undefined })
+const deEnlace = (e) => ({ ...(e?.historia ? { tipo: 'historia', id: e.historia } : { tipo: 'parati', ref: e?.ref }), invita: e?.de && e.de !== cuenta().yo?.usuario ? e.de : undefined })
 // Una invitación sin pasaje va directo a conectar.
-const invitado = !!llegada && !llegada.ref && !llegada.vuelve
+const invitado = !!llegada && !llegada.ref && !llegada.historia && !llegada.vuelve
 
 // …/#clave=… viene del correo para elegir una contraseña nueva.
 function codigoDeClave() {
@@ -182,6 +183,7 @@ export default function App() {
   const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina || faltanTerminos || admin)
   const rollo = useRef(null)
   const actual = useRef(null)
+  const [enHistoria, setEnHistoria] = useState(false) // la tarjeta en pantalla lleva música
 
   const fuente = useMemo(() => crearFuente(origen, {
     version: g.version, seguidos: leer().temas, citas: g.citas, primeraVez: !leer().aprendio,
@@ -210,6 +212,7 @@ export default function App() {
     // Acaba de salir: lo que quedó en pantalla era de esa persona y ya no se anota.
     if (dueño.current && dueño.current !== leer().dueño) return
     setPaleta(p)
+    setEnHistoria(conMusica(unidad))
     setCargada(fuente)
     const otra = actual.current && actual.current.unidad !== unidad
     if (actual.current && (otra || actual.current.s !== s)) {
@@ -313,7 +316,7 @@ export default function App() {
   if (yo && luego) {
     setHoja(luego)
     setLuego(null)
-    if (luego.tipo === 'compartir') setVista('inicio')
+    if (['compartir', 'compartirHistoria'].includes(luego.tipo)) setVista('inicio')
   }
 
   const acciones = useMemo(() => ({
@@ -326,6 +329,7 @@ export default function App() {
     },
     nota: (ref) => setHoja({ tipo: 'nota', ref }),
     contar: (id) => setOrigen({ tipo: 'historia', id }),
+    compartirHistoria: (id) => setHoja({ tipo: 'compartirHistoria', id }),
     saltar: (n) => rollo.current.saltar(n),
     ayuda: () => setHoja({ tipo: 'ayuda' }),
     versiones: (ref) => setHoja({ tipo: 'versiones', ref }),
@@ -408,7 +412,7 @@ export default function App() {
       const quien = conversacion()
       if (quien) { irAChat(quien); return }
       const e = enlazado()
-      if (e?.ref) abrir(deEnlace(e))
+      if (e?.ref || e?.historia) abrir(deEnlace(e))
       else if (e && leer().invita) conCuenta({ tipo: 'conectar' })
     }
     addEventListener('hashchange', oir)
@@ -450,7 +454,7 @@ export default function App() {
     <div ref={app} className="app" inert={admin} data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
       <main className="escena" data-vista="inicio" data-oculta={!seVe('inicio') || undefined} inert={!enInicio} aria-hidden={!enInicio}>
         <h1 className="solo-lector">Rollo Biblia: desliza la Palabra</h1>
-        <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
+        <Rollo ref={rollo} musica={enInicio && g.musica} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
         <div className="cabecera">
           <button className="icono" onClick={() => setHoja({ tipo: 'ajustes' })} aria-label="Ajustes"><Ajustes /></button>
           {fuera ? (
@@ -463,7 +467,8 @@ export default function App() {
               <button aria-current={origen.tipo === 'leer' || undefined} onClick={() => pestaña('leer')}>Leer</button>
             </div>
           )}
-          {P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} />
+          {enHistoria ? <button className="icono" onClick={() => guardar({ musica: !g.musica })} aria-label={g.musica ? 'Silenciar la música' : 'Poner la música'}><Musica callada={!g.musica} /></button>
+            : P && nuevasDe.length > 0 ? <P.Caritas personas={nuevasDe} abrir={() => setHoja({ tipo: 'hoy', usuario: nuevasDe[0].usuario })} />
             : g.rachas && miRacha.n > 0 ? <button className="chapa-racha" data-hoy={miRacha.hoy || undefined} onClick={() => setHoja({ tipo: 'racha' })} aria-label={`Tu lámpara: ${textoRacha(miRacha.n)}`}><Lampara medida={22} />{miRacha.n}</button> : <span />}
         </div>
         {!g.aprendio && <p className={origen.invita ? 'pista alta con-rulo' : 'pista con-rulo'}><Rulo ojos="abiertos" medida={34} />Hola, soy Rulo. Desliza hacia arriba</p>}
@@ -476,7 +481,7 @@ export default function App() {
       </main>
 
       {P && seVe('explorar') && <div key="explorar" className="capa" data-vista="explorar" inert={vista !== 'explorar'}><P.PantallaExplorar seccion={seccion} cambiar={setSeccion} {...{ busca, buscando, setBuscando }} buscar={setBusca} abrirPasaje={(ref) => abrir({ tipo: 'parati', ref })} abrirHoy={(ref) => abrir({ tipo: 'parati', ref, deHoy: true })} abrir={(id) => abrir({ tipo: 'tema', id })} abrirHistoria={(id) => abrir({ tipo: 'historia', id })} leerDesde={leerDesde} abrirHoja={setHoja} /></div>}
-      {P && seVe('mensajes') && <div key="mensajes" className="capa" data-vista="mensajes" inert={vista !== 'mensajes'}><P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} volver={volver} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { abrir({ tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} /></div>}
+      {P && seVe('mensajes') && <div key="mensajes" className="capa" data-vista="mensajes" inert={vista !== 'mensajes'}><P.PantallaMensajes con={con} luego={luego} codigo={codigo} olvidarCodigo={() => setCodigo(null)} volver={volver} abrirChat={setCon} abrirHoja={setHoja} verAyuda={acciones.ayuda} irAPasajes={() => setVista('inicio')} verPersona={(persona) => setHoja({ tipo: 'persona', persona })} borrador={borrador} usarBorrador={() => setBorrador(null)} abrirPasaje={(ref, de, responde) => { const h = historiaDe(ref); abrir(h ? { tipo: 'historia', id: h.id } : { tipo: 'parati', ref, de, responde }); if (de) ofrecer() }} /></div>}
       {P && seVe('perfil') && <div key="perfil" className="capa" data-vista="perfil" inert={vista !== 'perfil'}><P.PantallaPerfil abrirHoja={setHoja} irAMensajes={() => setVista('mensajes')} /></div>}
 
       <nav className="nav" inert={enChat} data-claro={!enInicio || undefined} aria-label="Principal">
@@ -495,6 +500,7 @@ export default function App() {
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja((h) => (h?.tipo === 'capitulo' ? h.volver ?? null : h))} leerDesde={leerDesde} />}
       {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} invitar={() => setHoja({ tipo: 'enlace' })} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'compartirHistoria' && <P.HojaCompartirHistoria id={hoja.id} irAMensajes={() => conCuenta(hoja)} invitar={() => setHoja({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'editor' && (
         <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
           listo={(vista) => {
