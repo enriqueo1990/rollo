@@ -8,6 +8,7 @@ VOC={'a':'AA','e':'EH','i':'IY','o':'OW','u':'UW'}
 SIMPLE={'b':'B','v':'B','d':'D','f':'F','j':'HH','k':'K','l':'L','m':'M','n':'N','ñ':'N Y','p':'P','r':'R','s':'S','t':'T','w':'W','x':'K S','y':'Y','z':'S'}
 def limpia(w): return re.sub('[^a-zñ]','',w.lower().translate(str.maketrans('áéíóúü','aeiouu')))
 def sonidos_de(w):
+    if set(w)<=set('sh'): return 'SH'
     w=re.sub('gu(?=[ei])','g',w.replace('qu','k').replace('ch','C').replace('ll','y').replace('rr','r'));o=[]
     for i,c in enumerate(w):
         s=w[i+1:i+2]

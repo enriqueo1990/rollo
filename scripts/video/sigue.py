@@ -3,7 +3,7 @@ from habla import *
 G,D,TOTAL=preparar('sigue');Q={g['esc']:g for g in G}
 dice=lambda e,i=0:D[e]+Q[e]['antes']+Q[e]['en'][i]
 hasta=lambda e:D[e]+Q[e]['antes']+Q[e]['d']
-FIN=hasta('leelo')+.15;NO=dice('entonces',1);PREG=hasta('temprano')+.1
+FIN=hasta('leelo')+.15;NO=dice('entonces',1);PREG=dice('shh')
 # --- la noche: una cajita de música lenta y un bajo; se va poniendo tensa hasta la pregunta
 def noche(a,z,acordes,paso,v,grave=.13):
     i=0
@@ -18,8 +18,10 @@ noche(D['piedra'],D['ojo'],['Dm','Am'],.44,.09,.18)
 for a in np.arange(D['ojo']+.1,D['temprano']-.2,.95): put(KICK,a,.2);put(KICK,a+.2,.13) # el corazón del rey
 put(caja(81,2.2),D['ojo']+.2,.09,.2,.7);put(caja(76,2.2),dice('ojo',1)+.3,.08,-.2,.7)
 for k,a in enumerate(np.arange(D['temprano']+.05,PREG,.2)): put(bajo(45 if k%4<2 else 41,.2),a,.13);put(shk(),a,.13,.2*(-1)**k)
-for k,m in enumerate((57,64,69)): put(caja(m,2.6),PREG+.15+k*.09,.12,.1*k-.1,.8) # y silencio, para leer la pregunta
-put(caja(76,2.6),PREG+1.7,.07,0,.8)
+# «Shhh»: un soplo sobre la voz, y una cajita suave mientras se lee la pregunta, para que se note que la pausa es a propósito
+x=T(.75);put(pasa(rng.standard_normal(len(x)),2600)*np.minimum(1,x/.08)*np.minimum(1,(.75-x)/.3),PREG,.07,.1,.2)
+put(marimba(81),dice('shh',1),.16,.2,.5)
+noche(dice('shh',1)+.1,D['entonces']-.1,['Am','F'],.36,.13,.1)
 # --- vuelve Rulo
 for k in range(12):
     a=D['entonces']+.15+k*.09
