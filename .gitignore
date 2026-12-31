@@ -11,3 +11,10 @@ diseno/iconos/
 # Xcode
 xcuserdata/
 ios/build/
+
+# Lo que arma scripts/video: grabaciones, cuadros y el video
+.video/
+__pycache__/
+
+# Los arma scripts/video/cortos.sh
+diseno/redes/*.mp4

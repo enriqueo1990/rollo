@@ -1,6 +1,7 @@
 // Avisos al teléfono. El service worker (public/avisos.js) los muestra.
 import { pedir } from './api.js'
-import { leer } from './guardado.js'
+import { leer, guardar } from './guardado.js'
+import { conviene, ofrecido } from './ofrecer.js'
 import { enLaApp } from './instalacion.js'
 
 const puede = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -45,6 +46,25 @@ export async function estadoAvisos() {
   return registrar(s) // por si el servidor la perdió
 }
 
+// Una sola vez por visita, aunque se recargue la página.
+const VISITA = 'rollo-avisos'
+const yaEnEstaVisita = (usuario) => { try { return sessionStorage.getItem(VISITA) === usuario } catch { return false } }
+
+// Si es buen momento para ofrecerlos, lo anota y devuelve en qué estado están; si no, null.
+export async function ofrecerAvisos(usuario, momentos) {
+  // Quien había dicho «Ahora no» sin fecha: las dos semanas cuentan desde hoy.
+  if (leer().avisosNo) guardar(({ avisosOfrecidos: o }) => ({ avisosNo: false, avisosOfrecidos: { ...o, [usuario]: { n: 1, t: Date.now(), no: Date.now() } } }))
+  const cual = () => !yaEnEstaVisita(usuario) && momentos.find((m) => conviene(leer().avisosOfrecidos[usuario], m, Date.now()))
+  if (!cual()) return null
+  const { estado } = await estadoAvisos()
+  const momento = cual()
+  if (!momento || !['apagados', 'instalar', 'bloqueados'].includes(estado)) return null
+  try { sessionStorage.setItem(VISITA, usuario) } catch { /* sin permiso para guardar */ }
+  guardar(({ avisosOfrecidos: o }) => ({ avisosOfrecidos: { ...o, [usuario]: ofrecido(o[usuario], momento, Date.now()) }, ...(estado === 'instalar' && { instalar: Date.now() }) }))
+  return { estado, momento }
+}
+export const ahoraNo = (usuario) => guardar(({ avisosOfrecidos: o }) => ({ avisosOfrecidos: { ...o, [usuario]: { ...o[usuario], no: Date.now() } } }))
+
 export async function activarAvisos() {
   if (conApp()) return segunApp(await app('activar'))
   const permiso = await Notification.requestPermission()
@@ -75,10 +95,11 @@ export async function desactivarAvisos() {
 
 // Al leer una conversación, su aviso ya no hace falta.
 export async function limpiarAviso(con) {
-  if (conApp()) app('limpiar', { hilo: `chat-${con}` }).catch(() => {})
+  const tag = con[0] === '#' ? `grupo-${con.slice(1)}` : `chat-${con}`
+  if (conApp()) app('limpiar', { hilo: tag }).catch(() => {})
   try {
     const r = await navigator.serviceWorker?.getRegistration()
-    for (const n of (await r?.getNotifications({ tag: `chat-${con}` })) ?? []) n.close()
+    for (const n of (await r?.getNotifications({ tag })) ?? []) n.close()
   } catch { /* sin avisos */ }
 }
 
@@ -88,7 +109,7 @@ export function ponerNumero(n) {
   else (n ? navigator.setAppBadge?.(n) : navigator.clearAppBadge?.())?.catch(() => {})
 }
 
-// Avisa cuando llega uno con Rollo abierta ({ refrescar }) o cuando se toca ({ con, hoy, dia, mia, eco }).
+// Avisa cuando llega uno con Rollo abierta ({ refrescar }) o cuando se toca ({ con, hoy, dia, mia, eco, lista, grupo }).
 export function oirAvisos(alLlegar) {
   const web = (e) => alLlegar(e.data ?? {})
   const nativo = (e) => alLlegar(e.detail)

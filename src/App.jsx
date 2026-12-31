@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Rollo from './Rollo.jsx'
 import { Inicio, Explorar, Corazon, Ajustes, Flecha, Cerrar, Mensaje, Perfil } from './iconos.jsx'
 import { convieneOfrecer } from './lib/instalacion.js'
-import { avisoTocado, oirAvisos, ponerNumero } from './lib/avisos.js'
+import { avisoTocado, oirAvisos, ofrecerAvisos, ponerNumero } from './lib/avisos.js'
 import { ecosNuevos, conVisto, fechaDe, pasajeDelDia } from './lib/dia.js'
 import { conAparte } from './lib/aparte.js'
 import { HISTORIA } from './datos/historias.js'
@@ -12,7 +12,7 @@ import { sonar } from './lib/sonido.js'
 import { LIBRO } from './datos/libros.js'
 import { Lampara, textoRacha } from './lampara.jsx'
 import { Rulo } from './rulo.jsx'
-import { useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar, enviando } from './lib/api.js'
+import { URL_API, useCuenta, cuenta, sinLeer, porVer, sinVer, pedir, refrescar, enviando } from './lib/api.js'
 import { antesDeRecargar, dondeEstaba } from './lib/actualizar.js'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { CITA } from './datos/citas.js'
@@ -21,13 +21,21 @@ import { useGuardado, guardar, leer, alternarCorazon, guardarTarjeta, conLugar, 
 import { crearFuente } from './lib/fuentes.js'
 import { leerRef, lugarDe } from './lib/ref.js'
 import { leerEnlace } from './lib/enlace.js'
+import { abrirCodigo, conPase } from './lib/conectar.js'
 import { VERSIONES, textoDe } from './lib/biblia.js'
 import { PALETAS } from './lib/paletas.js'
 import { paletaDe } from './lib/aspecto.js'
 import { TEMA } from './datos/temas.js'
+import { contarVisita, redDe } from './lib/visita.js'
+import { fondoDelTema, ponerTema, seguirTelefono } from './lib/tema.js'
 import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincronia.js'
 
 iniciarSincronia()
+
+// Antes de que se lea y se quite lo que trae el enlace.
+const red = redDe(location, document.referrer)
+if (new URLSearchParams(location.search).has('r')) history.replaceState(null, '', location.pathname + location.hash)
+try { contarVisita(URL_API, red, !!leer().aprendio, localStorage) } catch { /* bloqueado: no se cuenta */ }
 
 // Las demás pantallas llegan después de la primera tarjeta y quedan en memoria: publicar una versión
 // nueva no rompe la que está abierta.
@@ -66,7 +74,10 @@ function enlazado() {
   const e = leerEnlace(location.hash)
   history.replaceState(null, '', location.pathname + location.search)
   // Quien llega por primera vez lee la misma versión que le enviaron; los demás, la suya.
-  if (e?.de && e.de !== cuenta().yo?.usuario) guardar({ invita: { de: e.de, ref: e.ref, t: Date.now() } })
+  if (e?.de && e.de !== cuenta().yo?.usuario) {
+    guardar({ invita: { de: e.de, ref: e.ref, t: Date.now(), codigo: e.codigo } })
+    abrirCodigo().catch(() => {}) // sin conexión, se prueba otra vez al confirmar
+  }
   if (e && !leer().aprendio && Object.hasOwn(VERSIONES, e.version ?? '')) guardar({ version: e.version })
   return e ?? undefined
 }
@@ -88,17 +99,18 @@ function codigoDeClave() {
 }
 const codigoInicial = codigoDeClave()
 
-// …/#con=usuario viene de tocar un aviso.
+// …/#con=usuario o …/#grupo=cuál viene de tocar un aviso.
 function conversacion() {
-  const con = location.hash.match(/^#con=([a-z0-9._]{3,20})$/)?.[1]
+  const grupo = location.hash.match(/^#grupo=(\d{1,12})$/)?.[1]
+  const con = grupo ? `#${grupo}` : location.hash.match(/^#con=([a-z0-9._]{3,20})$/)?.[1]
   if (con) history.replaceState(null, '', location.pathname + location.search)
   return con ?? null
 }
 const conInicial = conversacion()
 
-// …/#dia, …/#hoy=usuario y …/#mia=cuál vienen de tocar el aviso del pasaje de hoy, de la historia de un amigo o de una respuesta a la mía.
+// …/#mensajes, …/#dia, …/#hoy=usuario y …/#mia=cuál vienen de tocar el aviso del pasaje de hoy, de la historia de un amigo o de una respuesta a la mía.
 function desdeAviso() {
-  const m = location.hash.match(/^#(?:(dia|eco)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
+  const m = location.hash.match(/^#(?:(dia|eco|mensajes)|hoy=([a-z0-9._]{3,20})|mia=(\d{6,12}))$/)
   if (m) history.replaceState(null, '', location.pathname + location.search)
   return m && (m[1] ? { [m[1]]: true } : m[3] ? { mia: Number(m[3]) } : { hoy: m[2] })
 }
@@ -107,6 +119,9 @@ const avisoInicial = desdeAviso()
 // Se recargó sola para ponerse al día: sigue donde estaba, salvo que un enlace o un aviso pida otra cosa.
 const estaba = dondeEstaba()
 const sigue = llegada && !llegada.vuelve || codigoInicial || conInicial || avisoInicial ? null : estaba
+
+// …/#admin es la página de administración. La dirección queda puesta: se puede guardar y «Atrás» la cierra.
+const enAdmin = () => location.hash === '#admin'
 
 const VISTAS = NAV.map(([id]) => id)
 const SECCIONES = ['hoy', 'temas', 'libros', 'lecturas']
@@ -124,13 +139,15 @@ function Tostada({ aviso }) {
 }
 
 export default function App() {
-  const { chats, yo, historias, eco } = useCuenta()
+  const { chats, grupos, yo, historias, eco } = useCuenta()
   const miRacha = racha(useGuardado().dias)
   const [con, setCon] = useState(conInicial ?? sigue?.con ?? null)
   const [codigo, setCodigo] = useState(codigoInicial)
   const g = useGuardado()
-  const nuevos = sinLeer(chats) + ecosNuevos(eco, yo, g.ecoVisto)
-  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || (invitado && !cuenta().yo) ? 'mensajes' : sigue?.vista ?? 'inicio')
+  const nuevos = sinLeer(chats, grupos) + ecosNuevos(eco, yo, g.ecoVisto)
+  const [vista, setVista] = useState(codigoInicial || conInicial || avisoInicial?.hoy || avisoInicial?.mia || avisoInicial?.eco || avisoInicial?.mensajes || (invitado && !cuenta().yo) ? 'mensajes' : enAdmin() ? 'perfil' : sigue?.vista ?? 'inicio')
+  const [pideAdmin, setPideAdmin] = useState(enAdmin)
+  const admin = pideAdmin && !!yo?.admin
   const [origen, setOrigen] = useState(avisoInicial?.dia ? { tipo: 'parati', ref: pasajeDelDia(), deHoy: true } : sigue?.origen ?? deEnlace(llegada))
   const [seccion, setSeccion] = useState(sigue?.seccion ?? 'hoy')
   const [busca, setBusca] = useState('')
@@ -154,7 +171,7 @@ export default function App() {
     ir: (a) => { if (a.tipo === 'chat') setCon(null); else if (a.tipo === 'seccion') setSeccion(a.id); else { setVista(a.id); setCon(null); setLuego(null) } },
   })
   const seVe = (id) => vista === id || vecina === id
-  const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina || faltanTerminos)
+  const P = usePantallas(vista !== 'inicio' || !!hoja || !!vecina || faltanTerminos || admin)
   const rollo = useRef(null)
   const actual = useRef(null)
 
@@ -164,10 +181,15 @@ export default function App() {
 
   useEffect(() => {
     // Safari toma el color de sus barras del fondo del documento.
-    const color = vista === 'inicio' ? paleta.campo : vista === 'perfil' ? paletaDe(yo?.usuario).campo : '#ffffff'
-    document.querySelector('meta[name=theme-color]').content = color
-    document.documentElement.style.background = document.body.style.background = color
-  }, [paleta, vista, yo?.usuario])
+    const pintar = () => {
+      ponerTema(g.tema)
+      const color = !admin && vista === 'inicio' ? paleta.campo : !admin && vista === 'perfil' ? paletaDe(yo?.usuario).campo : fondoDelTema()
+      document.querySelector('meta[name=theme-color]').content = color
+      document.documentElement.style.background = document.body.style.background = color
+    }
+    pintar()
+    return seguirTelefono(pintar)
+  }, [paleta, vista, yo?.usuario, admin, g.tema])
 
   useEffect(() => {
     if (!aviso) return
@@ -235,7 +257,7 @@ export default function App() {
   }, [origen, fuente])
 
   // Ya conectaron por otro lado: la invitación no hace falta.
-  const conecto = !!g.invita && hoja?.tipo !== 'conectar' && chats?.some((c) => c.usuario === g.invita.de && ['amigos', 'enviada'].includes(c.estado))
+  const conecto = !!g.invita && hoja?.tipo !== 'conectar' && chats?.some((c) => c.usuario === g.invita.de && (c.estado === 'amigos' || (c.estado === 'enviada' && !g.invita.codigo && !conPase(g.invita))))
   useEffect(() => { if (conecto) guardar({ invita: null }) }, [conecto])
 
   const ofrecer = () => { if (convieneOfrecer()) setTimeout(() => setHoja((h) => h ?? { tipo: 'instalar' }), 1400) }
@@ -247,7 +269,7 @@ export default function App() {
   }, [])
 
   // Sin cuenta, esas hojas no tienen qué mostrar: que no reaparezcan cuando entre otra persona.
-  if (!yo && ['cuenta', 'panel', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
+  if (!yo && ['cuenta', 'avisos', 'sobre', 'perfil', 'conectar', 'hoy', 'eco', 'leerCon', 'planes', 'lectura'].includes(hoja?.tipo)) setHoja(null)
 
   // Al salir o cambiar de cuenta, el capítulo que quedó abierto detrás era de la otra persona.
   useEffect(() => {
@@ -258,6 +280,20 @@ export default function App() {
   // Al entrar en la cuenta, y poco después de cada cambio.
   useEffect(() => { if (yo) sincronizar().catch(() => {}) }, [yo?.usuario])
   useEffect(() => { if (yo && Object.keys(g.pendientes).length) pronto() }, [g.pendientes, yo])
+
+  // Los avisos se ofrecen al entrar o después de invitar, cuando no hay otra cosa abierta.
+  const libre = !!P && !!yo && !hoja && !luego && !con && !admin && !codigo && !faltanTerminos
+  const invito = useRef(false) // acaba de mandar una invitación desde el enlace de alguien
+  useEffect(() => {
+    if (!libre) return
+    let activo = true
+    const t = setTimeout(() => {
+      const momentos = invito.current ? ['envio', 'entrar'] : ['entrar']
+      invito.current = false
+      ofrecerAvisos(yo.usuario, momentos).then((o) => { if (o && activo) setHoja((h) => h ?? { tipo: 'avisos', ...o }) }, () => {})
+    }, 900)
+    return () => { activo = false; clearTimeout(t) }
+  }, [yo?.usuario, libre])
 
   const conCuenta = (h) => {
     if (cuenta().yo) { setHoja(h); return }
@@ -334,11 +370,13 @@ export default function App() {
   const irAChat = (quien) => { setHoja(null); setCon(quien); setVista('mensajes') }
   useEffect(() => {
     // El aviso se tocó con la app ya abierta.
-    const oir = ({ con: quien, hoy, dia, mia, eco }) => {
+    const oir = ({ con: quien, hoy, dia, mia, eco, lista, grupo }) => {
       if (dia) abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true })
       else if (eco) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'eco' }) }
       else if (mia) { setCon(null); setVista('mensajes'); refrescar().then(() => setHoja({ tipo: 'hoy', t: mia })) }
       else if (hoy) { setCon(null); setVista('mensajes'); setHoja({ tipo: 'hoy', usuario: hoy }) } else if (quien) irAChat(quien)
+      else if (grupo) irAChat(`#${grupo}`)
+      else if (lista) { setHoja(null); setCon(null); setVista('mensajes') }
       refrescar()
     }
     avisoTocado().then((a) => a && oir(a))
@@ -347,10 +385,13 @@ export default function App() {
   useEffect(() => { if (chats) ponerNumero(nuevos) }, [chats, nuevos])
   useEffect(() => {
     const oir = () => {
+      setPideAdmin(enAdmin())
+      if (enAdmin()) { setHoja(null); setVista('perfil'); return }
       const c = codigoDeClave()
       if (c) { setCodigo(c); setVista('mensajes'); return }
       const aviso = desdeAviso()
       if (aviso?.dia) { abrir({ tipo: 'parati', ref: pasajeDelDia(), deHoy: true }); return }
+      if (aviso?.mensajes) { setHoja(null); setCon(null); setVista('mensajes'); return }
       if (aviso) { setVista('mensajes'); setHoja(aviso.eco ? { tipo: 'eco' } : aviso.mia ? { tipo: 'hoy', t: aviso.mia } : { tipo: 'hoy', usuario: aviso.hoy }); return }
       const quien = conversacion()
       if (quien) { irAChat(quien); return }
@@ -393,8 +434,8 @@ export default function App() {
   // Dentro de una conversación la barra de abajo queda tapada: ese lugar es para leer.
   const enChat = !!P && vista === 'mensajes' && !!con && !!yo && !codigo
 
-  return (
-    <div ref={app} className="app" data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
+  return (<>
+    <div ref={app} className="app" inert={admin} data-chat={enChat || undefined} {...gestos} style={{ '--campo': paleta.campo, '--tinta': paleta.tinta, '--hondo': paleta.hondo }}>
       <main className="escena" data-vista="inicio" data-oculta={!seVe('inicio') || undefined} inert={!enInicio} aria-hidden={!enInicio}>
         <h1 className="solo-lector">Rollo Biblia: desliza la Palabra</h1>
         <Rollo ref={rollo} {...{ fuente, alCambiar, alCorazon, acciones }} alSaltar={alSaltar} modo={origen.tipo === 'leer' ? g.modoLeer : g.modo} letra={g.letra} version={g.version} />
@@ -441,7 +482,7 @@ export default function App() {
 
       {P && hoja?.tipo === 'nota' && <P.HojaNota key={hoja.ref} refe={hoja.ref} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'capitulo' && <P.HojaCapitulo refe={hoja.ref} cerrar={() => setHoja((h) => (h?.tipo === 'capitulo' ? h.volver ?? null : h))} leerDesde={leerDesde} />}
-      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'compartir' && <P.HojaCompartir refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} personalizar={() => setHoja({ ...hoja, tipo: 'editor' })} sinFoto={() => setHoja({ ...hoja, vista: { ...hoja.vista, foto: undefined } })} irAMensajes={() => conCuenta(hoja)} invitar={() => setHoja({ tipo: 'enlace' })} aHistoria={(vista) => setHoja({ tipo: 'hoy', nueva: { ref: hoja.ref, vista } })} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'editor' && (
         <P.Editor refe={hoja.ref} texto={hoja.texto} vista={hoja.vista} cerrar={() => setHoja({ ...hoja, tipo: 'compartir' })}
           listo={(vista) => {
@@ -454,13 +495,14 @@ export default function App() {
       )}
       {P && hoja?.tipo === 'perfil' && yo && <P.HojaPerfil avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'sobre' && yo && <P.HojaSobre avisar={setAviso} cerrar={() => setHoja(null)} />}
-      {P && hoja?.tipo === 'panel' && yo?.admin && <P.HojaPanel cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'crearGrupo' && yo && <P.HojaCrearGrupo cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'enlace' && <P.HojaEnlace crearCuenta={() => conCuenta({ tipo: 'enlace' })} avisar={setAviso} cerrar={() => setHoja(null)} irAChat={irAChat} />}
       {P && hoja?.tipo === 'conectar' && yo && g.invita && (
-        <P.HojaConectar invita={g.invita} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
+        <P.HojaConectar invita={g.invita} alInvitar={() => { invito.current = true }} avisar={setAviso} irAChat={irAChat} cerrar={() => { setHoja(null); guardar({ invita: null }) }} />
       )}
       {P && hoja?.tipo === 'juego' && <P.HojaJuego cerrar={() => setHoja((h) => (h?.tipo === 'juego' ? null : h))} abrirPasaje={(ref) => leerDesde(ref)} invitar={yo && chats?.some((c) => c.estado === 'amigos') ? () => setHoja({ tipo: 'invitarJuego' }) : undefined} />}
       {P && hoja?.tipo === 'invitarJuego' && yo && <P.HojaInvitarJuego avisar={setAviso} cerrar={() => setHoja(null)} />}
+      {P && hoja?.tipo === 'avisos' && yo && <P.HojaAvisos estado={hoja.estado} momento={hoja.momento} avisar={setAviso} cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'instalar' && <P.HojaInstalar cerrar={() => setHoja(null)} />}
       {P && hoja?.tipo === 'hoy' && yo && chats && (
         <P.HojaHoy key={hoja.nueva ? 'nueva' : 'ver'} usuario={hoja.usuario} t={hoja.t} nueva={hoja.nueva} subir={(ref, vista) => setHoja({ tipo: 'hoy', nueva: { ref, vista } })} personalizar={async (ref, receta) => {
@@ -499,5 +541,6 @@ export default function App() {
       {P && hoja?.tipo === 'racha' && <P.HojaRacha cerrar={() => setHoja(null)} leer={() => { setHoja(null); setVista('inicio'); pestaña('leer') }} />}
       {P && hoja?.tipo === 'ajustes' && <P.HojaAjustes invitar={() => setHoja({ tipo: 'enlace' })} seguirAqui={seguirAqui} cerrar={() => setHoja(null)} />}
     </div>
-  )
+    {P && admin && <P.PaginaPanel cerrar={() => { history.replaceState(null, '', location.pathname + location.search); setPideAdmin(false) }} />}
+  </>)
 }

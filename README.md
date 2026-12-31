@@ -8,7 +8,7 @@ El dedo hace lo mismo de siempre, pero cada tarjeta nueva revela la siguiente fr
 - **Para ti**: pasajes de los temas que sigues. Cada cinco, una cita breve sobre el mismo tema, en papel blanco para distinguirla de la Escritura (se puede apagar en Ajustes). En cada tanda va además una cosa aparte, una vez por día cada una: una historia en pocas tarjetas (`src/datos/historias.js`; también se abren desde Explorar, en Lecturas), una oración de la Biblia (`oraciones.js`) o un pasaje guardado para repasar. En Navidad, Año Nuevo y Semana Santa suma pasajes de la fecha (`fechas.js`). **Leer**: la Biblia en orden, desde donde la dejaste.
 - Guardar (doble toque), notas (en el dispositivo o, si la persona lo pide, en su cuenta) y capítulo completo. Compartir como imagen (historia o publicación) o como texto.
 - Cada diez pasajes, y al final de cada capítulo, una pausa.
-- **Mensajes**: con una cuenta (usuario y contraseña) se envían pasajes a un amigo y se conversa. Es opcional: lo demás no pide cuenta y queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
+- **Mensajes**: con una cuenta (usuario y contraseña) se invita a un amigo por su usuario o con un enlace; cuando acepta, conversan y se envían pasajes. Es opcional: lo demás no pide cuenta y queda en el dispositivo. Se instala como app y los libros ya abiertos funcionan sin conexión.
 
 ## Desarrollo
 
@@ -33,9 +33,19 @@ npm test
 | `src/juego.jsx`, `src/lib/juego.js`, `src/lib/juego-dibujo.js` | Camino a casa, el juego de Explorar: toques y carteles, reglas y dibujo. Los diez caminos, con sus pasajes, están en `src/datos/niveles.js`. Al cambiar las reglas o un camino, `tests/juego.test.mjs` los juega enteros para comprobar que se puedan pasar |
 | `src/mensajes.jsx`, `src/lib/api.js` | Cuenta, conversaciones y envío |
 | `src/lib/salida.js` | Lo que se manda por el chat: queda anotado en el dispositivo y, sin conexión, sale solo al volver. Cada mensaje lleva una clave para que el servidor no lo repita, así que el servidor se sube antes que la app |
+| `src/panel.jsx` | La página de administración, en `rollobiblia.com/#admin`. Solo la abre quien tiene `admin` en su cuenta. Usa totales que agrega el servidor, así que el servidor se sube antes que la app |
+| `src/lib/visita.js` | Suma una visita por día y por red (`?r=ig` en el perfil de Instagram, `?r=tt` en el de TikTok). El servidor guarda solo totales; se ven en el Panel |
 | `src/lib/sincronia.js` | Lleva los guardados a la cuenta y los trae a cada dispositivo |
 | `servidor/` | API de mensajes: un archivo PHP con SQLite |
 | `src/datos/temas.js` | Temas y sus pasajes |
+
+Las placas y la foto de perfil para redes salen de `scripts/redes.mjs`; los videos cortos, de `scripts/video/cortos.sh`. Quedan en `diseno/redes/`, numerados en el orden en que se publican. El 01 es el video en que Rulo se presenta, que se arma aparte.
+
+Los videos de promoción se hacen con `scripts/video/hacer.sh`; cómo armar otro, en `scripts/video/LEEME.md`.
+
+### Diseño
+
+El sistema se llama «Papel recortado» y está explicado en [`diseno/SISTEMA.md`](diseno/SISTEMA.md). Para verlo con todas las piezas funcionando, en claro y en oscuro: `npx vite` y abrir `/diseno/sistema.html`. Colores, letra, espacio y movimiento salen de `src/estilos/tokens.css`; una prueba avisa si algo se los saltea.
 
 ## Servidor
 

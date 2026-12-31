@@ -112,7 +112,7 @@ extension Avisos: UNUserNotificationCenterDelegate {
 
   func userNotificationCenter(_: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler listo: @escaping () -> Void) {
     let todo = r.notification.request.content.userInfo["rollo"] as? [String: Any] ?? [:]
-    let donde = todo.filter { ["con", "hoy", "dia", "mia", "eco"].contains($0.key) }
+    let donde = todo.filter { ["con", "hoy", "dia", "mia", "eco", "lista", "grupo"].contains($0.key) }
     DispatchQueue.main.async {
       if self.webLista { self.contar(donde) } else { self.tocado = donde }
       listo()

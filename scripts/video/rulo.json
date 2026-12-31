@@ -1,0 +1,16 @@
+[
+  {"esc": "camara", "dura": 2.5, "texto": "¿Hola?|¿Esto graba?", "voz": "[curious] ¿Hola? ¿Esto graba?"},
+  {"esc": "hola", "dura": 2.5, "texto": "¡Ah, sí!|Hola, soy Rulo.", "voz": "[excited] ¡Ah, sí! Hola, soy Rulo."},
+  {"esc": "admin", "dura": 3, "texto": "Desde hoy, admin|de Rollo Biblia.", "voz": "[proudly] Desde hoy, admin de Rollo Biblia."},
+  {"esc": "oveja", "dura": 2.5, "texto": "Sí. Una oveja.|¡Beee!", "voz": "[deadpan] Sí. Una oveja. [bleating] ¡Beeeeee!"},
+  {"esc": "pasto", "dura": 3, "texto": "¿Mi experiencia?|Comer pasto…", "voz": "[thoughtful] ¿Mi experiencia? Comer pasto…"},
+  {"esc": "sigue", "dura": 2.5, "texto": "…y seguir|al Pastor.", "voz": "[happily] …y seguir al Pastor."},
+  {"esc": "app", "dura": 3, "texto": "Abres la app|y ahí estoy.", "voz": "[cheerfully] Abres la app y ahí estoy."},
+  {"esc": "novedades", "dura": 3.5, "texto": "Te cuento|lo nuevo.", "voz": "[cheerfully] Te cuento lo nuevo."},
+  {"esc": "juego", "dura": 3.5, "texto": "Hice un juego.|Yo pongo los saltos.", "voz": "[excited] Hice un juego. ¡Yo pongo los saltos!"},
+  {"esc": "stickers", "dura": 3.5, "texto": "Y tengo un sticker|para casi todo.", "voz": "[playfully] Y tengo un sticker para casi todo."},
+  {"esc": "noyo", "dura": 3, "texto": "Pero lo importante|aquí no soy yo.", "voz": "[warmly] Pero lo importante aquí no soy yo."},
+  {"esc": "verso", "dura": 4.5, "texto": "«El Señor es|mi pastor,|nada me falta.»", "calla": true},
+  {"esc": "sigueme", "dura": 3.5, "texto": "¿Me sigues?|Yo sigo al Pastor.", "voz": "[warmly] ¿Me sigues? Yo sigo al Pastor."},
+  {"esc": "fin", "dura": 3.5, "texto": "¡Nos leemos!", "voz": "[excited] ¡Nos leemos!"}
+]

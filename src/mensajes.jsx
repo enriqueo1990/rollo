@@ -1,12 +1,13 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useCuenta, pedir, charlas, salida, acceder, cambiarCorreo, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
+import { useCuenta, pedir, enviarA, charlas, salida, acceder, cambiarCorreo, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
-import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, oirAvisos } from './lib/avisos.js'
+import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, oirAvisos, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { aReceta, burbujaDe } from './lib/aspecto.js'
 import { Hoja, Contacto, Espera, despedir } from './hojas.jsx'
+import { Fila, Interruptor, Seccion } from './sistema.jsx'
 import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
 import { Captura } from './captura.jsx'
@@ -20,25 +21,38 @@ import { Rulo } from './rulo.jsx'
 import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
 import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
-import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos } from './iconos.jsx'
+import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo, Callado } from './iconos.jsx'
+import { Invitacion } from './invitacion.jsx'
+import { CaraDeChat, CaraGrupo, Caras, ChatGrupo, claveDe, loUltimoDe, quienesEstan } from './grupos.jsx'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
 
-const LARGO = 1000
+export const LARGO = 1000
 
 export function PantallaMensajes({ con, volver, borrador, usarBorrador, luego, codigo, olvidarCodigo, abrirChat, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
   const { yo } = useCuenta()
+  // Al abrir un chat, el foco va a su nombre; al volver, a su fila. Si no, el teclado y el lector de pantalla empiezan de cero.
+  const antes = useRef(null)
+  useEffect(() => {
+    const de = antes.current
+    antes.current = con
+    if (de === con || (!de && !con)) return
+    const capa = document.querySelector('.capa[data-vista=mensajes]')
+    if (!capa || capa.inert) return
+    const fila = [...capa.querySelectorAll('[data-con]')].find((b) => b.dataset.con === de)
+    ;(con ? capa.querySelector('.chat h1') : fila ?? capa.querySelector('.titular h1'))?.focus({ preventScroll: true })
+  }, [con])
   if (codigo) return <main className="pantalla"><Restablecer codigo={codigo} olvidarCodigo={olvidarCodigo} /></main>
   if (!yo) return <main className="pantalla"><Entrada luego={luego} mirar={irAPasajes} /></main>
   return (
     <>
       <main className={con ? 'pantalla tras-chat' : 'pantalla'} inert={!!con} aria-hidden={!!con}><Lista activa={!con} abrirChat={abrirChat} abrirHoja={abrirHoja} /></main>
-      {con === RULO ? <ChatRulo volver={volver} abrirHoja={abrirHoja} /> : con && <Chat key={con} con={con} borrador={borrador?.con === con ? borrador : null} usarBorrador={usarBorrador} volver={volver} {...{ abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }} />}
+      {con === RULO ? <ChatRulo volver={volver} abrirHoja={abrirHoja} /> : con?.[0] === '#' ? <ChatGrupo key={con} clave={con} {...{ volver, abrirPasaje, verAyuda, abrirHoja }} /> : con && <Chat key={con} con={con} borrador={borrador?.con === con ? borrador : null} usarBorrador={usarBorrador} volver={volver} {...{ abrirPasaje, verPersona, verAyuda, abrirHoja }} />}
     </>
   )
 }
 
 // Un formulario que muestra su error y no se envía dos veces.
-function useEnvio(accion) {
+export function useEnvio(accion) {
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const enviar = async (e) => {
@@ -53,10 +67,10 @@ function useEnvio(accion) {
 }
 
 const Clave = ({ children, name = 'clave', nueva }) => (
-  <label>{children}<input name={name} type="password" required minLength={nueva ? 8 : undefined} maxLength="72" autoComplete={nueva ? 'new-password' : 'current-password'} /></label>
+  <label>{children}{nueva && <small>Al menos 8 caracteres</small>}<input name={name} type="password" required minLength={nueva ? 8 : undefined} maxLength="72" autoComplete={nueva ? 'new-password' : 'current-password'} /></label>
 )
 const Usuario = (props) => (
-  <label>Usuario<input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
+  <label>Usuario<small>Así te encuentran tus amigos. De 3 a 20 letras o números</small><input {...props} name="usuario" required maxLength="21" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
 )
 // Para entrar sirve cualquiera de los dos.
 const UsuarioOCorreo = () => (
@@ -69,16 +83,15 @@ const Privacidad = () => <a href={`${import.meta.env.BASE_URL}privacidad.html`} 
 function Restablecer({ codigo, olvidarCodigo }) {
   const { enviar, error, ocupado } = useEnvio(async ({ nueva }) => { await acceder('restablecer', { codigo, nueva }); olvidarCodigo() })
   return (
-    <>
-      <h1>Contraseña nueva</h1>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>Contraseña nueva</h1></div>
       <form className="formulario" onSubmit={enviar}>
         <Clave name="nueva" nueva>Elige una contraseña</Clave>
-        <p className="menor">Al menos 8 caracteres.</p>
         {error}
         <button className="boton" disabled={ocupado}>Guardar y entrar</button>
       </form>
       <button className="enlace" onClick={olvidarCodigo}>Volver</button>
-    </>
+    </div>
   )
 }
 
@@ -86,8 +99,8 @@ function Olvido({ volver }) {
   const [pedido, setPedido] = useState(false)
   const { enviar, error, ocupado } = useEnvio(async (d) => { await pedir('recuperar', d); setPedido(true) })
   return (
-    <>
-      <h1>Olvidé mi contraseña</h1>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>Olvidé mi contraseña</h1></div>
       {pedido ? <p className="entrada" role="status">Si esa cuenta tiene un correo, te enviamos un enlace que sirve durante una hora. Mira también en el correo no deseado.</p> : (
         <form className="formulario" onSubmit={enviar}>
           <UsuarioOCorreo />
@@ -97,7 +110,7 @@ function Olvido({ volver }) {
         </form>
       )}
       <button className="enlace" onClick={volver}>Volver</button>
-    </>
+    </div>
   )
 }
 
@@ -117,78 +130,135 @@ function Entrada({ luego, mirar }) {
   if (olvido) return <Olvido volver={() => { setOlvido(false); setNueva(false) }} />
   const invitado = luego?.tipo === 'conectar' && invita
   return (
-    <>
-      <h1>{invitado ? `@${invita.de} te invita a leer la Biblia` : 'Mensajes'}</h1>
-      <p className="entrada">{luego?.tipo === 'compartir' ? `Crea tu cuenta y sigues enviando ${tituloDe(luego.ref)}.`
-        : invitado ? 'En Rollo Biblia se envían pasajes, leen juntos y conversan. Crea tu cuenta para conectar.'
-          : 'Envía pasajes a tus amigos y conversen sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
+    <div className="entrada-cuenta">
+      <div className="titular"><h1>{invitado ? `@${invita.de} te invita a leer la Biblia` : 'Mensajes'}</h1></div>
+      <p className="entrada">{luego?.tipo === 'compartir' ? `Crea tu cuenta, invita a tus amigos y envíales ${tituloDe(luego.ref)}.`
+        : invitado ? 'En Rollo Biblia los amigos leen juntos y conversan. Crea tu cuenta para conectar.'
+          : 'Conversa con tus amigos sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
+      <div className="segmentos" role="group" aria-label="Con o sin cuenta" style={{ '--n': 2, '--va': +!nueva }}>
+        <button aria-pressed={nueva} onClick={() => setNueva(true)}>Crear cuenta</button>
+        <button aria-pressed={!nueva} onClick={() => setNueva(false)}>Ya tengo cuenta</button>
+      </div>
       <form className="formulario" onSubmit={enviar}>
         {nueva && <label>Tu nombre<input name="nombre" required maxLength="40" autoComplete="name" onChange={(e) => proponer(e.target.value)} /></label>}
         {nueva ? <Usuario value={usuario} onFocus={(e) => { if (!propio) e.target.select() }} onChange={(e) => { setPropio(true); setUsuario(deUsuario(e.target.value)) }} minLength={3} /> : <UsuarioOCorreo />}
-        {nueva && <p className="menor">Así te encuentran tus amigos. Puedes cambiar el que te proponemos: de 3 a 20 letras o números.</p>}
         <Clave nueva={nueva}>Contraseña</Clave>
-        {nueva && <p className="menor">Al menos 8 caracteres.</p>}
-        {nueva && <label>Correo, si quieres<input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
-        {nueva && <p className="menor">Solo para recuperar tu contraseña. Nadie más lo ve.</p>}
+        {nueva && <label>Correo, si quieres<small>Solo para recuperar tu contraseña. Nadie más lo ve</small><input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
         {nueva && <label className="acepto"><input name="edad" type="checkbox" required /><span>Tengo 13 años o más y acepto los <Terminos /> y el <Privacidad /></span></label>}
         {error}
         <button className="boton" disabled={ocupado}>{nueva ? 'Crear cuenta' : 'Entrar'}</button>
       </form>
-      <button className="enlace" onClick={() => setNueva(!nueva)}>{nueva ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button>
-      {invitado && <button className="enlace" onClick={mirar}>Primero quiero ver la app</button>}
       {!nueva && <button className="enlace" onClick={() => setOlvido(true)}>Olvidé mi contraseña</button>}
-    </>
+      {invitado && <button className="enlace" onClick={mirar}>Primero quiero ver la app</button>}
+    </div>
+  )
+}
+
+// Al invitar: el usuario no siempre dice quién es. La nota se ve antes de aceptar.
+export function Presentarse({ invitar, boton = 'Enviar invitación', ocupado, children }) {
+  const [nota, setNota] = useState('')
+  const [yendo, setYendo] = useState(false)
+  const [falta, setFalta] = useState(false)
+  const campo = useRef(null)
+  const enviar = async (e) => {
+    e.preventDefault()
+    if (yendo) return
+    // Las mismas tres letras que pide el servidor.
+    if ((nota.match(/\p{L}/gu) ?? []).length < 3) { setFalta(true); campo.current.focus(); return }
+    setYendo(true)
+    await invitar(nota.trim())
+    setYendo(false)
+  }
+  return (
+    <form className="presentarse" onSubmit={enviar}>
+      <label>Dile quién eres<input ref={campo} value={nota} onChange={(e) => { setNota(e.target.value); setFalta(false) }} aria-required="true" aria-invalid={falta || undefined} maxLength="80" placeholder="Soy Marta, del coro" autoComplete="off" enterKeyHint="send" /></label>
+      {falta && <p className="error" role="alert">Escribe quién eres, para que te reconozca</p>}
+      <div className="botones"><button className="boton" disabled={ocupado || yendo}>{boton}</button>{children}</div>
+    </form>
   )
 }
 
 function Lista({ activa, abrirChat, abrirHoja }) {
-  const { yo, chats } = useCuenta()
+  const { yo, chats, grupos, fallo } = useCuenta()
   useEffect(() => { if (activa) refrescar() }, [activa])
-  const solicitudes = chats?.filter((c) => c.estado === 'recibida') ?? []
-  const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).sort((a, b) => urge(b) - urge(a))
-  const { avisosNo, rulo } = useGuardado()
-  // Rulo va por fecha, como los demás, pero nunca antes de quien pide oración.
+  const invitaciones = chats?.filter((c) => c.estado === 'recibida') ?? []
+  const charlas = chats?.filter((c) => c.estado !== 'recibida' && !c.oculto).concat(grupos?.filter((g) => g.estado === 'dentro') ?? []).sort((a, b) => urge(b) - urge(a) || b.t - a.t)
+  const aGrupos = grupos?.filter((g) => g.estado === 'invitado') ?? []
+  const porResponder = [...invitaciones, ...aGrupos].sort((a, b) => b.t - a.t)
+  const [todas, setTodas] = useState(false)
+  const [nuevo, setNuevo] = useState(false)
+  const { rulo } = useGuardado()
+  // Con algo nuevo, Rulo va por fecha, como los demás, pero nunca antes de quien pide oración. Ya leído, al final.
   const dijo = deRulo(rulo).at(-1)
-  const lugar = charlas?.findIndex((c) => !urge(c) && c.t < dijo.t) ?? -1
+  const lugar = ruloNuevo(rulo) ? charlas?.findIndex((c) => !urge(c) && c.t < dijo.t) ?? -1 : -1
   const antesDeRulo = lugar < 0 ? charlas?.length : lugar
   const hayAmigos = chats?.some((c) => c.estado === 'amigos')
   const [error, setError] = useState(null)
   const aceptar = async (con) => { try { await pedir('aceptar', { con }); await refrescar(); abrirChat(con) } catch (x) { setError(x.message) } }
+  const [dicho, setDicho] = useState('')
+  const [sigue, setSigue] = useState(null)
+  const tarjetas = useRef(null)
+  const titulo = useRef(null)
+  const rechazar = async (con) => {
+    const lugar = porResponder.findIndex((c) => c.usuario === con)
+    setDicho('')
+    try { await pedir('ocultar', { con }); await refrescar(); setDicho('Invitación rechazada'); setSigue(lugar) } catch (x) { setError(x.message) }
+  }
+  // Se fue la tarjeta que tenía el foco: pasa a la que ocupa su lugar.
+  useEffect(() => {
+    if (sigue === null) return
+    setSigue(null)
+    if (document.activeElement && document.activeElement !== document.body) return
+    const quedan = [...tarjetas.current?.querySelectorAll('.cabeza') ?? []].filter((b) => b.offsetParent)
+    ;(quedan[Math.min(sigue, quedan.length - 1)] ?? titulo.current)?.focus()
+  }, [sigue])
   return (
     <>
-      <div className="titular chico"><h1>Mensajes</h1><button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button></div>
+      <div className="titular chico"><h1 ref={titulo} tabIndex={-1}>Mensajes</h1>{grupos && hayAmigos
+        ? <button className="icono" aria-label="Invitar a un amigo o crear un grupo" aria-haspopup="dialog" onClick={() => setNuevo(true)}><Mas /></button>
+        : <button className="icono" aria-label="Invitar a un amigo" onClick={() => abrirHoja({ tipo: 'enlace' })}><Invitar /></button>}</div>
+      {nuevo && (
+        <Hoja titulo="Nuevo" cerrar={() => setNuevo(false)}>
+          <ul className="opciones">
+            <li><button onClick={() => { setNuevo(false); abrirHoja({ tipo: 'enlace' }) }}><Invitar /><span>Invitar a un amigo<small>Con su usuario, un enlace o tu código QR</small></span></button></li>
+            <li><button onClick={() => { setNuevo(false); abrirHoja({ tipo: 'crearGrupo' }) }}><Grupo /><span>Crear un grupo<small>Para conversar entre varios amigos</small></span></button></li>
+          </ul>
+        </Hoja>
+      )}
       <FilaHoy abrirHoja={abrirHoja} />
       {error && <p className="error" role="alert">{error}</p>}
-      {solicitudes.length > 0 && (
-        <section className="solicitudes">
-          <h2>Quieren conectar contigo</h2>
-          <ul className="chats">
-            {solicitudes.map((c) => (
-              <li key={c.usuario}>
-                <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || undefined}>
-                  <Retrato persona={c} medida={48} />
-                  <strong>@{c.usuario}</strong>
-                  <span>Te comparte {refValida(c.ref) ? tituloDe(c.ref) : 'un pasaje'}</span>
-                </button>
+      <p className="solo-lector" role="status">{dicho}</p>
+      {porResponder.length > 0 && (
+        <section className="invitaciones">
+          <div className="titulo-invitaciones"><h2>Invitaciones{porResponder.length > 1 && <span className="cuantos">{porResponder.length}</span>}</h2>{porResponder.length > 3 && <button aria-expanded={todas} onClick={() => setTodas(!todas)}>{todas ? 'Ver menos' : 'Ver todas'}</button>}</div>
+          <ul ref={tarjetas} className="tarjetas-invitacion" data-varias={porResponder.length > 1 || undefined} data-todas={todas || undefined}>
+            {porResponder.map((c) => (c.usuario ? (
+              <Invitacion key={c.usuario} forma="li" de={c.usuario} color={c.color} cara={<Retrato persona={c} medida={44} />} nueva={c.nuevos > 0} titulo={c.nombre} bajo={`@${c.usuario}`} nota={c.nota} abrir={() => abrirChat(c.usuario)}>
                 <button className="boton" aria-label={`Aceptar a @${c.usuario}`} onClick={() => aceptar(c.usuario)}>Aceptar</button>
-              </li>
-            ))}
+                <button className="boton claro" aria-label={`Rechazar a @${c.usuario}`} onClick={() => rechazar(c.usuario)}>Rechazar</button>
+              </Invitacion>
+            ) : (
+              <Invitacion key={claveDe(c.id)} forma="li" de={claveDe(c.id)} cara={<CaraGrupo id={c.id} medida={44} />} nueva={c.nuevos > 0} titulo={c.nombre} bajo={`Grupo de ${c.de.nombre}`} gente={c.gente?.length > 0 && <><Caras gente={c.gente} medida={28} /><span>{quienesEstan(c)}</span></>} abrir={() => abrirChat(claveDe(c.id))}>
+                <button className="boton" aria-label={`Ver invitación a ${c.nombre}`} onClick={() => abrirChat(claveDe(c.id))}>Ver invitación</button>
+              </Invitacion>
+            )))}
           </ul>
-          <p className="menor">Acepta solo a quien conoces. Si no sabes quién es, tócalo para ver más.</p>
+          {invitaciones.length > 0 && <p className="menor">Acepta solo a quien conoces. Si rechazas, no se entera.</p>}
         </section>
       )}
+      {charlas?.length > 0 && <h2 className="solo-lector">Conversaciones</h2>}
       {chats && (
         <ul className="chats conversaciones">
           {hayAmigos && <FilaPasaje abrirHoja={abrirHoja} />}
           {charlas.map((c, i) => (
-            <Fragment key={c.usuario}>
+            <Fragment key={c.usuario ?? claveDe(c.id)}>
             {i === antesDeRulo && <FilaRulo m={dijo} nuevo={ruloNuevo(rulo)} abrir={() => abrirChat(RULO)} />}
             <li>
-              <button onClick={() => abrirChat(c.usuario)} data-nuevo={c.nuevos > 0 || urge(c) || undefined}>
-                <Retrato persona={c} medida={56} />
+              <button data-con={c.usuario ?? claveDe(c.id)} onClick={() => abrirChat(c.usuario ?? claveDe(c.id))} data-nuevo={(c.nuevos > 0 && !c.silencio) || urge(c) || c.acepto || undefined}>
+                {c.usuario ? <Retrato persona={c} medida={56} /> : <CaraDeChat g={c} />}
                 <strong>{c.nombre}</strong>
-                <span className="ultimo"><span>{loUltimo(c)}</span><time>{hace(c.t)}</time></span>
-                {c.nuevos > 0 && <i aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
+                <span className="ultimo"><span>{c.usuario ? loUltimo(c) : loUltimoDe(c)}</span><time>{hace(c.t)}</time>{c.silencio && <span className="callado"><Callado /><span className="solo-lector">Silenciado</span></span>}</span>
+                {c.nuevos > 0 && <i data-calla={c.silencio || undefined} aria-label={`${c.nuevos} sin leer`}>{c.nuevos}</i>}
               </button>
             </li>
             </Fragment>
@@ -196,7 +266,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
           {antesDeRulo === charlas.length && <FilaRulo m={dijo} nuevo={ruloNuevo(rulo)} abrir={() => abrirChat(RULO)} />}
         </ul>
       )}
-      {chats && !charlas.length && !solicitudes.length && !hayAmigos && (
+      {chats && !charlas.length && !invitaciones.length && !aGrupos.length && !hayAmigos && (
         <div className="vacia">
           <RuloVivo gesto="saluda" medida={132} />
           <h2>Aquí van a estar tus amigos</h2>
@@ -204,9 +274,23 @@ function Lista({ activa, abrirChat, abrirHoja }) {
           <button className="boton" onClick={() => abrirHoja({ tipo: 'enlace' })}>Mostrar mi código</button>
         </div>
       )}
-      {!chats && <Espera forma="chats" />}
-      {chats?.some((c) => c.estado === 'amigos' || c.estado === 'enviada') && !avisosNo && <Avisos soloOfrecer />}
+      {!chats && (fallo ? <SinCargar fallo={fallo} /> : <Espera forma="chats" />)}
     </>
+  )
+}
+
+function SinCargar({ fallo }) {
+  const [probando, setProbando] = useState(false)
+  const otra = async () => { setProbando(true); await Promise.all([refrescar(), new Promise((r) => setTimeout(r, 500))]); setProbando(false) }
+  return (
+    <div className="vacia">
+      <Rulo ojos="dormida" medida={110} />
+      <div role="status">
+        <h2>{fallo === 'red' ? 'Sin conexión' : 'No pudimos traer tus mensajes'}</h2>
+        <p>{fallo === 'red' ? 'Tus mensajes aparecen apenas vuelva.' : 'Es un problema nuestro. Prueba en un momento.'}</p>
+      </div>
+      <button className="boton" disabled={probando} onClick={otra}>{probando ? 'Probando…' : 'Reintentar'}</button>
+    </div>
   )
 }
 
@@ -215,7 +299,7 @@ const CaraRulo = ({ medida }) => <span className="retrato cara-rulo" style={{ '-
 function FilaRulo({ m, nuevo, abrir }) {
   return (
     <li>
-      <button onClick={abrir} data-nuevo={nuevo || undefined}>
+      <button data-con={RULO} onClick={abrir} data-nuevo={nuevo || undefined}>
         <CaraRulo medida={56} />
         <strong>Rulo</strong>
         <span className="ultimo"><span>{m.texto}</span><time>{hace(m.t)}</time></span>
@@ -239,7 +323,7 @@ function ChatRulo({ volver, abrirHoja }) {
         <header>
           <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
           <CaraRulo medida={36} />
-          <h1>Rulo<small>Novedades de Rollo Biblia</small></h1>
+          <h1 tabIndex={-1}>Rulo<small>Novedades de Rollo Biblia</small></h1>
         </header>
       </div>
       <ul ref={lista} className="hilo">
@@ -266,16 +350,34 @@ function ChatRulo({ volver, abrirHoja }) {
   )
 }
 
-// En Mi perfil: datos de la cuenta y avisos.
+// En Mi perfil: datos de la cuenta y avisos. Cada trámite es un paso adentro, con su flecha para volver.
+const TRAMITES = { correo: 'Mi correo', clave: 'Cambiar mi contraseña', sobre: 'País, edad y género', bloqueados: 'Personas bloqueadas', borrar: 'Borrar mi cuenta' }
 export function HojaCuenta({ cerrar }) {
   const { yo } = useCuenta()
-  return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Visibles /><Notas /><Cuenta yo={yo} /><Contacto /></Hoja>
+  const [paso, setPaso] = useState(null)
+  const [hecho, setHecho] = useState(null)
+  const abrir = (que) => { setHecho(null); setPaso(que) }
+  const listo = (mensaje) => { setPaso(null); setHecho(mensaje) }
+  return (
+    <Hoja titulo={TRAMITES[paso] ?? 'Cuenta y avisos'} cerrar={cerrar} atras={paso && (() => setPaso(null))}>
+      {paso ? <Tramite {...{ yo, paso, listo }} /> : (
+        <>
+          <div className="ficha-persona"><Retrato persona={yo} medida={56} /><p><strong>{yo.nombre}</strong><span className="usuario">@{yo.usuario}</span></p></div>
+          {hecho && <p className="alerta" role="status">{hecho}</p>}
+          <Avisos />
+          <Visibles />
+          <Cuenta {...{ yo, abrir, setHecho }} />
+          <Contacto />
+        </>
+      )}
+    </Hoja>
+  )
 }
 
 const HORAS = Array.from({ length: 17 }, (_, i) => i + 6)
 const enPalabras = (h) => new Date(2026, 0, 1, h).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
 
-function Avisos({ soloOfrecer }) {
+function Avisos() {
   const [a, setA] = useState(null)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -287,36 +389,48 @@ function Avisos({ soloOfrecer }) {
     setOcupado(false)
   }
   const preferir = (cambio) => cambiar(() => preferirAvisos({ ...a, ...cambio }))()
-  if (!a || a.estado === 'no' || (soloOfrecer && (a.estado === 'activos' || a.estado === 'bloqueados'))) return null
-  return (
-    <section className="cuenta avisos">
+  if (!a || a.estado === 'no') return null
+  if (a.estado !== 'activos') return (
+    <section className="ajuste">
       <h3>Avisos</h3>
-      {a.estado === 'instalar' && <p>Para que tu iPhone te avise, agrega Rollo Biblia a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».</p>}
-      {a.estado === 'bloqueados' && <p>Los avisos de Rollo Biblia están bloqueados. Actívalos en los ajustes de tu dispositivo.</p>}
-      {a.estado === 'apagados' && <><p>Entérate cuando un amigo te acepta, te escribe o sube una historia.</p><button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button></>}
-      {soloOfrecer && <button className="enlace" onClick={() => guardar({ avisosNo: true })}>Ahora no</button>}
-      {a.estado === 'activos' && (
-        <>
-          <label className="opcion"><input type="checkbox" checked={a.detalle} disabled={ocupado} onChange={(e) => preferir({ detalle: e.target.checked })} /><span>Mostrar lo que me escriben<small>Se puede leer con el teléfono bloqueado. Los pedidos de oración nunca se muestran.</small></span></label>
-          <label className="opcion"><input type="checkbox" checked={a.hora !== null} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.checked ? 480 : null })} /><span>Recibir el pasaje de hoy<small>Uno por día, a la hora que elijas.</small></span></label>
-          {a.hora !== null && (
-            <label className="hora-aviso">A las<select value={Math.floor(a.hora / 60)} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.value * 60 })}>{HORAS.map((h) => <option key={h} value={h}>{enPalabras(h)}</option>)}</select></label>
-          )}
-          <button className="enlace" disabled={ocupado} onClick={cambiar(desactivarAvisos)}>Apagar los avisos en este dispositivo</button>
-        </>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
+      <div className="umbral">
+        <p>{a.estado === 'instalar' ? 'Para que tu iPhone te avise, agrega Rollo Biblia a la pantalla de inicio: toca Compartir en Safari y luego «Agregar a inicio».'
+          : a.estado === 'bloqueados' ? 'Los avisos de Rollo Biblia están bloqueados. Actívalos en los ajustes de tu dispositivo.'
+            : 'Entérate cuando un amigo te acepta, te escribe o sube una historia.'}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        {a.estado === 'apagados' && <button className="boton" disabled={ocupado} onClick={cambiar(activarAvisos)}>{ocupado ? 'Activando' : 'Activar avisos'}</button>}
+      </div>
     </section>
+  )
+  return (
+    <>
+      <Seccion titulo="Avisos">
+        <Interruptor checked disabled={ocupado} onChange={cambiar(desactivarAvisos)} ayuda="Cuando un amigo te acepta, te escribe o sube una historia.">Avisos en este dispositivo</Interruptor>
+        <Interruptor checked={a.detalle} disabled={ocupado} onChange={(e) => preferir({ detalle: e.target.checked })} ayuda="Se puede leer con el teléfono bloqueado. Los pedidos de oración nunca se muestran.">Mostrar lo que me escriben</Interruptor>
+        <Interruptor checked={a.hora !== null} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.checked ? 480 : null })} ayuda="Uno por día, a la hora que elijas.">Pasaje de hoy</Interruptor>
+        {a.hora !== null && (
+          <label className="hora-aviso">Llega a las<select value={Math.floor(a.hora / 60)} disabled={ocupado} onChange={(e) => preferir({ hora: e.target.value * 60 })}>{HORAS.map((h) => <option key={h} value={h}>{enPalabras(h)}</option>)}</select></label>
+        )}
+      </Seccion>
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
   )
 }
 
-// Al escribirle a alguien: es cuando se entiende para qué sirven.
-function OfrecerAvisos({ nombre }) {
+// Al invitar o escribirle a alguien: es cuando se entiende para qué sirven.
+export function useOferta(listo) {
+  const { yo } = useCuenta()
   const [estado, setEstado] = useState(null)
+  useEffect(() => {
+    if (listo && yo) ofrecerAvisos(yo.usuario, ['envio']).then((o) => { if (o) setEstado(o.estado) }, () => {})
+  }, [listo, yo?.usuario])
+  return [estado, setEstado]
+}
+export function OfrecerAvisos({ oferta: [estado, setEstado], nombre }) {
+  const { yo } = useCuenta()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  useEffect(() => { estadoAvisos().then((a) => setEstado(a.estado), () => {}) }, [])
-  if (estado !== 'apagados' && estado !== 'instalar') return null
+  if (!yo || !['apagados', 'instalar', 'bloqueados'].includes(estado)) return null
   const activar = async () => {
     setError(null)
     setOcupado(true)
@@ -325,39 +439,63 @@ function OfrecerAvisos({ nombre }) {
   }
   return (
     <div className="umbral ofrece-avisos">
-      {estado === 'instalar'
-        ? <p>Para que tu iPhone te avise cuando {nombre} responda, toca Compartir en Safari y luego «Agregar a inicio».</p>
-        : <p>¿Te avisamos cuando {nombre} responda?</p>}
+      <p>{estado === 'instalar' ? `Para que tu iPhone te avise cuando ${nombre} te responda, toca Compartir en Safari y luego «Agregar a inicio».`
+        : estado === 'bloqueados' ? `Los avisos están bloqueados. Para saber cuándo ${nombre} te responde, actívalos en los ajustes de tu dispositivo.`
+          : `Activa los avisos y te avisamos cuando ${nombre} te responda.`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="botones">
         {estado === 'apagados' && <button className="boton" disabled={ocupado} onClick={activar}>{ocupado ? 'Activando' : 'Activar avisos'}</button>}
-        <button className="boton claro" onClick={() => guardar({ avisosNo: true })}>{estado === 'instalar' ? 'Entendido' : 'Ahora no'}</button>
+        <button className="boton claro" onClick={() => { ahoraNo(yo.usuario); setEstado(null) }}>{estado === 'apagados' ? 'Ahora no' : 'Entendido'}</button>
       </div>
     </div>
   )
 }
 
-function Notas() {
-  const { notasCuenta } = useGuardado()
+// Al entrar en la cuenta o después de invitar: sin avisos, los mensajes esperan a que uno se acuerde de abrir la app.
+// El permiso del teléfono solo se puede pedir al tocar el botón.
+export function HojaAvisos({ estado: inicial, momento, avisar, cerrar }) {
+  const { yo } = useCuenta()
+  const [estado, setEstado] = useState(inicial)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
-  const cambiar = async (e) => {
+  const activar = async () => {
     setError(null)
     setOcupado(true)
-    try { await llevarNotas(e.target.checked) } catch (x) { setError(x.message) }
+    try {
+      const a = await activarAvisos()
+      if (a.estado === 'activos') { avisar('Avisos activados'); despedir(cerrar) } else setEstado(a.estado)
+    } catch (x) { setError(x.message) }
     setOcupado(false)
   }
   return (
-    <section className="cuenta">
-      <h3>Notas</h3>
-      <label className="opcion"><input type="checkbox" checked={notasCuenta} disabled={ocupado} onChange={cambiar} /><span>Guardar mis notas en mi cuenta<small>Las verás en todos tus dispositivos. Tus amigos no las ven, pero quien administra el servidor podría leerlas. Si lo apagas, se borran de la cuenta y siguen en este dispositivo.</small></span></label>
+    <Hoja titulo={momento === 'envio' ? 'Te avisamos cuando te responda' : 'Entérate cuando te escriban'} cerrar={cerrar}>
+      <Rulo medida={104} />
+      {estado === 'bloqueados' ? <p>Los avisos de Rollo Biblia están bloqueados. Puedes activarlos en los ajustes de tu dispositivo.</p>
+        : <p>Con los avisos activados sabes cuándo un amigo te escribe o alguien te invita, aunque tengas Rollo Biblia cerrada.</p>}
+      {estado === 'instalar' && (
+        <>
+          <p>Para que tu iPhone te avise, primero ponla en tu pantalla de inicio:</p>
+          <ol className="pasos">
+            <li>Abre rollobiblia.com en Safari.</li>
+            <li>Toca Compartir, el cuadrado con la flecha hacia arriba.</li>
+            <li>Elige «Agregar a inicio».</li>
+            <li>Ábrela desde el ícono, entra con tu cuenta y activa los avisos.</li>
+          </ol>
+        </>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
-    </section>
+      <div className="botones">
+        {estado === 'apagados' && <button className="boton" disabled={ocupado} onClick={activar}>{ocupado ? 'Activando' : 'Activar avisos'}</button>}
+        <button className="boton claro" onClick={() => { ahoraNo(yo.usuario); cerrar() }}>{estado === 'apagados' ? 'Ahora no' : 'Entendido'}</button>
+      </div>
+    </Hoja>
   )
 }
 
+// Qué ven los demás y qué se guarda. Cada interruptor dice qué pasa al apagarlo.
 function Visibles() {
   const { yo } = useCuenta()
+  const { notasCuenta } = useGuardado()
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const cambiar = (accion) => async (e) => {
@@ -367,13 +505,14 @@ function Visibles() {
     setOcupado(false)
   }
   return (
-    <section className="cuenta">
-      <h3>Guardados</h3>
-      <label className="opcion"><input type="checkbox" checked={!!yo.abierto} disabled={ocupado} onChange={cambiar(mostrarGuardados)} /><span>Mis amigos ven mis guardados<small>Los ven en tu perfil las personas con las que se aceptaron. Tus notas no las ve nadie. Si lo apagas, solo los ves tú.</small></span></label>
-      <h3>Conversaciones</h3>
-      <label className="opcion"><input type="checkbox" checked={yo.visto !== false} disabled={ocupado} onChange={cambiar(mostrarVisto)} /><span>Mostrar «Visto» y «escribiendo…»<small>Tus amigos saben cuándo leíste y cuándo les escribes, y tú lo sabes de ellos. Si lo apagas, no lo ve ninguno.</small></span></label>
+    <>
+      <Seccion titulo="Privacidad">
+        <Interruptor checked={!!yo.abierto} disabled={ocupado} onChange={cambiar(mostrarGuardados)} ayuda="Los ven en tu perfil las personas con las que se aceptaron. Tus notas no las ve nadie.">Mis amigos ven mis guardados</Interruptor>
+        <Interruptor checked={yo.visto !== false} disabled={ocupado} onChange={cambiar(mostrarVisto)} ayuda="Vale para los dos: si lo apagas, tampoco lo ves tú.">Mostrar «Visto» y «escribiendo…»</Interruptor>
+        <Interruptor checked={notasCuenta} disabled={ocupado} onChange={cambiar(llevarNotas)} ayuda="Las verás en todos tus dispositivos. Tus amigos no las ven, pero quien administra el servidor podría leerlas. Si lo apagas, se borran de la cuenta y siguen en este dispositivo.">Guardar mis notas en mi cuenta</Interruptor>
+      </Seccion>
       {error && <p className="error" role="alert">{error}</p>}
-    </section>
+    </>
   )
 }
 
@@ -396,71 +535,64 @@ function Bloqueados() {
   )
 }
 
-function Cuenta({ yo }) {
+function Cuenta({ yo, abrir, setHecho }) {
   const { notasCuenta } = useGuardado()
-  const [abierto, setAbierto] = useState(null)
-  const [hecho, setHecho] = useState(null)
-  const abrir = (que) => { setAbierto(que); setHecho(null) }
-  const listo = (mensaje) => { setAbierto(null); setHecho(mensaje) }
-  const clave = useEnvio(async (d) => { await pedir('cambiarClave', d); listo('Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.') })
-  const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(d.correo ? 'Correo guardado.' : 'Correo quitado.') })
-  const borrar = useEnvio(({ clave: c }) => eliminarCuenta(c))
   const [saliendo, setSaliendo] = useState(false)
   const irse = async () => {
     setSaliendo(true)
     try { await cerrarSesion() } catch (x) { setHecho(`No se pudo salir. ${x.message}`); setSaliendo(false) }
   }
-  const cancelar = <button type="button" className="enlace" onClick={() => abrir(null)}>Cancelar</button>
   return (
-    <section className="cuenta">
-      <p>{yo.nombre}, @{yo.usuario}</p>
-      {hecho && <p role="status"><strong>{hecho}</strong></p>}
-      {!abierto && (
-        <>
-          <ul className="opciones">
-            <li><button onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button></li>
-            <li><button onClick={() => abrir('clave')}>Cambiar mi contraseña</button></li>
-            <li><button onClick={() => abrir('sobre')}>Mi país, edad y género</button></li>
-            <li><button onClick={() => abrir('bloqueados')}>Personas bloqueadas</button></li>
-            <li><button disabled={saliendo} onClick={irse}>Salir</button></li>
-            <li><button className="grave" onClick={() => abrir('borrar')}>Borrar mi cuenta</button></li>
-          </ul>
-          <p className="menor">Al salir, tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos.'}</p>
-        </>
-      )}
-      {abierto === 'correo' && (
-        <form className="formulario" onSubmit={correo.enviar}>
-          <label>Correo<input name="correo" type="email" maxLength="254" defaultValue={yo.correo ?? ''} autoComplete="email" /></label>
-          <p className="menor">Solo para recuperar tu contraseña. Déjalo vacío para quitarlo.</p>
-          <Clave>Tu contraseña</Clave>
-          {correo.error}
-          <button className="boton" disabled={correo.ocupado}>Guardar correo</button>{cancelar}
-        </form>
-      )}
-      {abierto === 'clave' && (
-        <form className="formulario" onSubmit={clave.enviar}>
-          <Clave>Contraseña actual</Clave>
-          <Clave name="nueva" nueva>Contraseña nueva</Clave>
-          {clave.error}
-          <button className="boton" disabled={clave.ocupado}>Cambiar contraseña</button>{cancelar}
-        </form>
-      )}
-      {abierto === 'sobre' && <FormSobre listo={() => listo('Guardado.')}>{cancelar}</FormSobre>}
-      {abierto === 'bloqueados' && <><Bloqueados />{cancelar}</>}
-      {abierto === 'borrar' && (
-        <form className="formulario" onSubmit={borrar.enviar}>
-          <p>Se borran tu cuenta, tus guardados del servidor y todos tus mensajes, también para quienes los recibieron. No se puede deshacer.</p>
-          <Clave>Tu contraseña</Clave>
-          {borrar.error}
-          <button className="boton peligro" disabled={borrar.ocupado}>Borrar todo</button>{cancelar}
-        </form>
-      )}
-    </section>
+    <>
+      <Seccion titulo="Tu cuenta">
+        <Fila onClick={() => abrir('correo')} ayuda={yo.correo ?? 'Sin correo no puedes recuperar tu contraseña'}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</Fila>
+        <Fila onClick={() => abrir('clave')}>Cambiar mi contraseña</Fila>
+        <Fila onClick={() => abrir('sobre')}>País, edad y género</Fila>
+        <Fila onClick={() => abrir('bloqueados')}>Personas bloqueadas</Fila>
+      </Seccion>
+      <section className="ajuste">
+        <button className="boton claro" disabled={saliendo} onClick={irse}>{saliendo ? 'Saliendo…' : 'Salir de mi cuenta'}</button>
+        <p className="menor">Tus guardados y notas dejan de verse en este dispositivo, y vuelven cuando entres. {!notasCuenta && 'Las notas están solo aquí: no se copian a otros dispositivos.'}</p>
+      </section>
+      <div className="grupo"><Fila grave onClick={() => abrir('borrar')}>Borrar mi cuenta</Fila></div>
+    </>
+  )
+}
+
+function Tramite({ yo, paso, listo }) {
+  const clave = useEnvio(async (d) => { await pedir('cambiarClave', d); listo('Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.') })
+  const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(d.correo ? 'Correo guardado.' : 'Correo quitado.') })
+  const borrar = useEnvio(({ clave: c }) => eliminarCuenta(c))
+  if (paso === 'sobre') return <FormSobre listo={() => listo('Guardado.')} />
+  if (paso === 'bloqueados') return <Bloqueados />
+  if (paso === 'correo') return (
+    <form className="formulario" onSubmit={correo.enviar}>
+      <label>Correo<small>Solo para recuperar tu contraseña. Déjalo vacío para quitarlo</small><input name="correo" type="email" maxLength="254" defaultValue={yo.correo ?? ''} autoComplete="email" /></label>
+      <Clave>Tu contraseña</Clave>
+      {correo.error}
+      <button className="boton" disabled={correo.ocupado}>Guardar correo</button>
+    </form>
+  )
+  if (paso === 'clave') return (
+    <form className="formulario" onSubmit={clave.enviar}>
+      <Clave>Contraseña actual</Clave>
+      <Clave name="nueva" nueva>Contraseña nueva</Clave>
+      {clave.error}
+      <button className="boton" disabled={clave.ocupado}>Cambiar contraseña</button>
+    </form>
+  )
+  return (
+    <form className="formulario" onSubmit={borrar.enviar}>
+      <p>Se borran tu cuenta, tus guardados del servidor y todos tus mensajes, también para quienes los recibieron. No se puede deshacer.</p>
+      <Clave>Tu contraseña</Clave>
+      {borrar.error}
+      <button className="boton peligro" disabled={borrar.ocupado}>Borrar todo</button>
+    </form>
   )
 }
 
 // Una línea que diga qué pasó: en la lista de chats (`lista`) y en las citas.
-function resumen(m) {
+export function resumen(m) {
   const tu = m.mio
   if (m.oracion > 0) return tu ? '🙏 Pediste oración' : '🙏 Pide que ores por algo'
   if (m.lectura) return m.avance ? `${tu ? 'Leíste' : 'Leyó'} un capítulo de ${PLANES[m.lectura.plan]?.nombre ?? 'lo que leen juntos'}` : tu ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'
@@ -473,10 +605,11 @@ function resumen(m) {
 // En la lista, lo último que pasó en cada conversación, dicho como una frase.
 function loUltimo(c) {
   if (c.estado === 'enviada') return 'Esperando que te acepte'
-  if (c.pide) return '🙏 Te pide que ores por algo'
+  // El pedido sigue pendiente: se marca, sin tapar lo que se dijo después.
+  if (c.pide) return !c.mio && c.oracion === 1 ? '🙏 Te pide que ores por algo' : `🙏 ${loUltimo({ ...c, pide: false }).replace(/^🙏 /, '')}`
   const pasaje = !c.texto && !c.lectura && refValida(c.ref)
   // Solo mientras lo último siga siendo el pasaje con el que se empezó: lo que se escriba después es lo que se muestra.
-  if (c.estado === 'amigos' && c.mio && !c.hablo && pasaje) return 'Te aceptó. Ya pueden escribirse'
+  if (c.estado === 'amigos' && c.mio && !c.hablo && pasaje) return 'Te aceptó. Escríbele'
   if (pasaje) return `${c.mio ? 'Enviaste' : 'Te envió'} ${tituloDe(c.ref)}`
   if (juegoDe(c.texto)) return resumen(c)
   const gesto = stickerDe(c.texto)
@@ -485,6 +618,8 @@ function loUltimo(c) {
 }
 
 // Con segundo valor, deja el mensaje empezado en lugar de mandarlo.
+// En un chat sin mensajes: quedan escritas para mandarlas o cambiarlas.
+const PRIMERAS = ['¿Qué estás leyendo?', '¿Por qué puedo orar por ti?']
 const RAPIDAS = [['Uf, este'], ['Justo hoy'], ['Amén'], ['Lo necesitaba'], ['Me quedo con…', 'Me quedo con '], ['No entiendo…', 'Hay algo que no entiendo: '], ['¿Oramos por esto?']]
 
 // En la lista alcanza con saber más o menos cuándo.
@@ -496,7 +631,7 @@ function hace(t) {
   if (min < 10080) return `${Math.floor(min / 1440)} d`
   return `${Math.floor(min / 10080)} sem`
 }
-function cuando(t) {
+export function cuando(t) {
   const d = new Date(t * 1000)
   const hora = d.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' })
   if (d.toDateString() === new Date().toDateString()) return hora
@@ -513,9 +648,9 @@ function HojaMas({ con, nombre, cerrar, listo, leerJuntos }) {
       {!pide && juego.error}
       {!pide ? (
         <ul className="opciones">
-          <li><button onClick={leerJuntos}>📖 Leer juntos<small>Un libro corto, cada uno a su ritmo</small></button></li>
-          <li><button disabled={juego.ocupado} form="invitar-juego">🐑 Invitar a jugar Camino a casa<small>Un juego con diez pasajes. Le llega con un botón para jugar</small></button></li>
-          <li><button onClick={() => setPide(true)}>🙏 Pedirle que ore por mí<small>Le llega como pedido de oración. Lo ve solo {primerNombre(nombre)}</small></button></li>
+          <li><button onClick={leerJuntos}><i aria-hidden="true">📖</i><span>Leer juntos<small>Un libro corto, cada uno a su ritmo</small></span></button></li>
+          <li><button disabled={juego.ocupado} form="invitar-juego"><i aria-hidden="true">🐑</i><span>Invitar a jugar Camino a casa<small>Un juego con diez pasajes. Le llega con un botón para jugar</small></span></button></li>
+          <li><button onClick={() => setPide(true)}><i aria-hidden="true">🙏</i><span>Pedirle que ore por mí<small>Le llega como pedido de oración. Lo ve solo {primerNombre(nombre)}</small></span></button></li>
         </ul>
       ) : (
         <form className="formulario" onSubmit={pedido.enviar}>
@@ -545,7 +680,7 @@ function sinToque() {
   addEventListener('pointerup', fin, true)
   addEventListener('pointercancel', fin, true)
 }
-const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado, frase, orar, verOpciones, responder, amar, abrirPasaje, abrirLectura, abrirJuego, irA }) {
+export const Globo = memo(function Globo({ m, abre, autor, mas, retrato, llega, quien, amor, orado, frase, orar, verOpciones, responder, amar, abrirPasaje, abrirLectura, abrirJuego, irA }) {
   const conTarjeta = refValida(m.ref)
   const el = useRef(null)
   const g = useRef({ toque: 0 })
@@ -553,7 +688,7 @@ const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado,
   const sentido = m.mio ? -1 : 1
 
   const correrse = (x, suave) => {
-    el.current.style.transition = suave ? 'translate .22s cubic-bezier(.2, .85, .25, 1)' : 'none'
+    el.current.style.transition = suave ? 'translate var(--medio) var(--curva)' : 'none'
     el.current.style.translate = x ? `${x * sentido}px` : ''
     el.current.toggleAttribute('data-listo', x >= LLEGA)
   }
@@ -617,9 +752,10 @@ const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado,
       <div ref={el} className="globo" data-sticker={(!conTarjeta && !m.oracion && stickerDe(m.texto)) || undefined} data-suelto={(conTarjeta && !m.lectura && !(m.oracion > 0)) || undefined} data-hoy={m.hoy || undefined} data-oracion={m.oracion > 0 || undefined} onPointerDown={abajo} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}
         onContextMenu={(e) => { if (e.nativeEvent.pointerType !== 'mouse' && matchMedia('(hover: none)').matches) e.preventDefault() }}
         onMouseDown={(e) => e.detail > 1 && e.preventDefault()} onDragStart={(e) => e.preventDefault()}>
+        {autor && <strong className="escribe" style={{ '--quien': burbujaDe(m.de.usuario, m.de.color) }}>{autor}</strong>}
         {m.responde && (
           <button className="citado" onClick={() => irA(m.responde.id)}>
-            <strong>{m.responde.mio ? 'Tú' : quien}</strong><span>{resumen(m.responde)}</span>
+            <strong>{m.responde.mio ? 'Tú' : m.responde.quien ?? quien}</strong><span>{resumen(m.responde)}</span>
           </button>
         )}
         {m.hoy && <span className="de-hoy">{m.mio ? 'Respondiste a su historia' : 'Respondió a tu historia'}</span>}
@@ -641,10 +777,11 @@ const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado,
         {m.oracion > 0 && (orado ? <span className="orando"><span aria-hidden="true">🙏</span> {m.mio ? `${primerNombre(quien)} está orando por ti` : 'Estás orando por esto'}</span>
           : m.mio ? <span className="orando">Le llegó como pedido de oración</span>
             : <button className="ore" onClick={() => orar(m.id)}><span aria-hidden="true">🙏</span> Estoy orando</button>)}
-        {amor && <span className="amor" role="img" aria-label={amor.mio && amor.suyo ? 'Corazón de los dos' : amor.mio ? 'Tu corazón' : `Corazón de ${quien}`}><Corazon lleno />{amor.mio && amor.suyo && 2}</span>}
+        {amor && <span className="amor" role="img" aria-label={amor.n ? `${amor.n} ${amor.n > 1 ? 'corazones' : 'corazón'}` : amor.mio && amor.suyo ? 'Corazón de los dos' : amor.mio ? 'Tu corazón' : `Corazón de ${quien}`}><Corazon lleno />{amor.n ? amor.n > 1 && amor.n : amor.mio && amor.suyo && 2}</span>}
         <span className="gestos">
           <button aria-label="Responder" onClick={() => responder(m)}><Responder /></button>
           <button aria-label="Corazón" aria-pressed={!!amor?.mio} onClick={() => amar(m)}><Corazon lleno={!!amor?.mio} /></button>
+          {mas && <button aria-label="Más opciones de este mensaje" onClick={() => verOpciones(m)}><Puntos /></button>}
         </span>
       </div>
     </li>
@@ -652,10 +789,10 @@ const Globo = memo(function Globo({ m, abre, retrato, llega, quien, amor, orado,
 })
 
 // Entre dos mensajes pasó más de una hora (o es el primero): va la hora y empieza otro grupo.
-const pausa = (antes, m) => !antes || m.t - antes.t > 3600
+export const pausa = (antes, m) => !antes || m.t - antes.t > 3600
 
 // Lo que acaba de mandar, mientras viaja. Mismo globo que cuando llega, para que no salte al confirmarse.
-function Saliente({ s, abre, quien, reintentar, editar, quitar }) {
+export function Saliente({ s, abre, quien, reintentar, editar, quitar }) {
   const gesto = stickerDe(s.texto)
   return (
     <li data-mio data-abre={abre || undefined} data-llega>
@@ -673,7 +810,7 @@ function Saliente({ s, abre, quien, reintentar, editar, quitar }) {
   )
 }
 
-function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, verAyuda, irAPasajes, abrirHoja }) {
+function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, verAyuda, abrirHoja }) {
   const { yo, lecturas } = useCuenta()
   const lectura = lecturas.find((l) => l.usuario === con)
   const [previa] = useState(() => charlas.get(con))
@@ -682,10 +819,12 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
   const [bloqueado, setBloqueado] = useState(false)
   const [leyo, setLeyo] = useState(0) // hasta cuál de los míos leyó
   const [escribe, setEscribe] = useState(false)
-  const [mande, setMande] = useState(false)
+  const [mande, setMande] = useState(false) // un mensaje o la invitación
+  const oferta = useOferta(mande)
   const avisado = useRef(0) // cuándo se le dijo que estoy escribiendo
-  const { avisosNo } = useGuardado()
   const [estado, setEstado] = useState(previa?.estado ?? null)
+  const [nota, setNota] = useState(null) // quién dice ser quien me invitó
+  const [otraVez, setOtraVez] = useState(false) // ya se puede mandar la segunda invitación
   const [opciones, setOpciones] = useState(false)
   const [apretado, setApretado] = useState(null)
   const puede = estado === 'amigos' && !bloqueado
@@ -770,6 +909,8 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       setEscribe(!!r.escribe)
       if (r.escribe) movido.current = Date.now()
       setEstado(r.estado)
+      setOtraVez(!!r.otraVez)
+      setNota(r.nota ?? null)
       setError(null)
       // Si mientras tanto se trajeron anteriores, esta respuesta no los incluye.
       if (tramo === primero.current) ponerEstado(r, vuelta)
@@ -896,8 +1037,10 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       refrescar()
       if (irse) volver()
       else await traer()
+      return true
     } catch (x) { setError(x.message) }
   }
+  const invitar = async (nota) => { if (await hacer('invitar', { nota })()) setMande(true) }
   // Los globos reciben siempre las mismas funciones: escribir una letra no vuelve a armar toda la conversación.
   const vivas = useRef({})
   vivas.current = {
@@ -921,7 +1064,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       <header>
         <button className="icono atras" aria-label="Volver a Mensajes" onClick={volver}><Flecha arriba /></button>
         <button className="quien" disabled={!persona} onClick={() => verPersona(persona)} aria-label={`Ver el perfil de ${persona?.nombre ?? con}`}><Retrato persona={persona ?? { usuario: con, nombre: con }} medida={36} /></button>
-        <h1>{persona?.nombre ?? `@${con}`}<small role="status">{escribe ? <span className="escribiendo">escribiendo…</span> : `@${con}`}</small></h1>
+        <h1 tabIndex={-1}>{persona?.nombre ?? `@${con}`}<small role="status">{escribe ? <span className="escribiendo">escribiendo…</span> : `@${con}`}</small></h1>
         <button className="icono" aria-label="Más opciones" aria-haspopup="dialog" onClick={() => setOpciones(true)}><Puntos /></button>
       </header>
       {lectura && (
@@ -932,7 +1075,17 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       </div>
       <ul ref={lista} className="hilo" aria-live="polite" onScroll={({ currentTarget: l }) => { alFinal.current = l.scrollHeight - l.scrollTop - l.clientHeight < 40 }}>
         {!estado && !error && !mensajes.length && <Espera forma="globos" />}
-        {estado === 'amigos' && !mensajes.length && !salientes.length && <li className="vacio">Ya pueden escribirse. Cuéntale qué estás leyendo, o toca + para leer algo juntos.</li>}
+        {estado === 'amigos' && !mensajes.length && !salientes.length && (
+          <li className="vacio">
+            Ya pueden escribirse. ¿Cómo empezar?
+            {puede && (!texto || PRIMERAS.includes(texto)) && (
+              <div className="sugeridas" role="group" aria-label="Para empezar">
+                {PRIMERAS.map((t) => <button key={t} onClick={() => { setTexto(t); seguir() }}>{t}</button>)}
+                <button onClick={() => abrirHoja({ tipo: 'planes', con, nombre: persona.nombre })}>Leamos algo juntos</button>
+              </div>
+            )}
+          </li>
+        )}
         {hayMas && mensajes.length > 0 && <li className="anteriores"><button className="boton claro" disabled={trayendo} onClick={anteriores}>{trayendo ? 'Trayendo…' : 'Ver mensajes anteriores'}</button></li>}
         {mensajes.map((m, i) => {
           const hora = pausa(mensajes[i - 1], m)
@@ -952,27 +1105,40 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           </Fragment>
         ))}
         {salientes.some((s) => s.espero && ['espera', 'enviando'].includes(s.estado)) && <li className="visto" role="status">Sin enviar. Sale solo cuando haya conexión</li>}
-        {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo. Tócalo dos veces para ponerle un corazón, o mantenlo apretado para ver más.</li>}
+        {!gestos && puede && mensajes.length > 0 && <li className="vacio">Desliza un mensaje para responderlo o tócalo dos veces para ponerle un corazón.</li>}
       </ul>
       <div className="pie">
       {error && <p className="error" role="alert">{error}</p>}
       {alerta && <p className="alerta con-boton"><span>Si tú o tu amigo están en peligro, no lo lleven solos.</span><button className="enlace" onClick={verAyuda}>Ver ayuda</button></p>}
       {bloqueado && <div className="umbral"><p>Bloqueaste a esta persona.</p><button className="boton claro" onClick={hacer('bloquear', { valor: false })}>Desbloquear</button></div>}
       {!bloqueado && estado === 'recibida' && (
-        <div className="umbral">
-          <p><strong>¿Conoces a @{con}?</strong> Si aceptas, podrán escribirse y verá tu foto y tu bio. Si rechazas, no se entera.</p>
-          <div className="botones">
+        <>
+          <Invitacion grande de={con} color={persona.color} cara={<Retrato persona={persona} medida={84} />} titulo={persona.nombre} bajo={`@${con} te invita a conectar`} nota={nota}>
             <button className="boton" onClick={hacer('aceptar')}>Aceptar</button>
             <button className="boton claro" onClick={hacer('ocultar', {}, true)}>Rechazar</button>
-            <button className="boton claro" onClick={hacer('bloquear', { valor: true }, true)}>Bloquear</button>
+          </Invitacion>
+          <div className="bajo-invitacion">
+            <p className="menor">Acepta solo si conoces a esta persona: podrán escribirse y verá tu foto y tu bio. Si rechazas, no se entera.</p>
+            <button className="suave" onClick={hacer('bloquear', { valor: true }, true)}>Bloquear</button>
           </div>
+        </>
+      )}
+      {!bloqueado && estado === 'enviada' && (
+        <div className="umbral">
+          <p>Le enviaste una invitación. Podrán escribirse cuando te acepte.{otraVez && ' Puedes enviársela una vez más.'}</p>
+          {/* Con mensajes suyos ya fueron amigos: no hay invitación que cancelar. */}
+          {otraVez && <Presentarse invitar={invitar} boton="Enviar otra vez" />}
+          {(otraVez || !mensajes.some((m) => !m.mio)) && (
+            <div className="botones">
+              <button className="boton claro" onClick={hacer('cancelarInvitacion', {}, true)}>Cancelar invitación</button>
+            </div>
+          )}
         </div>
       )}
-      {!bloqueado && estado === 'enviada' && <div className="umbral"><p>Le llegó tu pasaje. Podrán escribirse cuando te acepte.</p></div>}
       {!bloqueado && estado === 'nueva' && (
-        <div className="umbral"><p>La primera vez se empieza con un pasaje. Elige uno, toca Compartir y escribe @{con}.</p><button className="boton" onClick={irAPasajes}>Elegir un pasaje</button></div>
+        <div className="umbral"><p>Para escribirse, primero envíale una invitación. Hazlo solo si conoces a esta persona.</p><Presentarse invitar={invitar} /></div>
       )}
-      {mande && puede && !texto && !aQuien && !avisosNo && <OfrecerAvisos nombre={primerNombre(persona.nombre)} />}
+      {!bloqueado && !texto && !aQuien && (estado === 'amigos' || estado === 'enviada') && <OfrecerAvisos oferta={oferta} nombre={primerNombre(persona.nombre)} />}
       {pedido && (
         <div className="rapidas" role="group" onMouseDown={sinSoltar} aria-label="Responder al pedido de oración">
           {!oro && pedido !== final && <button className="fuerte" onClick={() => orar(pedido.id)}>🙏 Estoy orando</button>}
@@ -1011,7 +1177,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
           responder={() => { setApretado(null); requestAnimationFrame(() => responder(apretado)) }} amar={() => { setApretado(null); amar(apretado) }} />
       )}
       {opciones && (
-        <HojaOpciones {...{ con, bloqueado, verAyuda }} cerrar={() => setOpciones(false)} salir={volver}
+        <HojaOpciones {...{ con, bloqueado, verAyuda }} amigos={estado === 'amigos'} cerrar={() => setOpciones(false)} salir={volver}
           verPerfil={persona && (() => verPersona(persona))} hayMensajes={mensajes.length > 0} />
       )}
     </main>
@@ -1019,7 +1185,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
 }
 
 // Al mantener apretado un mensaje.
-function HojaMensaje({ m, frase, amado, puede, responder, amar, cerrar }) {
+export function HojaMensaje({ m, frase, amado, puede, responder, amar, denunciar, cerrar }) {
   const [aviso, setAviso] = useState(null)
   const texto = [frase, !juegoDe(m.texto) && m.texto].filter(Boolean).join('\n')
   const copiar = async () => {
@@ -1032,6 +1198,7 @@ function HojaMensaje({ m, frase, amado, puede, responder, amar, cerrar }) {
         {puede && <li><button onClick={responder}>Responder</button></li>}
         {puede && <li><button onClick={amar}>{amado ? 'Quitar mi corazón' : 'Ponerle un corazón'}</button></li>}
         {texto && <li><button onClick={copiar}>Copiar texto</button></li>}
+        {denunciar && <li><button className="grave" onClick={denunciar}>Denunciar</button></li>}
       </ul>
       {aviso && <p className="error" role="alert">{aviso}</p>}
     </Hoja>
@@ -1040,7 +1207,22 @@ function HojaMensaje({ m, frase, amado, puede, responder, amar, cerrar }) {
 
 const MOTIVOS = [['acoso', 'Me molesta, me amenaza o insiste'], ['sexual', 'Me pide o me manda algo sexual'], ['suplantacion', 'Se hace pasar por otra persona'], ['otro', 'Otra cosa']]
 
-function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar, salir }) {
+export function FormDenuncia({ denuncia, volver, children }) {
+  return (
+    <form className="formulario" onSubmit={denuncia.enviar}>
+      <fieldset className="ajuste">
+        <legend>¿Qué pasó?</legend>
+        <div className="grupo">{MOTIVOS.map(([id, t]) => <label key={id} className="renglon"><span>{t}</span><input type="radio" name="motivo" value={id} required /></label>)}</div>
+      </fieldset>
+      <label>Si quieres, cuéntanos más<textarea name="detalle" rows="2" maxLength="500" /></label>
+      <p className="menor">{children}</p>
+      {denuncia.error}
+      <div className="botones"><button className="boton peligro" disabled={denuncia.ocupado}>Denunciar</button><button type="button" className="boton claro" onClick={volver}>Volver</button></div>
+    </form>
+  )
+}
+
+function HojaOpciones({ con, bloqueado, amigos, verPerfil, verAyuda, hayMensajes, cerrar, salir }) {
   const [paso, setPaso] = useState(null)
   const [error, setError] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -1059,11 +1241,12 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
     setPaso('denunciado')
   })
   return (
-    <Hoja titulo={paso === 'denunciar' ? `Denunciar a @${con}` : `@${con}`} cerrar={paso === 'denunciado' ? irse : cerrar}>
+    <Hoja titulo={paso === 'denunciar' ? `Denunciar a @${con}` : `@${con}`} cerrar={paso === 'denunciado' ? irse : cerrar} atras={paso && paso !== 'denunciado' && (() => setPaso(null))}>
       {!paso && (
         <ul className="opciones">
           {verPerfil && <li><button onClick={luego(verPerfil)}>Ver perfil</button></li>}
           {hayMensajes && <li><button onClick={() => setPaso('quitar')}>Quitar conversación</button></li>}
+          {amigos && !bloqueado && <li><button onClick={() => setPaso('amigo')}>Quitar de mis amigos</button></li>}
           <li><button className={bloqueado ? undefined : 'grave'} disabled={ocupado} onClick={bloqueado ? hacer('bloquear', { valor: false }, irse) : () => setPaso('bloquear')}>{bloqueado ? 'Desbloquear' : 'Bloquear'}</button></li>
           <li><button className="grave" onClick={() => setPaso('denunciar')}>Denunciar</button></li>
         </ul>
@@ -1074,6 +1257,12 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
           <div className="botones"><button className="boton" disabled={ocupado} onClick={hacer('ocultar', {}, irse)}>Quitar</button><button className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
         </>
       )}
+      {paso === 'amigo' && (
+        <>
+          <p>Ya no podrán escribirse ni ver sus historias y guardados, y la conversación sale de tu lista. No le avisamos. Si cambias de idea, busca su usuario y acéptalo.</p>
+          <div className="botones"><button className="boton" disabled={ocupado} onClick={hacer('quitarAmigo', {}, irse)}>Quitar</button><button className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
+        </>
+      )}
       {paso === 'bloquear' && (
         <>
           <p>No podrá escribirte ni ver tu foto y tu bio, y la conversación sale de tu lista. Puedes deshacerlo en Mi perfil, Cuenta y avisos.</p>
@@ -1081,16 +1270,7 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
         </>
       )}
       {paso === 'denunciar' && (
-        <form className="formulario" onSubmit={denuncia.enviar}>
-          <fieldset>
-            <legend>¿Qué pasó?</legend>
-            {MOTIVOS.map(([id, t]) => <label key={id} className="opcion"><input type="radio" name="motivo" value={id} required /><span>{t}</span></label>)}
-          </fieldset>
-          <label>Si quieres, cuéntanos más<textarea name="detalle" rows="2" maxLength="500" /></label>
-          <p className="menor">También se bloquea, y no le avisamos. Quien administra Rollo Biblia recibe tu denuncia con una copia de los últimos mensajes entre ustedes. Se borra a los 90 días.</p>
-          {denuncia.error}
-          <div className="botones"><button className="boton peligro" disabled={denuncia.ocupado}>Denunciar</button><button type="button" className="boton claro" onClick={() => setPaso(null)}>Volver</button></div>
-        </form>
+        <FormDenuncia denuncia={denuncia} volver={() => setPaso(null)}>También se bloquea, y no le avisamos. Quien administra Rollo Biblia recibe tu denuncia con una copia de los últimos mensajes entre ustedes. Se borra a los 90 días.</FormDenuncia>
       )}
       {paso === 'denunciado' && (
         <>
@@ -1104,55 +1284,46 @@ function HojaOpciones({ con, bloqueado, verPerfil, verAyuda, hayMensajes, cerrar
   )
 }
 
-// En la hoja de compartir: a quiénes, y con qué palabras.
-export function EnviarAmigo({ refe, vista, irAMensajes, aHistoria, avisar, cerrar }) {
-  const { yo, chats } = useCuenta()
+// En la hoja de compartir: a qué amigos, y con qué palabras.
+export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar, children }) {
+  const { yo, chats, grupos } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
+  const destinos = [...amigos, ...grupos?.filter((g) => g.estado === 'dentro').map((g) => ({ ...g, usuario: claveDe(g.id), grupo: true })) ?? []]
   const [elegidos, setElegidos] = useState([])
-  const [nuevo, setNuevo] = useState(false)
-  const conNuevo = nuevo || (chats && !amigos.length)
-  const envio = useEnvio(async ({ otro, texto = '' }) => {
-    const alguien = conNuevo && otro?.trim()
-    if (!elegidos.length && !alguien) throw new Error('Elige a quién enviárselo')
+  const envio = useEnvio(async ({ texto = '' }) => {
+    if (!elegidos.length) throw new Error('Elige a quién enviárselo')
     const receta = aReceta(refe, vista, leer().version)
     const faltan = []
     let error
     for (const con of elegidos) {
-      try { await pedir('enviar', { con, ref: refe, texto, vista: receta }) } catch (x) { faltan.push(con); error = x }
+      try { await enviarA(con, { ref: refe, texto, vista: receta }) } catch (x) { faltan.push(con); error = x }
     }
     // Lo que ya salió no se repite si hay que volver a intentar.
     setElegidos(faltan)
     if (error) throw new Error(`${elegidos.length > faltan.length ? 'A algunos les llegó. ' : ''}${error.message}`)
-    const yaAmigo = alguien && amigos.some((c) => c.usuario === alguien.toLowerCase().replace(/^@/, ''))
-    if (alguien) await pedir('enviar', { con: alguien, ref: refe, texto: '', vista: receta })
     refrescar()
-    avisar(alguien && !yaAmigo ? 'Enviado. Podrán escribirse cuando te acepte' : elegidos.length > 1 ? `Enviado a ${elegidos.length} amigos` : 'Enviado')
+    avisar(elegidos.length > 1 ? `Enviado a ${elegidos.length} ${elegidos.some((u) => u[0] === '#') ? 'chats' : 'amigos'}` : 'Enviado')
     despedir(cerrar)
   })
-  if (!yo) return <button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo Biblia</button>
+  if (!yo) return <><button className="boton" onClick={irAMensajes}>Enviar a un amigo en Rollo Biblia</button><div className="grupo">{children}</div></>
   const alternar = (u) => setElegidos((l) => (l.includes(u) ? l.filter((x) => x !== u) : l.length < 20 ? [...l, u] : l))
   return (
     <form className="formulario" onSubmit={envio.enviar}>
-      {!!amigos.length && (
+      {!!destinos.length && (
         <div className="caras" role="group" aria-label="Enviar a">
-          {amigos.map((c) => (
+          {destinos.map((c) => (
             <button type="button" key={c.usuario} aria-pressed={elegidos.includes(c.usuario)} onClick={() => alternar(c.usuario)}>
-              <Retrato persona={c} medida={62} /><span>{primerNombre(c.nombre)}</span>
+              {c.grupo ? <CaraGrupo id={c.id} medida={62} /> : <Retrato persona={c} medida={62} />}<span>{c.grupo ? c.nombre : primerNombre(c.nombre)}</span>
             </button>
           ))}
-          <button type="button" aria-pressed={nuevo} onClick={() => setNuevo(!nuevo)}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Alguien más</span></button>
+          <button type="button" onClick={invitar}><span className="retrato mas" style={{ '--medida': '62px' }} aria-hidden="true">+</span><span>Invitar</span></button>
         </div>
       )}
-      {conNuevo && (
-        <>
-          <label>Usuario de tu amigo<input name="otro" maxLength="21" autoCapitalize="none" autoCorrect="off" spellCheck="false" autoComplete="off" /></label>
-          <p className="menor">La primera vez le llega solo el pasaje. Cuando te acepte, podrán escribirse.</p>
-        </>
-      )}
+      {chats && !destinos.length && <><p className="menor">Aquí van a aparecer tus amigos, para enviarles pasajes.</p><button type="button" className="boton" onClick={invitar}>Invitar a un amigo</button></>}
       {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>}
       {envio.error}
-      {(elegidos.length > 0 || conNuevo) && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
-      {!!amigos.length && !elegidos.length && !nuevo && <button type="button" className="boton claro" onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</button>}
+      {elegidos.length > 0 && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
+      {!elegidos.length && <div className="grupo">{!!amigos.length && <Fila type="button" icono={<Mas />} onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</Fila>}{children}</div>}
     </form>
   )
 }

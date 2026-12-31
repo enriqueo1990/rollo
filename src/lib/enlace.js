@@ -2,7 +2,8 @@
 //   /p/PSA.23.1/nbv/?de=ana   pasajes de los temas, muy conocidos y citas: tienen página propia con vista previa (scripts/paginas.mjs)
 //   /#p=GEN.5.1&v=nbv&de=ana  cualquier otro versículo
 //   /#de=ana                  invitación; sin cuenta es la portada
-// "de" solo dice quién lo comparte: no da ningún permiso, y cualquiera podría escribirlo a mano.
+//   /#de=ana&k=…              el QR que ana muestra en persona: conecta sin esperar, y dura minutos
+// "de" solo dice quién lo comparte: no da ningún permiso, y cualquiera podría escribirlo a mano. "k" sí: por eso va solo en el QR.
 import { refValida } from './ref.js'
 import { esRemota } from './biblia.js'
 import { TEMAS, PRIMERO } from '../datos/temas.js'
@@ -27,11 +28,14 @@ export function enlaceA(ref, version, de, base = location.origin, paginas = !imp
 
 export const invitacionDe = (usuario, base = location.origin) => `${base}/${usuario ? `#de=${usuario}` : ''}`
 
+export const codigoDe = (usuario, codigo, base = location.origin) => `${invitacionDe(usuario, base)}&k=${codigo}`
+
 export function leerEnlace(hash) {
   const d = new URLSearchParams(hash.slice(1))
   const [ref, version, de] = [d.get('p'), d.get('v'), d.get('de')]
   const quien = USUARIO.test(de ?? '') ? de : undefined
-  if (ref === null) return quien ? { de: quien } : null
+  const k = d.get('k')
+  if (ref === null) return quien ? { de: quien, ...(/^[\w-]{22}$/.test(k ?? '') && { codigo: k }) } : null
   if (!refValida(ref)) return null
   return { ref, version: /^[a-z0-9]{2,10}$/.test(version ?? '') ? version : undefined, de: quien }
 }

@@ -1,0 +1,120 @@
+<!doctype html>
+<!-- «Rollo con amigos». cuadro(t) dibuja el segundo t completo, sin depender del anterior.
+     Todo está en listas, con su tiempo en segundos: F fondos, X textos, N números de paso, O ovejas, C grabaciones.
+     El dedo sale de los toques que anotó grabar.cjs. El dibujo de Rulo y la letra los pone render.cjs. -->
+<html lang="es"><meta charset="utf-8"><style>
+/*FACES*/
+*{box-sizing:border-box;transition:none!important}
+body{margin:0;background:#000}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Alegreya Sans';font-weight:800}
+#v>*{position:absolute}
+.bg{inset:0}.bg svg{position:absolute;left:0;bottom:0;width:1080px}
+#txt{left:0;top:0;width:1080px;text-align:center;line-height:1.02;letter-spacing:-.01em}
+.l{display:block;white-space:nowrap}.w{display:inline-block;margin:0 .13em}
+#num{left:485px;top:112px;width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font-size:74px;padding-bottom:6px}
+#cita{left:140px;width:800px;top:560px;border-radius:44px;background:#0c2238;color:#fff6e3;padding:38px 30px 44px;text-align:center;font-size:76px;line-height:1.05}
+#cita small{display:block;font-size:40px;color:#ffc64a;margin-top:12px;font-weight:700}
+#tf{left:230px;width:620px;height:1342px;border-radius:78px;background:#0c2238;padding:15px;box-shadow:0 30px 70px rgb(6 20 32/.32)}
+#tf div{width:590px;height:1312px;border-radius:64px;overflow:hidden;position:relative;background:#fff}
+#tf img{position:absolute;left:0;top:0;width:590px;height:1312px;object-fit:cover}
+#dedo{width:96px;height:96px;border-radius:50%;background:rgb(255 255 255/.6);border:5px solid #fff;box-shadow:0 6px 24px rgb(0 0 0/.4);margin:-48px 0 0 -48px}
+#onda{width:120px;height:120px;border-radius:50%;border:8px solid #ffc64a;margin:-60px 0 0 -60px}
+#suelo{left:0;bottom:0;width:1080px}
+.oveja{transform-origin:50% 95%}
+#url{left:120px;width:840px;height:170px;border-radius:85px;background:#0c2238;color:#fff6e3;font-size:108px;display:grid;place-items:center;padding-bottom:12px;top:640px}
+#gratis{left:0;width:1080px;top:842px;text-align:center;font-size:52px;font-weight:700;color:#0c2238}
+#pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:27px;color:#0c2238;top:1836px}
+.papel{width:22px;height:34px;border-radius:5px}
+</style><div id="v"></div>
+<template id="t"><style>*{transition:none!important}svg{overflow:visible;display:block;width:100%;height:100%}#tel{display:none}
+/*RULO_CSS*/
+.salta #todo,.salta #sombra,.salta #brazo-i,.salta #brazo-d,.salta #copete{animation-duration:1s}</style><!--RULO--></template>
+<script>
+const V=document.querySelector('#v');
+const el=(c,h='')=>{const e=document.createElement('div');if(c[0]==='#')e.id=c.slice(1);else e.className=c;e.innerHTML=h;V.append(e);return e};
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),p=(t,a,d)=>cl((t-a)/d);
+const out=x=>1-(1-x)**4,io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,back=x=>x<=0?0:x>=1?1:1+2.9*(x-1)**3+1.9*(x-1)**2;
+const azar=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+const Y='#ffc64a',T='#0c2238';
+// fondo: [desde, campo, tinta, loma de atrás, suelo]
+const F=[[0,'#0c4a63','#f0fafa','#11607f','#062c3d'],[4,Y,T,'#ffd77c','#e2a52e'],[8,'#a8dbf7','#08263f','#cdeafb','#3b8fd4'],[13,'#ffb59f','#3f0f20','#ffcdb4','#ee5f78'],[22,'#cbdc9f','#1b290d','#dfeabf','#6d9138'],
+[28,'#5d2b89','#f9efff','#7139a3','#a75fda'],[34,'#f7c948','#2e1c00','#fbdc82','#e88b0c'],[42,'#211f5c','#eeedff','#2c2a74','#5551c9'],[48,'#0f5240','#e6fbf1','#16694f','#2eaa80'],[52,Y,T,'#ffd77c','#e2a52e']];
+// textos: [desde, hasta, altura, tamaño, líneas, cada cuánto entra una palabra]
+const X=[[-1,2,250,150,'¿Lees la Biblia|sin compañía?',.12],[2,3.9,250,150,'Se puede.|Pero…',.35],[4.1,6.4,250,150,'¡Con amigos|es otra cosa!',.12],[6.5,8,250,150,'Mira qué|fácil.',.14],
+[8.2,12.9,240,100,'Crea tu cuenta.|Es gratis.',.12],[13.2,17.9,240,100,'Invita a un amigo:|enlace o código.',.1],[18,21.9,240,100,'Te pide conectar|y lo aceptas.',.1],
+[22.2,27.9,240,100,'Mándale un pasaje|con tu mensaje.',.1],[28.2,33.9,240,100,'Mira su historia|y reacciona.',.1],
+[34.2,37.9,240,100,'Elijan un libro|para leer juntos.',.1],[38,41.9,240,100,'Y cuéntense|qué les quedó.',.12],[42.2,47.9,240,100,'Oren el uno|por el otro.',.12],
+[48.2,51.9,300,136,'Consejo de Rulo:|acepta solo a|quien conoces.',.1],[52.2,54.9,250,150,'¿Con quién|vas a leer?',.12],[55,61,250,150,'Mándale|este video.',.14]];
+// pasos: [desde, hasta, número]
+const N=[[8.1,12.9,1],[13.1,21.9,2],[22.1,27.9,3],[28.1,33.9,4],[34.1,41.9,5],[42.1,47.9,6]];
+// ovejas: color de la lana y del rulo; después [desde, gesto, x del centro, y de los pies, escala]. Fuera de la pantalla: x negativa o de más de 1080.
+const O=[
+ {lana:'#fff6e3',rulo:'#e2a52e',m:[[0,'lee',540,1700,1.9],[2,'triste',540,1700,1.9],[4,'celebra',540,1740,1.6],[6.5,'guina',540,1740,1.6],[8,'saluda',122,1735,.86],[13,'saluda',122,1735,.86],[17,'salta',122,1735,.86],[19.1,'celebra',122,1735,.86],[22,'lee',122,1735,.86],[26.1,'salta',122,1735,.86],[28,'picara',122,1735,.86],[31.4,'celebra',122,1735,.86],[34,'lee',122,1735,.86],[38,'amen',122,1735,.86],[42,'ora',122,1735,.86],[46.3,'abraza',122,1735,.86],[48,'guina',540,1735,1.75],[52,'picara',540,1740,1.6],[55,'celebra',540,1740,1.6]]},
+ {lana:'#ffe3d6',rulo:'#e8385f',m:[[0,'',-300,1735,1.25],[4,'salta',205,1735,1.25],[6.5,'saluda',205,1735,1.25],[8,'',-300,1735,.8],[8.5,'',1300,1735,.8],[18,'saluda',966,1700,.8],[19.1,'celebra',966,1700,.8],[22,'',966,1700,.8],[26.1,'abraza',966,1700,.8],[28,'saluda',966,1700,.8],[31.4,'gracias2',966,1700,.8],[34,'lee',966,1700,.8],[38,'celebra',966,1700,.8],[42,'triste',966,1700,.8],[44.6,'ora',966,1700,.8],[46.3,'abraza',966,1700,.8],[48,'',1300,1700,.8],[50,'',-300,1735,1.25],[52,'saluda',205,1735,1.25],[55,'celebra',205,1735,1.25]]},
+ {lana:'#dff3f4',rulo:'#1f9cba',m:[[0,'',1400,1735,1.25],[4.15,'salta',875,1735,1.25],[6.5,'saluda',875,1735,1.25],[8,'',1400,1735,1.25],[52,'saluda',875,1735,1.25],[55,'salta',875,1735,1.25]]}];
+// grabaciones: [desde, carpeta]
+const C=[[8,'cuenta'],[13,'invitar'],[18,'aceptar'],[22,'enviar'],[28,'hoy'],[34,'juntos'],[38,'leido'],[42,'orar']],LARGO={cuenta:150,invitar:150,aceptar:120,enviar:180,hoy:180,juntos:120,leido:120,orar:180};
+
+const loma=(c,h,k)=>`<svg viewBox="0 0 1080 ${h}" height="${h}" style="display:block"><path fill="${c}" d="M0 ${k?90:150}C220 ${k?0:20} 420 ${k?20:60} 620 ${k?80:130}S 960 ${k?130:170} 1080 ${k?50:40}V${h}H0Z"/></svg>`;
+const bgs=F.map(f=>{const e=el('bg',loma(f[3],720,0));e.style.background=f[1];return e});
+{let s='';for(let i=0;i<70;i++)if(azar(i+99)>.42||azar(i+99)<.08)s+=`<circle cx="${azar(i)*1080}" cy="${azar(i+99)*1150}" r="${2+azar(i+50)*4}" fill="#fff" opacity="${.3+azar(i+9)*.6}"/>`;bgs[7].insertAdjacentHTML('beforeend',`<svg viewBox="0 0 1080 1920" height="1920">${s}</svg>`)}
+const suelo=el('#suelo'),tf=el('#tf','<div><img id="A"><img id="B"></div>'),onda=el('#onda'),dedo=el('#dedo');
+const S=F.map(f=>{const e=document.createElement('div');e.style.cssText='position:absolute;left:0;bottom:0;height:260px;width:1080px';e.innerHTML=loma(f[4],260,1);suelo.append(e);return e});
+// Cada oveja vive en su propia raíz: el dibujo usa ids y así no se pisan.
+function oveja(o){const e=el('oveja'),r=e.attachShadow({mode:'open'});r.append(document.querySelector('#t').content.cloneNode(true));const $=s=>r.querySelector(s);
+  {/*RULO_JS*/}
+  $('#rulo').querySelectorAll('[fill="#fff6e3"]').forEach(x=>{if(['lana-cuerpo','lana-cabeza'].includes(x.id)||x.parentNode.id==='copete')x.setAttribute('fill',o.lana)});
+  $('#echada circle').setAttribute('fill',o.lana);$('#espiral').setAttribute('stroke',o.rulo);
+  return{...o,e,r,svg:$('#rulo')}}
+const rebano=[O[1],O[2],O[0]].map(oveja);
+const papeles=Array.from({length:70},(_,i)=>{const e=el('papel');e.style.background=['#ff8a5c','#2aa9c9','#fff6e3','#e8385f','#0b5673'][i%5];return e});
+const cita=el('#cita','«Más vale dos|que uno»<small>Eclesiastés 4:9</small>'.replace('|','<br>'));
+const url=el('#url','rollobiblia.com'),gratis=el('#gratis','Gratis y sin anuncios'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
+const num=el('#num'),txt=el('#txt');
+const ult=(L,t)=>{let i=0;while(i+1<L.length&&t>=L[i+1][0])i++;return i};
+const TOQUES=/*TOQUES*/;const TOQ=[];let verA='',verB='';
+for(const [a,c] of C)for(const q of TOQUES[c])TOQ.push({t:a+q.t,x:q.x,y:q.y});
+
+async function cuadro(t){
+  const fi=ult(F,t),s=out(p(t,F[fi][0],.42)),tinta=F[fi][2];
+  bgs.forEach((e,i)=>{e.style.display=i===fi||(i===fi-1&&s<1)?'':'none';e.style.transform=i===fi&&fi?`translateY(${(1-s)*1920}px)`:i===fi-1?`translateY(${-s*500}px)`:''});
+  S.forEach((e,i)=>{e.style.display=i===fi||(i===fi-1&&s<1)?'':'none';e.style.transform=i===fi&&fi?`translateY(${(1-s)*300}px)`:''});
+  // textos y número del paso
+  const x=X.find(x=>t>=x[0]&&t<x[1]);let h='';
+  if(x){let n=0;const fin=x[1]-t;h=x[4].split('|').map(l=>`<span class="l">${l.split(' ').map(w=>{const q=x[0]<0?1:back(p(t,x[0]+n++*x[5],.32));return `<span class="w" style="transform:translateY(${(1-q)*70}px) scale(${.6+.4*q}) rotate(${(1-q)*-7}deg);opacity:${cl(q*2)}">${w}</span>`}).join('')}</span>`).join('');
+    const v=fin<.12?fin/.12:1;txt.style.cssText=`top:${x[2]-(1-v)*60}px;font-size:${x[3]}px;color:${tinta};opacity:${v}`}
+  txt.innerHTML=h;
+  const n=N.find(n=>t>=n[0]&&t<n[1]);num.style.display=n?'':'none';if(n){const q=back(p(t,n[0],.4));num.textContent=n[2];num.style.background=tinta;num.style.color=F[fi][1];num.style.transform=`scale(${q*(n[1]-t<.12?(n[1]-t)/.12:1)}) rotate(${(1-q)*-90}deg)`}
+  const cq=back(p(t,4.9,.4)),cs=p(t,6.3,.18);cita.style.cssText=`display:${t>=4.9&&cs<1?'':'none'};transform:scale(${cq*(1-cs)}) rotate(${-2+Math.sin(t*3)}deg)`;
+  // teléfono
+  const enTel=t>=8&&t<48.5;tf.style.display=enTel?'':'none';let px=0,py=0;
+  if(enTel){const sube=t<9?1-out(p(t,8,.6)):t>=48?io(p(t,48,.4)):0;tf.style.top=470+sube*1500+'px';
+    const gol=C.slice(1).map(c=>c[0]).filter(a=>a<=t).pop(),g=gol?Math.sin(p(t,gol,.5)*Math.PI*2)*(1-p(t,gol,.5))*2.2:0;tf.style.transform=`rotate(${g}deg) scale(${1+.01*(1-p(t%1,0,.25))*(t>8.6)})`;
+    const i=ult(C,t),ruta=(c)=>`clips/${c[1]}/${String(cl(Math.floor((t-c[0])*30+.01),0,LARGO[c[1]]-1)).padStart(4,'0')}.jpg`,A=tf.querySelector('#A'),B=tf.querySelector('#B'),a=ruta(C[i]);
+    if(a!==verA){A.src=verA=a;await A.decode()}
+    const q=out(p(t,C[i][0],.42));if(i&&q<1){const b=ruta(C[i-1]);if(b!==verB){B.src=verB=b;await B.decode()}B.style.display='';A.style.transform=`translateY(${(1-q)*1312}px)`;B.style.transform=`translateY(${-q*1312}px)`}else{B.style.display='none';A.style.transform=''}}
+  // el dedo viaja de un toque al siguiente, y deja una onda
+  const PX=q=>[245+590*q.x,485+1312*q.y];let dop=0,de=1,oq=0;
+  if(enTel){const pr=TOQ.filter(q=>q.t<=t+.001).pop(),sg=TOQ.find(q=>q.t>t+.001);
+    if(sg&&sg.t-t<.55){const b=PX(sg),cerca=pr&&sg.t-pr.t<1.2,a=cerca?PX(pr):[b[0]+150,b[1]+230],m=io(p(t,sg.t-(cerca?Math.min(.45,sg.t-pr.t):.55),cerca?Math.min(.4,sg.t-pr.t):.45));px=a[0]+(b[0]-a[0])*m;py=a[1]+(b[1]-a[1])*m;dop=cerca?1:p(t,sg.t-.55,.15);de=1-.25*p(t,sg.t-.1,.1)}
+    else if(pr){[px,py]=PX(pr);dop=1-p(t,pr.t+.35,.2);de=.75+.25*p(t,pr.t+.05,.15)}
+    if(pr&&t-pr.t<.45){oq=(t-pr.t)/.45;const o=PX(pr);onda.style.cssText=`left:${o[0]}px;top:${o[1]}px;transform:scale(${.4+1.3*out(oq)});opacity:${1-oq}`}}
+  if(!oq)onda.style.opacity=0;
+  dedo.style.cssText=`left:${px}px;top:${py}px;opacity:${dop};transform:scale(${de})`;
+  // ovejas
+  for(const o of rebano){const i=ult(o.m,t),r=o.m[i],a=[o.m[i-1]??r].map(a=>(a[2]<-200||a[2]>1280)&&(r[2]<-200||r[2]>1280)?r:a)[0],q=io(p(t,r[0],.5)),E=a[4]+(r[4]-a[4])*q,x=a[2]+(r[2]-a[2])*q,mueve=a[2]!==r[2];
+    const y=a[3]+(r[3]-a[3])*q-(mueve?Math.abs(Math.sin(p(t,r[0],.5)*Math.PI*2))*110:0),est=i&&!mueve&&a[1]!==r[1]?Math.sin(p(t,r[0],.35)*Math.PI)*.09:0;
+    const fuera=x<-200||x>1280;o.e.style.display=fuera?'none':'';if(fuera)continue;
+    o.svg.setAttribute('class',r[1]==='gracias2'?'celebra':r[1]);
+    o.e.style.cssText=`left:${x-200*E}px;top:${y-416*E}px;width:${400*E}px;height:${440*E}px;transform:scale(${1+est*.7},${1-est})`;
+    const des=rebano.indexOf(o)*.17;for(const an of o.r.getAnimations()){an.pause();an.currentTime=t<1.4&&an.animationName==='enrolla'?2000:(t+des)*1000}
+    // cuando están juntas, se miran
+    const mira=(t>=18&&t<48&&r[1]!=='lee')?(o===rebano[2]?1:-1):0;o.r.querySelectorAll('.iris').forEach(k=>k.style.transform=mira&&['saluda','','abraza'].includes(r[1])?`translate(${mira*4.5}px,1px)`:'')}
+  // cierre
+  const uq=back(p(t,56,.4));url.style.cssText=`display:${t>=56?'':'none'};transform:scale(${uq*(1+.025*(1-p(t%1,0,.3))*(t>56.5&&t<59))})`;
+  gratis.style.cssText=`display:${t>=56.5?'':'none'};transform:translateY(${(1-back(p(t,56.5,.35)))*50}px);opacity:${p(t,56.5,.2)}`;
+  pie.style.cssText=`display:${t>=55.4?'':'none'};opacity:${.8*p(t,55.4,.3)}`;
+  papeles.forEach((e,i)=>{const ini=t<20?4:t>=55?55+(i%3)*.12:99,q=t-ini,on=q>0&&(t<8||t>=55);e.style.display=on?'':'none';if(!on)return;const a=-Math.PI*(.12+.76*azar(i)),v=900+1100*azar(i+7),k=(1-Math.exp(-1.7*q))/1.7;
+    e.style.left=540+Math.cos(a)*v*k*1.2+Math.sin(q*3+i)*20+'px';e.style.top=1250+Math.sin(a)*v*k*1.5+210*q*q+'px';e.style.transform=`rotate(${q*(200+300*azar(i+3))}deg) scaleX(${Math.cos(q*7+i)})`});
+}
+</script></html>

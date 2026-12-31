@@ -16,6 +16,25 @@ foreach (correr('SELECT a.*, s.usuario_id FROM avisos a JOIN sesiones s ON s.has
     empujar([$a], ['dia' => true, 'version' => $a['version']], 6 * 3600);
     $n++;
 }
+// Invitaciones que llevan tres días sin respuesta: se recuerdan una vez, todas en un solo aviso. Después de diez ya es tarde.
+$sin = correr('SELECT i.a, COUNT(*) n, SUM(MAX(i.t, COALESCE(i.rechazada + ' . ESPERA . ', 0)) BETWEEN ' . ($ahora - 10 * 86400) . ' AND ' . ($ahora - 3 * 86400) . ') toca FROM invitaciones i JOIN aceptados x ON x.de = i.de AND x.a = i.a JOIN usuarios u ON u.id = i.de
+    WHERE i.recordada = 0 AND NOT (' . rechazada($ahora) . ') AND u.suspendido = 0
+        AND NOT EXISTS (SELECT 1 FROM aceptados y WHERE y.de = i.a AND y.a = i.de)
+        AND NOT EXISTS (SELECT 1 FROM bloqueos b WHERE b.de = i.a AND b.a = i.de)
+    GROUP BY i.a HAVING toca > 0')->fetchAll();
+foreach ($sin as $i) {
+    $zonas = correr('SELECT a.zona FROM avisos a JOIN sesiones s ON s.hash = a.sesion WHERE s.usuario_id = ? AND s.vista > ? ORDER BY a.zona IS NULL LIMIT 1', [$i['a'], $ahora - 86400 * 180])->fetchAll(PDO::FETCH_COLUMN);
+    if (!$zonas) continue;
+    // De 10 a 20 en su hora. Si no se sabe cuál es, cuando es de día desde México hasta España.
+    try { $local = (int) (new DateTimeImmutable("@$ahora"))->setTimezone(new DateTimeZone($zonas[0] ?? 'UTC'))->format('G'); } catch (Throwable) { continue; }
+    if ($zonas[0] ? $local < 10 || $local >= 20 : $local < 16 || $local >= 20) continue;
+    correr('UPDATE invitaciones AS i SET recordada = 1 WHERE i.a = ? AND NOT (' . rechazada($ahora) . ')', [$i['a']]);
+    notificar($i['a'], ['lista' => true] + ($i['n'] > 1
+        ? ['titulo' => "Tienes {$i['n']} invitaciones sin responder", 'texto' => 'Mira quiénes quieren conectar contigo']
+        : ['titulo' => 'Tienes una invitación sin responder', 'texto' => 'Alguien quiere conectar contigo. Mira quién es']));
+}
+// Los códigos para conectar en persona duran minutos.
+correr('DELETE FROM codigos WHERE vence <= ?', [time()]);
 // Denuncias: insiste con los correos que no salieron y borra las de más de 90 días.
 foreach (correr('SELECT * FROM denuncias WHERE avisada = 0 AND t < ?', [time() - 60])->fetchAll() as $d) {
     try { avisarDenuncia($d); } catch (Throwable $x) { error_log("Denuncia {$d['id']} sin avisar: {$x->getMessage()}"); }
