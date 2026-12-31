@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickers de Rulo renovados</title>
+<meta name="claude:search" content="Muestrario de los 33 stickers de Rulo, la oveja de la app Rollo: 11 personajes bíblicos, 8 de todos los días y los 14 de la app renovados, junto a como se ven hoy. Se cambia el borde y el fondo, se eligen favoritos y se copia la lista.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#ffc64a;color:#0c2238;font:600 17px/1.5 Nunito,"Avenir Next",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(30px,4.5vw,40px)}
+p{margin:12px 0 0;max-width:60ch}
+.ancho{max-width:1240px;margin:auto;padding:0 20px}
+header .ancho{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;padding-block:28px}
+header svg{width:100%;max-height:min(62vh,520px)}
+svg{display:block;overflow:visible}
+nav{position:sticky;top:0;z-index:5;background:#0c2238;color:#fff6e3}
+nav .ancho{display:flex;flex-wrap:wrap;gap:8px 24px;padding-block:8px;align-items:center}
+nav div div{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+nav span{font-size:15px;margin-right:4px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+nav button{min-height:44px;padding:0 14px;border-radius:22px;font-size:15px;font-weight:800}
+nav button[aria-pressed=true]{background:#ffc64a;color:#0c2238}
+#copiar{margin-left:auto;background:#ff8a5c;color:#0c2238}
+button:focus-visible{outline:3px solid #2aa9c9;outline-offset:2px}
+section{padding:44px 0 52px}
+body[data-fondo=claro] section{background:#fff}
+body[data-fondo=noche] section{background:#0c2238;color:#fff6e3}
+body[data-fondo=arena] section{background:#d9b98a}
+ul{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 20px}
+ul.pares{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+li button{display:block;width:100%;padding:8px;border-radius:24px;text-align:center}
+li button>svg,.par>svg:last-child{width:100%;height:auto;aspect-ratio:1}
+.par{display:grid;grid-template-columns:2fr 3fr;align-items:end;gap:8px}
+.par>svg:first-child{width:100%;aspect-ratio:1}
+li b{display:block;margin-top:10px;font-weight:800}
+li small{display:block;font-size:15px;line-height:1.35}
+li button[aria-pressed=true]{box-shadow:inset 0 0 0 4px #ff5d7a}
+li button[aria-pressed=true] b::after{content:" ♥";color:#ff5d7a}
+.chat{display:flex;flex-wrap:wrap;gap:18px 26px;margin-top:24px;align-items:center}.chat svg{width:112px;height:112px}.chico{display:flex;flex-wrap:wrap;gap:14px;width:100%}.chat .chico svg{width:64px;height:64px}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:24px}.dos .chat{margin:0;padding:22px;border-radius:24px;background:#eef3f7}.dos .oscuro{background:#0c2238;box-shadow:0 0 0 2px #31526f}.chat{gap:14px 16px;justify-content:center}.chico{justify-content:center}
+body[data-borde=blanco] .b1{fill:#fff}body[data-borde=blanco] .b2{fill:#cfdbe6}body[data-borde=tinta] .b1,body[data-borde=tinta] .b2{fill:#0c2238}
+@media(max-width:700px){nav{position:static}#copiar{margin:0}header .ancho{grid-template-columns:minmax(0,1fr)}ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 8px}ul.pares{grid-template-columns:minmax(0,1fr)}nav span{display:none}nav button{padding:0 11px}}
+.par2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;align-items:center;margin-top:24px}figure{margin:0;text-align:center;font-weight:800}figure div{background:#ffc64a;border-radius:24px;padding:18px;margin-bottom:10px}figure svg{height:320px;width:auto;margin:auto}h3{margin:18px 0 0;font-size:20px}h3+p{margin-top:4px}
+</style></head><body>
+<header><div class="ancho"><div><h1>Rulo, la misma de siempre</h1>
+<p>33 stickers con la Rulo de la app y del video. Cambian el disfraz, el gesto y la frase; el rulo, nunca.</p>
+<p>Toca los que más te gusten y copia la lista.</p></div><div id="portada"></div></div></header>
+<nav><div class="ancho"><div id="borde"><span>Borde</span><button data-v="color">Color</button><button data-v="blanco">Blanco</button><button data-v="tinta">Tinta</button></div>
+<div id="fondo"><span>Fondo</span><button data-v="claro">Claro</button><button data-v="noche">Noche</button><button data-v="arena">Arena</button></div><button id="copiar">Copiar elegidos</button></div></nav>
+<section><div class="ancho"><h2>Qué queda y qué mejora</h2><div class="par2"><figure><div id="app"></div><figcaption>La de la app y el video</figcaption></figure><figure><div id="nueva"></div><figcaption>Con las mejoras</figcaption></figure>
+<div><h3>No se toca</h3><p>El rulo de la frente, la cara redonda, las orejas, el cuerpo de lana, las patas de tinta y los colores.</p><h3>Mejora</h3><p>Ojos con fondo blanco, un contorno solo por fuera y una sombra suave bajo la cabeza. Las patas se estiran un poco para hacer gestos y la boca crece al reír.</p><h3>Con disfraz</h3><p>La tela va por detrás del rulo, que siempre se ve entero.</p></div></div></div></section>
+<section><div class="ancho"><h2>Personajes bíblicos</h2><ul id="biblia"></ul></div></section>
+<section><div class="ancho"><h2>De todos los días</h2><ul id="diario"></ul></div></section>
+<section><div class="ancho"><h2>Los que ya tiene la app</h2><p>A la izquierda, como se pega hoy en una tarjeta. A la derecha, el nuevo.</p><ul id="hoy" class="pares"></ul></div></section>
+<section><div class="ancho"><h2>Al tamaño del chat</h2><p>Primero a 112 px, la medida que usa la app. Después a 64 px, para comprobar que se entienden aún más chicos.</p><div class="dos"><div class="chat" id="chat"></div><div class="chat oscuro" id="chat2"></div></div></div></section>
+<script>
+{
+const ANTES=/*ANTES*/;
+const FINOS=/*FINOS*/;
+const PAR=/*PAR*/;
+const NOTAS={moises:'Cuando se te cae algo o metiste la pata.',noe:'Para los días de lluvia.',david:'Cuando el problema es grande y tú no.',jonas:'Cuando vas tarde y por el camino equivocado.',daniel:'Cuando todo está tranquilo, contra todo pronóstico.',ester:'Para celebrar a una amiga.',zaqueo:'Cuando encuentras a alguien.',jose:'Para presumir ropa nueva.',lazaro:'El buenos días de quien durmió de más.',gedeon:'Para quien pide confirmación tres veces.',pedro:'Cuando el trabajo te llega al cuello.'};
+const APP=['saluda','abraza','ora','gracias','animo','amen','celebra','salta','lee','guina','picara','triste','enojada','duerme'];
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const boton=(k,dentro)=>`<li><button data-k="${k}" data-n="${FINOS[k].nombre}" aria-pressed="false">${dentro}<b>${FINOS[k].nombre}</b>${NOTAS[k]?`<small>${NOTAS[k]}</small>`:''}</button></li>`;
+const todos=Object.values(FINOS).map(f=>f.svg).join('');
+$('#portada').innerHTML=FINOS.saluda.svg;
+document.head.append(Object.assign(document.createElement('style'),{textContent:PAR.css}));
+const cuadro=(d,k)=>`<svg class="${k}" viewBox="70 44 260 402" role="img" aria-label="Rulo">${d}</svg>`;
+$('#app').innerHTML=cuadro(PAR.app,'rulo-vivo');$('#nueva').innerHTML=cuadro(PAR.nueva,'rulo-vivo');
+$('#biblia').innerHTML=Object.keys(NOTAS).map(k=>boton(k,FINOS[k].svg)).join('');
+$('#diario').innerHTML=Object.keys(FINOS).filter(k=>!NOTAS[k]&&!APP.includes(k)).map(k=>boton(k,FINOS[k].svg)).join('');
+$('#hoy').innerHTML=APP.map((k,i)=>boton(k,`<span class="par"><svg viewBox="0 0 100 100" role="img" aria-label="Antes">${ANTES[i]}</svg>${FINOS[k].svg}</span>`)).join('');
+$('#chat').innerHTML=$('#chat2').innerHTML=`${todos}<div class="chico">${todos}</div>`;
+let elegidos=new Set();try{elegidos=new Set(JSON.parse(localStorage.getItem('rulo-elegidos')||'[]'))}catch{}
+const cuenta=()=>$('#copiar').textContent=elegidos.size?`Copiar elegidos (${elegidos.size})`:'Copiar elegidos';
+const guardar=()=>{try{localStorage.setItem('rulo-elegidos',JSON.stringify([...elegidos]))}catch{}cuenta()};
+$$('li button').forEach(b=>{const k=b.dataset.k;b.setAttribute('aria-pressed',elegidos.has(k));b.onclick=()=>{elegidos.has(k)?elegidos.delete(k):elegidos.add(k);b.setAttribute('aria-pressed',elegidos.has(k));guardar()}});
+let borde='color';
+const opcion=(id,v,hacer)=>{const pon=x=>{$$(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===x));hacer(x)};$$(`#${id} button`).forEach(b=>b.onclick=()=>pon(b.dataset.v));pon(v)};
+opcion('borde','color',v=>{borde=v;document.body.dataset.borde=v});opcion('fondo','claro',v=>document.body.dataset.fondo=v);
+$('#copiar').onclick=async()=>{const n=[...$$('li button')].filter(b=>elegidos.has(b.dataset.k)).map(b=>b.dataset.n);if(!n.length){$('#copiar').textContent='Toca alguno primero';setTimeout(cuenta,1800);return}
+ try{await navigator.clipboard.writeText(`Stickers de Rulo que me gustan (borde ${borde}): ${n.join(', ')}`);$('#copiar').textContent='Copiado'}catch{$('#copiar').textContent='No se pudo copiar'}setTimeout(cuenta,1800)};
+cuenta();
+}
+</script></body></html>

@@ -223,7 +223,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         </div>
         <div className="solapas" role="group" aria-label="Qué agregar">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={(ev) => { setSeccion(id); ev.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }}>{n}</button>)}</div>
         <div className="tira" data-que={seccion} key={seccion}>
-          {seccion === 'stickers' && ORDEN_STICKERS.map((i) => <button key={i} aria-label={`Pegar ${STICKERS[i][0]}`} onClick={() => agregar(idSticker(i))} dangerouslySetInnerHTML={{ __html: svgDe(STICKERS[i][1]) }} />)}
+          {seccion === 'stickers' && ORDEN_STICKERS.map((i) => <button key={i} aria-label={`Pegar ${STICKERS[i][0]}`} onClick={() => agregar(idSticker(i))} {...(STICKERS[i][2] ? { children: <img src={STICKERS[i][2]} alt="" draggable="false" /> } : { dangerouslySetInnerHTML: { __html: svgDe(STICKERS[i][1]) } })} />)}
           {seccion === 'emojis' && EMOJIS.map((m, i) => <button key={m} aria-label={`Pegar ${m}`} onClick={() => agregar(idEmoji(i))}>{m}</button>)}
           {seccion === 'palabras' && <button className="propia" onClick={() => setEscribe({ hay: false, color: 1 })}>+ Escribe la tuya</button>}
           {seccion === 'palabras' && PALABRAS.map(([t, c], i) => <button key={t} style={{ background: c }} aria-label={`Pegar ${t}`} onClick={() => agregar(idPalabra(i))}>{t}</button>)}

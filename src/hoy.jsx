@@ -7,7 +7,7 @@ import { Brillo, Cerrar, Compartir, Libro, Marcador, Puntos } from './iconos.jsx
 import { useCuenta, pedir, refrescar, sinVer } from './lib/api.js'
 import { REACCIONES, esReaccion, primerNombre } from './datos/reacciones.js'
 import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
-import { Sticker } from './rulo-vivo.jsx'
+import { Sticker } from './sticker.jsx'
 import { Rulo } from './rulo.jsx'
 import { aReceta, aspectoDe, deReceta } from './lib/aspecto.js'
 import { pasajeDelDia } from './lib/dia.js'

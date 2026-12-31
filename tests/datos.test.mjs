@@ -278,11 +278,14 @@ test('sin tildes que hoy no se usan', () => {
 test('lo que se pega en una tarjeta viaja en la receta y vuelve igual', async () => {
   const { STICKERS, EMOJIS, PALABRAS, MAXIMO, aTexto, deTexto, idSticker, idEmoji, idPalabra, queEs } = await import('../src/lib/adornos.js')
   const ids = [...STICKERS.map((_, i) => idSticker(i)), ...EMOJIS.map((_, i) => idEmoji(i)), ...PALABRAS.map((_, i) => idPalabra(i))]
-  assert.ok(STICKERS.length <= 36 && EMOJIS.length <= 72 && PALABRAS.length <= 36)
+  assert.ok(STICKERS.length <= 72 && EMOJIS.length <= 72 && PALABRAS.length <= 36)
   assert.equal(new Set(ids).size, ids.length)
   assert.equal(new Set(EMOJIS).size, EMOJIS.length)
   EMOJIS.forEach((e, i) => assert.equal(queEs(idEmoji(i)).nombre, e))
-  for (const [n, svg] of STICKERS) assert.doesNotMatch(svg, /NaN|undefined/, n)
+  for (const [n, svg, archivo] of STICKERS) assert.doesNotMatch(svg ?? archivo, /NaN|undefined/, n)
+  // Una tarjeta ya enviada apunta a su lugar en la lista: estos no se mueven.
+  STICKERS.forEach(([n], i) => assert.equal(queEs(idSticker(i)).nombre, n))
+  for (const [id, n] of [['s0', 'Corazón'], ['si', 'Cinta'], ['sj', 'Rulo: Hola'], ['sw', 'Rulo: Buenas noches'], ['sx', 'Rulo: Moisés'], ['r0', 'Rulo: Jonás']]) assert.equal(queEs(id).nombre, n)
   const muchos = ids.slice(0, 20).map((id, i) => ({ id, x: i / 20, y: 1, t: 35, g: -10 }))
   const s = aTexto(muchos)
   assert.equal(s.length, MAXIMO * 8)
@@ -384,11 +387,19 @@ test('la racha cuenta días seguidos, perdona uno por semana y no castiga el de 
   const c = cambiarDueño({ corazones: {}, notas: {}, notasDe: {}, vistas: {}, planes: {}, notasPend: {}, dias: d(1), dueño: 'ana' }, null); assert.deepEqual(c.dias, {}, 'los días de otra persona no pasan')
 })
 
-test('los stickers de Rulo se reconocen por su código y tienen su gesto dibujado', async () => {
-  const { STICKERS, stickerDe, codigoDe, nombreDe } = await import('../src/datos/stickers.js')
-  const { GESTOS } = await import('../src/lib/rulo-vivo.js')
-  for (const [g, n] of STICKERS) { assert.ok(GESTOS.includes(g), g); assert.equal(stickerDe(codigoDe(g)), g); assert.equal(nombreDe(g), n) }
-  assert.equal(stickerDe('hola :rulo-ora:'), null); assert.equal(stickerDe(':rulo-nada:'), null); assert.equal(stickerDe(''), null); assert.equal(stickerDe(undefined), null)
+test('los stickers de Rulo se reconocen por su código y tienen su dibujo', async () => {
+  const { STICKERS, SE_MUEVEN, stickerDe, codigoDe, nombreDe } = await import('../src/datos/stickers.js')
+  const css = readFileSync('src/estilos/sticker.css', 'utf8')
+  assert.ok(css.indexOf('[data-quieto]') > css.lastIndexOf('[data-gesto='), 'la pausa va al final, o los gestos la deshacen')
+  for (const g of SE_MUEVEN) assert.ok(css.includes(`[data-gesto=${g}]`) && STICKERS.some(([x]) => x === g), g)
+  for (const [g, n] of STICKERS) {
+    assert.equal(stickerDe(codigoDe(g)), g); assert.equal(nombreDe(g), n)
+    // Un solo renglón con su cuadro, sin nada de afuera: va tal cual dentro de la página.
+    const svg = readFileSync(`public/stickers/${g}.svg`, 'utf8')
+    assert.match(svg, /^<svg [^>]*viewBox="[-\d. ]+">.*<\/svg>$/, g)
+    assert.doesNotMatch(svg.replace('http://www.w3.org/2000/svg', ''), /NaN|undefined|<script|\son\w+=|https?:/, g)
+  }
+  assert.equal(stickerDe('hola :rulo-ora:'), null); assert.equal(stickerDe(':rulo-nada:'), null); assert.equal(stickerDe(':rulo-constructor:'), null); assert.equal(stickerDe(''), null); assert.equal(stickerDe(undefined), null)
 })
 
 test('las partes para elegir son ideas completas', () => {
