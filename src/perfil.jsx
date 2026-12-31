@@ -282,7 +282,7 @@ export function HojaPersona({ persona, cerrar, abrirPasaje, abrirHoja, irAChat }
       )}
       {persona.fijados?.length > 0 && <section className="fijados"><h3>Sus versículos</h3><Fijados lista={persona.fijados} abrir={abrirPasaje} /></section>}
       {amigo && (
-        <section className="de-amigo" aria-busy={!perfil && !fallo}>
+        <section aria-busy={!perfil && !fallo}>
           <h3>Guardados{guardados?.length ? <span className="cuantos">{guardados.length}</span> : ''}</h3>
           {fallo ? <p className="menor">No se pudieron cargar. Revisa tu conexión y vuelve a abrir su perfil.</p>
             : !perfil ? <ul className="cuadricula siluetas" aria-hidden="true">{[0, 1, 2].map((i) => <li key={i} />)}</ul>
@@ -356,7 +356,7 @@ export function HojaPerfil({ cerrar, avisar }) {
         <fieldset className="colores">
           <legend>Tu color</legend>
           <div>{PALETAS.map((p, i) => <label key={i} style={{ background: p.campo, color: p.tinta }}><input type="radio" name="color" aria-label={NOMBRES_COLOR[i]} checked={color === i} onChange={() => setColor(i)} /></label>)}</div>
-          <p className="globo" style={{ background: burbujaDe(yo.usuario, color) }}>Así se ven tus mensajes</p>
+          <p className="muestra-globo" style={{ background: burbujaDe(yo.usuario, color) }}>Así se ven tus mensajes</p>
         </fieldset>
         <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength="40" autoComplete="name" /></label>
         <label>Bio<small>La ven solo las personas que aceptaste, igual que tu foto y tu portada. No pongas tu teléfono ni tu dirección</small><textarea rows="3" maxLength={BIO} value={bio} onChange={(e) => setBio(e.target.value)} aria-describedby="cuenta-bio" /></label>

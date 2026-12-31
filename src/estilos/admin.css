@@ -1,3 +1,4 @@
+/* @modulo panel.jsx */
 /* ── Administración (…/#admin) ── Una página entera, aparte de la app. */
 .admin { --nuevos: #1f7fae; --vuelven: #d9722b; position: fixed; inset: 0; z-index: 5; overflow-y: auto; overscroll-behavior: contain; background: var(--fondo); padding: 0 max(16px, calc(50% - 620px)) calc(env(safe-area-inset-bottom) + 40px); }
 .admin > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 6px 12px; margin: 0 -16px 16px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: var(--fondo); border-bottom: 1px solid var(--linea); }

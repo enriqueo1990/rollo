@@ -31,13 +31,10 @@ h1:focus-visible, h2:focus-visible, h3:focus-visible { outline: none; } /* recib
 
 /* ── El armazón: el rollo y las pantallas ocupan el mismo lugar; el menú va abajo. ── */
 .app { height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; background: var(--fondo); }
-.escena { grid-area: 1 / 1; min-height: 0; position: relative; background: var(--campo); }
-.escena[data-oculta] { opacity: 0; }
 /* Moverse de lado (lib/lados.js). */
 .capa { grid-area: 1 / 1; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; z-index: 1; background: var(--fondo); }
-.capa, .capa .pantalla, .hilo { touch-action: pan-y pinch-zoom; }
-.pantalla { grid-area: 1 / 1; min-height: 0; z-index: 1; overflow-y: auto; background: var(--fondo); padding: calc(env(safe-area-inset-top) + 8px) max(var(--orilla), calc(50% - 420px)) 36px; }
-.pantalla:not(.chat) { overflow-x: hidden; }
+.capa, .capa .pantalla { touch-action: pan-y pinch-zoom; }
+.pantalla { grid-area: 1 / 1; min-height: 0; z-index: 1; overflow: hidden auto; background: var(--fondo); padding: calc(env(safe-area-inset-top) + 8px) max(var(--orilla), calc(50% - 420px)) 36px; }
 
 /* El título de una pantalla y su botón: a la misma altura en todas. */
 .titular { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 56px; }
@@ -59,6 +56,3 @@ h1:focus-visible, h2:focus-visible, h3:focus-visible { outline: none; } /* recib
    El viewport descuenta la barra de estado aunque la app se dibuje debajo de ella, y deja una
    franja vacía al pie. 100vh sí mide la pantalla; `absolute` escapa del recorte de body. */
 .instalada .app { position: absolute; inset: 0 0 auto; height: 100vh; }
-
-/* Lo que no se ve no se anima: tarjetas vecinas, y todo Inicio mientras se mira otra pestaña. */
-.tarjeta[inert] .rulo-vivo *, .tarjeta[inert] .llama, .escena[data-oculta] * { animation-play-state: paused !important; }

@@ -1,3 +1,4 @@
+/* @modulo pantallas.jsx, buscar.jsx */
 /* ── Explorar ── El color lo ponen los pasajes, los temas y las historias. Todo lo demás es papel. */
 .explorar { padding-top: 0; }
 /* Buscar y cambiar de sección quedan siempre a mano. Detrás de la barra de estado no asoma lo que pasa por debajo. */
@@ -69,8 +70,8 @@ section:has(> .lecturas) + .pastilla { margin-top: 24px; }
 .parte button:focus-visible { outline-offset: -2px; }
 .estante { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .estante button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 9px; width: 100%; height: 100%; min-height: 56px; padding: 9px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-size: var(--letra-2); font-weight: var(--peso-fuerte); line-height: 1.1; text-align: left; hyphens: auto; overflow-wrap: break-word; }
-.estante .sello { grid-row: 1 / span 2; width: 36px; height: 36px; font-size: var(--letra-1); letter-spacing: -.02em; background: var(--campo); color: var(--tinta); }
-.estante button:not(:has(.avance)) .sello { grid-row: auto; }
+.estante .sello-libro { flex: none; display: grid; place-items: center; border-radius: 50%; font-weight: var(--peso-fuerte); grid-row: 1 / span 2; width: 36px; height: 36px; font-size: var(--letra-1); letter-spacing: -.02em; background: var(--campo); color: var(--tinta); }
+.estante button:not(:has(.avance)) .sello-libro { grid-row: auto; }
 .estante .avance { grid-column: 2; align-self: end; margin-top: 6px; color: var(--accion); }
 .caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 7px; }
 .caps button { height: 48px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-weight: var(--peso-fuerte); }
@@ -91,18 +92,6 @@ section:has(> .lecturas) + .pastilla { margin-top: 24px; }
 .hallados span { line-height: 1.4; }
 .hallados mark { border-radius: .2em; }
 .resultados > .boton { margin-top: 16px; }
-
-/* Leer el capítulo y comparar versiones */
-.capitulo, .versiones { flex: 0 1 auto; overflow-y: auto; min-height: 120px; display: grid; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
-.capitulo { gap: 6px; padding: 16px 18px; font-size: var(--letra-lectura); line-height: 1.5; }
-.capitulo [data-marca] { background: var(--resaltador); color: var(--sobre-resaltador); border-radius: var(--r-1); padding: 2px 8px; margin: 0 -8px; }
-.capitulo sup { font-size: var(--letra-1); font-weight: var(--peso-fuerte); color: var(--tenue); line-height: 0; }
-.capitulo [data-marca] sup { color: inherit; }
-.versiones li { display: grid; gap: 6px; justify-items: start; padding: 16px 18px; }
-.versiones li + li { border-top: 1px solid var(--linea); }
-.hoja .versiones h3 { font-size: var(--letra-2); color: var(--accion); }
-.versiones .menor a { color: inherit; font-weight: inherit; text-decoration: none; }
-.versiones p:not(.menor) { font-size: var(--letra-lectura); line-height: 1.4; }
 
 @media (min-width: 700px) {
   .temas { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }

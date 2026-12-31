@@ -1,0 +1,53 @@
+/* @modulo eco.jsx */
+/* ── El pasaje de hoy con amigos ── Se marca con resaltador, como en una Biblia de papel. */
+.eco-pasaje { padding: 20px 20px 6px; border-radius: var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+.eco-marca { font-size: var(--letra-4); font-weight: var(--peso-fuerte); line-height: 1.42; }
+.eco-marca mark, .eco-partes mark { padding: 2px 6px; border-radius: var(--r-1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.eco-capitulo { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 52px; text-align: left; font-weight: var(--peso-fuerte); line-height: 1.15; }
+.eco-capitulo svg { flex: none; width: 22px; height: 22px; color: var(--accion); }
+.eco-capitulo svg:last-child { width: 18px; height: 18px; rotate: -90deg; color: var(--tenue); }
+.eco-capitulo span { margin-left: auto; color: var(--tenue); font-weight: var(--peso); }
+.eco-pasaje .eco-capitulo { margin-top: 14px; border-top: 1px solid var(--linea); }
+.formulario .eco-capitulo { padding: 0 14px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); }
+.eco-texto { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--letra-4); font-weight: var(--peso-fuerte); line-height: 1.2; }
+.eco-texto button { min-height: 46px; padding: 9px 14px; border-radius: var(--r-2); background: var(--superficie); box-shadow: var(--sombra-1); font-weight: inherit; text-align: left; }
+.eco-texto [aria-pressed=true] { background: var(--resaltador); color: var(--sobre-resaltador); }
+.eco-esperan { display: flex; align-items: center; gap: 10px; line-height: 1.25; }
+.eco-esperan > span, .eco-caras { display: flex; flex: none; align-items: center; }
+.eco-esperan .retrato, .eco-caras .retrato { box-shadow: 0 0 0 2px var(--fondo); }
+.eco-esperan .retrato + .retrato, .eco-caras .retrato + .retrato { margin-left: -9px; }
+.eco-caras b { margin-left: 4px; font-size: var(--letra-2); }
+.ecos { display: grid; gap: 20px; }
+.ecos > li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+.eco-cara { flex: none; min-width: var(--toque); min-height: var(--toque); }
+.eco-dicho { display: grid; gap: 8px; justify-items: start; min-width: 0; flex: 1; }
+/* La misma burbuja que en el chat (mensajes.css). */
+.eco-globo { padding: 10px 16px 12px; border-radius: var(--r-cola) var(--r-3) var(--r-3); background: var(--superficie); box-shadow: var(--sombra-1); }
+[data-mio] .eco-globo { border-radius: var(--r-3) var(--r-cola) var(--r-3) var(--r-3); background: var(--mio, var(--petroleo)); color: var(--papel); box-shadow: none; }
+.eco-globo { max-width: 100%; }
+.ecos [data-mio] .eco-dicho { justify-items: end; }
+.ecos [data-mio] .eco-acciones { justify-content: flex-end; }
+.eco-preguntar { display: grid; gap: 10px; }
+.eco-preguntar ul { display: flex; gap: 6px; margin: 0 calc(-1 * var(--orilla)); padding: 5px calc(var(--orilla) - 6px); overflow-x: auto; scrollbar-width: none; }
+.eco-preguntar li button { display: grid; justify-items: center; gap: 6px; width: 78px; padding: 4px 0; font-size: var(--letra-1); line-height: 1.15; }
+.eco-preguntar li span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.eco-preguntar li [aria-pressed=true] .retrato { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 6px var(--accion); }
+.eco-preguntar li :disabled { opacity: .6; }
+.eco-gestos { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: var(--peso-fuerte); }
+.eco-reacciones { display: flex; border-radius: var(--r-lleno); background: var(--superficie); box-shadow: var(--sombra-2); animation: brotar var(--medio) var(--rebote); transform-origin: left; }
+.eco-reacciones button { width: var(--toque); height: var(--toque); border-radius: 50%; font-size: var(--emoji-1); line-height: 1; }
+.eco-reacciones [aria-pressed=true] { background: var(--elegido); }
+.eco-mia { display: inline-block; font-size: var(--emoji-1); line-height: 1; animation: brotar .3s var(--rebote); }
+.eco-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.eco-partes { display: grid; gap: 12px; }
+.eco-partes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.eco-partes p { font-size: var(--letra-4); font-weight: var(--peso-fuerte); line-height: 1.4; }
+.eco-partes mark { margin-left: -6px; }
+.eco-iguales { font-weight: var(--peso-fuerte); }
+
+/* Su lugar en la lista de Mensajes */
+.chats .libro-hoy { width: 56px; height: 56px; border-radius: var(--r-3); background: var(--resaltador); color: var(--sobre-resaltador); }
+.chats .libro-hoy svg { width: 28px; height: 28px; }
+.chats .pasaje-hoy span:not(.retrato) { white-space: normal; }
+
+@media (prefers-reduced-motion: reduce) { .eco-reacciones, .eco-mia { animation: none !important; } }

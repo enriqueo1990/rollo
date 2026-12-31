@@ -11,12 +11,24 @@ El sistema de diseño de Rollo Biblia. Para verlo funcionando: `npx vite` y abri
 | `src/estilos/tokens.css` | Todas las decisiones: color, letra, espacio, esquinas, sombras, movimiento. Claro y oscuro. |
 | `src/estilos/base.css` | Cómo se comporta cada elemento antes de que una pieza le dé forma. |
 | `src/estilos/piezas.css` | Lo que se repite en más de una pantalla. |
-| `src/estilos/{rollo,racha,explorar,mensajes,historias,perfil,admin}.css` | Lo propio de cada área. |
+| Los demás de `src/estilos/` y `src/juego.css` | Lo propio de cada módulo. La primera línea dice de qué componentes es. |
 | `src/sistema.jsx` | Las piezas con algo de lógica: `Seccion`, `Fila`, `Interruptor`, `Segmentos`, `Lista`. |
 | `src/lib/tema.js` | Claro, oscuro o el del teléfono. |
 | `src/lib/paletas.js` | Las diez paletas del contenido. No se reordenan. |
 
 `src/estilos.css` solo carga las partes, en capas (`@layer base, piezas, pantallas`). Las capas deciden quién gana sin importar lo específico del selector: una pantalla siempre le gana a una pieza. Por eso no hace falta `!important` ni repetir clases.
+
+## Cada módulo, lo suyo
+
+Los nombres de clase son de toda la app: dos iguales se pisan sin avisar. Ya pasó: el fondo de las historias de Explorar se llamó `.escenario`, como el de las historias de los amigos, y les tapó el nombre y el botón de cerrar. Por eso:
+
+1. **Un archivo por módulo, con dueño.** Empieza con `/* @modulo hoy.jsx */`. Solo esos componentes usan sus clases.
+2. **Una clase, un módulo.** Para una clase nueva, un nombre que diga de qué es: `.sello-libro`, no `.sello`.
+3. **Las piezas no se cambian desde afuera.** `.fila-hoy .retrato` ajusta los retratos de esa fila; `.retrato` a secas en un módulo los cambia en toda la app.
+4. **Las piezas no nombran módulos.** Si una regla de `piezas.css` necesita decir `.chats`, falta una pieza (así nació `.contador`).
+5. **Lo que usan dos módulos** es una pieza. Si de verdad es de uno, se presta a la vista: `/* @modulo hoy.jsx @presta .historia a editor */`.
+
+`tests/aislamiento.test.mjs` lo comprueba y dice qué clase y en qué archivo. Como publicar exige que pasen las pruebas, un choque no llega a la app.
 
 ## Reglas
 
@@ -41,6 +53,7 @@ El sistema de diseño de Rollo Biblia. Para verlo funcionando: `npx vite` y abri
 | Elegir entre varias que se explican | `<Lista>` |
 | Un paso dentro de un panel | `<Hoja atras={…}>`: la flecha vuelve y el foco va al título |
 | Guardar en un panel largo | `.al-pie`: el botón queda a la vista |
+| Cuántas novedades hay | `.contador`; `.contador.punto` si no importa cuántas |
 | Un número de avance | `.avance` si son muchos, `.tramos` si son pocos |
 | Algo vacío | Una invitación con qué hacer, no un hueco punteado |
 
