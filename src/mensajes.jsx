@@ -1,5 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useCuenta, pedir, enviarA, charlas, salida, acceder, cambiarCorreo, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
+import { useCuenta, cuenta, pedir, enviarA, charlas, salida, acceder, cambiarCorreo, pedirConfirmacion, crearRescate, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
@@ -23,6 +23,7 @@ import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo, Callado } from './iconos.jsx'
 import { Invitacion } from './invitacion.jsx'
 import { CaraDeChat, CaraGrupo, Caras, ChatGrupo, claveDe, loUltimoDe, quienesEstan } from './grupos.jsx'
+import { DOS_SEMANAS } from './lib/ofrecer.js'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
 
 export const LARGO = 1000
@@ -97,7 +98,23 @@ function Restablecer({ codigo, olvidarCodigo }) {
 
 function Olvido({ volver }) {
   const [pedido, setPedido] = useState(false)
+  const [conCodigo, setConCodigo] = useState(false)
   const { enviar, error, ocupado } = useEnvio(async (d) => { await pedir('recuperar', d); setPedido(true) })
+  const rescate = useEnvio((d) => acceder('usarRescate', d))
+  if (conCodigo) return (
+    <>
+      <h1>Entrar con mi código</h1>
+      <form className="formulario" onSubmit={rescate.enviar}>
+        <UsuarioOCorreo />
+        <label>Código de recuperación<input name="codigo" required maxLength="40" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck="false" /></label>
+        <Clave name="nueva" nueva>Elige una contraseña nueva</Clave>
+        <p className="menor">Al menos 8 caracteres. El código sirve una sola vez.</p>
+        {rescate.error}
+        <button className="boton" disabled={rescate.ocupado}>Guardar y entrar</button>
+      </form>
+      <button className="enlace" onClick={() => setConCodigo(false)}>Volver</button>
+    </>
+  )
   return (
     <>
       <h1>Olvidé mi contraseña</h1>
@@ -106,9 +123,10 @@ function Olvido({ volver }) {
           <UsuarioOCorreo />
           {error}
           <button className="boton" disabled={ocupado}>Enviarme un enlace</button>
-          <p className="menor">Si no dejaste un correo en tu cuenta, escribe a <a href="mailto:hola@rollobiblia.com">hola@rollobiblia.com</a>.</p>
         </form>
       )}
+      <button className="enlace" onClick={() => setConCodigo(true)}>Tengo un código de recuperación</button>
+      <p className="menor">Si no dejaste un correo ni guardaste un código, escribe a <a href="mailto:hola@rollobiblia.com">hola@rollobiblia.com</a>.</p>
       <button className="enlace" onClick={volver}>Volver</button>
     </>
   )
@@ -142,7 +160,7 @@ function Entrada({ luego, mirar }) {
         <Clave nueva={nueva}>Contraseña</Clave>
         {nueva && <p className="menor">Al menos 8 caracteres.</p>}
         {nueva && <label>Correo, si quieres<input name="correo" type="email" maxLength="254" autoComplete="email" /></label>}
-        {nueva && <p className="menor">Solo para recuperar tu contraseña. Nadie más lo ve.</p>}
+        {nueva && <p className="menor">Con él recuperas la cuenta si olvidas la contraseña. Nadie más lo ve.</p>}
         {nueva && <label className="acepto"><input name="edad" type="checkbox" required /><span>Tengo 13 años o más y acepto los <Terminos /> y el <Privacidad /></span></label>}
         {error}
         <button className="boton" disabled={ocupado}>{nueva ? 'Crear cuenta' : 'Entrar'}</button>
@@ -246,6 +264,7 @@ function Lista({ activa, abrirChat, abrirHoja }) {
           {invitaciones.length > 0 && <p className="menor">Acepta solo a quien conoces. Si rechazas, no se entera.</p>}
         </section>
       )}
+      {!porResponder.length && chats && <Cuidar yo={yo} abrirHoja={abrirHoja} />}
       {charlas?.length > 0 && <h2 className="solo-lector">Conversaciones</h2>}
       {chats && (
         <ul className="chats conversaciones">
@@ -351,8 +370,10 @@ function ChatRulo({ volver, abrirHoja }) {
 }
 
 // En Mi perfil: datos de la cuenta y avisos.
-export function HojaCuenta({ cerrar }) {
+export function HojaCuenta({ abre, cerrar }) {
   const { yo } = useCuenta()
+  // Desde «Cuida tu cuenta» se va directo a eso.
+  if (abre) return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Cuenta yo={yo} abre={abre} /></Hoja>
   return <Hoja titulo="Mi cuenta" cerrar={cerrar}><Avisos /><Visibles /><Notas /><Cuenta yo={yo} /><Contacto /></Hoja>
 }
 
@@ -527,14 +548,54 @@ function Bloqueados() {
   )
 }
 
-function Cuenta({ yo }) {
+// Quien no puede recuperar su cuenta se entera antes de necesitarlo. «Ahora no» la guarda dos semanas.
+function Cuidar({ yo, abrirHoja }) {
+  const { cuidarNo } = useGuardado()
+  const [error, setError] = useState(null)
+  const [enviado, setEnviado] = useState(false)
+  if (yo.rescate || yo.confirmado || (!enviado && Date.now() - cuidarNo < DOS_SEMANAS)) return null
+  const mandar = () => { setError(null); pedirConfirmacion().then(() => setEnviado(true), (x) => setError(x.message)) }
+  return (
+    <section className="invita-sobre cuidar">
+      {enviado ? <p role="status">Te enviamos un enlace a <b>{yo.correo}</b>. Mira también en el correo no deseado.</p>
+        : yo.correo ? <p><strong>Confirma tu correo.</strong> ¿Está bien escrito? <b>{yo.correo}</b> es lo que te devuelve la cuenta si olvidas la contraseña.</p>
+          : <p><strong>Cuida tu cuenta.</strong> Si olvidas la contraseña, hoy no tienes cómo volver a entrar.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <div>
+        {!enviado && (yo.correo ? <button className="boton claro" onClick={mandar}>Enviarme el enlace</button> : <button className="boton claro" onClick={() => abrirHoja({ tipo: 'cuenta', abre: 'correo' })}>Agregar un correo</button>)}
+        {yo.correo ? <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta', abre: 'correo' })}>Cambiarlo</button> : <button className="enlace" onClick={() => abrirHoja({ tipo: 'cuenta', abre: 'rescate' })}>Usar un código</button>}
+        <button className="enlace" onClick={() => { setEnviado(false); guardar({ cuidarNo: Date.now() }) }}>{enviado ? 'Listo' : 'Ahora no'}</button>
+      </div>
+    </section>
+  )
+}
+
+// El código se ve una sola vez: el servidor guarda nada más que su huella.
+function Rescate({ codigo, usuario, listo }) {
+  const [copiado, setCopiado] = useState(null)
+  const copiar = () => navigator.clipboard.writeText(`Rollo Biblia, @${usuario}. Código de recuperación: ${codigo}`).then(() => setCopiado('Copiado. Pégalo en un lugar seguro.'), () => setCopiado('No se pudo copiar. Anótalo a mano.'))
+  return (
+    <div className="formulario">
+      <p>Guárdalo donde lo encuentres: en tus notas o en un papel. No lo volvemos a mostrar, y quien lo tenga puede entrar en tu cuenta.</p>
+      <output className="rescate">{codigo}</output>
+      {copiado && <p className="menor" role="status">{copiado}</p>}
+      <button className="boton claro" onClick={copiar}>Copiar</button>
+      <button className="boton" onClick={listo}>Ya lo guardé</button>
+    </div>
+  )
+}
+
+function Cuenta({ yo, abre = null }) {
   const { notasCuenta } = useGuardado()
-  const [abierto, setAbierto] = useState(null)
+  const [abierto, setAbierto] = useState(abre)
+  const [codigo, setCodigo] = useState(null)
   const [hecho, setHecho] = useState(null)
   const abrir = (que) => { setAbierto(que); setHecho(null) }
   const listo = (mensaje) => { setAbierto(null); setHecho(mensaje) }
   const clave = useEnvio(async (d) => { await pedir('cambiarClave', d); listo('Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.') })
-  const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(d.correo ? 'Correo guardado.' : 'Correo quitado.') })
+  const correo = useEnvio(async (d) => { await cambiarCorreo(d); listo(!d.correo ? 'Correo quitado.' : cuenta().yo.confirmado ? 'Correo guardado.' : 'Correo guardado. Te enviamos un enlace para confirmarlo.') })
+  const rescate = useEnvio(async (d) => setCodigo(await crearRescate(d)))
+  const confirmar = () => pedirConfirmacion().then(() => setHecho(cuenta().yo.confirmado ? 'Tu correo ya está confirmado.' : 'Te enviamos un enlace. Mira también en el correo no deseado.'), (x) => setHecho(x.message))
   const borrar = useEnvio(({ clave: c }) => eliminarCuenta(c))
   const [saliendo, setSaliendo] = useState(false)
   const irse = async () => {
@@ -550,6 +611,8 @@ function Cuenta({ yo }) {
         <>
           <ul className="opciones">
             <li><button onClick={() => abrir('correo')}>{yo.correo ? 'Cambiar mi correo' : 'Agregar un correo'}</button></li>
+            {yo.correo && !yo.confirmado && <li><button onClick={confirmar}>Confirmar mi correo</button></li>}
+            <li><button onClick={() => abrir('rescate')}>{yo.rescate ? 'Cambiar mi código de recuperación' : 'Crear un código de recuperación'}</button></li>
             <li><button onClick={() => abrir('clave')}>Cambiar mi contraseña</button></li>
             <li><button onClick={() => abrir('sobre')}>Mi país, edad y género</button></li>
             <li><button onClick={() => abrir('bloqueados')}>Personas bloqueadas</button></li>
@@ -562,12 +625,20 @@ function Cuenta({ yo }) {
       {abierto === 'correo' && (
         <form className="formulario" onSubmit={correo.enviar}>
           <label>Correo<input name="correo" type="email" maxLength="254" defaultValue={yo.correo ?? ''} autoComplete="email" /></label>
-          <p className="menor">Solo para recuperar tu contraseña. Déjalo vacío para quitarlo.</p>
+          <p className="menor">Solo para recuperar tu contraseña.{yo.correo && ' Déjalo vacío para quitarlo.'}</p>
           <Clave>Tu contraseña</Clave>
           {correo.error}
           <button className="boton" disabled={correo.ocupado}>Guardar correo</button>{cancelar}
         </form>
       )}
+      {abierto === 'rescate' && (codigo ? <Rescate codigo={codigo} usuario={yo.usuario} listo={() => { setCodigo(null); listo('Código guardado. Si olvidas tu contraseña, entra con él.') }} /> : (
+        <form className="formulario" onSubmit={rescate.enviar}>
+          <p>Es un código para volver a entrar si olvidas la contraseña, sin dejar un correo. {yo.rescate && 'El que tenías deja de servir.'}</p>
+          <Clave>Tu contraseña</Clave>
+          {rescate.error}
+          <button className="boton" disabled={rescate.ocupado}>Crear el código</button>{cancelar}
+        </form>
+      ))}
       {abierto === 'clave' && (
         <form className="formulario" onSubmit={clave.enviar}>
           <Clave>Contraseña actual</Clave>

@@ -104,8 +104,12 @@ test('frena a quien prueba contraseñas', async () => {
   assert.deepEqual([estados[9], estados[10]], [403, 429])
 })
 
+// Lo que se manda después de responder tarda un momento.
+const llegan = async (n) => { for (let i = 0; i < 100 && enviados.length < n; i++) await new Promise((r) => setTimeout(r, 20)); assert.equal(enviados.length, n) }
+
 test('recuperar y cambiar la contraseña', async () => {
   const alta2 = await api('registro', { usuario: 'fede', nombre: 'Fede', clave, edad: true, correo: 'fede@prueba.test' })
+  await llegan(1); enviados.length = 0 // el de confirmar
   assert.equal(alta2.yo.correo, 'fede@prueba.test')
   const gabi = await alta('gabi')
   assert.deepEqual((await api('buscar', { token: gabi, con: 'fede' })).persona, { usuario: 'fede', nombre: 'Fede', bio: '', foto: null, portada: null, color: null, fijados: [] }, 'el correo no se muestra a otros')
@@ -139,6 +143,57 @@ test('recuperar y cambiar la contraseña', async () => {
   await api('cambiarCorreo', { token: gabi, clave, correo: 'gabi@prueba.test' })
   brevoFalla = true
   assert.equal((await api('recuperar', { usuario: 'gabi' })).estado, 502)
+})
+
+test('el correo se confirma con el enlace que llega', async () => {
+  brevoFalla = false; enviados.length = 0
+  const enlace = () => enviados.at(-1).textContent.match(/#correo=([0-9a-f]{64})/)[1]
+  const { token, yo } = await api('registro', { usuario: 'conf.uno', nombre: 'Uno', clave, edad: true, correo: 'conf@prueba.test' })
+  assert.deepEqual([yo.confirmado, yo.rescate], [false, false])
+  await llegan(1)
+  assert.equal(enviados[0].to[0].email, 'conf@prueba.test')
+  assert.equal((await api('confirmarCorreo', { codigo: 'x' })).estado, 410)
+  const viejo = enlace()
+  await api('pedirConfirmacion', { token }); await llegan(2)
+  assert.equal((await api('confirmarCorreo', { codigo: viejo })).estado, 410, 'pedir otro anula el anterior')
+  assert.deepEqual([(await api('confirmarCorreo', { codigo: enlace() })).estado, (await api('confirmarCorreo', { codigo: enlace() })).estado], [200, 200], 'sin sesión, y dos veces da lo mismo')
+  assert.equal((await api('chats', { token })).yo.confirmado, true)
+  await api('pedirConfirmacion', { token }); await llegan(2)
+  // Guardar el mismo no lo vuelve a pedir; otro, sí, y el enlace del anterior ya no confirma nada.
+  assert.equal((await api('cambiarCorreo', { token, clave, correo: 'conf@prueba.test' })).yo.confirmado, true)
+  const delAnterior = enlace()
+  assert.equal((await api('cambiarCorreo', { token, clave, correo: 'otro.conf@prueba.test' })).yo.confirmado, false)
+  await llegan(3)
+  assert.equal((await api('confirmarCorreo', { codigo: delAnterior })).estado, 410)
+  // Recuperar la contraseña desde el correo también lo confirma.
+  await api('recuperar', { usuario: 'conf.uno' })
+  assert.equal((await api('restablecer', { codigo: enviados.at(-1).textContent.match(/#clave=([0-9a-f]{64})/)[1], nueva: clave })).yo.confirmado, true)
+  // A una misma dirección no se le manda sin fin, y la cuenta se crea igual.
+  enviados.length = 0
+  for (const n of [1, 2, 3, 4]) assert.ok((await api('registro', { usuario: `conf.r${n}`, nombre: 'R', clave, edad: true, correo: 'Ajeno@prueba.test' })).token)
+  await llegan(3); await new Promise((r) => setTimeout(r, 200)); await llegan(3)
+  enviados.length = 0
+})
+
+test('sin correo, un código devuelve la cuenta una sola vez', async () => {
+  const token = await alta('resc.uno'); await alta('resc.dos')
+  assert.equal((await api('crearRescate', { token, clave: 'mala' })).estado, 403)
+  const primero = (await api('crearRescate', { token, clave })).codigo
+  const { codigo, yo } = await api('crearRescate', { token, clave })
+  assert.match(codigo, /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/); assert.equal(yo.rescate, true)
+  assert.ok(!JSON.stringify(enBase((bd) => bd.prepare("SELECT * FROM usuarios WHERE usuario = 'resc.uno'").get())).includes(codigo.replaceAll('-', '')), 'se guarda la huella')
+  const nueva = 'otra-clave-de-prueba'
+  const usar = (datos) => api('usarRescate', { usuario: 'resc.uno', codigo, nueva, ...datos })
+  assert.deepEqual([(await usar({ codigo: primero })).estado, (await usar({ usuario: 'resc.dos' })).estado, (await usar({ usuario: 'nadie' })).estado, (await usar({ codigo: '' })).estado], [403, 403, 403, 403])
+  assert.equal((await usar({ nueva: 'corta' })).estado, 400, 'una contraseña corta no lo gasta')
+  // Copiado a mano: en minúsculas, sin guiones y con las letras que se confunden.
+  const r = await usar({ codigo: ` ${codigo.toLowerCase().replaceAll('-', ' ').replaceAll('0', 'o').replaceAll('1', 'l')} ` })
+  assert.ok(r.token); assert.equal(r.yo.rescate, false)
+  assert.equal((await api('chats', { token })).estado, 401, 'cierra las sesiones de antes')
+  assert.ok((await api('entrar', { usuario: 'resc.uno', clave: nueva })).token)
+  assert.equal((await usar()).estado, 403, 'ya se usó')
+  for (let i = 0; i < 10; i++) await usar({ codigo: 'x' })
+  assert.equal((await usar({ codigo: 'x' })).estado, 429)
 })
 
 test('se entra y se recupera la contraseña también con el correo', async () => {
@@ -709,7 +764,7 @@ test('el pasaje de hoy llega una sola vez aunque dos vueltas se junten, y no de 
     maximo = Math.max(maximo, ++juntos)
     q.resume().on('end', () => setTimeout(() => { juntos--; llegaron.push(q.url); r.writeHead(q.url === '/m7' ? 410 : 201).end() }, 100))
   })
-  await new Promise((r) => lento.listen(PUERTO + 3, r))
+  await new Promise((r, mal) => lento.once('error', mal).listen(PUERTO + 3, '127.0.0.1', r))
   try {
     const vuelta = () => promisify(execFile)('php', ['servidor/diario.php'], { env: { ...process.env, ROLLO_BD: join(dir, 'bd.sqlite'), ROLLO_VAPID: join(dir, 'avisos.pem'), ROLLO_API_PHP: `${process.cwd()}/servidor/publico/index.php`, ROLLO_AHORA: String(Date.parse('2027-05-04T13:00:00Z') / 1000) } })
     await Promise.all([vuelta(), new Promise((r) => setTimeout(r, 300)).then(vuelta)])

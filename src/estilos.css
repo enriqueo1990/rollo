@@ -879,6 +879,10 @@ a.boton { text-align: center; text-decoration: none; }
 .invita-sobre { display: grid; gap: 10px; margin: 22px 0; padding: 14px 16px; border-radius: 16px; background: var(--suave); }
 .invita-sobre > div { display: flex; align-items: center; gap: 16px; }
 .invita-sobre .boton { background: #fff; }
+.cuidar { margin: 4px 0 18px; }
+.cuidar > div { flex-wrap: wrap; gap: 8px 16px; }
+.cuidar b { overflow-wrap: anywhere; }
+.rescate { font-variant-numeric: lining-nums; width: 100%; padding: 16px 12px; border-radius: 14px; background: var(--suave); font-size: 22px; font-weight: 700; letter-spacing: .04em; text-align: center; user-select: all; -webkit-user-select: all; }
 .invita-sobre .enlace { margin: 0; background: none; box-shadow: none; }
 
 /* El pasaje de hoy con amigos: se marca con resaltador, como en una Biblia de papel. */
