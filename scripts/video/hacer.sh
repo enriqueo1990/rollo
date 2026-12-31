@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Hace un video entero: .video/<video>.mp4. Con «sin-grabar» usa las grabaciones que ya están.
-#   scripts/video/hacer.sh promo | amigos | rulo [sin-grabar]
+#   scripts/video/hacer.sh promo | amigos | rulo | pases [sin-grabar]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 AQUI=scripts/video
 VIDEO=${1:-}
-[ -f "$AQUI/$VIDEO.html" ] && [ -n "$VIDEO" ] || { echo 'Di cuál: promo, amigos o rulo'; exit 1; }
+[ -f "$AQUI/$VIDEO.html" ] && [ -n "$VIDEO" ] || { echo 'Di cuál: promo, amigos, rulo o pases'; exit 1; }
 mkdir -p .video
 todos() { local mal=0; for p in "$@"; do wait "$p" || mal=1; done; return $mal; }
 
@@ -15,6 +15,10 @@ if [ "${2:-}" != sin-grabar ]; then
   if [ "$VIDEO" = amigos ]; then node $AQUI/grabar.cjs amigos
   elif [ "$VIDEO" = rulo ]; then
     node $AQUI/grabar.cjs rulo & A=$!; node $AQUI/grabar.cjs juego 4 4 2 & B=$!
+    todos $A $B
+  elif [ "$VIDEO" = pases ]; then
+    export PANTALLA=llena
+    node $AQUI/grabar.cjs pases & A=$!; node $AQUI/grabar.cjs juego 0 4 1 & B=$!
     todos $A $B
   else
   node $AQUI/grabar.cjs verso 3 & A=$!; node $AQUI/grabar.cjs animo & B=$!; node $AQUI/grabar.cjs historia & C=$!; node $AQUI/grabar.cjs chat & D=$!

@@ -7,6 +7,7 @@ La app grabada de verdad, Rulo animado y música propia.
 | `promo` | Qué es la app | `diseno/promos/8-video-60s.mp4` |
 | `amigos` | Cómo usarla con amigos, en seis pasos | `diseno/promos/9-video-amigos-60s.mp4` |
 | `rulo` | Rulo se presenta como admin, 48 segundos con voz | `diseno/promos/10-video-rulo-48s.mp4` |
+| `pases` | «¡No me pases!», el primero de la serie de Rulo: se presenta y muestra cómo se lee deslizando | sin publicar |
 
 ```bash
 scripts/video/hacer.sh amigos              # todo, unos minutos
@@ -22,6 +23,8 @@ El video queda en `.video/`, que no se sube. Hace falta `npm install`, PHP, ffmp
 | `promo.py`, `amigos.py` | La música y los sonidos de cada uno |
 | `rulo.html`, `rulo.py`, `rulo.json` | El de Rulo. Lo que dice y cuánto dura cada escena van en `rulo.json`; la voz, los tiempos y la boca se calculan solos |
 | `voz.py` | Le pide a ElevenLabs la voz de Rulo y la deja en `voz/`, que sí está en el repo: solo hace falta correrlo si cambia lo que dice, y gasta créditos. Sin esas grabaciones, Rulo balbucea. En `rulo.json`, `voz` es lo que dice con indicaciones de actuación. La voz de Rulo es Diego Casta - Playful Cartoon Character (`4iF0AGH0zw7LlGU0xWqX`); no cambiarla entre videos |
+| `pases.html`, `pases.py`, `pases.json` | El primero de la serie. Los siguientes se arman igual: el guion en el `.json`, y la voz, los tiempos y la boca con `habla.py` |
+| `habla.py` | La voz de Rulo para los videos de la serie. La línea sin grabación sale como balbuceo |
 | `sonidos.py` | Los instrumentos que usan los dos, sin archivos de terceros |
 | `servidores.sh` | Levanta la app y la API para grabar, con una base vacía |
 | `render.cjs` | Dibuja los cuadros. `render.cjs amigos hoja 3,12.5` saca solo esos segundos, para revisar rápido |
