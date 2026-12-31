@@ -172,7 +172,7 @@ function Cuenta({ n, t, sube }) {
 }
 
 function Pausa({ unidad, acciones }) {
-  const { juntos, dias, festejo, capitulos, rachas, historiasLeidas } = useGuardado()
+  const { juntos, dias, festejo, capitulos, rachas, historiasLeidas, invita } = useGuardado()
   if (unidad.tipo === 'version') {
     return (
       <div className="pausa elegir-version">
@@ -195,12 +195,13 @@ function Pausa({ unidad, acciones }) {
   if (unidad.tipo === 'historia') {
     return (
       <div className="pausa">
-        <p>Una historia de la Biblia</p>
+        <p>{unidad.invita ? `@${unidad.invita} te comparte una historia` : 'Una historia de la Biblia'}</p>
         <h2>{unidad.titulo}</h2>
         <p>{unidad.intro}</p>
         <div className="botones">
           <button className="boton" onClick={() => acciones.saltar(1)}>Empezar</button>
           {!unidad.sola && <button className="enlace" onClick={() => acciones.saltar(unidad.de + 1)}>Ahora no</button>}
+          {!unidad.invita && <button className="enlace" onClick={() => acciones.compartirHistoria(unidad.id)}>Compartir</button>}
         </div>
       </div>
     )
@@ -213,6 +214,8 @@ function Pausa({ unidad, acciones }) {
         <h2>{titulo}</h2>
         <div className="botones">
           <button className="boton" onClick={() => acciones.contar(otraHistoria(unidad.id, historiasLeidas))}>Otra historia</button>
+          <button className="enlace" onClick={() => acciones.compartirHistoria(unidad.id)}>Compartir</button>
+          {unidad.invita && invita?.de === unidad.invita && <button className="enlace" onClick={acciones.conectar}>Conectar con @{unidad.invita}</button>}
           <button className="enlace" onClick={() => acciones.contexto(partes[0])}>Ver el capítulo</button>
         </div>
       </div>

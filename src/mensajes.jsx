@@ -2,6 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useCuenta, cuenta, pedir, enviarA, charlas, salida, acceder, entrarCon, cambiarCorreo, pedirConfirmacion, crearRescate, refrescar, mostrarVisto, mostrarGuardados } from './lib/api.js'
 import { urge } from './lib/dia.js'
 import { refValida, tituloDe } from './lib/ref.js'
+import { HISTORIA, historiaDe } from './datos/historias.js'
 import { estadoAvisos, activarAvisos, desactivarAvisos, preferirAvisos, limpiarAviso, ofrecerAvisos, ahoraNo } from './lib/avisos.js'
 import { cerrarSesion, eliminarCuenta, llevarNotas } from './lib/sincronia.js'
 import { pideAyuda } from './datos/ayuda.js'
@@ -10,7 +11,7 @@ import { Hoja, Contacto, Espera, despedir } from './hojas.jsx'
 import { Fila, Interruptor, Seccion, Segmentos } from './sistema.jsx'
 import { FormSobre } from './sobre.jsx'
 import { Retrato } from './perfil.jsx'
-import { Captura } from './captura.jsx'
+import { Captura, PortadaHistoria } from './captura.jsx'
 import { FilaHoy } from './hoy.jsx'
 import { FilaPasaje } from './eco.jsx'
 import { esReaccion, primerNombre } from './datos/reacciones.js'
@@ -170,7 +171,7 @@ function Entrada({ luego, mirar }) {
   return (
     <div className="entrada-cuenta">
       <div className="titular"><h1>{invitado ? `@${invita.de} te invita a leer la Biblia` : 'Mensajes'}</h1></div>
-      <p className="entrada">{luego?.tipo === 'compartir' ? `Crea tu cuenta, invita a tus amigos y envíales ${tituloDe(luego.ref)}.`
+      <p className="entrada">{['compartir', 'compartirHistoria'].includes(luego?.tipo) ? `Crea tu cuenta, invita a tus amigos y envíales ${luego.id ? HISTORIA[luego.id].titulo : tituloDe(luego.ref)}.`
         : invitado ? 'En Rollo Biblia los amigos leen juntos y conversan. Crea tu cuenta para conectar.'
           : 'Conversa con tus amigos sobre lo que leen. Para lo demás no hace falta cuenta.'}</p>
       <div className="segmentos" role="group" aria-label="Con o sin cuenta" style={{ '--n': 2, '--va': +!nueva }}>
@@ -690,7 +691,7 @@ export function resumen(m) {
   if ((m.hoy === true || m.deHoy) && esReaccion(m.texto)) return tu ? `Reaccionaste ${m.texto} a su historia` : `Reaccionó ${m.texto} a tu historia`
   if (juegoDe(m.texto)) return `${tu ? 'Invitaste' : 'Te invita'} a jugar ${juegoDe(m.texto)}`
   if (stickerDe(m.texto)) return `Sticker: ${nombreDe(stickerDe(m.texto))}`
-  return m.texto || (refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
+  return m.texto || (historiaDe(m.ref) ? `Historia: ${tituloDe(m.ref)}` : refValida(m.ref) ? tituloDe(m.ref) : 'Un pasaje')
 }
 
 // En la lista, lo último que pasó en cada conversación, dicho como una frase.
@@ -698,10 +699,11 @@ function loUltimo(c) {
   if (c.estado === 'enviada') return 'Esperando que te acepte'
   // El pedido sigue pendiente: se marca, sin tapar lo que se dijo después.
   if (c.pide) return !c.mio && c.oracion === 1 ? '🙏 Te pide que ores por algo' : `🙏 ${loUltimo({ ...c, pide: false }).replace(/^🙏 /, '')}`
-  const pasaje = !c.texto && !c.lectura && refValida(c.ref)
+  const historia = historiaDe(c.ref)
+  const pasaje = !c.texto && !c.lectura && (historia || refValida(c.ref))
   // Solo mientras lo último siga siendo el pasaje con el que se empezó: lo que se escriba después es lo que se muestra.
   if (c.estado === 'amigos' && c.mio && !c.hablo && pasaje) return 'Te aceptó. Escríbele'
-  if (pasaje) return `${c.mio ? 'Enviaste' : 'Te envió'} ${tituloDe(c.ref)}`
+  if (pasaje) return `${c.mio ? 'Enviaste' : 'Te envió'} ${historia ? 'la historia ' : ''}${tituloDe(c.ref)}`
   if (juegoDe(c.texto)) return resumen(c)
   const gesto = stickerDe(c.texto)
   if (gesto) return `${c.mio ? 'Enviaste' : 'Te envió'} un sticker: ${nombreDe(gesto)}`
@@ -772,7 +774,8 @@ function sinToque() {
   addEventListener('pointercancel', fin, true)
 }
 export const Globo = memo(function Globo({ m, abre, autor, mas, retrato, llega, quien, amor, orado, frase, orar, verOpciones, responder, amar, abrirPasaje, abrirLectura, abrirJuego, irA }) {
-  const conTarjeta = refValida(m.ref)
+  const historia = historiaDe(m.ref)
+  const conTarjeta = historia || refValida(m.ref)
   const el = useRef(null)
   const g = useRef({ toque: 0 })
   useEffect(() => () => { clearTimeout(g.current.espera); clearTimeout(g.current.apretado) }, [])
@@ -850,7 +853,7 @@ export const Globo = memo(function Globo({ m, abre, autor, mas, retrato, llega, 
           </button>
         )}
         {m.hoy && <span className="de-hoy">{m.mio ? 'Respondiste a su historia' : 'Respondió a tu historia'}</span>}
-        {conTarjeta && <Captura refe={m.ref} receta={m.vista} abrir={abrir} formato={m.hoy ? 'historia-chica' : undefined} />}
+        {historia ? <PortadaHistoria id={historia.id} abrir={(e) => abrir(m.ref, e)} /> : conTarjeta && <Captura refe={m.ref} receta={m.vista} abrir={abrir} formato={m.hoy ? 'historia-chica' : undefined} />}
         {m.lectura && (
           <button className="invitacion" onClick={() => abrirLectura(m.lectura.id)}>
             <span>{m.avance ? (m.mio ? 'Leíste' : `${primerNombre(quien)} leyó`) : m.mio ? 'Invitaste a leer juntos' : 'Te invita a leer juntos'}</span><strong>{PLANES[m.lectura.plan]?.nombre}{m.avance ? `, capítulo ${m.avance}` : ''}</strong><u>{m.conFrase && !m.mio && !frase ? 'Léelo y verás lo que te dejó' : 'Abrir'}</u>
@@ -1140,7 +1143,8 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
     abrirLectura: (id) => abrirHoja({ tipo: 'lectura', id }),
     abrirJuego: () => abrirHoja({ tipo: 'juego' }),
     // Primero se ve la tarjeta en grande, como la armó quien la envió; desde ahí se lee.
-    abrirPasaje: (ref, m) => abrirHoja({
+    // Una historia se abre directo.
+    abrirPasaje: (ref, m) => historiaDe(ref) ? abrirPasaje(ref) : abrirHoja({
       tipo: 'ver', ref, vista: m.vista, persona: m.mio !== !!m.hoy ? yo : persona, subtitulo: m.hoy ? (m.mio ? 'De su historia' : 'De tu historia') : m.mio ? 'La enviaste tú' : 'Te la envió',
       leer: () => abrirPasaje(ref, m.mio ? undefined : persona.nombre, puede ? { con, id: m.id, nombre: persona.nombre } : undefined),
     }),
@@ -1376,14 +1380,14 @@ function HojaOpciones({ con, bloqueado, amigos, verPerfil, verAyuda, hayMensajes
 }
 
 // En la hoja de compartir: a qué amigos, y con qué palabras.
-export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avisar, cerrar, children }) {
+export function EnviarAmigo({ refe, vista, ejemplo = 'Pensé en ti con este pasaje', irAMensajes, invitar, aHistoria, avisar, cerrar, children }) {
   const { yo, chats, grupos } = useCuenta()
   const amigos = chats?.filter((c) => c.estado === 'amigos') ?? []
   const destinos = [...amigos, ...grupos?.filter((g) => g.estado === 'dentro').map((g) => ({ ...g, usuario: claveDe(g.id), grupo: true })) ?? []]
   const [elegidos, setElegidos] = useState([])
   const envio = useEnvio(async ({ texto = '' }) => {
     if (!elegidos.length) throw new Error('Elige a quién enviárselo')
-    const receta = aReceta(refe, vista, leer().version)
+    const receta = vista && aReceta(refe, vista, leer().version)
     const faltan = []
     let error
     for (const con of elegidos) {
@@ -1411,10 +1415,10 @@ export function EnviarAmigo({ refe, vista, irAMensajes, invitar, aHistoria, avis
         </div>
       )}
       {chats && !destinos.length && <><p className="menor">Aquí van a aparecer tus amigos, para enviarles pasajes.</p><button type="button" className="boton" onClick={invitar}>Invitar a un amigo</button></>}
-      {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder="Pensé en ti con este pasaje" /></label>}
+      {elegidos.length > 0 && <label>Mensaje, si quieres<textarea name="texto" rows="2" maxLength={LARGO} placeholder={ejemplo} /></label>}
       {envio.error}
       {elegidos.length > 0 && <button className="boton" disabled={envio.ocupado}>{envio.ocupado ? 'Enviando' : 'Enviar'}</button>}
-      {!elegidos.length && <div className="grupo">{!!amigos.length && <Fila type="button" icono={<Mas />} onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</Fila>}{children}</div>}
+      {!elegidos.length && <div className="grupo">{aHistoria && !!amigos.length && <Fila type="button" icono={<Mas />} onClick={() => aHistoria(aReceta(refe, vista, leer().version))}>Agregar a mi historia</Fila>}{children}</div>}
     </form>
   )
 }

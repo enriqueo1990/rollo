@@ -188,6 +188,12 @@ summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 6px
 
 /* Un pasaje dibujado como tarjeta (captura.jsx) */
 .captura { display: grid; place-items: center; width: 232px; max-width: 100%; aspect-ratio: 4 / 5; border-radius: var(--r-2); overflow: hidden; font-weight: var(--peso-fuerte); font-size: var(--letra-1); -webkit-touch-callout: none; }
+/* Una historia entera: su portada, con el título en el cielo. */
+.captura.de-historia { position: relative; display: block; aspect-ratio: 8 / 5; text-align: left; }
+.hoja-cuerpo > .de-historia { width: min(100%, 52dvh); margin-inline: auto; border-radius: var(--r-3); }
+.de-historia > span { position: absolute; inset: 0 0 auto; display: grid; gap: 1px; padding: 12px 14px; line-height: 1.15; }
+.de-historia small { font-size: var(--letra-1); font-weight: var(--peso); }
+.de-historia strong { font-size: var(--letra-4); font-weight: var(--peso-fuerte); }
 .captura img { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; }
 .papel { object-fit: cover; position: absolute; inset: 0 0 auto; width: 100%; height: var(--alto-portada, 168px); }
 
