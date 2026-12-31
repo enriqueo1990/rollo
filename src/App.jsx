@@ -33,6 +33,9 @@ import { iniciarSincronia, sincronizar, pronto, prontoLugar } from './lib/sincro
 
 iniciarSincronia()
 
+// Los enlaces de historias entran por abrir.html (scripts/paginas.mjs); al recargar, ya es la app de siempre.
+if (location.pathname.endsWith('/abrir.html')) history.replaceState(null, '', location.pathname.slice(0, -10) + location.search + location.hash)
+
 // Antes de que se lea y se quite lo que trae el enlace.
 const red = redDe(location, document.referrer)
 if (new URLSearchParams(location.search).has('r')) history.replaceState(null, '', location.pathname + location.hash)
