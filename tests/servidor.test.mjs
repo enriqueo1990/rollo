@@ -145,6 +145,21 @@ test('recuperar y cambiar la contraseña', async () => {
   assert.equal((await api('recuperar', { usuario: 'gabi' })).estado, 502)
 })
 
+test('los correos usan los colores de la app y llevan el mismo enlace en el botón, escrito y en texto plano', async () => {
+  brevoFalla = false; enviados.length = 0
+  await api('registro', { usuario: 'carta', nombre: 'Carta', clave, edad: true, correo: 'carta@prueba.test' })
+  await llegan(1)
+  await api('recuperar', { usuario: 'carta' })
+  const tokens = readFileSync('src/estilos/tokens.css', 'utf8').toLowerCase()
+  assert.equal(enviados.length, 2)
+  for (const { htmlContent: html, textContent } of enviados) {
+    const enlace = textContent.match(/https:\S+/)[0]
+    assert.equal(html.split(enlace).length - 1, 2); assert.ok(html.includes(`href="${enlace}"`)); assert.ok(html.includes('@carta'))
+    const sueltos = [...new Set(html.replaceAll(enlace, '').match(/#[0-9a-f]{6}\b/gi))].filter((c) => !tokens.includes(c) && c !== '#ffffff')
+    assert.deepEqual(sueltos, [], 'colores que no son de la app')
+  }
+})
+
 test('el correo se confirma con el enlace que llega', async () => {
   brevoFalla = false; enviados.length = 0
   const enlace = () => enviados.at(-1).textContent.match(/#correo=([0-9a-f]{64})/)[1]

@@ -285,14 +285,54 @@ function correo(array $e): ?string {
     return $c ?: null;
 }
 
-// Brevo. Va en texto plano: así no reescribe el enlace para medir clics.
-function mandarCorreo(string $para, string $asunto, string $texto): void {
+// Los correos se ven como la app: los colores y medidas son los de src/estilos/tokens.css, y una prueba lo comprueba.
+// Van con tablas y estilos en cada etiqueta porque así los leen Gmail y Outlook. Una parte que empieza con «sudo» es un comando.
+function correoHtml(string $titulo, array $partes, ?array $boton, ?string $pie): string {
+    $h = fn (string $t): string => htmlspecialchars($t, ENT_QUOTES);
+    $letra = "font-family:'Alegreya Sans','Trebuchet MS',sans-serif";
+    $cuerpo = '';
+    foreach ($partes as $t) $cuerpo .= str_starts_with($t, 'sudo ')
+        ? "<p class=\"suave\" style=\"margin:0 0 16px;padding:12px 16px;border-radius:14px;background:#e1ebee;font:14px/1.5 monospace;word-break:break-all\">{$h($t)}</p>"
+        : "<p style=\"margin:0 0 16px\">" . nl2br($h($t)) . '</p>';
+    if ($boton) {
+        [$nombre, $enlace] = $boton;
+        // Brevo cambia el enlace del botón por uno suyo que cuenta el clic. La dirección escrita debajo no la toca: sirve si ese falla.
+        $cuerpo .= "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:8px 0 20px\"><tr><td class=\"boton\" align=\"center\" bgcolor=\"#0b5673\" style=\"border-radius:999px;background:#0b5673\"><a class=\"boton\" href=\"{$h($enlace)}\" style=\"display:block;padding:14px 24px;border-radius:999px;color:#ffffff;$letra;font-size:18px;font-weight:700;line-height:1.2;text-decoration:none\">{$h($nombre)}</a></td></tr></table>"
+            . "<p class=\"tenue\" style=\"margin:0;color:#4e646e;font-size:16px;line-height:1.35\">Si el botón no abre, copia esta dirección en tu navegador:<br><span style=\"font-size:14px;word-break:break-all\">{$h($enlace)}</span></p>";
+    }
+    $pie = $pie ? "<p class=\"tenue\" style=\"margin:20px 8px 0;color:#4e646e;$letra;font-size:16px;line-height:1.35;text-align:center\">{$h($pie)}</p>" : '';
+    return <<<HTML
+        <!doctype html>
+        <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{$h($titulo)}</title>
+        <style>
+        :root { color-scheme: light dark; }
+        @media (prefers-color-scheme: dark) {
+          .mesa { background: #09171e !important; } .papel { background: #12252e !important; } .texto { color: #e9f2f4 !important; } .tenue { color: #a3b8c0 !important; }
+          .suave { background: #1d343f !important; } .boton { background: #8fdde0 !important; color: #062c3d !important; }
+        }
+        </style></head>
+        <body class="mesa" style="margin:0;padding:0;background:#f2f7f8">
+        <table role="presentation" class="mesa" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f2f7f8" style="background:#f2f7f8"><tr><td align="center" style="padding:32px 16px 40px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px"><tr><td>
+        <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 20px"><tr>
+        <td><img src="https://rollobiblia.com/icono-192.png" width="44" height="44" alt="" style="display:block;border:0;border-radius:14px"></td>
+        <td class="texto" style="padding-left:12px;color:#10242f;$letra;font-size:21px;font-weight:800">Rollo Biblia</td></tr></table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="papel texto" bgcolor="#ffffff" style="padding:28px 24px;border-radius:20px;background:#ffffff;color:#10242f;$letra;font-size:18px;line-height:1.4">
+        <h1 style="margin:0 0 12px;font-size:27px;font-weight:800;line-height:1.1">{$h($titulo)}</h1>
+        $cuerpo
+        </td></tr></table>$pie
+        </td></tr></table></td></tr></table></body></html>
+        HTML;
+}
+// Brevo. Va también en texto plano, para quien lo lee así.
+function mandarCorreo(string $para, string $asunto, string $titulo, array $partes, ?array $boton = null, ?string $pie = null): void {
+    $texto = implode("\n\n", array_filter([$titulo, ...$partes, $boton ? "{$boton[0]}:\n{$boton[1]}" : null, $pie, 'Rollo Biblia']));
     $llave = getenv('ROLLO_BREVO') ?: trim((string) @file_get_contents(__DIR__ . '/../../datos/brevo.clave'));
     if ($llave === '') fallar(503, 'Por ahora no podemos enviar correos. Escribe a hola@rollobiblia.com');
     $r = @file_get_contents(getenv('ROLLO_BREVO_URL') ?: 'https://api.brevo.com/v3/smtp/email', false, stream_context_create(['http' => [
         'method' => 'POST', 'timeout' => 12, 'ignore_errors' => true,
         'header' => ['Content-Type: application/json', 'Accept: application/json', "api-key: $llave"],
-        'content' => json_encode(['sender' => ['name' => 'Rollo Biblia', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto]),
+        'content' => json_encode(['sender' => ['name' => 'Rollo Biblia', 'email' => 'cuentas@rollobiblia.com'], 'to' => [['email' => $para]], 'subject' => $asunto, 'textContent' => $texto, 'htmlContent' => correoHtml($titulo, $partes, $boton, $pie)]),
     ]]));
     if (!preg_match('/^HTTP\S* 2\d\d/', http_get_last_response_headers()[0] ?? '')) {
         error_log('Brevo: ' . substr((string) $r, 0, 300));
@@ -308,7 +348,9 @@ function mandarConfirmacion(array $u): void {
     $codigo = bin2hex(random_bytes(32));
     correr('DELETE FROM confirmaciones WHERE usuario = ? OR vence < ?', [$u['id'], time()]);
     correr('INSERT INTO confirmaciones VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3 * 86400]);
-    mandarCorreo($u['correo'], 'Confirma tu correo en Rollo Biblia', "Hola:\n\nAlguien puso este correo en la cuenta @{$u['usuario']} de Rollo Biblia. Si eres tú, confírmalo aquí:\n\nhttps://rollobiblia.com/#correo=$codigo\n\nEl enlace sirve durante tres días. Si no fuiste tú, ignora este correo.\n\nRollo");
+    mandarCorreo($u['correo'], 'Confirma tu correo en Rollo Biblia', 'Confirma tu correo',
+        ["Alguien puso este correo en la cuenta @{$u['usuario']}. Si eres tú, confírmalo: con él vuelves a entrar si olvidas la contraseña.", 'El enlace sirve durante tres días.'],
+        ['Confirmar mi correo', "https://rollobiblia.com/#correo=$codigo"], 'Si no fuiste tú, ignora este correo.');
 }
 // Después de responder, para no hacer esperar. Si no sale, se puede volver a pedir.
 function confirmarDespues(int $id): void {
@@ -711,7 +753,12 @@ function bloquear(int $de, int $a): void {
 // El correo dice que hay una denuncia y de quién, sin los mensajes: eso se lee en el servidor.
 function avisarDenuncia(array $d): void {
     $motivo = ['acoso' => 'acoso o amenazas', 'sexual' => 'algo sexual', 'suplantacion' => 'se hace pasar por otra persona', 'otro' => 'otra cosa'][$d['motivo']];
-    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo Biblia: $motivo", "Llegó la denuncia {$d['id']}.\n\nMotivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}\n\n@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.\n\nPara leerla, en el servidor:\nsudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}\n\nPara cerrar esa cuenta:\nsudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}\n");
+    mandarCorreo('hola@rollobiblia.com', "Denuncia {$d['id']} en Rollo Biblia: $motivo", "Llegó la denuncia {$d['id']}", [
+        "Motivo: $motivo\nDe: @{$d['quien']}\nContra: @{$d['contra']}",
+        "@{$d['quien']} ya no recibe nada de esa persona. Falta que la revises.",
+        'Para leerla, en el servidor:', "sudo -u rollo php8.5 /home/rollo/denuncias.php ver {$d['id']}",
+        'Para cerrar esa cuenta:', "sudo -u rollo php8.5 /home/rollo/denuncias.php suspender {$d['contra']}",
+    ]);
     correr('UPDATE denuncias SET avisada = 1 WHERE id = ?', [$d['id']]);
 }
 function bloqueado(int $de, int $a): bool { return (bool) fila('SELECT 1 FROM bloqueos WHERE de = ? AND a = ?', [$de, $a]); }
@@ -809,7 +856,9 @@ function atender(array $e, string $ip): array {
             $codigo = bin2hex(random_bytes(32));
             correr('DELETE FROM recuperos WHERE usuario_id = ? OR vence < ?', [$u['id'], time()]);
             correr('INSERT INTO recuperos VALUES (?, ?, ?)', [hash('sha256', $codigo), $u['id'], time() + 3600]);
-            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo Biblia', "Hola:\n\nPediste una contraseña nueva para @{$u['usuario']}. Elígela aquí:\n\nhttps://rollobiblia.com/#clave=$codigo\n\nEl enlace sirve durante una hora. Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.\n\nRollo");
+            mandarCorreo($u['correo'], 'Tu nueva contraseña de Rollo Biblia', 'Elige una contraseña nueva',
+                ["Pediste una contraseña nueva para @{$u['usuario']}.", 'El enlace sirve durante una hora.'],
+                ['Elegir mi contraseña', "https://rollobiblia.com/#clave=$codigo"], 'Si no lo pediste tú, ignora este correo: tu contraseña sigue igual.');
         }
         return [];
     }
