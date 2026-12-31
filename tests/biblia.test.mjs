@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, execFile } from 'node:child_process'
 import { createServer } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -23,10 +23,13 @@ const contenido = [
   para('p', verso('2-3'), tx('Dos '), letra('nd', 'unidos'), nota('f', letra('fr', '1:2 '), letra('ft', 'O: juntos.')), tx(' aquí.'), nota('x', letra('xt', 'Gn 1:1')), verso('4'), tx('Cuarto.')),
   para('s1', tx('Otro título')), para('b'), para('p', verso('6'), tx('Sexto.')),
 ]
-let falso, php, url, pedidos = [], estado = 200
+let falso, php, url, pedidos = [], estado = 200, demora = 0, enCurso = 0, maximo = 0
 before(async () => {
-  falso = createServer((q, r) => {
+  falso = createServer(async (q, r) => {
     pedidos.push({ url: q.url, clave: q.headers['api-key'] })
+    maximo = Math.max(maximo, ++enCurso)
+    if (demora) await new Promise((l) => setTimeout(l, demora))
+    enCurso--
     r.writeHead(estado, { 'Content-Type': 'application/json' })
     r.end(JSON.stringify(estado === 200 ? { data: { content: contenido }, meta: { fumsToken: 'ficha' } } : { error: 'x' }))
   })
@@ -67,6 +70,7 @@ test('no se pide dos veces, se renueva a los 20 días y vence antes del mes', as
   hace(23)
   assert.equal((await pedir('ntv', 'PSA.3')).status, 503)
   estado = 200
+  sql('DELETE FROM fallos')
 })
 test('un pedido que falla no gasta la cuota del mes', async () => {
   const cuantos = () => { const b = new DatabaseSync(base); try { return b.prepare('SELECT COUNT(*) n FROM pedidos').get().n } finally { b.close() } }
@@ -75,8 +79,37 @@ test('un pedido que falla no gasta la cuota del mes', async () => {
   for (let i = 0; i < 3; i++) assert.equal((await pedir('nvi', 'JHN.4')).status, 503)
   assert.equal(cuantos(), antes)
   estado = 200
+  sql('DELETE FROM fallos')
   assert.equal((await pedir('nvi', 'JHN.4')).status, 200)
   assert.equal(cuantos(), antes + 1)
+})
+test('si API.Bible se cae, se la deja descansar un minuto y lo guardado se sigue leyendo', async () => {
+  assert.equal((await pedir('nvi', 'JHN.4')).status, 200)
+  const antes = pedidos.length
+  estado = 500
+  for (let i = 0; i < 6; i++) assert.equal((await pedir('nvi', 'JHN.5')).status, 503)
+  assert.equal(pedidos.length, antes + 3)
+  estado = 200
+  assert.equal((await pedir('nvi', 'JHN.5')).status, 503)
+  assert.equal((await pedir('nvi', 'JHN.4')).status, 200)
+  sql('UPDATE fallos SET t = t - 61')
+  assert.equal((await pedir('nvi', 'JHN.5')).status, 200)
+  assert.equal(pedidos.length, antes + 4)
+})
+test('con API.Bible lenta quedan procesos libres para lo demás', async () => {
+  // Cada uno en su proceso, como en el servidor: el de pruebas de PHP reparte mal los pedidos simultáneos.
+  const suelto = (cap) => new Promise((l) => execFile('php', ['-r', `const SOLO_FUNCIONES = true; require 'servidor/publico/biblia.php'; try { capitulo('nvi', '${cap}'); echo 'si'; } catch (Falta) { echo 'no'; }`],
+    { env: { ...process.env, ROLLO_BIBLIAS: base, ROLLO_APIBIBLE: 'secreta', ROLLO_APIBIBLE_URL: `http://127.0.0.1:${falso.address().port}` } }, (_, salida) => l(salida)))
+  maximo = 0; demora = 4000
+  const lentos = Array.from({ length: 16 }, (_, i) => suelto(`PSA.${i + 20}`))
+  await new Promise((l) => setTimeout(l, 1500))
+  const t = performance.now()
+  assert.equal(await suelto('JHN.4'), 'si')
+  assert.ok(performance.now() - t < 1000, 'lo guardado no espera')
+  const fueron = await Promise.all(lentos)
+  demora = 0
+  assert.equal(maximo, 8)
+  assert.deepEqual(['si', 'no'].map((e) => fueron.filter((x) => x === e).length), [8, 8])
 })
 test('al llegar al tope del mes deja de pedir', async () => {
   const antes = pedidos.length
@@ -87,7 +120,11 @@ test('al llegar al tope del mes deja de pedir', async () => {
 })
 test('solo capítulos que existen, y con un límite por persona', async () => {
   for (const [v, c] of [['nbv', 'JHN.3'], ['ntv', 'JHN.22'], ['ntv', 'XXX.1'], ['ntv', '../x'], ['ntv', 'JHN.0']]) assert.equal((await pedir(v, c)).status, 404, `${v} ${c}`)
-  sql('UPDATE lectores SET n = 600')
+  assert.equal((await pedir('ntv', 'PSA.3')).status, 200)
+  sql("UPDATE lectores SET n = 300 WHERE quien LIKE '% nuevos'")
+  assert.equal((await pedir('ntv', 'PSA.4')).status, 429, 'los que hay que ir a buscar tienen su propio tope')
+  assert.equal((await pedir('ntv', 'PSA.3')).status, 200, 'los ya guardados se siguen leyendo')
+  sql('UPDATE lectores SET n = 3000')
   assert.equal((await pedir('ntv', 'PSA.3')).status, 429)
 })
 test('las versiones con derechos no entran en los archivos y se nombran con su dueño', async () => {
