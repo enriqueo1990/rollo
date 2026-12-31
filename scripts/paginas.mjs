@@ -1,7 +1,7 @@
 // Una página por pasaje, para que WhatsApp y las demás muestren el versículo al pegar el enlace:
 // dist/p/PSA.23.1/ y dist/p/PSA.23.1/nbv/. Y una por historia: dist/p/historia-goliat/. Quien la abre pasa directo a la app.
 // Corre después de `vite build`. Con PAGINAS=6 hace solo unas pocas, para probar.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { createRequire } from 'node:module'
 import opentype from 'opentype.js'
@@ -94,7 +94,7 @@ function pagina(ref, texto, version, ruta) {
   })
 }
 
-function armarPagina({ ref, version, ruta, titulo, cuerpo, pie }) {
+function armarPagina({ ref, version, ruta, titulo, cuerpo, pie, abre = '/' }) {
   const url = `${SITIO}/${ruta}`
   const destino = JSON.stringify(`#p=${ref}&v=${version}`)
   return `<!doctype html>
@@ -117,7 +117,7 @@ function armarPagina({ ref, version, ruta, titulo, cuerpo, pie }) {
 <script>
 var de = /[?&]de=([a-z0-9._]{3,20})(&|$)/.exec(location.search)
 var v = /[?&]v=([a-z0-9]{2,10})(&|$)/.exec(location.search)
-location.replace('/' + (v ? ${destino}.replace(/v=.*/, 'v=' + v[1]) : ${destino}) + (de ? '&de=' + de[1] : ''))
+location.replace('${abre}' + (v ? ${destino}.replace(/v=.*/, 'v=' + v[1]) : ${destino}) + (de ? '&de=' + de[1] : ''))
 </script>
 </head>
 <body>
@@ -172,10 +172,13 @@ if (process.env.PAGINAS) trabajos = trabajos.filter((_, i) => i % Math.ceil(trab
 
 const inicio = Date.now()
 let peso = 0
+// Quien tiene guardada una versión de antes de las historias compartidas abriría esa, que descarta el enlace y queda en Inicio.
+// abrir.html es la misma app, pero no la responde lo guardado (navigateFallbackDenylist): siempre llega la última.
+copyFileSync(new URL('index.html', dist), new URL('abrir.html', dist))
 for (const h of HISTORIAS) {
   const ref = refHistoria(h.id), ruta = rutaDe(ref), carpeta = new URL(ruta, dist)
   mkdirSync(carpeta, { recursive: true })
-  writeFileSync(new URL('index.html', carpeta), armarPagina({ ref, version: 'nbv', ruta, titulo: limpio(h.titulo), cuerpo: limpio(h.intro), pie: 'Una historia de la Biblia, ilustrada y con música.' }))
+  writeFileSync(new URL('index.html', carpeta), armarPagina({ ref, version: 'nbv', ruta, titulo: limpio(h.titulo), cuerpo: limpio(h.intro), pie: 'Una historia de la Biblia, ilustrada y con música.', abre: '/abrir.html' }))
   const { size } = await sharp(Buffer.from(await dibujoHistoria(h))).jpeg({ quality: 80, mozjpeg: true }).toFile(new URL('imagen.jpg', carpeta).pathname)
   peso += size
 }
