@@ -1455,3 +1455,8 @@ test('visto, escribiendo y mensajes que no se repiten', async () => {
   c = await chat(eva, 'gus.visto')
   assert.deepEqual([c.visto, c.escribe], [0, false])
 })
+
+test('borrar los intentos viejos no recorre la tabla entera', () => {
+  const b = new DatabaseSync(join(dir, 'bd.sqlite'))
+  try { assert.match(b.prepare('EXPLAIN QUERY PLAN DELETE FROM intentos WHERE t < ?').all(0)[0].detail, /SEARCH .*intentos_t/) } finally { b.close() }
+})
