@@ -119,10 +119,10 @@ export function HojaCapitulo({ refe, cerrar, leerDesde }) {
 }
 
 function Credito({ version }) {
-  const { credito, rotulo, enlace, licencia, remota } = VERSIONES[version]
+  const { credito, rotulo, enlace, sitio, reserva, licencia, remota } = VERSIONES[version]
   if (!remota && !credito) return null
   return remota
-    ? <p className="menor">{credito || rotulo} <a href={enlace} target="_blank" rel="noreferrer">{new URL(enlace).hostname.replace('www.', '')}</a>. Texto provisto por <a href="https://api.bible" target="_blank" rel="noreferrer">API.Bible</a>.</p>
+    ? <p className="menor">{credito || rotulo} <a href={enlace} target="_blank" rel="noreferrer">{sitio ?? new URL(enlace).hostname.replace('www.', '')}</a>. {reserva && `${reserva} `}Texto provisto por <a href="https://api.bible" target="_blank" rel="noreferrer">API.Bible</a>.</p>
     : <p className="menor">{credito} <a href={licencia} target="_blank" rel="noreferrer">Licencia CC BY-SA 4.0</a>. Original gratis en biblica.com y open.bible.</p>
 }
 

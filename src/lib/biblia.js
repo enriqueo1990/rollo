@@ -13,7 +13,8 @@ export const VERSIONES = {
   // Con derechos: el texto no está en el repositorio. Lo pide el servidor a API.Bible, un capítulo por vez (servidor/publico/biblia.php).
   nvi: { nombre: 'Nueva Versión Internacional', nota: 'Clara y muy usada en las iglesias. Necesita conexión.', remota: true, rotulo: 'NVI © Biblica, Inc.', credito: 'Santa Biblia, Nueva Versión Internacional® NVI® © 1999, 2015, 2022 por Biblica, Inc. Usado con permiso. Reservados todos los derechos en todo el mundo.', enlace: 'https://www.biblica.com' },
   ntv: { nombre: 'Nueva Traducción Viviente', nota: 'Natural y fácil de seguir. Necesita conexión.', remota: true, rotulo: 'NTV © Tyndale House Foundation', credito: 'Santa Biblia, Nueva Traducción Viviente, © 2010 Tyndale House Foundation. Usado con permiso de Tyndale House Publishers, Carol Stream, Illinois 60188. Todos los derechos reservados.', enlace: 'https://www.tyndale.com' },
-  nbla: { nombre: 'Nueva Biblia de las Américas', nota: 'Más cercana al original, palabra por palabra. Necesita conexión.', remota: true, rotulo: 'NBLA © The Lockman Foundation', credito: 'Nueva Biblia de las Américas © 2005 The Lockman Foundation, La Habra, California 90631. Texto de 2019. Derechos reservados.', enlace: 'https://www.lockman.org' },
+  // El aviso y su enlace van tal cual los pide Lockman para webs y apps: lockman.org/espanol/permiso-para-citar
+  nbla: { nombre: 'Nueva Biblia de las Américas', nota: 'Más cercana al original, palabra por palabra. Necesita conexión.', remota: true, rotulo: 'NBLA © The Lockman Foundation', credito: 'Escrituras tomadas de la Nueva Biblia de las Américas (NBLA), Copyright © 2005 por The Lockman Foundation. Usadas con permiso.', enlace: 'https://www.NuevaBiblia.com', sitio: 'www.NuevaBiblia.com', reserva: 'Todos los derechos reservados.' },
   rv1909: { nombre: 'Reina Valera 1909', nota: 'La clásica, de dominio público.' },
 }
 export const esRemota = (version) => !!VERSIONES[version]?.remota
