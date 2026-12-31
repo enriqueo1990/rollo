@@ -1,4 +1,4 @@
-// Dibuja lo de Instagram y TikTok: la foto de perfil y las placas, en diseno/redes/. Se corre a mano: node scripts/redes.mjs
+// Dibuja lo de las redes: la foto de perfil, la portada de Facebook y las placas, en diseno/redes/. Se corre a mano: node scripts/redes.mjs
 // Cada placa sale en 4:5 (publicación) y en 9:16 (historia y TikTok). El texto bíblico sale de public/biblia/nbv, no se copia a mano.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -76,6 +76,14 @@ const D = new URL('../diseno/redes/', import.meta.url)
 mkdirSync(D, { recursive: true })
 for (const [nombre, dibujar] of Object.entries(placas)) for (const [formato, H, y] of [['4x5', 1350, 90], ['9x16', 1920, 260]]) {
   await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${dibujar(H, y)}</svg>`)).jpeg({ quality: 90, mozjpeg: true }).toFile(new URL(`${nombre}-${formato}.jpg`, D).pathname)
+}
+// La portada de Facebook. La computadora le recorta arriba y abajo y el teléfono los costados: lo que importa va en el centro (de 180 a 1460 y de 60 a 660), con lugar abajo a la izquierda para la foto de perfil.
+{
+  const p = PALETAS[0], [ancha, alta] = [1640, 720]
+  await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${ancha}" height="${alta}" viewBox="0 0 ${ancha} ${alta}"><rect width="${ancha}" height="${alta}" fill="${SOL}"/>
+    <g transform="scale(${ancha / W} 1)">${loma(560, 120, p.b, .05)}${loma(630, 90, p.campo, -.05)}</g>
+    ${texto(['Lee la Biblia', 'deslizando.'], 200, 210, 132, 800, N)}${texto('Gratis y sin anuncios', 206, 420, 50, 500, N)}${texto('rollobiblia.com', 206, 482, 50, 800, N)}
+    ${poner(oveja({ ojos: 'feliz', rubor: true }), 1200, 650, 520)}</svg>`)).png().toFile(new URL('00-portada-facebook.png', D).pathname)
 }
 // Sin esquinas redondas: cada red la recorta en círculo.
 await sharp(Buffer.from(icono(SOL, undefined, 0)), { density: 150 }).resize(1080).png().toFile(new URL('00-perfil.png', D).pathname)
