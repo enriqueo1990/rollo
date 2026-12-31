@@ -19,7 +19,7 @@ Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { us
 globalThis.fetch = async () => { throw new Error('sin red') }
 
 const { conviene, ofrecido, MAXIMO } = await import('../src/lib/ofrecer.js')
-const { ofrecerAvisos, ahoraNo } = await import('../src/lib/avisos.js')
+const { ofrecerAvisos, ahoraNo, limpiarAviso } = await import('../src/lib/avisos.js')
 const { guardar, leer } = await import('../src/lib/guardado.js')
 const visita = (dias = 0) => { hoy += dias * DIA; sessionStorage.clear() }
 
@@ -80,4 +80,14 @@ test('avisos: el «Ahora no» de antes, sin fecha, espera dos semanas desde hoy'
   visita(14)
   assert.equal((await ofrecerAvisos('fede', ['entrar'])).momento, 'entrar')
   assert.equal(leer().avisosOfrecidos.fede.n, 2)
+})
+
+test('avisos: al leer una conversación se cierran todos sus avisos, y solo los suyos', async () => {
+  const cerrados = []
+  const avisos = ['chat-ana', 'chat-ana~1-1', 'chat-ana~1-2', 'chat-ana.b~1-3', 'grupo-7~1-4', 'grupo-71~1-5', 'dia'].map((tag) => ({ tag, close: () => cerrados.push(tag) }))
+  navigator.serviceWorker.getRegistration = async () => ({ getNotifications: async () => avisos })
+  await limpiarAviso('ana')
+  assert.deepEqual(cerrados.splice(0), ['chat-ana', 'chat-ana~1-1', 'chat-ana~1-2'])
+  await limpiarAviso('#7')
+  assert.deepEqual(cerrados, ['grupo-7~1-4'])
 })
