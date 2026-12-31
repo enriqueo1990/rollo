@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Cerrar } from './iconos.jsx'
 import { arte } from './lib/arte.js'
 import { CAPAS, marcar } from './lib/capas.js'
-import { COLORES_FRASE, EMOJIS, LARGO_FRASE, MAXIMO, MAX_FRASES, ORDEN_STICKERS, PALABRAS, STICKERS, deTexto, aTexto, idFrase, limpiarFrase, dibujarAdorno, idEmoji, idPalabra, idSticker, ladoDe, queEs, svgDe } from './lib/adornos.js'
+import { COLORES_FRASE, EMOJIS, LARGO_FRASE, MAXIMO, MAX_FRASES, ORDEN_STICKERS, PALABRAS, STICKERS, claveDe, deTexto, aTexto, idFrase, limpiarFrase, dibujarAdorno, idEmoji, idPalabra, idSticker, ladoDe, queEs, svgDe } from './lib/adornos.js'
 import { paletasDe } from './lib/aspecto.js'
 import { leer } from './lib/guardado.js'
+import { usarSticker } from './lib/usados.js'
+import { PorUso } from './sticker.jsx'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
 import { abrirFoto } from './lib/foto.js'
 
@@ -99,6 +101,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
     // Cae debajo del texto, y Rulo un poco más grande: así se le ve la cara.
     const base = entre(finTexto.current + 0.1, 0.6, 0.78)
     const q = queEs(id, frases)
+    if (q.clave) usarSticker(q.clave)
     // Un texto largo entra más chico, para no salirse de la tarjeta.
     const t = q.nombre.startsWith('Rulo: ') ? 15 : q.propia ? ([...q.nombre].length > 14 ? 5 : 9) : 11
     setE((x) => ({ ...x, frases, adornos: [...x.adornos, { k, id, x: q.propia ? 0.5 : [0.5, 0.26, 0.74][n % 3], y: base + [0, 0.1, 0.05, 0.14][n % 4], t, g: q.propia ? 0 : [0, -10, 10][n % 3] }] }))
@@ -223,7 +226,7 @@ export function Editor({ refe, texto, vista, cerrar, listo }) {
         </div>
         <div className="solapas" role="group" aria-label="Qué agregar">{SECCIONES.map(([id, n]) => <button key={id} aria-pressed={seccion === id} onClick={(ev) => { setSeccion(id); ev.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest' }) }}>{n}</button>)}</div>
         <div className="tira" data-que={seccion} key={seccion}>
-          {seccion === 'stickers' && ORDEN_STICKERS.map((i) => <button key={i} aria-label={`Pegar ${STICKERS[i][0]}`} onClick={() => agregar(idSticker(i))} dangerouslySetInnerHTML={{ __html: svgDe(STICKERS[i][1]) }} />)}
+          {seccion === 'stickers' && <PorUso lista={ORDEN_STICKERS} claveDe={claveDe}>{(i) => <button key={i} aria-label={`Pegar ${STICKERS[i][0]}`} onClick={() => agregar(idSticker(i))} {...(STICKERS[i][2] ? { children: <img src={STICKERS[i][2]} alt="" draggable="false" /> } : { dangerouslySetInnerHTML: { __html: svgDe(STICKERS[i][1]) } })} />}</PorUso>}
           {seccion === 'emojis' && EMOJIS.map((m, i) => <button key={m} aria-label={`Pegar ${m}`} onClick={() => agregar(idEmoji(i))}>{m}</button>)}
           {seccion === 'palabras' && <button className="propia" onClick={() => setEscribe({ hay: false, color: 1 })}>+ Escribe la tuya</button>}
           {seccion === 'palabras' && PALABRAS.map(([t, c], i) => <button key={t} style={{ background: c }} aria-label={`Pegar ${t}`} onClick={() => agregar(idPalabra(i))}>{t}</button>)}

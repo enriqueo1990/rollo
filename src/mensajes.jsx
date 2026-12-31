@@ -17,11 +17,13 @@ import { FilaPasaje } from './eco.jsx'
 import { esReaccion, primerNombre } from './datos/reacciones.js'
 import { PLANES } from './datos/planes.js'
 import { useGuardado, guardar, leer } from './lib/guardado.js'
-import { RuloVivo, Sticker } from './rulo-vivo.jsx'
+import { RuloVivo } from './rulo-vivo.jsx'
+import { PorUso, Sticker } from './sticker.jsx'
+import { usarSticker } from './lib/usados.js'
 import { Rulo } from './rulo.jsx'
 import { RULO, deRulo, ruloNuevo } from './datos/novedades.js'
 import { avanceDe, invitacionDe, juegoDe } from './datos/juegos.js'
-import { STICKERS, stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
+import { stickerDe, nombreDe, codigoDe } from './datos/stickers.js'
 import { Compartir, Flecha, Corazon, Cerrar, Responder, Mas, Invitar, Puntos, Grupo, Callado } from './iconos.jsx'
 import { Invitacion } from './invitacion.jsx'
 import { CaraDeChat, CaraGrupo, Caras, ChatGrupo, claveDe, loUltimoDe, quienesEstan } from './grupos.jsx'
@@ -1263,7 +1265,7 @@ function Chat({ con, borrador, usarBorrador, volver, abrirPasaje, verPersona, ve
       </div>
       {stickers && (
         <Hoja titulo="Stickers de Rulo" cerrar={() => setStickers(false)}>
-          <ul className="stickers">{STICKERS.map(([g, n]) => <li key={g}><button onClick={() => { mandar(codigoDe(g), aQuien); despedir(() => setStickers(false)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>)}</ul>
+          <ul className="stickers"><PorUso>{([g, n]) => <li key={g}><button onClick={() => { usarSticker(g); mandar(codigoDe(g), aQuien); despedir(() => setStickers(false)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>}</PorUso></ul>
         </Hoja>
       )}
       {mas && <HojaMas con={con} nombre={persona.nombre} cerrar={() => setMas(false)} listo={() => { setMas(false); traer() }} leerJuntos={() => { setMas(false); abrirHoja({ tipo: 'planes', con, nombre: persona.nombre }) }} />}

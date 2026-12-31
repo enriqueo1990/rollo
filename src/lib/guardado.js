@@ -64,6 +64,7 @@ const INICIAL = {
   invita: null, // { de, ref?, t, codigo?, pase?, vence?, vencio? }: llegó por el enlace de alguien y todavía no conectaron. Con pase, conecta sin esperar
   rulo: null, // { t, desde, visto }: cuándo empezó a contarle novedades, desde cuál y la última que vio
   gestos: false, // ya respondió deslizando o puso un corazón
+  stickers: {}, // sticker → { n, t }: cuánto lo usa, para mostrar primero los suyos (lib/usados.js)
 }
 
 // Lo que decide qué trae el rollo sigue igual en una pestaña abierta aunque se cambie en otra: si no, perdería el lugar.
@@ -165,7 +166,7 @@ export function cambiarDueño({ dueño, temasAqui = 0, corazones, notas, notasDe
   const guardados = dueño ? {} : corazones
   return {
     // Lo elegido sin cuenta acompaña a quien entra, si en su cuenta no hay nada. Lo de otra persona no pasa.
-    temasT: 0, lugarT: 0, capPend: null, diasPend: null, festejo: null, ...(dueño && { dias: {}, capitulos: {}, temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null }),
+    temasT: 0, lugarT: 0, capPend: null, diasPend: null, festejo: null, ...(dueño && { dias: {}, capitulos: {}, temas: [], temasAqui: temasAqui + 1, lugar: INICIAL.lugar, leyo: null, asoma: null, stickers: {} }),
     vistas: dueño ? {} : vistas, planes: dueño ? {} : planes, respuestasVistas: 0, historias: {}, ...activarNotas({ notas: {} }, false),
     dueño: nuevo, notas: mias, notasDe: apartadas, corazones: guardados, quitados: {},
     pendientes: Object.fromEntries(Object.keys(guardados).map((r) => [r, true])),

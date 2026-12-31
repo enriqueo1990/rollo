@@ -205,7 +205,9 @@ summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: 0 6px
 .con-rulo-hoja { display: flex; align-items: center; gap: 14px; }
 .stickers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
 .stickers button { display: grid; justify-items: center; gap: 5px; width: 100%; font-size: var(--letra-1); line-height: 1.2; }
-.stickers .sticker { width: 100%; height: auto; background: var(--lampara); border-radius: var(--r-3); }
+/* Un sticker trae su propio borde. No recibe toques: los recibe el globo o el botón que lo lleva. */
+.sticker { flex: none; display: block; pointer-events: none; }
+.stickers .sticker { width: 100%; height: auto; }
 
 /* Cuando todavía no hay nada: qué va a haber y cómo empezar. */
 .vacia { display: grid; justify-items: center; gap: var(--e3); text-align: center; padding-top: var(--e4); }

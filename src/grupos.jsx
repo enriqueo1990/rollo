@@ -6,12 +6,13 @@ import { limpiarAviso, oirAvisos } from './lib/avisos.js'
 import { burbujaDe, paletaDe } from './lib/aspecto.js'
 import { pideAyuda } from './datos/ayuda.js'
 import { primerNombre } from './datos/reacciones.js'
-import { STICKERS, codigoDe } from './datos/stickers.js'
+import { codigoDe } from './datos/stickers.js'
 import { sinSoltar, useTeclado } from './lib/teclado.js'
 import { Hoja, Espera, despedir } from './hojas.jsx'
 import { Invitacion } from './invitacion.jsx'
 import { Retrato } from './perfil.jsx'
-import { Sticker } from './rulo-vivo.jsx'
+import { PorUso, Sticker } from './sticker.jsx'
+import { usarSticker } from './lib/usados.js'
 import { Rulo } from './rulo.jsx'
 import { Cerrar, Compartir, Flecha, Grupo, Puntos } from './iconos.jsx'
 import { FormDenuncia, Globo, HojaMensaje, LARGO, Presentarse, Saliente, cuando, pausa, resumen, useEnvio } from './mensajes.jsx'
@@ -465,7 +466,7 @@ export function ChatGrupo({ clave, volver, abrirPasaje, verAyuda, abrirHoja }) {
       </div>
       {hoja === 'stickers' && (
         <Hoja titulo="Stickers de Rulo" cerrar={() => setHoja(null)}>
-          <ul className="stickers">{STICKERS.map(([g, n]) => <li key={g}><button onClick={() => { mandar(codigoDe(g), aQuien); despedir(() => setHoja(null)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>)}</ul>
+          <ul className="stickers"><PorUso>{([g, n]) => <li key={g}><button onClick={() => { usarSticker(g); mandar(codigoDe(g), aQuien); despedir(() => setHoja(null)) }}><Sticker gesto={g} nombre={n} medida={92} siempre /><span>{n}</span></button></li>}</PorUso></ul>
         </Hoja>
       )}
       {hoja === 'grupo' && info && <HojaGrupo info={info} traer={traerInfo} cerrar={() => setHoja(null)} denunciar={() => setHoja('denunciar')} salir={() => { charlas.delete(clave); volver() }} />}

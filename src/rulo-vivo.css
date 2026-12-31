@@ -1,7 +1,5 @@
 /* Hecho por scripts/rulo-vivo.mjs a partir de diseno/rulo-simple.html. No se edita a mano. */
 .rulo-vivo { display: block; flex: none; overflow: visible; }
-.rulo-vivo.sticker { overflow: hidden; }
-.rulo-vivo.rv-pausa, .rulo-vivo.rv-pausa * { animation-play-state: paused !important; }
 .rulo-vivo .rv-todo, .rulo-vivo .rv-cuerpo, .rulo-vivo .rv-cabeza, .rulo-vivo .rv-copete, .rulo-vivo .rv-espiral, .rulo-vivo .ojo, .rulo-vivo .rv-oreja-i, .rulo-vivo .rv-oreja-d, .rulo-vivo .rv-brazo-i, .rulo-vivo .rv-brazo-d, .rulo-vivo .rv-sombra, .rulo-vivo .rv-zzz text, .rulo-vivo .rv-papelitos > * { transform-box: fill-box; }
 .rulo-vivo .rv-todo { transform-origin: 50% 100%; }
 .rulo-vivo .rv-cuerpo { transform-origin: 50% 100%; animation: rv-respira 3.2s ease-in-out infinite; }

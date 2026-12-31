@@ -186,9 +186,8 @@
 /* La historia citada, en chico. */
 .globo[data-hoy] > .captura { width: 96px; aspect-ratio: 9 / 16; border-radius: var(--r-2); }
 .reaccion { font-size: var(--emoji-3); line-height: 1.1; }
-/* Los stickers de Rulo: sin globo, sobre su ficha. */
+/* Los stickers de Rulo: sin globo. */
 .hilo .globo[data-sticker] { background: none; padding: 3px 0 0; box-shadow: none; }
-.hilo .globo > .sticker { display: block; background: var(--lampara); border-radius: var(--r-3); }
 .invitacion { display: grid; gap: 2px; text-align: left; padding: 4px 0; line-height: 1.25; }
 .invitacion strong { font-size: var(--letra-4); font-weight: var(--peso-fuerte); }
 .invitacion em { font-style: normal; }

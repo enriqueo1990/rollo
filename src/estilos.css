@@ -14,6 +14,7 @@
 @import './estilos/lectura.css' layer(pantallas);
 @import './estilos/mensajes.css' layer(pantallas);
 @import './estilos/historias.css' layer(pantallas);
+@import './estilos/sticker.css' layer(pantallas);
 @import './estilos/eco.css' layer(pantallas);
 @import './estilos/editor.css' layer(pantallas);
 @import './estilos/perfil.css' layer(pantallas);
