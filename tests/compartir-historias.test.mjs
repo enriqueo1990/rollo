@@ -44,3 +44,12 @@ test('el aviso dice qué historia llegó', async () => {
   await llega({ con: 'beto', titulo: 'Beto', texto: 'Te envió', ref: 'historia:nueva' })
   assert.deepEqual(vista, [['Ana', 'Te envió la historia «David y Goliat»\nPara los chicos', 'historias/goliat.webp'], ['Beto', 'Te envió una historia', undefined]])
 })
+test('el enlace de una historia no lo abre una versión guardada que no la conoce', () => {
+  const lee = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+  const paginas = lee('scripts/paginas.mjs')
+  assert.match(paginas, /copyFileSync\(new URL\('index\.html', dist\), new URL\('abrir\.html', dist\)\)/)
+  assert.match(paginas, /ref, version: 'nbv'[^\n]*abre: '\/abrir\.html'/)
+  // Lo guardado no responde por las páginas .html, y la app vuelve a su dirección de siempre.
+  assert.match(lee('vite.config.js'), /navigateFallbackDenylist: \[[^\]]*\\\.html\$/)
+  assert.ok(lee('src/App.jsx').indexOf("endsWith('/abrir.html')") < lee('src/App.jsx').indexOf('contarVisita(URL_API'))
+})
