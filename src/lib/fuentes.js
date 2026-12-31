@@ -25,15 +25,15 @@ export function crearFuente(origen, { version, seguidos, citas, primeraVez }) {
   return origen.tipo === 'leer' ? lectura(origen, version) : mezcla(origen, version, seguidos, citas, primeraVez)
 }
 
-// Una historia sola, abierta desde Explorar. `ref`: el pasaje donde seguir, o 'finHistoria'.
-function historia({ id, ref }, version) {
+// Una historia sola, abierta desde Explorar, un chat o un enlace. `ref`: el pasaje donde seguir, o 'finHistoria'. `invita`: quién la comparte, si todavía no conectaron.
+function historia({ id, ref, invita }, version) {
   return {
     async inicio() {
       const dibujo = ESCENAS[id] && traerEscena(id).catch(() => {})
       const [portada, ...partes] = await armarHistoria(HISTORIA[id], version)
       await Promise.race([dibujo, new Promise((si) => setTimeout(si, 700))]) // el texto no espera más que esto
       guardarLibros(version, partes.map((u) => u.ref))
-      const unidades = [{ ...portada, sola: true }, ...partes, { tipo: 'finHistoria', id, motivo: portada.motivo, ...conEscena(id, partes.length) }]
+      const unidades = [{ ...portada, sola: true, invita }, ...partes, { tipo: 'finHistoria', id, invita, motivo: portada.motivo, ...conEscena(id, partes.length) }]
       return { unidades, en: Math.max(0, unidades.findIndex((u) => ref && (u.ref ?? u.tipo) === ref)) }
     },
     despues: async () => [],

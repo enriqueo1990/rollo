@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { CITA } from './datos/citas.js'
+import { HISTORIA } from './datos/historias.js'
+import { ESCENAS } from './escenas/lista.js'
+import { PALETAS } from './lib/paletas.js'
 import { textoDe, VERSIONES } from './lib/biblia.js'
 import { deReceta } from './lib/aspecto.js'
 import { FORMATOS, dibujarLamina, rotulos } from './lib/lamina.js'
@@ -62,6 +65,17 @@ function dibujo(refe, receta, propia, formato) {
 
 // Adelanta un dibujo que seguramente se va a pedir.
 export const adelantar = (refe, receta, propia, formato) => { dibujo(refe, receta, propia, formato).catch(() => {}) }
+
+// Una historia entera, con la portada que tiene en Explorar.
+export function PortadaHistoria({ id, abrir }) {
+  const Caja = abrir ? 'button' : 'div', p = PALETAS[ESCENAS[id].color]
+  return (
+    <Caja className="captura de-historia" style={{ background: p.campo, color: p.tinta }} onClick={abrir}>
+      <img src={`${import.meta.env.BASE_URL}historias/${id}.webp`} alt="" width="864" height="540" decoding="async" draggable="false" />
+      <span><small>Historia de la Biblia</small><strong>{HISTORIA[id].titulo}</strong></span>
+    </Caja>
+  )
+}
 
 export function Captura({ refe, receta, abrir, formato = 'publicacion' }) {
   const { version } = useGuardado()

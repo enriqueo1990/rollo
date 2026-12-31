@@ -11,6 +11,8 @@ const NOMBRES = ['calma' => 'Salmos para la calma', 'jonas' => 'Jonás', 'rut' =
 const VISTA = '/^\d{1,2}\.[a-z]{2,14}\.\d{1,12}\.[a-z0-9]{2,10}(\.([a-z0-9]{8}){1,12}(\.~[0-5][A-Za-z0-9_-]{2,128}){0,2})?$/D'; // cómo se veía la tarjeta: paleta, paisaje, semilla, versión y lo que le pegaron
 const REDES = ['ig', 'tt', 'enlace', 'otra', 'directo']; // src/lib/visita.js
 const REF = '/^(?:[A-Z0-9]{3}\.\d{1,3}\.\d{1,3}(?:-\d{1,3})?|cita:\w{1,8})$/D';
+const ENVIABLE = '/^historia:[a-z]{2,20}$/D'; // por mensaje también va una historia entera; cuáles hay lo sabe la app (src/datos/historias.js)
+function enviable(string $ref): bool { return preg_match(REF, $ref) || preg_match(ENVIABLE, $ref); }
 
 final class Fallo extends Exception {}
 function fallar(int $codigo, string $mensaje): never { throw new Fallo($mensaje, $codigo); }
@@ -1216,7 +1218,7 @@ function atender(array $e, string $ip): array {
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             limpio($texto);
-            if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
+            if ($ref && !enviable($ref)) fallar(400, 'Ese pasaje no existe');
             $vista = $ref ? (campo($e, 'vista', 420) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             vistaLimpia($vista);
@@ -1581,7 +1583,7 @@ function atender(array $e, string $ip): array {
             $ref = campo($e, 'ref', 30) ?: null;
             if ($texto === '' && !$ref) fallar(400, 'Escribe un mensaje');
             limpio($texto);
-            if ($ref && !preg_match(REF, $ref)) fallar(400, 'Ese pasaje no existe');
+            if ($ref && !enviable($ref)) fallar(400, 'Ese pasaje no existe');
             $vista = $ref ? (campo($e, 'vista', 420) ?: null) : null;
             if ($vista && !preg_match(VISTA, $vista)) fallar(400, 'Datos incompletos');
             vistaLimpia($vista);
