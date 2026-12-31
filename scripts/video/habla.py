@@ -1,6 +1,6 @@
 # La voz de Rulo para un video de la serie: preparar(video) lee su guion y dice cuándo va cada línea y cuánto abre la boca.
 # Usa las grabaciones de voz.py; la línea que no tenga grabación sale como balbuceo, para poder revisar el resto.
-# En el guion, «||» cambia de globo y «|» de renglón; «antes» es lo que tarda en hablar al empezar la escena, y «dura», lo mínimo que dura.
+# «en» dice en qué segundo de la voz empieza cada globo. En el guion, «||» cambia de globo y «|» de renglón; «antes» es lo que tarda en hablar al empezar la escena, y «dura», lo mínimo que dura.
 import re,subprocess
 from sonidos import *
 AQUI=os.path.dirname(os.path.abspath(__file__))

@@ -34,7 +34,7 @@ function oveja(){const e=el('oveja'),r=e.attachShadow({mode:'open'});r.append(do
 const S=GUION.map((g,i)=>({...g,a:TI.desde[i],d:TI.dura[i],b:TI.desde[i+1]??TI.total+1}));
 const Q=Object.fromEntries(S.map(s=>[s.esc,s])),fin=s=>s.a+s.antes+s.d;
 // Los deslizamientos y los cortes, con los mismos tiempos que pases.py
-const S1=fin(Q.desliza)+.1,S2=fin(Q.otra)+.1,S3=Q.vuela.a,S4=fin(Q.vuela)+.15,C=[.36,.53,.66].map(k=>Q.partes.a+Q.partes.antes+Q.partes.d*k);
+const S1=fin(Q.desliza)+.1,S2=fin(Q.otra)+.1,S3=Q.vuela.a,S4=fin(Q.vuela)+.15,C=Q.partes.cortes.map(k=>Q.partes.a+Q.partes.antes+k),TIRA=Q.gracias.a-1.9;
 const loma=(a,b)=>`<svg viewBox="0 0 1080 1920"><path fill="${a}" d="M0 1350C220 1220 420 1260 620 1330S960 1370 1080 1240V1920H0Z"/><path fill="${b}" d="M0 1640C240 1560 520 1560 720 1620S980 1650 1080 1590V1920H0Z"/></svg>`;
 // Lo que pasa por cualquier feed: los botones de siempre, sin copiar los de ninguna red.
 const BOT=`<g fill="#fff" opacity=".92"><path d="M985 1085c-46-34-62-58-62-84 0-22 16-38 35-38 12 0 21 6 27 16 6-10 15-16 27-16 19 0 35 16 35 38 0 26-16 50-62 84Z"/><path d="M930 1160h110a18 18 0 0 1 18 18v62a18 18 0 0 1-18 18h-62l-34 30v-30h-14a18 18 0 0 1-18-18v-62a18 18 0 0 1 18-18Z"/><path d="M925 1398l120-52-44 118-22-46Z"/><rect x="60" y="1660" width="420" height="30" rx="15"/><rect x="60" y="1712" width="290" height="30" rx="15" opacity=".6"/></g>`;
@@ -60,8 +60,8 @@ const toma=(c,z,n)=>`clips/${c}/${String(Math.round(cl(Math.floor(z*30+.01),0,n-
 async function cuadro(t){
   let i=0;while(i+1<S.length&&t>=S[i+1].a-.001)i++;const s=S[i],esc=s.esc,u=t-s.a;
   // el feed: dos videos que pasan, y Rulo, al que se llevan y vuelven a traer
-  const tira=io(p(t,1.7,1.2)),vuelve=back(p(t,Q.gracias.a,.5));
-  const f=out(p(t,.2,.36))+out(p(t,.62,.36))+(.15*tira+.3*io(p(t,Q.gracias.a-.4,.4))+Math.sin(t*26)*.007*(t>1.7&&t<Q.gracias.a?1:0))*(1-vuelve);
+  const tira=io(p(t,TIRA,1.4)),vuelve=back(p(t,Q.gracias.a,.5));
+  const f=out(p(t,.2,.36))+out(p(t,.62,.36))+(.15*tira+.3*io(p(t,Q.gracias.a-.4,.4))+Math.sin(t*26)*.007*(t>TIRA&&t<Q.gracias.a?1:0))*(1-vuelve);
   cartas.forEach((e,k)=>{const y=(k-f)*1920;e.style.display=Math.abs(y)<1920&&t<Q.presta.a+.5?'':'none';e.style.transform=`translateY(${y}px)`});
   const paz=out(p(t,Q.presta.a,.45));azul.style.display=t>=Q.presta.a&&t<S1+.5?'':'none';azul.style.transform=`translateY(${(1-paz)*1920}px)`;
   // la app: el versículo en dos frases, y después la historia, el chat y el juego
@@ -78,11 +78,11 @@ async function cuadro(t){
   let x=540,y=1640,k=2.35,g='';
   if(t<Q.gracias.a){g='salta';k=1.9;y=1700;y-=(f-2)*1920;x+=Math.sin(t*19)*10*tira}
   else if(esc==='gracias'){const m=out(p(u,0,.5));k=mz(1.9,2.35,m);y=mz(1700,1640,m)-(f-2)*1920;g='saluda'}
-  else if(t<S1){const m=io(p(t,Q.presta.a,.5));x=mz(540,370,m);k=mz(2.35,2.05,m);y-=Math.sin(m*Math.PI)*120;g=esc==='desliza'?'picara':u>s.antes+s.d*.58?'guina':'picara'}
+  else if(t<S1){const m=io(p(t,Q.presta.a,.5));x=mz(540,370,m);k=mz(2.35,2.05,m);y-=Math.sin(m*Math.PI)*120;g=esc==='desliza'?'picara':u>s.antes+s.en[1]?'guina':'picara'}
   else if(t<S3){const m=io(p(t,S1,.5));x=mz(370,850,m);y=mz(1640,1745,m)-Math.sin(m*Math.PI)*260;k=mz(2.05,1.22,m);if(t>=C[0]-.2){const n=io(p(t,C[0]-.2,.3));x=mz(850,950,n);k=mz(1.22,.98,n)}g=esc==='viste'?(u<s.antes+s.d+.2?'saluda':''):esc==='partes'?'celebra':''}
-  else{const m=io(p(t,S3,.5));x=mz(950,540,m);y=mz(1745,1640,m)-Math.sin(m*Math.PI)*200;k=mz(.98,2.35,m);g=u<s.antes+s.d*.45?'saluda':'celebra';const v=p(t,S4+.02,.5);y-=v*v*2500;if(t>S4+.9){const n=back(p(t,S4+.9,.5));g='saluda';k=1.7;y=mz(2700,1690,n)}}
+  else{const m=io(p(t,S3,.5));x=mz(950,540,m);y=mz(1745,1640,m)-Math.sin(m*Math.PI)*200;k=mz(.98,2.35,m);g=u<s.antes+s.en[1]?'saluda':'celebra';const v=p(t,S4+.02,.5);y-=v*v*2500;if(t>S4+.9){const n=back(p(t,S4+.9,.5));g='saluda';k=1.7;y=mz(2700,1690,n)}}
   rulo.e.style.display=y<-60||y>3000?'none':'';dibuja(rulo,g,x,y,k,t);
-  const inicio=[Q.gracias.a,Q.presta.a+Q.presta.antes+Q.presta.d*.58,S1,S2+.3,Q.vuela.a,Q.vuela.a+Q.vuela.antes+Q.vuela.d*.45].filter(z=>z<=t).pop()??0,est=Math.sin(p(t,inicio,.32)*Math.PI)*(t>.5?.07:0),largo=t>S4&&t<S4+.8?.18*p(t,S4,.2):t>1.7&&t<Q.gracias.a?.07*tira:0;
+  const inicio=[Q.gracias.a,Q.presta.a+Q.presta.antes+Q.presta.en[1],S1,S2+.3,Q.vuela.a,Q.vuela.a+Q.vuela.antes+Q.vuela.en[1]].filter(z=>z<=t).pop()??0,est=Math.sin(p(t,inicio,.32)*Math.PI)*(t>.5?.07:0),largo=t>S4&&t<S4+.8?.18*p(t,S4,.2):t>TIRA&&t<Q.gracias.a?.07*tira:0;
   rulo.e.style.transform=`rotate(${t<Q.gracias.a?Math.sin(t*15)*4*tira:0}deg) scale(${1+est*.7-largo*.5},${1-est+largo})`;
   // la boca: abierta mientras suena la voz
   const b=TI.boca[Math.round(t*30)]??0,$=rulo.$,A=$('#boca-abierta'),feliz=t>S4-.1;
@@ -92,18 +92,18 @@ async function cuadro(t){
   // globo: mientras habla y un poco más; con el versículo entero, se va para dejar leer
   const h0=s.a+s.antes-.1,h1=esc==='espera'?s.b:Math.min(s.b,fin(s)+(esc==='viste'?.35:esc==='desliza'||esc==='otra'?.2:.5)),on=t>=h0&&t<h1&&!(esc==='vuela'&&t>S4+.12);globo.style.display=on?'':'none';
   if(on){
-    // cada globo dura lo que ocupan sus letras en la voz
-    const gs=s.texto.split('||'),n=s.texto.length;let j=0,e0=h0,e1;for(let q=0,k=0;k<gs.length;k++){const a=h0+.1+s.d*q/n-.1;q+=gs[k].length+2;if(t>=a){j=k;e0=a;e1=k+1<gs.length?h0+s.d*q/n:h1}}
+    // cada globo empieza donde lo dice la voz: «en», en el guion
+    const gs=s.texto.split('||'),en=s.en??[0];let j=0;while(j+1<gs.length&&t>=h0+en[j+1])j++;const e0=h0+en[j],e1=j+1<gs.length?h0+en[j+1]:h1,habla=(en[j+1]??s.d)-en[j];
     const z=back(p(t,e0,.26)),sale=p(t,e1-.1,.1),[gy,px]=GLO[esc];
-    globo.innerHTML=palabras(gs[j],e0+.05,Math.max(.07,s.d*gs[j].length/n*.75/gs[j].split(/[ |]/).length))(t)+'<svg viewBox="0 0 92 72"><path d="M6 0H86Q70 44 22 70Q34 36 6 0Z" fill="#fff"/></svg>';
+    globo.innerHTML=palabras(gs[j],e0+.05,Math.max(.07,habla*.7/gs[j].split(/[ |]/).length))(t)+'<svg viewBox="0 0 92 72"><path d="M6 0H86Q70 44 22 70Q34 36 6 0Z" fill="#fff"/></svg>';
     globo.style.top=gy+'px';globo.style.fontSize=px+'px';globo.style.transform=`translateX(-50%) scale(${z*(1-sale)}) rotate(${(1-z)*-6}deg)`;globo.style.transformOrigin='50% 110%';
     const c=globo.querySelector('svg');c.style.left=`calc(50% + ${cl(x-540,-250,230)}px - 46px)`}
   // la mano: cada deslizamiento entra por la derecha, sube y se va
   let X=1500,Z=1500,ap=1;const pasa=(a,x=800,y0=1330,y1=760)=>{const w=out(p(t,a-.3,.26)),z=out(p(t,a-.02,.34)),v=io(p(t,a+.34,.3));if(t>=a-.3&&t<a+.64){X=mz(1300,x,w)+v*620;Z=mz(y0+250,y0,w)+(y1-y0)*z+v*260;ap=1-.05*p(t,a-.05,.05)}};
   pasa(.2,820,1300,700);pasa(.62,820,1300,700);
   if(t<.55&&t>.4){X=mz(820,870,p(t,.4,.15))}
-  if(t>=1.35&&t<Q.gracias.a+1){const w=out(p(t,1.35,.35)),v=io(p(t,Q.gracias.a+.5,.4));X=mz(1300,840,w)+v*600;Z=mz(1650,1450,w)-(f-2)*1900+v*250}
-  if(t>=Q.presta.a+.2&&t<S1+.64){const w=back(p(t,Q.presta.a+.2,.5)),d=Q.presta.a+Q.presta.antes+Q.presta.d*.12,sal=Math.abs(Math.sin(cl((t-d)*7,0,Math.PI*2)))*46,si=Math.sin(cl((t-(fin(Q.presta)+.1))*12,0,Math.PI*3))*34,z=out(p(t,S1-.02,.34)),v=io(p(t,S1+.34,.3));X=mz(1350,800,w)+v*620;Z=mz(1500,1010,w)-sal-si+190*io(p(t,S1-.4,.3))-640*z+v*260}
+  if(t>=TIRA-.35&&t<Q.gracias.a+1){const w=out(p(t,TIRA-.35,.35)),v=io(p(t,Q.gracias.a+.5,.4));X=mz(1300,840,w)+v*600;Z=mz(1650,1450,w)-(f-2)*1900+v*250}
+  if(t>=Q.presta.a+.2&&t<S1+.64){const w=back(p(t,Q.presta.a+.2,.5)),d=Q.presta.a+Q.presta.antes+.2,sal=Math.abs(Math.sin(cl((t-d)*7,0,Math.PI*2)))*46,si=Math.sin(cl((t-(fin(Q.presta)+.1))*12,0,Math.PI*3))*34,z=out(p(t,S1-.02,.34)),v=io(p(t,S1+.34,.3));X=mz(1350,800,w)+v*620;Z=mz(1500,1010,w)-sal-si+190*io(p(t,S1-.4,.3))-640*z+v*260}
   pasa(S2,640,1420,900);
   if(t>=S4-.3)pasa(S4,850,1500,520);
   mano.style.display=X<1290?'':'none';mano.style.left=X+'px';mano.style.top=Z+'px';mano.style.transform=`scale(${ap*.92})`;

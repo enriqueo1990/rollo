@@ -1,10 +1,10 @@
 [
-{"esc": "espera", "dura": 3, "antes": 0.95, "texto": "¡Espera! ¡No me|pases de largo!", "voz": "[alarmed] ¡Espera! ¡Espera! [pleading] ¡No me pases de largo!"},
-{"esc": "gracias", "dura": 4, "antes": 0.45, "texto": "Gracias.||Soy Rulo, y vivo|en Rollo Biblia.", "voz": "[relieved] Uf, gracias. [cheerfully] Soy Rulo, y vivo en Rollo Biblia."},
-{"esc": "presta", "dura": 4, "antes": 0.35, "texto": "Ese dedo ya|sabe deslizar.||Préstamelo|un momento.", "voz": "[playfully] Ese dedo ya sabe deslizar. [mischievously] Préstamelo un momento."},
+{"esc": "espera", "dura": 3, "antes": 0.95, "texto": "¡Espera!||¡No me pases|de largo!", "voz": "[alarmed] ¡Espera! ¡Espera! [pleading] ¡No me pases de largo!", "en": [0, 1.6]},
+{"esc": "gracias", "dura": 4, "antes": 0.45, "texto": "Gracias.||Soy Rulo, y vivo|en Rollo Biblia.", "voz": "[relieved] Uf, gracias. [cheerfully] Soy Rulo, y vivo en Rollo Biblia.", "en": [0, 1.5]},
+{"esc": "presta", "dura": 4, "antes": 0.35, "texto": "Ese dedo ya|sabe deslizar.||Préstamelo|un momento.", "voz": "[playfully] Ese dedo ya sabe deslizar. [mischievously] Préstamelo un momento.", "en": [0, 1.95]},
 {"esc": "desliza", "dura": 3.5, "antes": 0.15, "texto": "Desliza.", "voz": "[warmly] Desliza."},
 {"esc": "otra", "dura": 2, "antes": 0.15, "texto": "Otra vez.", "voz": "[warmly] Otra vez."},
-{"esc": "viste", "dura": 4.5, "despues": 2, "antes": 0.3, "texto": "¿Viste? Apareció|otra frase.", "voz": "[amazed] ¿Viste? [happily] Apareció otra frase."},
-{"esc": "partes", "dura": 5, "antes": 0.15, "texto": "Así se lee|aquí.||Y también hay historias,|amigos y juegos.||Ya te los|muestro.", "voz": "[cheerfully] Así se lee aquí. Y también hay historias, amigos y juegos. [playfully] Ya te los muestro."},
-{"esc": "vuela", "dura": 5.5, "despues": 2.8, "antes": 0.4, "texto": "Ahora sí:|sigue deslizando.", "voz": "[excited] Ahora sí: ¡sigue deslizando!"}
+{"esc": "viste", "dura": 4.5, "despues": 2, "antes": 0.3, "texto": "¿Viste?||Apareció|otra frase.", "voz": "[amazed] ¿Viste? [happily] Apareció otra frase.", "en": [0, 0.92]},
+{"esc": "partes", "dura": 5, "antes": 0.15, "texto": "Así se lee|aquí.||Y también hay historias,|amigos y juegos.||Ya te los|muestro.", "voz": "[cheerfully] Así se lee aquí. Y también hay historias, amigos y juegos. [playfully] Ya te los muestro.", "en": [0, 1.35, 4.15], "cortes": [1.35, 2.5, 3.25]},
+{"esc": "vuela", "dura": 5.5, "despues": 2.8, "antes": 0.4, "texto": "Ahora sí:||¡sigue|deslizando!", "voz": "[excited] Ahora sí: ¡sigue deslizando!", "en": [0, 1]}
 ]

@@ -4,7 +4,7 @@ G,D,TOTAL=preparar('pases');Q={g['esc']:g for g in G}
 habla_hasta=lambda e:D[e]+Q[e]['antes']+Q[e]['d']
 # Los deslizamientos, con los mismos tiempos que pases.html
 SW=[.2,.62,D['gracias'],habla_hasta('desliza')+.1,habla_hasta('otra')+.1,D['vuela'],habla_hasta('vuela')+.15]
-CORTES=[D['partes']+Q['partes']['antes']+Q['partes']['d']*k for k in (.36,.53,.66)]
+CORTES=[D['partes']+Q['partes']['antes']+k for k in Q['partes']['cortes']]
 # --- música: el feed suena apurado y se corta cuando habla Rulo; después entra la suya
 for k in range(4): put(KICK,k*.22,.3);put(shk(),k*.22+.11,.2,.3);put(chip(72+[0,7,3,10][k]),k*.22,.14,-.2)
 put(soplo(.35,200,1800),.88,.4) # frena
@@ -39,9 +39,9 @@ for t in SW: put(soplo(.3,500,5200),t-.03,.42,0,.15)
 for t in SW[3:5]:
     for k,m in enumerate((79,84)): put(marimba(m),t+.3+k*.07,.2,.2,.4) # aparece la frase
 for t in CORTES: put(soplo(.22,700,6000),t-.03,.3);put(pop(420,1000,.1),t+.05,.16)
-for k in range(7): put(pop(300+18*k,420+30*k,.06),1.75+k*.13,.16) # lo arrastran y se resiste
+for k in range(7): put(pop(300+18*k,420+30*k,.06),D['gracias']-1.85+k*.15,.16) # lo arrastran y se resiste
 put(pop(260,1200,.18),D['gracias']+.35,.3)
-put(marimba(88),D['presta']+Q['presta']['antes']+Q['presta']['d']*.6,.24,.2,.5) # el guiño
+put(marimba(88),D['presta']+Q['presta']['antes']+Q['presta']['en'][1],.24,.2,.5) # el guiño
 put(pop(300,1700,.4),SW[-1]+.05,.3,0,.3)
 put(pop(260,1100,.16),SW[-1]+.5,.3,0,.3);put(pop(300,1300,.2),SW[-1]+.95,.3,0,.3)
 decir(G);guardar('pases.wav',TOTAL)
