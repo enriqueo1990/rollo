@@ -53,7 +53,8 @@
 .temas button:focus-visible, .estante button:focus-visible, .lecturas button:focus-visible { outline-offset: -5px; border-radius: var(--r-3); }
 .temas button:focus-visible { outline-color: currentColor; }
 .sigues { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
-.mas-historias, .lecturas + .pastilla { margin-top: 12px; }
+.mas-historias { margin-top: 12px; }
+section:has(> .lecturas) + .pastilla { margin-top: 24px; }
 .portada { position: relative; flex: none; height: 124px; padding: 14px 18px; border-radius: var(--r-3); overflow: hidden; font-weight: var(--peso-fuerte); }
 .portada svg { position: absolute; left: 0; bottom: -1px; width: 100%; height: 72%; }
 .portada span { position: relative; }
