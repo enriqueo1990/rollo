@@ -264,7 +264,7 @@ export function armar({ ancho: W, foco }) {
   // Adelante, sin plantas delante de los personajes.
   let pie = ''
   const libre = (x) => [A, B, V].every((s) => Math.abs(x - en(1.25, s, -20)) > (s === V ? 200 : 130))
-  for (let x = -borde; x < D * 2.5 + borde; x += 90 + r() * 120) { const planta = r() > 0.45, s = 0.9 + r() * 0.6; pie += planta && libre(x) ? mata(x, 346, s + 0.3, C.hondo) : roca(x, 348, s, C.hondo) }
+  for (let x = -borde; x < D * 2.5 + borde; x += 90 + r() * 120) { const planta = r() > 0.45, s = 0.9 + r() * 0.6; if (planta && libre(x)) pie += mata(x, 346, s + 0.3, C.hondo) }
   const frente = [{ ...terreno({ semilla: 45, desde: -borde, hasta: D * 2.5 + borde, y: 340, alto: 5, cada: 200, c: C.hondo, encima: pie }), caja: [-borde, 296, D * 2.5 + borde * 2, 270] }]
 
   const valle = [[3.2, 0], [3.26, FUERA, 'cae'], [3.6, FUERA], [3.67, 0, 'llega'], [4.17, 0], [4.23, FUERA, 'cae'], [5.07, FUERA], [5.14, 0, 'llega'], [6.205, 0], [6.25, FUERA, 'cae'], [6.685, FUERA], [6.73, 0, 'llega']]

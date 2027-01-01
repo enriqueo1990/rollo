@@ -35,7 +35,7 @@ export function armar(pantalla) {
     suelo: [
       suelo(5, 284, '#c98a4a', '#f0c07a'), { x: 0, y: 0, caja: [-W, 262, W * 2, 60], dibujo: mata(150, 306, 0.8, '#5c7a3a') + mata(-170, 310, 0.7, '#5c7a3a') },
       { ...multitud(24, 4, 36, { mira: 1, niños: 0.2, gestos: ['recibe', 'llama'] }), x: [[0, -330], [0.36, -150], [1, -136], [2.1, -128]], y: PISO - 8 },
-      jesus({ x: [[0.11, -262], [0.36, -90], [1, -62], [2.2, -48]], y: PISO + 2, e: 1.04, actos: [[0, 'quieto'], [1.8, { cabeza: 4 }], [2.16, 'llama'], [2.44, 'pide'], [2.9, 'recibe'], [3.08, 'habla'], [3.34, { torso: 8, brazoA: -92, codoA: -8, brazoB: -80, codoB: -20, cabeza: 6 }]] }),
+      jesus({ x: [[0.11, -310], [0.36, -90], [1, -62], [2.2, -48]], y: PISO + 2, e: 1.04, actos: [[0, 'quieto'], [1.8, { cabeza: 4 }], [2.16, 'llama'], [2.44, 'pide'], [2.9, 'recibe'], [3.08, 'habla'], [3.34, { torso: 8, brazoA: -92, codoA: -8, brazoB: -80, codoB: -20, cabeza: 6 }]] }),
       { ...multitud(37, 3, 38, { mira: 1, niños: 0 }), x: [[0, -420], [0.4, -178], [2.2, -168]], y: PISO + 14 },
       fija(CAPA, B, PISO + 6, { x: [[2.8, B], [2.94, B + 58, 'llega']], y: [[2.8, PISO + 6], [2.86, PISO - 50, 'llega'], [2.94, PISO + 10, 'cae']], g: [[2.8, 0], [2.94, 160]] }),
       actor(BARTIMEO, { x: [[2, B], [2.86, B], [2.98, 34], [3.5, 26]], y: PISO + 6, lado: -1, postura: [[0, 'suelo'], [2.8, 'pie']], paso: 44, enCabeza: [VENDA_OJOS],
@@ -44,7 +44,7 @@ export function armar(pantalla) {
       { x: [[0.1, 40], [0.2, 58, 'recta']], y: [[0.1, 230], [0.2, PISO + 12, 'cae']], o: entre([0.1, 0.22]), caja: [-8, -8, 16, 16], dibujo: MONEDA },
       // Los que lo mandan callar, y después lo animan.
       actor({ tunica: '#8a2f3c', faja: '#2a1206', larga: true, barba: '#2a1206', pelo: '#2a1206', cubre: { tipo: 'turbante', c: '#fff0cc', cinta: '#8a2f3c' } }, { x: [[1, -20], [1.18, 42], [2.7, 40], [2.86, -10], [3.4, -16]], y: PISO - 6, actos: [[1, 'quieto'], [1.18, 'señala'], [1.5, 'teme'], [1.7, 'quieto'], [2.3, 'quieto'], [2.44, 'recibe'], [2.6, 'pide'], [2.8, 'quieto']], o: entre([0.9, 2.99]) }),
-      actor({ tunica: '#3f7a74', faja: '#f3c14f', larga: true, cubre: { tipo: 'velo', c: '#e8c98a' } }, { x: [[1, Math.max(320, pantalla.ancho / 2 + 60)], [1.2, 170, 'llega']], y: PISO - 6, lado: -1, actos: [[1, { brazoB: -120, codoB: -80 }], [1.24, 'señala'], [1.5, 'teme'], [2.2, 'quieto'], [2.42, 'pide'], [2.6, 'recibe'], [2.8, 'clama'], [3, 'recibe']] }),
+      actor({ tunica: '#3f7a74', faja: '#f3c14f', larga: true, cubre: { tipo: 'velo', c: '#e8c98a' } }, { x: [[1, Math.max(320, pantalla.ancho / 2 + 110)], [1.2, 170, 'llega']], y: PISO - 6, lado: -1, actos: [[1, { brazoB: -120, codoB: -80 }], [1.24, 'señala'], [1.5, 'teme'], [2.2, 'quieto'], [2.42, 'pide'], [2.6, 'recibe'], [2.8, 'clama'], [3, 'recibe']] }),
       ...[0, 1, 2].map((i) => ({ x: B - 26, y: PISO - 76, e: [[1.44 + i * 0.07, 0.3], [1.72 + i * 0.07, 1.7, 'recta']], o: [[1.44 + i * 0.07, 0], [1.5 + i * 0.07, 0.95], [1.74 + i * 0.07, 0]], caja: [-100, -100, 110, 200], dibujo: raya('M-46 -62Q-84 0 -46 62', '#fffbe6', 6) })),
     ],
   }

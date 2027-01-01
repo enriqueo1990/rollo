@@ -7,7 +7,7 @@ import { aTono, terreno } from './papel.js'
 
 export const PISO = 298
 // Hasta dónde caminar para salir de la pantalla, también en una computadora.
-export const afuera = ({ ancho }) => Math.max(330, ancho / 2 + 60)
+export const afuera = ({ ancho }) => Math.max(330, ancho / 2 + 100)
 const SALE = 0.05, ENTRA = 0.07
 // Los momentos en que se pasa de un cuadro a otro. Ninguna frase puede terminar ahí.
 export const deCortes = (...cortes) => cortes.map((t) => [t - SALE, t + ENTRA])
@@ -16,7 +16,7 @@ const APENAS = 1e-4
 // cuadros: [{ en: [[desde, hasta], …], mira, z, lejos, medio, suelo, cerca }]. Un cuadro puede volver más de una vez.
 //   mira: hacia dónde corre la mirada adentro del cuadro; z: cuánto se acerca. `cerca` no se mueve con la cámara: es para los planos de cerca.
 // arriba: lo que está en el cielo toda la historia; encima: lo que va delante de todos los cuadros; frente: el suelo que se une con el menú.
-export function libro({ ancho: W, foco }, { cielo, cielos, hondo, arriba = [], encima = [], cuadros, frente, adorno = 'roca' }) {
+export function libro({ ancho: W, foco }, { cielo, cielos, hondo, arriba = [], encima = [], cuadros, frente, adorno }) {
   const borde = W * 0.75 + 60
   const ultimo = Math.max(...cuadros.flatMap((c) => c.en.map(([, b]) => b)))
   const sube = (en) => en.flatMap(([a, b]) => [
@@ -30,7 +30,8 @@ export function libro({ ancho: W, foco }, { cielo, cielos, hondo, arriba = [], e
   const lejosMax = miran.reduce((s, c) => s + Math.max(...c.mira.map(([, v]) => Math.abs(v))), 0) * 1.25
   const r = azar(45)
   let pie = ''
-  for (let x = -borde - lejosMax; x < borde + lejosMax; x += 90 + r() * 120) pie += adorno === 'mata' && r() > 0.5 ? mata(x, 345, 0.7 + r() * 0.4, hondo) : adorno ? roca(x, 347, 0.6 + r() * 0.5, hondo) : ''
+  // Solo plantas: las piedras, del color del menú y medio hundidas en él, parecían manchas cortadas.
+  if (adorno === 'mata') for (let x = -borde - lejosMax; x < borde + lejosMax; x += 90 + r() * 120) if (r() > 0.5) pie += mata(x, 345, 0.7 + r() * 0.4, hondo)
   const plano = (c, prof, capas) => (capas?.length ? [{ prof, y: sube(c.en), capas: [{ x: c.mira && prof ? (t) => -valor(c.mira, t) * prof : prof ? 0 : -foco, hijos: capas }] }] : [])
   return {
     cielo, cielos, camara: { x: foco, z: zoom },

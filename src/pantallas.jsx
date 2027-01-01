@@ -58,7 +58,9 @@ export function PantallaExplorar({ seccion, cambiar, busca, buscar, buscando, se
   // La sección nueva empieza por arriba; si el título ya se había ido, sigue escondido.
   useLayoutEffect(() => {
     const el = pantalla.current
-    el.scrollTop = Math.min(el.scrollTop, el.querySelector('.tapa').previousElementSibling.offsetHeight)
+    const tapa = el.querySelector('.tapa')
+    // La barra se fija debajo de la hora del teléfono: sin descontar esa franja, tapaba el primer título.
+    el.scrollTop = Math.min(el.scrollTop, tapa.previousElementSibling.offsetHeight - (parseFloat(getComputedStyle(tapa).top) || 0))
   }, [seccion])
   const activo = buscando || !!busca
   const cancelar = () => { document.activeElement?.blur(); buscar(''); setBuscando(false) }

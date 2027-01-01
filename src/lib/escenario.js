@@ -76,7 +76,7 @@ const red = (n) => Math.round(n * 100) / 100
 // capa: { x, y, g (giro), e (escala), lado, o, caja: [x, y, ancho, alto], dibujo, vive, hijos }. Su (0, 0) es el punto del que gira.
 // `alPie`: en pantallas bajas los botones van en fila abajo; la escena sube para que no tapen a nadie.
 // En teléfonos altos y angostos se achica hasta que entren ANCHO unidades: con menos, alguien quedaría cortado en el borde.
-export const ANCHO = 472
+export const ANCHO = 540
 // Y en los más bajos se achica todavía más: si no, un pasaje largo con letra muy grande terminaba sobre el dibujo.
 const medidaDe = (alta, W, alPie) => ({ alto: Math.round(Math.min(alPie ? Math.min(alta * 0.37, Math.max(110, 134 + (alta - 480) * 0.86)) : alta * 0.42, (W * H) / ANCHO)), sube: alPie ? 46 : 0 })
 // Lo que ocupa el dibujo desde abajo: el texto termina antes.
