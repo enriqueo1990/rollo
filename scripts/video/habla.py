@@ -22,7 +22,8 @@ def silaba(v,f0,f1,d):
 def balbuceo(texto):
     vs=[m.group(0)[0] for m in re.finditer('[aeiou]+',texto.lower().translate(str.maketrans('áéíóúy|','aeioui ')))]
     return np.concatenate([np.pad(silaba(v,*(345*2**(rng.integers(-3,4)/12)*np.array([1,.93])),.12),(0,int(.03*SR))) for v in vs])*.35
-def limpia(w): return re.sub('[^a-zñ]','',w.lower().translate(str.maketrans('áéíóúü','aeiouu')))
+NUMERO={'1':'uno','23':'veintitres'} # en el globo van en cifras; en «voz», en letras
+def limpia(w): w=re.sub('[^a-zñ0-9]','',w.lower().translate(str.maketrans('áéíóúü','aeiouu')));return NUMERO.get(w,w)
 def globos(g):
     # Cuándo se dice cada palabra de cada globo, según tiempos.py. Sin esos datos, se reparten parejo.
     f=f"{AQUI}/voz/{g['esc']}.json";dichas=json.load(open(f)) if os.path.exists(f) else None;k=0;sale=[];n=len(re.split('[ |]+',g['texto']))
