@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- «Voy por el dos», el sexto de la serie de Rulo: lee Rut con Mateo, cada uno a su ritmo.
+     El guion está en dos.json; los tiempos, en dos.py; lo común a la serie, en serie.js y serie.css. -->
+<html lang="es"><meta charset="utf-8"><style>
+/*FACES*/
+/*SERIE_CSS*/
+#v{background:#cbdc9a}
+#url{left:120px;width:840px;height:170px;border-radius:85px;background:#0c2238;color:#fff6e3;font-size:108px;display:grid;place-items:center;padding-bottom:12px;top:500px}
+#pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:30px;color:#0c2238;top:710px}
+#velo{inset:0;background:#0c2238}
+.grande{inset:0;background:#f2f8f8}
+.grande div{position:absolute;white-space:nowrap}
+.grande .msj{left:70px;top:470px;background:#fff;color:#0c2f3d;font-weight:500;font-size:98px;line-height:1.1;padding:36px 60px 46px;border-radius:84px 84px 84px 20px;box-shadow:0 20px 60px #0c223826;transform-origin:0 100%}
+.grande .de{left:90px;top:320px;display:flex;align-items:center;gap:26px;font-size:66px;color:#0c2f3d}.grande .de i{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#0f5a45;color:#fff;font-style:normal;font-size:58px}
+#aro{border:9px solid #ffc64a;border-radius:34px}
+</style><div id="v"></div>
+<template id="t"><style>*{transition:none!important}svg{overflow:visible;display:block;width:100%;height:100%}#tel{display:none}
+/*RULO_CSS*/
+</style><!--RULO--></template>
+<script>
+const GUION=/*GUION*/,TI=/*TIEMPOS*/,TOQUES=/*TOQUES*/;
+/*SERIE*/
+// Los momentos que importan, con los mismos tiempos que dos.py
+const dice=(e,i=0)=>Q[e].a+Q[e].antes+Q[e].en[i];
+const ABRE=Q.aver.a+.85,S1=Q.shh.a+.95,CIERRE=dice('conquien',2)-.3,SALUDA=CIERRE,FIN=fin(Q.conquien)+.15,GOLPES=[dice('casi',1),dice('suegra'),dice('conquien'),dice('conquien',2)];
+const BAJA=420,MARCA=t=>t-Q.frasequedo.a+1.3,LISTO=Q.frasequedo.a+3.1;
+const app=[0,1].map(()=>el('hoja','<img>')),visto=['',''],aro=el('#aro');
+const grande=el('grande','<div class="de"><i>M</i>Mateo</div><div class="msj">Ya voy por el dos.<br>¿Y tú?</div>');
+const ultima=el('hoja',loma('#ffd77c','#e2a52e'));ultima.style.background='#ffc64a';
+const url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
+const rulo=oveja(),globo=el('#globo'),mano=pon_mano();
+// Cada pantalla: cuándo entra, qué cuadro muestra, cuánto baja y el color que la continúa por arriba.
+const P=[
+  {a:0,f:()=>toma('dos-juntos',0,150),y:()=>0,c:()=>'#f2f8f8'},
+  {a:Q.asuritmo.a,f:t=>toma('dos-juntos',t-Q.asuritmo.a,150),y:t=>BAJA*io(p(t,Q.asuritmo.a+.75,.35)),c:t=>t-Q.asuritmo.a<.75?'#f2f8f8':FONDO},
+  {a:Q.almuerzo.a,f:t=>toma('dos-marca',Math.min(1.2,t-Q.almuerzo.a),240),y:()=>BAJA,c:()=>FONDO},
+  {a:ABRE+.12,f:t=>toma('dos-rut',t<S1?Math.min(.45,t-ABRE):t-S1+.5,270),y:()=>0,c:()=>'#000'},
+  {a:Q.frasequedo.a,f:t=>toma('dos-marca',MARCA(t),240),y:()=>BAJA,c:()=>FONDO}];
+const FONDO='#6f7c84';
+async function cuadro(t){
+  let i=0;while(i+1<S.length&&t>=S[i+1].a-.001)i++;const s=S[i],esc=s.esc,A=Q.asuritmo.a;
+  let k0=0;while(k0+1<P.length&&t>=P[k0+1].a)k0++;const q=k0?out(p(t,P[k0].a,.42)):1;
+  const ver=async(n,o,dy)=>{await pone(n,o.f(t));app[n].style.background=o.c(t);app[n].firstChild.style.top=o.y(t)+'px';app[n].style.transform=`translateY(${dy}px)`;app[n].style.display=''};
+  app[1].style.display='none';if(q<1)await ver(1,P[k0-1],-q*1920);await ver(0,P[k0],(1-q)*1920);
+  grande.style.display=t<A+.42?'':'none';grande.style.transform=`translateY(${-(t<A?0:q)*1920}px)`;grande.children[1].style.transform=`scale(${back(p(t,-.12,.35))})`;
+  // lo que ya leyó Mateo
+  const ar=back(p(t,dice('almuerzo')+.15,.3))*(1-p(t,dice('almuerzo',1)+.5,.2));aro.style.cssText=`display:${ar>0?'':'none'};left:76px;top:${BAJA+668}px;width:928px;height:134px;transform:scale(${.8+.2*ar});opacity:${Math.min(1,ar)}`;
+  const uq=out(p(t,CIERRE,.42));ultima.style.display=t>=CIERRE?'':'none';ultima.style.transform=`translateY(${(1-uq)*1920}px)`;
+  // Rulo mastica, después salta de una hoja a la otra y se queda parado en el borde de arriba
+  let x=760,y=mz(2500,1730,back(p(t,.05,.45))),k=1.6,g='';
+  const salto=(a,x1,y1,k1)=>{const m=io(p(t,a,.42));if(t>=a){x=mz(x,x1,m);y=mz(y,y1,m)-Math.sin(m*Math.PI)*200;k=mz(k,k1,m)}};
+  salto(A,880,1478,.95);salto(A+.75,870,962+BAJA,.95);salto(A+1.75,870,328+BAJA,.95);salto(A+3.45,870,240+BAJA,.95);
+  salto(ABRE+.1,190,1830,1);salto(Q.frasequedo.a,870,240+BAJA,.95);
+  if(t>=LISTO&&t<CIERRE)g='celebra';
+  if(t>=CIERRE){const m=back(p(t,CIERRE+.1,.5)),v=p(t,FIN+.02,.5);x=540;y=mz(2900,1640,m)-v*v*2500;k=2.35;g=t>=SALUDA?'saluda':'';if(t>FIN+.9){k=1.7;y=mz(2700,1690,back(p(t,FIN+.9,.5)))}}
+  rulo.e.style.display=y<-60||y>2890?'none':'';dibuja(rulo,g,x,y,k,t+.8);
+  const inicio=GOLPES.filter(z=>z<=t).pop()??-9,est=Math.sin(p(t,inicio,.32)*Math.PI)*.07,largo=t>FIN&&t<FIN+.8?.18*p(t,FIN,.2):0;
+  rulo.e.style.transform=`scale(${1+est*.7-largo*.5},${1-est+largo})`;
+  boca(rulo,t,t>FIN-.1);if(t>FIN+.9)rulo.$('#boca-abierta').style.cssText='display:block';
+  const $=rulo.$;if(!$('#hierba'))$('#todo').insertAdjacentHTML('beforeend','<g id="hierba" fill="none" stroke="#6aa944" stroke-width="8" stroke-linecap="round"><path d="M206 231Q236 236 262 222"/><path d="M206 232Q232 246 258 246"/></g>');
+  const mastica=t<dice('casi',1)+.1||esc==='almuerzo'&&t>dice('almuerzo',1)+.3;$('#hierba').style.display=mastica?'':'none';$('#hierba').style.transform=`translateY(${Math.sin(t*15)*3}px)`;
+  const G={casi:{x:620,y:t<dice('casi',1)-.13?830:920,letra:94},asuritmo:t<dice('asuritmo',1)-.13?{x:850,y:t<A+.9?820:740,letra:80}:{x:690,y:310,letra:62,punta:'derecha'},almuerzo:{x:690,y:270,letra:80,punta:'derecha'},aver:{x:690,y:310,letra:84,punta:'derecha'},shh:{x:190,y:1215,letra:80,queda:.7},suegra:{x:190,y:1120,letra:80},frasequedo:{x:690,y:280,letra:60,punta:'derecha'},conquien:t<CIERRE+.1?{x:690,y:310,letra:84,punta:'derecha',hasta:CIERRE}:{x:540,y:250,letra:132,hasta:FIN+.12}}[esc];
+  habla(globo,s,t,G);
+  let X=1500,Z=1500,ap=1;
+  const toca=(a,o)=>{const tx=o.x*1080,ty=o.y*1920+(a<A+.8?0:BAJA),w=out(p(t,a-.45,.38)),v=io(p(t,a+.2,.35));if(t>=a-.45&&t<a+.55){X=mz(1400,tx,w)+v*1100;Z=mz(ty+380,ty,w)+v*300;ap=1-.13*Math.sin(p(t,a-.08,.22)*Math.PI)}};
+  TOQUES['dos-juntos'].forEach(o=>toca(A+o.t,o));toca(ABRE,{x:.5,y:.459});TOQUES['dos-marca'].forEach(o=>toca(Q.frasequedo.a-1.3+o.t,o));
+  // seis frases, seis deslizamientos del mismo dedo
+  if(t>=S1-.35&&t<S1+3.1){const w=out(p(t,S1-.35,.25)),v=io(p(t,S1+2.75,.3)),f=((t-S1+.08)%.5+.5)%.5;X=mz(1300,640,w)+v*760;Z=1500-(t>S1-.08&&t<S1+2.75?330*(f<.2?out(f/.2):1-io((f-.2)/.3)):0)+v*200}
+
+  // la mano, y el deslizamiento que se lleva a Rulo
+  if(t>=FIN-.3&&t<FIN+.64){const w=out(p(t,FIN-.3,.26)),z=out(p(t,FIN-.02,.34)),v=io(p(t,FIN+.34,.3));X=mz(1300,850,w)+v*620;Z=mz(1750,1500,w)-980*z+v*260}
+  mano.style.display=X<1290?'':'none';mano.style.left=X+'px';mano.style.top=Z+'px';mano.style.transform=`scale(${ap*.92})`;
+  const n=back(p(t,FIN+.45,.4));url.style.cssText=`display:${n>0?'':'none'};transform:scale(${n})`;pie.style.cssText=`display:${n>0?'':'none'};opacity:${.85*p(t,FIN+.7,.3)}`;
+}
+</script></html>

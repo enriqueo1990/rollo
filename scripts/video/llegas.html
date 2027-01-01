@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- «¿Cómo llegas hoy?», el quinto de la serie de Rulo: llega sin ganas, lo dice en la app y encuentra Salmos 42:11.
+     El guion está en llegas.json; los tiempos, en llegas.py; lo común a la serie, en serie.js y serie.css. -->
+<html lang="es"><meta charset="utf-8"><style>
+/*FACES*/
+/*SERIE_CSS*/
+#v{background:#cbdc9a}
+#url{left:120px;width:840px;height:170px;border-radius:85px;background:#0c2238;color:#fff6e3;font-size:108px;display:grid;place-items:center;padding-bottom:12px;top:500px}
+#pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:30px;color:#0c2238;top:710px}
+#velo{inset:0;background:#0c2238}
+</style><div id="v"></div>
+<template id="t"><style>*{transition:none!important}svg{overflow:visible;display:block;width:100%;height:100%}#tel{display:none}
+/*RULO_CSS*/
+</style><!--RULO--></template>
+<script>
+const GUION=/*GUION*/,TI=/*TIEMPOS*/,TOQUES=/*TOQUES*/;
+/*SERIE*/
+// Los momentos que importan, con los mismos tiempos que llegas.py
+const dice=(e,i=0)=>Q[e].a+Q[e].antes+Q[e].en[i];
+const TOCA=dice('esesoyyo',4)-.5,S1=dice('shh',1)+.45,CIERRE=Q.ytu.a,SALUDA=1e9,FIN=fin(Q.ytu)+.15,GOLPES=[dice('ytu'),dice('ytu',1)];
+// El prado: Rulo echado junto a un pasto que nadie tocó. Cuando vuelve, hay un poco más de luz.
+const PASTO='<g fill="none" stroke-linecap="round" stroke-width="22">'+[[-70,-120,'#5f9a3c'],[-40,-190,'#7cb84f'],[-8,-230,'#5f9a3c'],[26,-205,'#8cc95c'],[58,-150,'#6aa944'],[84,-95,'#7cb84f']].map(([x,y,c])=>`<path d="M${x*.45} 0Q${x*.5} ${y*.6} ${x*1.25} ${y}" stroke="${c}"/>`).join('')+'</g>';
+const prado=(cielo,a,b,sol)=>{const e=el('hoja',`<svg viewBox="0 0 1080 1920">${sol?'<circle cx="820" cy="1180" r="150" fill="#ffd77c"/><circle cx="820" cy="1180" r="230" fill="#ffd77c" opacity=".3"/>':'<g fill="#fff" opacity=".35"><path d="M120 560a70 70 0 0 1 130-40 90 90 0 0 1 170 30 60 60 0 0 1 10 120H150a60 60 0 0 1-30-110Z"/><path d="M660 760a60 60 0 0 1 110-34 78 78 0 0 1 146 26 52 52 0 0 1 8 104H690a52 52 0 0 1-30-96Z"/></g>'}<path fill="${a}" d="M0 1350C220 1220 420 1260 620 1330S960 1370 1080 1240V1920H0Z"/><path fill="${b}" d="M0 1560C240 1500 520 1500 720 1545S980 1570 1080 1520V1920H0Z"/><g transform="translate(905 1745)">${PASTO}</g></svg>`);e.style.background=cielo;return e};
+const gris=prado('#a9c0cb','#8fae9a','#759a80'),claro=prado('#f6dfae','#b9cf8a','#98b96a',true);
+const app=[el('hoja','<img>')],visto=[''];
+const ultima=el('hoja',loma('#ffd77c','#e2a52e'));ultima.style.background='#ffc64a';
+const url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
+const rulo=oveja(),globo=el('#globo'),mano=pon_mano();
+const explora=t=>t<TOCA?Math.min(2.9,t-Q.preguntan.a+.6):t<S1?Math.min(4.9,3+t-TOCA):t<S1+.9?Math.min(6.1,5+t-S1):t<S1+1.8?Math.min(7.3,6.2+t-S1-.9):7.4+t-S1-1.8;
+async function cuadro(t){
+  let i=0;while(i+1<S.length&&t>=S[i+1].a-.001)i++;const s=S[i],esc=s.esc;
+  const sube=out(p(t,Q.preguntan.a,.42)),baja=out(p(t,Q.aquien.a,.42));
+  gris.style.display=sube<1?'':'none';gris.style.transform=`translateY(${-sube*1920}px)`;
+  app[0].style.display=sube>0&&baja<1?'':'none';if(sube>0&&baja<1){await pone(0,toma('llegas-explora',explora(t),360));app[0].style.transform=`translateY(${(1-sube)*1920-baja*1920}px)`}
+  claro.style.display=baja>0&&t<CIERRE+.45?'':'none';claro.style.transform=`translateY(${(1-baja)*1920}px)`;
+  const uq=out(p(t,CIERRE,.42));ultima.style.display=t>=CIERRE?'':'none';ultima.style.transform=`translateY(${(1-uq)*1920}px)`;
+  // Rulo: echado al principio, asomado a la app después y, al final, sentado
+  let x=430,y=1740-sube*1920,k=2.05,g='duerme';
+  if(t>=Q.preguntan.a+.1){const m=back(p(t,Q.preguntan.a+.2,.45));x=mz(1350,880,m);y=730;k=.95;g=''}
+  if(t>=TOCA+.1){const m=io(p(t,TOCA+.1,.45));x=mz(880,190,m);y=mz(730,1830,m)-Math.sin(m*Math.PI)*120;k=1}
+  if(t>=Q.aquien.a){x=mz(190,430,io(p(t,Q.aquien.a,.5)));y=1740;k=mz(1,2.05,io(p(t,Q.aquien.a,.5)))}
+  if(t>=CIERRE){const m=back(p(t,CIERRE+.1,.5)),v=p(t,FIN+.02,.5);x=540;y=mz(2900,1640,m)-v*v*2500;k=2.35;g=t>=SALUDA?'saluda':'';if(t>FIN+.9){k=1.7;y=mz(2700,1690,back(p(t,FIN+.9,.5)))}}
+  rulo.e.style.display=y<-60||y>2890?'none':'';dibuja(rulo,g,x,y,k,t+.8);
+  const inicio=GOLPES.filter(z=>z<=t).pop()??-9,est=Math.sin(p(t,inicio,.32)*Math.PI)*.07,largo=t>FIN&&t<FIN+.8?.18*p(t,FIN,.2):0;
+  rulo.e.style.transform=`scale(${1+est*.7-largo*.5},${1-est+largo})`;
+  boca(rulo,t,t>FIN-.1);if(t>FIN+.9)rulo.$('#boca-abierta').style.cssText='display:block';
+  const $=rulo.$,echada=g==='duerme',ojo=echada?io(p(t,Q.soyadmin.a+.1,.2)):0;$('#zzz').style.opacity=echada?0:'';
+  // levanta un solo ojo: el otro sigue cerrado
+  const abre=ojo>.5;$('#ojos-dormida').setAttribute('d','M165 195q11 11 22 0'+(abre?'':'M213 195q11 11 22 0'));$('#ojos-normal').style.display=abre?'block':'';$('.ojo').style.display=abre?'none':'';
+  const G={singanas:{x:430,y:740,letra:104},soyadmin:{x:430,y:740,letra:104},preguntan:{x:690,y:450,letra:62,punta:'derecha'},esesoyyo:t<TOCA+.1?{x:690,y:470,letra:80,punta:'derecha'}:{x:190,y:1215,letra:80},shh:{x:190,y:1215,letra:80,queda:.7},aquien:{x:430,y:560,letra:96},ytu:{x:540,y:250,letra:132,hasta:FIN+.12}}[esc];
+  habla(globo,s,t,G);
+  // el dedo recorre las opciones y se queda en la suya
+  let X=1500,Z=1500,ap=1;const L=TOQUES['llegas-sitios'],d0=dice('esesoyyo')-.1;
+  if(t>=d0-.5&&t<TOCA+.6){const w=out(p(t,d0-.5,.42)),v=io(p(t,TOCA+.2,.35));let a=L[0].x,b=L[0].y;for(let n=1;n<4;n++){const q=io(p(t,dice('esesoyyo',n)-.35,.35));a=mz(a,L[n].x,q);b=mz(b,L[n].y,q)}X=mz(1400,a*1080,w)+v*1100;Z=b*1920+(1-w)*300+v*250;ap=1-.13*Math.sin(p(t,TOCA-.08,.22)*Math.PI)}
+  for(let n=0;n<3;n++){const a=S1+n*.9;if(t>=a-.35&&t<a+.5){const w=out(p(t,a-.35,.25)),z=out(p(t,a-.05,.25)),v=io(p(t,a+.2,.3));X=mz(1300,700,w)+v*700;Z=1480-430*z+v*200;ap=1}}
+
+  // la mano, y el deslizamiento que se lleva a Rulo
+  if(t>=FIN-.3&&t<FIN+.64){const w=out(p(t,FIN-.3,.26)),z=out(p(t,FIN-.02,.34)),v=io(p(t,FIN+.34,.3));X=mz(1300,850,w)+v*620;Z=mz(1750,1500,w)-980*z+v*260}
+  mano.style.display=X<1290?'':'none';mano.style.left=X+'px';mano.style.top=Z+'px';mano.style.transform=`scale(${ap*.92})`;
+  const n=back(p(t,FIN+.45,.4));url.style.cssText=`display:${n>0?'':'none'};transform:scale(${n})`;pie.style.cssText=`display:${n>0?'':'none'};opacity:${.85*p(t,FIN+.7,.3)}`;
+}
+</script></html>

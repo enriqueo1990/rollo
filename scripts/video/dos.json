@@ -3,7 +3,7 @@
 {"esc": "asuritmo", "dura": 5, "antes": 0.35, "despues": 0.5, "pausa": 0.4, "texto": "Mateo y yo|leemos Rut.||Un capítulo por vez,||cada uno|a su ritmo.", "voz": "[cheerfully] Mateo y yo leemos Rut. Un capítulo por vez, cada uno a su ritmo."},
 {"esc": "almuerzo", "dura": 4, "antes": 0.35, "despues": 0.5, "pausa": 0.5, "texto": "Él va por el dos.||Yo… tuve un|almuerzo largo.", "voz": "[admiringly] Él va por el dos. [sheepishly] Yo… tuve un almuerzo largo."},
 {"esc": "aver", "dura": 1.5, "antes": 0.25, "despues": 0.2, "texto": "A ver.", "voz": "[curious] A ver."},
-{"esc": "shh", "dura": 6.5, "antes": 0.2, "despues": 4.2, "texto": "Shhh…||Esto léelo tú.", "voz": "[whispers] Shhh… Esto léelo tú.", "pausa": 0.4},
+{"esc": "shh", "dura": 6.5, "antes": 0.2, "despues": 5.6, "texto": "Shhh…||Esto léelo tú.", "voz": "[whispers] Shhh… Esto léelo tú.", "pausa": 0.4},
 {"esc": "suegra", "dura": 2.5, "antes": 0.3, "despues": 0.5, "texto": "¡Y se lo dice|a su suegra!", "voz": "[amazed] ¡Y se lo dice a su suegra!"},
 {"esc": "frasequedo", "dura": 5, "antes": 0.35, "despues": 1.2, "texto": "Cuando terminas,||le dejas a tu amigo|la frase que te quedó.", "voz": "[warmly] Cuando terminas, le dejas a tu amigo la frase que te quedó."},
 {"esc": "conquien", "dura": 6, "antes": 0.35, "despues": 2.8, "pausa": 0.45, "texto": "Listo.||Voy por el dos.||¿Y tú, con|quién lees?", "voz": "[satisfied] Listo. [proudly] Voy por el dos. [playfully] ¿Y tú, con quién lees?"}

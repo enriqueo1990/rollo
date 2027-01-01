@@ -9,6 +9,7 @@
 //   node scripts/video/grabar.cjs juego camino segundos semilla   (camino desde 0; lo juega el piloto de tests/juego.test.mjs)
 //   node scripts/video/grabar.cjs semillas 1                      (qué versículos salen con cada semilla, para elegir)
 //   PANTALLA=llena node scripts/video/grabar.cjs camino [salto|toque|aguas|sendas|valle|cayado|menu|tres]   (Camino a casa: tropieza, salta doble, rueda, completa Salmos 23:4 y lo levanta el cayado)
+//   PANTALLA=llena node scripts/video/grabar.cjs llegas [busca] | dos   (Explorar y Salmos 42:11; leer Rut con un amigo)
 // Necesita la app en el puerto 5199 y la API en el 5198: las levanta hacer.sh.
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
 const RAIZ=path.resolve(__dirname,'../..');fs.mkdirSync(RAIZ+'/.video',{recursive:true});process.chdir(RAIZ+'/.video');
@@ -160,6 +161,28 @@ const CL={
   const hoja=(n)=>!pide.length||pide.includes(n),camino=(p,n)=>()=>p.locator('dialog.juego button').filter({hasText:new RegExp('^'+n+'$')});
   if(hoja('menu')){const{b,p}=await abre({});await pasos(p,'camino-menu',4,[[.9,'toca',camino(p,2)],[1.7,'toca',camino(p,1)]]);await b.close()}
   if(hoja('tres')){const{b,p}=await abre({});await grabar(p,'camino-tres',T(4));await b.close()}},
+ // ¿Cómo llegas hoy?: Explorar, «Sin ganas» y Salmos 42:11. «busca» dice con qué semilla sale primero ese pasaje.
+ async llegas(){
+  const abre=async(seed)=>{const o=await abrir('',{seed,hora:'2027-02-10T10:00:00-03:00'});await o.p.locator('.nav button').nth(1).click();await o.p.waitForTimeout(1000);return o};
+  const opcion=(p,t)=>p.locator('.animos button').filter({hasText:t});
+  if(process.argv[3]==='busca'){for(let i=1;i<160;i+=8)await Promise.all([...Array(8)].map(async(_,k)=>{const{b,p}=await abre(i+k);await opcion(p,'Sin ganas').click();await p.waitForTimeout(900);const t=(await p.locator('.tarjeta:not([inert])').first().innerText()).replace(/\n/g,' ').slice(0,60);if(t.includes('42:11'))console.log('SEMILLA',i+k,t);await b.close()}));return}
+  const{b,p}=await abre(+(process.env.SEMILLA||1)),sube=async(k)=>p.locator('.animos').evaluate((e,k)=>{let c=e.parentElement;while(c&&(c.scrollHeight<=c.clientHeight+2||getComputedStyle(c).overflowY==='visible'))c=c.parentElement;c??=document.scrollingElement;c.scrollTop+=(e.getBoundingClientRect().top-330)*k},k);
+  const sitios={},h=[];for(let i=0;i<16;i++)h.push([.6+i/30,()=>sube(i<15?.24:1)]);
+  await pasos(p,'llegas-explora',12,[...h,[1.5,async()=>{for(const t of['Con ansiedad','Triste','Con dudas','Sin ganas']){const c=await opcion(p,t).boundingBox();sitios[t]={x:(c.x+c.width*.6)/W,y:(c.y+c.height*.7)/H}}}],[3,'toca',()=>opcion(p,'Sin ganas')],[5,sig(p)],[6.2,sig(p)],[7.4,sig(p)]]);
+  fs.writeFileSync('clips/llegas-sitios.json',JSON.stringify(Object.values(sitios)));await b.close()},
+ // Voy por el dos: Sofi lee Rut con Mateo, que ya terminó el primer capítulo.
+ async dos(){
+  const S=await cuenta('sofi.ejemplo','Sofi'),M=await cuenta('mateo.ejemplo','Mateo'),s={token:S.token,con:'mateo.ejemplo'},m={token:M.token,con:'sofi.ejemplo'};
+  await api('enviar',{...m,ref:'PSA.23.1',vista:'7.ovejas.4242.nbv'}).catch(()=>{});await api('aceptar',s).catch(()=>{});
+  require('child_process').execFileSync('php',['-r',"(new PDO('sqlite:rollo.sqlite'))->exec(\"DELETE FROM mensajes WHERE ref='PSA.23.1'\");"]);
+  await api('enviar',{...s,texto:'¿Leemos Rut?'});await api('enviar',{...m,texto:'¡Dale! Empiezo hoy'});
+  const chat=async()=>{const{b,p}=await abrir('',{hora:null,ses:{token:S.token,yo:S.yo}});await p.locator('.nav button').nth(2).click();await p.waitForTimeout(1200);await p.locator('.conversaciones li').filter({hasText:'Mateo'}).first().click();await p.waitForTimeout(1500);return{b,p}};
+  {const{b,p}=await chat();await pasos(p,'dos-juntos',5,[[.7,'toca',()=>p.getByRole('button',{name:'Leer juntos o pedir oración'})],[1.7,'toca',()=>p.locator('dialog button').filter({hasText:'Leer juntos'})],[3.4,'toca',()=>p.locator('dialog button').filter({hasText:'Rut'})]]);await b.close()}
+  const l=await api('leerJuntos',{...s,plan:'rut'});await api('avance',{token:M.token,id:l.id,dia:0,frase:'Rut se queda cuando podía irse'});await api('enviar',{...m,texto:'Ya voy por el dos. ¿Y tú?'});
+  const lee=async()=>{const{b,p}=await abrir('#p=RUT.1.16&v=nbv',{seed:3,hora:null});await grabar(p,'dos-rut',T(9),Object.fromEntries([.5,1,1.5,2,2.5,3].map(x=>[T(x),sig(p)])));await b.close()};
+  const marca=async()=>{const{b,p}=await chat();await p.locator('.lectura-viva').first().click();await p.waitForTimeout(1500);
+   await pasos(p,'dos-marca',8,[[2,'toca',()=>p.locator('dialog textarea')],[2.3,'escribe',,'Tu pueblo será mi pueblo'],[4.2,'toca',()=>p.getByRole('button',{name:'Ya lo leí',exact:true})]]);await b.close()};
+  await Promise.all([lee(),marca()])},
  async juego(){const n=+process.argv[3]||0,q=+(process.argv[4]||4),sem=+(process.argv[5]||1);
   const src=fs.readFileSync(RAIZ+'/tests/juego.test.mjs','utf8');const pil=src.slice(src.indexOf('const copia'),src.indexOf('function jugar')).replace('const copia','const DT = 1/60\nconst copia');
   const ruta=(p)=>p.route('**/src/juego.jsx*',async r=>{const x=await r.fetch();let t=await x.text();const a=t.length;
