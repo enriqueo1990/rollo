@@ -10,6 +10,7 @@ La app grabada de verdad, Rulo animado y música propia.
 | `pases` | «¡No me pases!», el primero de la serie de Rulo: se presenta y muestra cómo se lee deslizando | sin publicar |
 | `sigue` | «¿Y cómo sigue?», el segundo de la serie: las historias, con Daniel 6 hasta la pregunta del rey | sin publicar |
 | `manda` | «Mándaselo», el tercero de la serie: el chat, los pasajes, la oración y los stickers, con Salmos 34:18 | sin publicar |
+| `camino` | «Camino a casa», el cuarto de la serie: el juego, con el Salmo 23 y el cayado | sin publicar |
 
 ```bash
 scripts/video/hacer.sh amigos              # todo, unos minutos
@@ -28,6 +29,7 @@ El video queda en `.video/`, que no se sube. Hace falta `npm install`, PHP, ffmp
 | `pases.html`, `pases.py`, `pases.json` | El primero de la serie. Los siguientes se arman igual: el guion en el `.json`, y la voz, los tiempos y la boca con `habla.py` |
 | `sigue.html`, `sigue.py`, `sigue.json` | El segundo de la serie |
 | `manda.html`, `manda.py`, `manda.json` | El tercero de la serie |
+| `camino.html`, `camino.py`, `camino.json` | El cuarto de la serie. Los sonidos del juego salen de lo que pasó en cada clip |
 | `serie.js`, `serie.css` | Lo común a la serie: el dibujo de Rulo, el globo, la boca, la mano y las grabaciones de la app |
 | `habla.py` | La voz de Rulo para los videos de la serie. La línea sin grabación sale como balbuceo |
 | `tiempos.py` | Ubica cada palabra de la voz para que los globos la sigan. Se corre después de `voz.py` |
