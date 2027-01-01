@@ -10,6 +10,10 @@
 #pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:30px;color:#0c2238;top:710px}
 #foco{left:471px;top:862px;width:577px;height:714px;border-radius:44px;box-shadow:0 0 0 2400px #0c2238}
 #pasaje{width:281px;height:492px;border-radius:30px;background:url(clips/manda-envia/0066.jpg) -400px -472px/1080px 1920px;box-shadow:0 18px 40px #0c223855}
+.grande{inset:0;background:#f2f8f8}
+.grande div{position:absolute;left:0;top:0;white-space:nowrap}
+.grande .msj{background:#fff;color:#0c2f3d;font-weight:500;font-size:94px;padding:34px 54px 42px;border-radius:84px 84px 84px 20px;box-shadow:0 20px 60px #0c223826}
+.grande .de{display:flex;align-items:center;gap:26px;font-size:66px;color:#0c2f3d}.grande .de i{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#e4d3fb;color:#3d1f63;font-style:normal;font-size:58px}
 .sticker{width:270px;height:270px}.sticker img{width:100%;height:100%}
 </style><div id="v"></div>
 <template id="t"><style>*{transition:none!important}svg{overflow:visible;display:block;width:100%;height:100%}#tel{display:none}
@@ -19,17 +23,18 @@
 const GUION=/*GUION*/,TI=/*TIEMPOS*/,TOQUES=/*TOQUES*/;
 /*SERIE*/
 // Los momentos que importan, con los mismos tiempos que manda.py
-const dice=(e,i=0)=>Q[e].a+Q[e].antes+Q[e].en[i],E0=Q.elige.a-.9,ENVIA=E0+3.6,LLEGA=Q.leyendo.a+.55,ORA=dice('ores',1)-.05,SALTA=fin(Q.quedo)-.15,FIN=fin(Q.quien)+.15;
+const dice=(e,i=0)=>Q[e].a+Q[e].antes+Q[e].en[i],DUDA=dice('decirle',1)-.25,E0=Q.elige.a-.9,ENVIA=E0+3.6,LLEGA=Q.leyendo.a+.55,ORA=dice('ores',1)-.05,SALTA=fin(Q.quedo)-.15,FIN=fin(Q.quien)+.15;
 const app=[0,1].map(()=>el('hoja','<img>')),visto=['',''];
 const foco=el('#foco'),pasaje=el('#pasaje');
 const PEGA=['lee','gracias','amen','bendice','saluda'].map((n,i)=>{const e=el('sticker',`<img src="../public/stickers/${n}.svg">`);e.dataset.x=[170,530,890,170,500][i];e.dataset.y=[190,270,200,1030,1090][i];return e});
+const grande=el('grande','<div class="de"><i>L</i>Lucía</div><div class="msj">Mal. No paro de llorar</div>');
 const ultima=el('hoja',loma('#ffd77c','#e2a52e'));ultima.style.background='#ffc64a';
 const url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
 const rulo=oveja(),globo=el('#globo'),mano=pon_mano();
 // Cada pantalla: cuándo entra, qué cuadro muestra, cuánto sube y el color que sigue debajo. Las que no entran siguen donde estaba la anterior.
 const chat=z=>toma('manda-chat',z,360);
 const P=[
-  {a:0,f:t=>toma('manda-duda',t,150),y:-330,c:'#f2f8f8'},
+  {a:0,f:t=>toma('manda-duda',Math.max(0,t-DUDA-.25),120),y:-760,c:'#f2f8f8'},
   {a:Q.esto.a,f:t=>toma('manda-envia',t<Q.elige.a?0:t-E0,180),y:-150,c:t=>t>E0+1.15&&t<ENVIA+.15?'#f2f8f8':'#062a20'},
   {a:Q.leyendo.a,f:t=>chat(t<Q.ores.a?Math.min(2.9,t-LLEGA+.4):t<ORA?Math.min(4.9,3+t-Q.ores.a-.1):t<SALTA?Math.min(6.9,5+t-ORA):t<SALTA+.7?Math.min(9.4,7+t-SALTA):9.5+t-SALTA-.7),y:-150,c:'#f2f8f8'}];
 
@@ -39,11 +44,15 @@ async function cuadro(t){
   const ver=async(n,o,dy)=>{await pone(n,o.f(t));app[n].style.background=o.c.call?o.c(t):o.c;app[n].firstChild.style.top=o.y+'px';app[n].style.transform=`translateY(${dy}px)`;app[n].style.display=''};
   app[1].style.display='none';if(q<1)await ver(1,P[k0-1],-q*1920);await ver(0,P[k0],(1-q)*1920);
   const uq=out(p(t,Q.quien.a,.42));ultima.style.display=t>=Q.quien.a?'':'none';ultima.style.transform=`translateY(${(1-uq)*1920}px)`;
+  // empieza con el mensaje de ella, bien grande, que después ocupa su lugar en el chat
+  const ach=io(p(t,DUDA,.4)),entra=back(p(t,-.12,.35));grande.style.display=t<DUDA+.42?'':'none';
+  if(t<DUDA+.42){const[de,msj]=grande.children,w=msj.offsetWidth,h=msj.offsetHeight,z=mz(entra,503/w,ach);grande.style.background=`rgba(242,248,248,${1-p(t,DUDA,.3)})`;
+    de.style.transform=`translate(90px,${470-60*ach}px)`;de.style.opacity=1-p(t,DUDA,.18);msj.style.transform=`translate(${mz(540,390,ach)-w/2}px,${mz(740,947,ach)-h/2}px) scale(${z})`;msj.style.opacity=1-p(t,DUDA+.34,.08)}
   // mientras ella lee, se apaga todo menos el pasaje
   const lee=io(p(t,LLEGA+.25,.35))*(1-io(p(t,Q.ores.a-.35,.3)));foco.style.display=lee?'':'none';foco.style.opacity=lee*.55;
   // Rulo
-  let x=890,y=1138,k=.9,g='';
-  if(t<Q.esto.a+.42){const m=back(p(t,.7,.45));x=mz(1330,890,m);y-=q<1&&k0===1?q*1920:0}
+  let x=210,y=1765,k=1.15,g='';
+  if(t<Q.esto.a+.42){const m=back(p(t,.1,.45));x=mz(-260,210,m);y-=q<1&&k0===1?q*1920:0}
   if(t>=Q.esto.a+.15&&t<Q.elige.a){x=mz(-260,170,back(p(t,Q.esto.a+.15,.45)));y=1720;k=1;g=t>fin(s)+.1?'guina':''}
   if(t>=Q.elige.a&&t<Q.leyendo.a+.6){const m=io(p(t,Q.elige.a+.1,.5)),r=io(p(t,ENVIA+.1,Q.leyendo.a+.5-ENVIA));
     x=mz(170,905,m);y=mz(1720,850,m)-Math.sin(m*Math.PI)*120;k=mz(1,.9,m);x=mz(x,235,r);y=mz(y,1560,r)-Math.sin(r*Math.PI)*260;k=mz(k,1,r);g=r>0&&r<1?'celebra':t>dice('elige',1)-.1?'saluda':''}
@@ -52,7 +61,7 @@ async function cuadro(t){
   const pega=p(t,SALTA-.3,.4);if(pega>0&&t<Q.quien.a){y-=Math.sin(pega*Math.PI)*330;x=mz(900,885,pega);k=mz(.84,.5,pega*pega);y=mz(y,1500,pega*pega);g='celebra'}
   if(t>=Q.quien.a){const m=back(p(t,Q.quien.a+.1,.5));x=540;y=mz(2900,1640,m);k=2.35;g=u<s.antes+s.en[1]?'saluda':'celebra';const v=p(t,FIN+.02,.5);y-=v*v*2500;if(t>FIN+.9){const n=back(p(t,FIN+.9,.5));g='saluda';k=1.7;y=mz(2700,1690,n)}}
   rulo.e.style.display=(pega>=1&&t<Q.quien.a)||y<-60||y>3000||x>1290||x<-230?'none':'';dibuja(rulo,g,x,y,k,t+.8);
-  const inicio=[dice('esto'),dice('elige',1),LLEGA,dice('leyendo',1),Q.ores.a+.6,Q.quedo.a,dice('quien',1)].filter(z=>z<=t).pop()??-9,est=Math.sin(p(t,inicio,.32)*Math.PI)*.07,largo=t>FIN&&t<FIN+.8?.18*p(t,FIN,.2):0;
+  const inicio=[DUDA,dice('esto'),dice('elige',1),LLEGA,dice('leyendo',1),Q.ores.a+.6,Q.quedo.a,dice('quien',1)].filter(z=>z<=t).pop()??-9,est=Math.sin(p(t,inicio,.32)*Math.PI)*.07,largo=t>FIN&&t<FIN+.8?.18*p(t,FIN,.2):0;
   rulo.e.style.transform=`rotate(${pega>0&&pega<1?pega*360:0}deg) scale(${1+est*.7-largo*.5},${1-est+largo})`;
   patas(rulo,t,{calla:esc==='leyendo'?io(p(t,dice('leyendo')-.12,.2))*(1-io(p(t,dice('leyendo',1)-.1,.2))):0});
   boca(rulo,t,t>FIN-.1);if(t>FIN+.9)rulo.$('#boca-abierta').style.cssText='display:block';
@@ -61,7 +70,7 @@ async function cuadro(t){
   if(pv){const a=io(p(t,ENVIA+.05,.35)),b=io(p(t,LLEGA-.35,.4)),cx=mz(mz(540,x-10,a),759,b),cy=mz(mz(568,y-640*k,a),1219,b),z=mz(mz(1,.8,a),1.5,b);Object.assign(pasaje.style,{left:cx-140+'px',top:cy-246+'px',opacity:1-p(t,LLEGA+.1,.18),transform:`scale(${z}) rotate(${Math.sin(t*16)*5*a*(1-b)}deg)`})}
   // los stickers que lo siguen
   PEGA.forEach((e,n)=>{const a=SALTA+.95+n*.14,m=back(p(t,a,.3)),f=1-p(t,Q.quien.a-.02,.3);e.style.display=m>0&&uq<1?'':'none';Object.assign(e.style,{left:e.dataset.x-135+'px',top:e.dataset.y-135-uq*1920+'px',transform:`scale(${m}) rotate(${(n%2?1:-1)*7+Math.sin(t*3+n)*4}deg)`})});
-  const G={decirle:{x,y:400,letra:92},esto:{x:345,y:1490,letra:76,punta:'izquierda',queda:1.2},elige:{x,y:200,letra:86},leyendo:{x,y:895,letra:78,queda:9,hasta:Q.ores.a-.2},ores:{x,y:1490,letra:78,punta:'arriba'},quedo:{x,y:1490,letra:78,punta:'arriba',hasta:SALTA-.1},quien:{x,y:250,letra:128,hasta:FIN+.12}}[esc];
+  const G={decirle:{x:400,y:1400,letra:68,punta:'izquierda'},esto:{x:345,y:1490,letra:76,punta:'izquierda',queda:1.2},elige:{x,y:200,letra:86},leyendo:{x,y:895,letra:78,queda:9,hasta:Q.ores.a-.2},ores:{x,y:1490,letra:78,punta:'arriba'},quedo:{x,y:1490,letra:78,punta:'arriba',hasta:SALTA-.1},quien:{x,y:250,letra:128,hasta:FIN+.12}}[esc];
   habla(globo,s,t,G);
   // la mano: los toques de la app y, al final, el deslizamiento que se lleva a Rulo
   let X=1500,Z=1500,ap=1;

@@ -120,7 +120,9 @@ const CL={
  async manda(){
   const L=await cuenta('lucia.ejemplo','Lucía'),M=await cuenta('mateo.ejemplo','Mateo'),S=await cuenta('sofi.ejemplo','Sofi'),l={token:L.token,con:'mateo.ejemplo'},m={token:M.token,con:'lucia.ejemplo'};
   for(const[x,q]of[[M,'mateo.ejemplo'],[S,'sofi.ejemplo']]){await api('enviar',{token:L.token,con:q,ref:'PSA.23.1',vista:'7.ovejas.4242.nbv'}).catch(()=>{});await api('aceptar',{token:x.token,con:'lucia.ejemplo'}).catch(()=>{})}
-  await api('enviar',{...m,texto:'¿Cómo te fue hoy?'});await api('enviar',{...l,texto:'Mal. No paro de llorar'});
+  // La amistad empieza con un pasaje: se saca de la base de prueba, para que en el chat quede solo la conversación.
+  require('child_process').execFileSync('php',['-r',"(new PDO('sqlite:rollo.sqlite'))->exec(\"DELETE FROM mensajes WHERE ref='PSA.23.1'\");"]);
+  await api('enviar',{...m,texto:'¿Cómo estás?'});await api('enviar',{...l,texto:'Mal. No paro de llorar'});
   const chat=async()=>{const{b,p}=await abrir('',{hora:null,ses:{token:M.token,yo:M.yo}});await p.locator('.nav button').nth(2).click();await p.waitForTimeout(1200);await p.locator('.conversaciones li').filter({hasText:'Lucía'}).first().click();await p.waitForTimeout(1500);return{b,p}};
   // Comparte Sofi, que no sale en pantalla: así el pasaje no aparece antes de tiempo en el chat de Mateo. Su diseño se repite en el chat.
   let vista;
@@ -128,7 +130,7 @@ const CL={
    for(let i=0;i<2;i++){await sig(p)();await p.waitForTimeout(800)}
    await pasos(p,'manda-envia',6,[[1,'toca',()=>p.locator('.tarjeta:not([inert]) button[aria-label=Compartir]')],[2.4,'toca',()=>p.locator('dialog .caras button').filter({hasText:'Lucía'})],[3.6,'toca',()=>p.locator('dialog form button.boton').filter({hasText:'Enviar'})]]);await b.close()};
   const duda=async()=>{const{b,p}=await chat();await p.locator('textarea[placeholder=Mensaje]').click();const h={},escribe=(s,t)=>[...t].forEach((c,i)=>h[T(s)+2*i]=()=>p.keyboard.type(c)),borra=(s,n)=>{for(let i=0;i<n;i++)h[T(s)+i]=()=>p.keyboard.press('Backspace')};
-   escribe(.3,'Ánimo, ya vas a');borra(1.8,15);escribe(2.6,'Lo siento');borra(3.7,9);await grabar(p,'manda-duda',T(5),h);await b.close()};
+   escribe(.2,'Ánimo, ya vas a');borra(1.5,15);escribe(2.2,'Lo siento');borra(3.1,9);await grabar(p,'manda-duda',T(4),h);await b.close()};
   await Promise.all([envia(),duda()]);if(!vista)throw new Error('no se envió el pasaje');
   const{b,p}=await chat(),e=(q,d)=>async()=>{await api('enviar',{...q,...d});await p.clock.runFor(3000);await p.waitForTimeout(600)};
   await pasos(p,'manda-chat',12,[[.4,e(m,{ref:'PSA.34.18',vista})],[3,e(l,{texto:'Gracias. ¿Oras por mí?',oracion:true})],[5,'toca',()=>p.locator('.hilo .ore').last()],[7,e(m,{texto:':rulo-ora:'})],[9.5,e(l,{texto:':rulo-abraza:'})]]);await b.close()},

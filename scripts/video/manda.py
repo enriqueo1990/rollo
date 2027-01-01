@@ -4,7 +4,7 @@ G,D,TOTAL=preparar('manda');Q={g['esc']:g for g in G}
 dice=lambda e,i=0:D[e]+Q[e]['antes']+Q[e]['en'][i]
 hasta=lambda e:D[e]+Q[e]['antes']+Q[e]['d']
 # Los mismos momentos que manda.html
-E0=D['elige']-.9;ENVIA=E0+3.6;LLEGA=D['leyendo']+.55;ORA=dice('ores',1)-.05;SALTA=hasta('quedo')-.15;FIN=hasta('quien')+.15
+DUDA=dice('decirle',1)-.25;E0=D['elige']-.9;ENVIA=E0+3.6;LLEGA=D['leyendo']+.55;ORA=dice('ores',1)-.05;SALTA=hasta('quedo')-.15;FIN=hasta('quien')+.15
 def suave(a,z,acordes,paso,v,grave=.12):
     i=0
     while a<z-.05:
@@ -36,11 +36,13 @@ alegre(D['quien'],TOTAL-2.05,['C','F','G','C'])
 rasgueo('C',TOTAL-2,.26);put(bajo(36,1.4),TOTAL-2,.4);put(KICK,TOTAL-2,.5)
 for k,m in enumerate((72,76,79,84,88)): put(caja(m),TOTAL-2+k*.07,.15,.1*k-.2,.5)
 # --- sonidos
-for a,n,paso in ((.3,15,2/30),(1.8,15,1/30),(2.6,9,2/30),(3.7,9,1/30)):
+put(marimba(76),.02,.26,0,.5);put(marimba(81),.14,.22,0,.5) # llega su mensaje
+for a,n,paso in ((.2,15,2/30),(1.5,15,1/30),(2.2,9,2/30),(3.1,9,1/30)):
+    a+=DUDA+.25
     for k in range(n):
         if a+k*paso<D['esto']: put(clic(),a+k*paso,.1 if paso>.05 else .06,.1) # escribe, y borra
 for t in (D['esto'],D['leyendo'],D['quien'],FIN): put(soplo(.3,500,5200),t-.03,.36,0,.15)
-put(pop(300,760,.12),.72,.2,.4)
+put(pop(300,760,.12),.3,.2,.4);put(soplo(.3,900,3000),DUDA,.2)
 for t in (E0+1,E0+2.4,ENVIA,ORA): put(clic(),t,.3);put(pop(520,900,.08),t+.02,.14)
 put(soplo(.55,400,3800),ENVIA+.12,.3,-.3,.2) # se lo lleva
 put(marimba(79),LLEGA-.02,.24,.3,.5);put(marimba(84),LLEGA+.08,.22,.3,.5) # llega el pasaje
