@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- «¡No me pases!», el primero de la serie de Rulo. cuadro(t) dibuja el segundo t completo, sin depender del anterior.
+     Lo que dice y cuánto dura cada escena está en pases.json; los tiempos de la voz y la boca los calcula pases.py.
+     La app va a pantalla completa (grabar.cjs, PANTALLA=llena). El dibujo de Rulo y la letra los pone render.cjs. -->
+<html lang="es"><meta charset="utf-8"><style>
+/*FACES*/
+/*SERIE_CSS*/
+#v{background:#ffc64a}
+#url{left:120px;width:840px;height:170px;border-radius:85px;background:#0c2238;color:#fff6e3;font-size:108px;display:grid;place-items:center;padding-bottom:12px;top:500px}
+#pie{left:0;width:1080px;text-align:center;font-weight:500;font-size:30px;color:#0c2238;top:710px}
+</style><div id="v"></div>
+<template id="t"><style>*{transition:none!important}svg{overflow:visible;display:block;width:100%;height:100%}#tel{display:none}
+/*RULO_CSS*/
+</style><!--RULO--></template>
+<script>
+const GUION=/*GUION*/,TI=/*TIEMPOS*/;
+/*SERIE*/
+// Los deslizamientos y los cortes, con los mismos tiempos que pases.py
+const S1=fin(Q.desliza)+.1,S2=fin(Q.otra)+.1,S3=Q.vuela.a,S4=fin(Q.vuela)+.15,C=Q.partes.cortes.map(k=>Q.partes.a+Q.partes.antes+k),TIRA=Q.gracias.a-1.9;
+// Lo que pasa por cualquier feed: los botones de siempre, sin copiar los de ninguna red.
+const BOT=`<g fill="#fff" opacity=".92"><path d="M985 1085c-46-34-62-58-62-84 0-22 16-38 35-38 12 0 21 6 27 16 6-10 15-16 27-16 19 0 35 16 35 38 0 26-16 50-62 84Z"/><path d="M930 1160h110a18 18 0 0 1 18 18v62a18 18 0 0 1-18 18h-62l-34 30v-30h-14a18 18 0 0 1-18-18v-62a18 18 0 0 1 18-18Z"/><path d="M925 1398l120-52-44 118-22-46Z"/><rect x="60" y="1660" width="420" height="30" rx="15"/><rect x="60" y="1712" width="290" height="30" rx="15" opacity=".6"/></g>`;
+const GATO=`<g transform="translate(540 900)"><path d="M-250 -120L-230 -340L-90 -240Q0 -265 90 -240L230 -340L250 -120Q290 60 170 170Q0 270 -170 170Q-290 60 -250 -120Z" fill="#f39a4a"/><path d="M-205 -160L-198 -270L-125 -222ZM205 -160L198 -270L125 -222Z" fill="#ffd0b0"/><circle cx="-105" cy="-40" r="38" fill="#0c2238"/><circle cx="105" cy="-40" r="38" fill="#0c2238"/><circle cx="-92" cy="-54" r="12" fill="#fff"/><circle cx="118" cy="-54" r="12" fill="#fff"/><path d="M-22 34H22L0 60Z" fill="#c8421e"/><path d="M0 60Q-10 100 -56 92M0 60Q10 100 56 92M-150 40L-300 20M-150 70L-296 90M150 40L300 20M150 70L296 90" fill="none" stroke="#0c2238" stroke-width="12" stroke-linecap="round"/></g>`;
+const PIZZA=`<g transform="translate(540 930) rotate(12)"><path d="M-300 -250Q0 -380 300 -250L0 360Z" fill="#f7c14c"/><path d="M-330 -236Q0 -390 330 -236Q350 -300 290 -324Q0 -440 -290 -324Q-350 -300 -330 -236Z" fill="#c9793a"/><circle cx="-90" cy="-170" r="62" fill="#d8442e"/><circle cx="110" cy="-130" r="62" fill="#d8442e"/><circle cx="-10" cy="60" r="58" fill="#d8442e"/><path d="M-190 -60Q-170 40 -140 40T-120 -20M150 20Q150 120 120 120T90 60" fill="#f7c14c"/></g>`;
+const carta=(c,h)=>{const e=el('hoja',h);e.style.background=c;return e};
+const cartas=[carta('#1f8a86',`<svg viewBox="0 0 1080 1920">${GATO+BOT}</svg>`),carta('#7a3fb0',`<svg viewBox="0 0 1080 1920">${PIZZA+BOT}</svg>`),carta('#ffc64a',loma('#ffd77c','#e2a52e')),carta('#ee5f78',`<svg viewBox="0 0 1080 1920">${BOT}</svg>`)];
+const azul=el('hoja',loma('#cdeafb','#3b8fd4'));azul.style.background='#a8dbf7';
+const app=[0,1].map(()=>el('hoja','<img>')),visto=['',''];
+const ultima=carta('#ffc64a',loma('#ffd77c','#e2a52e')),url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
+const rulo=oveja(),globo=el('#globo');
+const mano=pon_mano();
+
+const GLO={espera:[250,128],gracias:[270,122],presta:[270,128],desliza:[250,136],otra:[905,120],viste:[905,108],partes:[905,86],vuela:[250,128]};
+
+async function cuadro(t){
+  let i=0;while(i+1<S.length&&t>=S[i+1].a-.001)i++;const s=S[i],esc=s.esc,u=t-s.a;
+  // el feed: dos videos que pasan, y Rulo, al que se llevan y vuelven a traer
+  const tira=io(p(t,TIRA,1.4)),vuelve=back(p(t,Q.gracias.a,.5));
+  const f=out(p(t,.2,.36))+out(p(t,.62,.36))+(.11*tira+.34*io(p(t,Q.gracias.a-.4,.4))+Math.sin(t*26)*.007*(t>TIRA&&t<Q.gracias.a?1:0))*(1-vuelve);
+  cartas.forEach((e,k)=>{const y=(k-f)*1920;e.style.display=Math.abs(y)<1920&&t<Q.presta.a+.5?'':'none';e.style.transform=`translateY(${y}px)`});
+  const paz=out(p(t,Q.presta.a,.45));azul.style.display=t>=Q.presta.a&&t<S1+.5?'':'none';azul.style.transform=`translateY(${(1-paz)*1920}px)`;
+  // la app: el versículo en dos frases, y después la historia, el chat y el juego
+  let q=1;app.forEach(e=>e.style.display='none');
+  if(t>=S1&&t<S3+.5){
+    const verso=z=>toma('pases-verso',z<S2?0:.2+z-S2,75),T3=[
+      {a:S1,f:verso},{a:C[0],f:z=>toma('pases-historia',z-C[0]+.75,60)},{a:C[1],f:z=>toma('pases-chat',z-C[1]+.7,60)},{a:C[2],f:z=>toma('juego0',z-C[2]+.9,120)}];
+    let k=0;while(k+1<T3.length&&t>=T3[k+1].a)k++;q=out(p(t,T3[k].a,k?.26:.42));
+    if(k&&q<1){await pone(1,T3[k-1].f(t));app[1].style.display='';app[1].style.transform=`translateY(${-q*1920}px)`}
+    await pone(0,T3[k].f(t));app[0].style.display='';app[0].style.transform=`translateY(${(1-q)*1920}px)`;
+  }
+  const uq=out(p(t,S3,.42));ultima.style.display=t>=S3?'':'none';ultima.style.transform=`translateY(${(1-uq)*1920}px)`;
+  // Rulo
+  let x=540,y=1640,k=2.35,g='';
+  if(t<Q.gracias.a){g='salta';k=1.9;y=1700;y-=(f-2)*1920;x+=Math.sin(t*19)*10*tira}
+  else if(esc==='gracias'){const m=out(p(u,0,.5));k=mz(1.9,2.35,m);y=mz(1700,1640,m)-(f-2)*1920;g='saluda'}
+  else if(t<S1){const m=io(p(t,Q.presta.a,.5));x=mz(540,370,m);k=mz(2.35,2.05,m);y-=Math.sin(m*Math.PI)*120;g=esc==='desliza'?'picara':u>s.antes+s.en[1]?'guina':'picara'}
+  else if(t<S3){const m=io(p(t,S1,.5));x=mz(370,850,m);y=mz(1640,1745,m)-Math.sin(m*Math.PI)*260;k=mz(2.05,1.22,m);if(t>=C[0]-.2){const n=io(p(t,C[0]-.2,.3));x=mz(850,950,n);k=mz(1.22,.98,n)}g=esc==='viste'?(u<s.antes+s.d+.2?'saluda':''):esc==='partes'?'celebra':''}
+  else{const m=io(p(t,S3,.5));x=mz(950,540,m);y=mz(1745,1640,m)-Math.sin(m*Math.PI)*200;k=mz(.98,2.35,m);g=u<s.antes+s.en[1]?'saluda':'celebra';const v=p(t,S4+.02,.5);y-=v*v*2500;if(t>S4+.9){const n=back(p(t,S4+.9,.5));g='saluda';k=1.7;y=mz(2700,1690,n)}}
+  rulo.e.style.display=y<-60||y>3000?'none':'';dibuja(rulo,g,x,y,k,t);
+  const inicio=[Q.gracias.a,Q.presta.a+Q.presta.antes+Q.presta.en[1],S1,S2+.3,Q.vuela.a,Q.vuela.a+Q.vuela.antes+Q.vuela.en[1]].filter(z=>z<=t).pop()??0,est=Math.sin(p(t,inicio,.32)*Math.PI)*(t>.5?.07:0),largo=t>S4&&t<S4+.8?.18*p(t,S4,.2):t>TIRA&&t<Q.gracias.a?.07*tira:0;
+  rulo.e.style.transform=`rotate(${t<Q.gracias.a?Math.sin(t*15)*4*tira:0}deg) scale(${1+est*.7-largo*.5},${1-est+largo})`;
+  boca(rulo,t,t>S4-.1);if(t>S4+.9)rulo.$('#boca-abierta').style.cssText='display:block';
+  habla(globo,s,t,{x,y:GLO[esc][0],letra:GLO[esc][1],queda:{espera:9,desliza:.25,otra:.2,viste:.4}[esc],hasta:esc==='vuela'?S4+.12:s.b});
+  // la mano: cada deslizamiento entra por la derecha, sube y se va
+  let X=1500,Z=1500,ap=1;const pasa=(a,x=800,y0=1330,y1=760)=>{const w=out(p(t,a-.3,.26)),z=out(p(t,a-.02,.34)),v=io(p(t,a+.34,.3));if(t>=a-.3&&t<a+.64){X=mz(1300,x,w)+v*620;Z=mz(y0+250,y0,w)+(y1-y0)*z+v*260;ap=1-.05*p(t,a-.05,.05)}};
+  pasa(.2,820,1300,700);pasa(.62,820,1300,700);
+  if(t<.55&&t>.4){X=mz(820,870,p(t,.4,.15))}
+  if(t>=TIRA-.35&&t<Q.gracias.a+1){const w=out(p(t,TIRA-.35,.35)),v=io(p(t,Q.gracias.a+.5,.4));X=mz(1300,840,w)+v*600;Z=mz(1650,1450,w)-(f-2)*1900+v*250}
+  if(t>=Q.presta.a+.2&&t<S1+.64){const w=back(p(t,Q.presta.a+.2,.5)),d=Q.presta.a+Q.presta.antes+.2,sal=Math.abs(Math.sin(cl((t-d)*7,0,Math.PI*2)))*46,si=Math.sin(cl((t-(fin(Q.presta)+.1))*12,0,Math.PI*3))*34,z=out(p(t,S1-.02,.34)),v=io(p(t,S1+.34,.3));X=mz(1350,800,w)+v*620;Z=mz(1500,1010,w)-sal-si+190*io(p(t,S1-.4,.3))-640*z+v*260}
+  pasa(S2,640,1420,900);
+  if(t>=S4-.3)pasa(S4,850,1500,520);
+  mano.style.display=X<1290?'':'none';mano.style.left=X+'px';mano.style.top=Z+'px';mano.style.transform=`scale(${ap*.92})`;
+  // el cierre
+  const n=back(p(t,S4+.45,.4));url.style.cssText=`display:${n>0?'':'none'};transform:scale(${n})`;pie.style.cssText=`display:${n>0?'':'none'};opacity:${.85*p(t,S4+.7,.3)}`;
+}
+</script></html>
