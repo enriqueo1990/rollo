@@ -24,8 +24,6 @@ const app=[0,1].map(()=>{const e=el('hoja','<img>');e.classList.add('app');retur
 const alba=carta('#8a3f7c',loma('#a65492','#5f2a63')),ultima=carta('#ffc64a',loma('#ffd77c','#e2a52e')),url=el('#url','rollobiblia.com'),pie=el('#pie','Texto bíblico: Nueva Biblia Viva © 2006, 2008 Biblica, Inc. CC BY-SA 4.0');
 const sombra=el('hoja');sombra.style.background='linear-gradient(#1d0a3000 0 41%,#1d0a30d9 52%)'; // cuando toca leer, se apaga todo menos el texto
 const rulo=oveja();
-// Las patas con las que se tapa la boca: van sobre la cara, con borde claro para que se vean.
-rulo.$('#todo').insertAdjacentHTML('beforeend','<g id="tapa" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>');
 // La frazada va delante de Rulo
 const manta=el('hoja',`<svg viewBox="0 0 1080 1920"><path d="M-20 1520Q260 1430 540 1450T1100 1520V1920H-20Z" fill="#2f7fc4"/><path d="M-20 1520Q260 1430 540 1450T1100 1520V1610Q820 1530 540 1540T-20 1610Z" fill="#fff6e3"/>${[[150,1720],[420,1660],[690,1700],[950,1740],[280,1850],[560,1820],[830,1870]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0-34L9-10L34-9L14 7L21 32L0 18L-21 32L-14 7L-34-9L-9-10Z" fill="#ffc64a"/>`).join('')}</svg>`);
 const globo=el('#globo'),mano=pon_mano();
@@ -60,8 +58,7 @@ async function cuadro(t){
   if(t>=Q.leelo.a){g=u<s.antes+s.en[1]?'saluda':'celebra';const v=p(t,FIN+.02,.5);y-=v*v*2500;if(t>FIN+.9){const n=back(p(t,FIN+.9,.5));g='saluda';k=1.7;y=mz(2700,1690,n)}}
   rulo.e.style.display=y<-60||y>3000?'none':'';dibuja(rulo,g,x,y,k,t+.8);
   // se tapa la boca con las dos patas
-  for(const id of ['#brazo-i','#brazo-d'])rulo.$(id).style.display=tapa||(id==='#brazo-d'&&(calla||muestra))?'none':'';
-  rulo.$('#tapa').innerHTML=tapa?[-1,1].map(d=>{const L=`M${200+d*88} 292Q${200+d*mz(130,96,tapa)} ${mz(340,262,tapa)} ${200+d*mz(140,13,tapa)} ${mz(370,236,tapa)}`;return `<path d="${L}" stroke="#fff6e3" stroke-width="38"/><path d="${L}" stroke="#0c2238" stroke-width="25"/>`}).join(''):calla||muestra?(()=>{const m=Math.min(1,muestra),b=muestra*(1+.05*Math.sin(t*7)),L=muestra?`M288 292Q${mz(330,335,m)} ${mz(262,230,m)} ${mz(300,330,m)} ${292-140*b}`:`M288 292Q${mz(330,300,calla)} ${mz(340,262,calla)} ${mz(340,202,calla)} ${mz(370,222,calla)}`;return `<path d="${L}" stroke="#fff6e3" stroke-width="38"/><path d="${L}" stroke="#0c2238" stroke-width="25"/>`})():'';
+  patas(rulo,t,{tapa,calla,muestra});
   const inicio=[Q.temprano.a+.55,SH-.05,SH+Q.shh.en[1]-.1,Q.entonces.a,NO,TU,Q.leelo.a,Q.leelo.a+Q.leelo.antes+Q.leelo.en[1]].filter(z=>z<=t).pop()??-9,est=Math.sin(p(t,inicio,.32)*Math.PI)*.07,largo=t>FIN&&t<FIN+.8?.18*p(t,FIN,.2):0;
   rulo.e.style.transform=`rotate(${tapa*Math.sin(t*24)*1.5}deg) scale(${1+est*.7-largo*.5},${1-est+largo})`;
   boca(rulo,t,t>FIN-.1);if(t>FIN+.9)rulo.$('#boca-abierta').style.cssText='display:block';if(tapa>.5)rulo.$('#boca-abierta').style.display='none';

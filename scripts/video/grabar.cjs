@@ -5,6 +5,7 @@
 //   node scripts/video/grabar.cjs rulo                          (la bienvenida y el chat de novedades)
 //   PANTALLA=llena node scripts/video/grabar.cjs pases [verso|historia|chat]   (Juan 10:27 en dos frases, una historia y un chat, a pantalla completa)
 //   PANTALLA=llena node scripts/video/grabar.cjs sigue [foso|sella|noche|grito]   (Daniel y los leones, en cuatro momentos)
+//   PANTALLA=llena node scripts/video/grabar.cjs manda   (una respuesta que se borra, compartir Salmos 34:18 y el chat)
 //   node scripts/video/grabar.cjs juego camino segundos semilla   (camino desde 0; lo juega el piloto de tests/juego.test.mjs)
 //   node scripts/video/grabar.cjs semillas 1                      (qué versículos salen con cada semilla, para elegir)
 // Necesita la app en el puerto 5199 y la API en el 5198: las levanta hacer.sh.
@@ -116,6 +117,21 @@ const CL={
   const M={foso:[10,6,[.5,1.4,2.4,3.6]],sella:[17,5,[.4,1.3,2.2]],noche:[23,5.5,[.4,1.3,2.2]],grito:[27,8,[.3,.8,1.3,1.8,2.2,2.6,3]]},pide=process.argv.slice(3);
   await Promise.all(Object.entries(M).filter(([n])=>!pide.length||pide.includes(n)).map(async([n,[antes,dura,toques]])=>{const{b,p}=await abrir('#p=historia:leones&v=nbv');
    for(let i=0;i<antes;i++){await sig(p)();await p.waitForTimeout(700)}await grabar(p,'sigue-'+n,T(dura),Object.fromEntries(toques.map(s=>[T(s),sig(p)])));await b.close()}))},
+ async manda(){
+  const L=await cuenta('lucia.ejemplo','Lucía'),M=await cuenta('mateo.ejemplo','Mateo'),S=await cuenta('sofi.ejemplo','Sofi'),l={token:L.token,con:'mateo.ejemplo'},m={token:M.token,con:'lucia.ejemplo'};
+  for(const[x,q]of[[M,'mateo.ejemplo'],[S,'sofi.ejemplo']]){await api('enviar',{token:L.token,con:q,ref:'PSA.23.1',vista:'7.ovejas.4242.nbv'}).catch(()=>{});await api('aceptar',{token:x.token,con:'lucia.ejemplo'}).catch(()=>{})}
+  await api('enviar',{...m,texto:'¿Cómo te fue hoy?'});await api('enviar',{...l,texto:'Mal. No paro de llorar'});
+  const chat=async()=>{const{b,p}=await abrir('',{hora:null,ses:{token:M.token,yo:M.yo}});await p.locator('.nav button').nth(2).click();await p.waitForTimeout(1200);await p.locator('.conversaciones li').filter({hasText:'Lucía'}).first().click();await p.waitForTimeout(1500);return{b,p}};
+  // Comparte Sofi, que no sale en pantalla: así el pasaje no aparece antes de tiempo en el chat de Mateo. Su diseño se repite en el chat.
+  let vista;
+  const envia=async()=>{const{b,p}=await abrir('#p=PSA.34.18&v=nbv',{hora:null,ses:{token:S.token,yo:S.yo}});p.on('request',r=>{const d=r.postData();if(d?.includes('"enviar"'))vista=JSON.parse(d).vista});
+   for(let i=0;i<2;i++){await sig(p)();await p.waitForTimeout(800)}
+   await pasos(p,'manda-envia',6,[[1,'toca',()=>p.locator('.tarjeta:not([inert]) button[aria-label=Compartir]')],[2.4,'toca',()=>p.locator('dialog .caras button').filter({hasText:'Lucía'})],[3.6,'toca',()=>p.locator('dialog form button.boton').filter({hasText:'Enviar'})]]);await b.close()};
+  const duda=async()=>{const{b,p}=await chat();await p.locator('textarea[placeholder=Mensaje]').click();const h={},escribe=(s,t)=>[...t].forEach((c,i)=>h[T(s)+2*i]=()=>p.keyboard.type(c)),borra=(s,n)=>{for(let i=0;i<n;i++)h[T(s)+i]=()=>p.keyboard.press('Backspace')};
+   escribe(.3,'Ánimo, ya vas a');borra(1.8,15);escribe(2.6,'Lo siento');borra(3.7,9);await grabar(p,'manda-duda',T(5),h);await b.close()};
+  await Promise.all([envia(),duda()]);if(!vista)throw new Error('no se envió el pasaje');
+  const{b,p}=await chat(),e=(q,d)=>async()=>{await api('enviar',{...q,...d});await p.clock.runFor(3000);await p.waitForTimeout(600)};
+  await pasos(p,'manda-chat',12,[[.4,e(m,{ref:'PSA.34.18',vista})],[3,e(l,{texto:'Gracias. ¿Oras por mí?',oracion:true})],[5,'toca',()=>p.locator('.hilo .ore').last()],[7,e(m,{texto:':rulo-ora:'})],[9.5,e(l,{texto:':rulo-abraza:'})]]);await b.close()},
  async juego(){const n=+process.argv[3]||0,q=+(process.argv[4]||4),sem=+(process.argv[5]||1);
   const src=fs.readFileSync(RAIZ+'/tests/juego.test.mjs','utf8');const pil=src.slice(src.indexOf('const copia'),src.indexOf('function jugar')).replace('const copia','const DT = 1/60\nconst copia');
   const ruta=(p)=>p.route('**/src/juego.jsx*',async r=>{const x=await r.fetch();let t=await x.text();const a=t.length;

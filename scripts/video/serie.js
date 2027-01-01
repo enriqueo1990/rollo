@@ -27,7 +27,7 @@ function boca(o,t,feliz){const b=TI.boca[Math.round(t*30)]??0,$=o.$,A=$('#boca-a
   else{A.style.cssText=`display:${b>0?'block':'none'};transform-box:fill-box;transform-origin:50% 0;transform:scale(${.8+.2*b},${.35+.75*b})`;$('#boca').style.display=b>0?'none':'block';$('#boca-picara').style.display='none'}
   $('#papelitos').style.display='none'}
 // El globo de la escena s: entra con su primera palabra y se va «queda» segundos después de la última, cuando entra el siguiente o en «hasta».
-// La punta va hacia abajo, a la derecha o arriba, según dónde esté Rulo. x es el centro de Rulo; con la punta a la derecha, el borde del globo.
+// La punta va hacia abajo, a un costado o arriba, según dónde esté Rulo. x es el centro de Rulo; con la punta a un costado, ese borde del globo.
 function habla(globo,s,t,{x,y,letra,punta='abajo',queda=.5,hasta=s.b}){
   const v0=s.a+s.antes,gs=s.texto.split('||');let j=-1;while(j+1<gs.length&&t>=v0+s.en[j+1]-.12)j++;
   const e0=j<0?0:v0+s.en[j]-.12,e1=j<0?0:Math.min(j+1<gs.length?v0+s.en[j+1]-.12:hasta,v0+s.globos[j].at(-1)[1]+(j+1<gs.length?.6:queda)),on=j>=0&&t<e1;
@@ -38,6 +38,12 @@ function habla(globo,s,t,{x,y,letra,punta='abajo',queda=.5,hasta=s.b}){
   // Se acerca a Rulo sin salirse de la pantalla, y la punta sale siempre del globo, lejos de las esquinas.
   const W=globo.offsetWidth,alto=globo.offsetHeight,cola=globo.querySelector('svg').style,gira=`rotate(${(1-z)*-6}deg)`,esc=z*(1-sale);
   if(punta==='derecha'){globo.style.left=x-W/2+'px';globo.style.transformOrigin='108% 50%';globo.style.transform=`translateX(-50%) scale(${esc}) ${gira}`;Object.assign(cola,{left:W-14+'px',top:alto/2-36+'px',bottom:'auto',transform:'rotate(-90deg)'});return}
+  if(punta==='izquierda'){globo.style.left=x+W/2+'px';globo.style.transformOrigin='-8% 50%';globo.style.transform=`translateX(-50%) scale(${esc}) ${gira}`;Object.assign(cola,{left:'-78px',top:alto/2-36+'px',bottom:'auto',transform:'rotate(90deg) scaleX(-1)'});return}
   const cx=cl(x,W/2+40,1040-W/2),pu=cl(x-cx,-(W/2-110),W/2-110);
   globo.style.left=cx+'px';globo.style.transformOrigin=`calc(50% + ${pu}px) ${punta==='arriba'?-10:110}%`;globo.style.transform=`translateX(-50%) scale(${esc}) ${gira}`;
   cola.left=`calc(50% + ${pu-46}px)`;if(punta==='arriba')Object.assign(cola,{top:'-62px',bottom:'auto',transform:'scaleY(-1)'})}
+// Las patas delante de la cara, con borde claro para que se vean: «tapa» le cubre la boca con las dos, «calla» se lleva una a la boca y «muestra» señala hacia arriba. De 0 a 1.
+function patas(o,t,{tapa=0,calla=0,muestra=0}){
+  if(!o.$('#tapa'))o.$('#todo').insertAdjacentHTML('beforeend','<g id="tapa" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>');
+  for(const id of ['#brazo-i','#brazo-d'])o.$(id).style.display=tapa||(id==='#brazo-d'&&(calla||muestra))?'none':'';
+  o.$('#tapa').innerHTML=tapa?[-1,1].map(d=>{const L=`M${200+d*88} 292Q${200+d*mz(130,96,tapa)} ${mz(340,262,tapa)} ${200+d*mz(140,13,tapa)} ${mz(370,236,tapa)}`;return `<path d="${L}" stroke="#fff6e3" stroke-width="38"/><path d="${L}" stroke="#0c2238" stroke-width="25"/>`}).join(''):calla||muestra?(()=>{const m=Math.min(1,muestra),b=muestra*(1+.05*Math.sin(t*7)),L=muestra?`M288 292Q${mz(330,335,m)} ${mz(262,230,m)} ${mz(300,330,m)} ${292-140*b}`:`M288 292Q${mz(330,300,calla)} ${mz(340,262,calla)} ${mz(340,202,calla)} ${mz(370,222,calla)}`;return `<path d="${L}" stroke="#fff6e3" stroke-width="38"/><path d="${L}" stroke="#0c2238" stroke-width="25"/>`})():'';}
