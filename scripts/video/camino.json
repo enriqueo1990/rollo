@@ -1,0 +1,10 @@
+[
+{"esc": "salto", "dura": 4, "antes": 0.35, "despues": 0.7, "pausa": 0.4, "texto": "¡Mira este|salto!||Mira qué…||¡ay!", "voz": "[excited, showing off] ¡Mira este salto! [proudly] Mira qué… [startled] ¡ay!"},
+{"esc": "nolograbes", "dura": 2.5, "antes": 0.45, "despues": 0.5, "texto": "Eso no|lo grabes.", "voz": "[embarrassed, muttering] Eso no lo grabes."},
+{"esc": "tocas", "dura": 6, "antes": 0.3, "despues": 0.5, "pausa": 0.45, "texto": "Esto es|Camino a casa.||Tocas, y salto.||Tocas otra vez,|y salto más alto.", "voz": "[cheerfully] Esto es Camino a casa. [playfully] Tocas, y salto. [excited] Tocas otra vez, y salto más alto."},
+{"esc": "diez", "dura": 5, "antes": 0.3, "despues": 0.5, "pausa": 0.45, "texto": "Son diez caminos,||y cada uno trae|un pasaje.||Este es el|Salmo 23.", "voz": "[cheerfully] Son diez caminos, y cada uno trae un pasaje. [warmly] Este es el Salmo veintitrés."},
+{"esc": "oscuro", "dura": 3, "antes": 0.4, "despues": 0.3, "pausa": 0.45, "texto": "Aquí está|oscuro.||Y hay un lobo.", "voz": "[nervously] Aquí está oscuro. [whispers] Y hay un lobo."},
+{"esc": "shh", "dura": 5.5, "antes": 0.2, "despues": 3.2, "texto": "Shhh…||Esto léelo tú.", "voz": "[whispers] Shhh… Esto léelo tú.", "pausa": 0.4},
+{"esc": "levanto", "dura": 4, "antes": 0.5, "despues": 0.6, "texto": "¡Ay!||¿Viste?||Me levantó|el cayado.", "voz": "[startled] ¡Ay! [amazed, relieved] ¿Viste? [happily] Me levantó el cayado."},
+{"esc": "cualllegas", "dura": 6, "antes": 0.35, "despues": 2.8, "pausa": 0.45, "texto": "Yo voy por el|camino tres.||¿Hasta cuál|llegas tú?", "voz": "[proudly] Yo voy por el camino tres. [playfully] ¿Hasta cuál llegas tú?"}
+]

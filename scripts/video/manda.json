@@ -1,0 +1,9 @@
+[
+{"esc": "decirle", "dura": 4.5, "antes": 0.35, "despues": 0.5, "pausa": 0.3, "texto": "Tu amiga no para|de llorar.||¿Y no sabes|qué decirle?", "voz": "[softly] Tu amiga no para de llorar. [worried] ¿Y no sabes qué decirle?"},
+{"esc": "esto", "dura": 2.5, "antes": 0.35, "despues": 0.9, "pausa": 0.4, "texto": "Mándale esto.", "voz": "[warmly] Mándale esto."},
+{"esc": "elige", "dura": 3.5, "antes": 0.4, "despues": 0.5, "pausa": 0.4, "texto": "Elige a quién.||Yo se lo llevo.", "voz": "[cheerfully] Elige a quién. [proudly] Yo se lo llevo."},
+{"esc": "leyendo", "dura": 4, "antes": 0.9, "despues": 1.8, "pausa": 0.4, "texto": "Shhh…||Lo está|leyendo.", "voz": "[whispers] Shhh… Lo está leyendo."},
+{"esc": "ores", "dura": 4, "antes": 0.9, "despues": 0.6, "pausa": 0.45, "texto": "Te pide|que ores.||Eso hazlo|de verdad.", "voz": "[tenderly] Te pide que ores. [warmly] Eso hazlo de verdad."},
+{"esc": "quedo", "dura": 4, "antes": 0.3, "despues": 2, "pausa": 0.4, "texto": "Y yo me quedo|aquí, de sticker.", "voz": "[playfully] Y yo me quedo aquí, de sticker."},
+{"esc": "quien", "dura": 5, "antes": 0.35, "despues": 2.8, "pausa": 0.4, "texto": "¿Ya sabes|a quién?||Mándaselo.", "voz": "[warmly] ¿Ya sabes a quién? [cheerfully] Mándaselo."}
+]

@@ -1,13 +1,13 @@
-# Le pide a ElevenLabs la voz de Rulo: una grabación por línea de rulo.json, en scripts/video/voz/. No repite las que ya están.
-#   python3 scripts/video/voz.py          (gasta créditos de la cuenta)
+# Le pide a ElevenLabs la voz de Rulo: una grabación por línea del guion, en scripts/video/voz/. No repite las que ya están.
+#   python3 scripts/video/voz.py pases          (gasta créditos de la cuenta)
 # Ajustes: modelo eleven_v3, español, semilla 7, mp3 de 44,1 kHz y 128 kbps; el resto, como viene la voz. La actuación va entre corchetes en rulo.json.
 # La clave no va aquí: en la nube la pone el entorno; en otra computadora, ELEVENLABS_API_KEY.
 # Para que Rulo suene siempre igual, VOZ y MODELO no se cambian entre videos.
-import hashlib,json,os,subprocess
+import hashlib,json,os,subprocess,sys
 AQUI=os.path.dirname(os.path.abspath(__file__));SALE=os.path.join(AQUI,'voz');os.makedirs(SALE,exist_ok=True)
 VOZ=os.environ.get('RULO_VOZ','4iF0AGH0zw7LlGU0xWqX') # Diego Casta - Playful Cartoon Character, de la biblioteca de voces.
 MODELO='eleven_v3'
-for g in json.load(open(os.path.join(AQUI,'rulo.json'))):
+for g in json.load(open(os.path.join(AQUI,(sys.argv[1] if len(sys.argv)>1 else 'rulo')+'.json'))):
     if g.get('calla'): continue
     # «voz» es lo mismo que el globo, con indicaciones de actuación entre corchetes
     b=json.dumps({'text':g.get('voz') or g['texto'].replace('|',' '),'model_id':MODELO,'language_code':'es','seed':g.get('toma',7)})

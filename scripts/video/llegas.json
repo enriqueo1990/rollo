@@ -1,0 +1,9 @@
+[
+{"esc": "singanas", "dura": 3.5, "antes": 0.5, "despues": 0.5, "pausa": 0.5, "texto": "Hoy no tengo|ganas de nada.||Ni de pasto.", "voz": "[tired, flat] Hoy no tengo ganas de nada. [sighs] Ni de pasto."},
+{"esc": "soyadmin", "dura": 2.5, "antes": 0.35, "despues": 0.5, "texto": "Y eso que soy|el admin.", "voz": "[deadpan, tired] Y eso que soy el admin."},
+{"esc": "preguntan", "dura": 3, "antes": 0.35, "despues": 0.4, "texto": "Aquí me preguntan|cómo llego.", "voz": "[softly] Aquí me preguntan cómo llego."},
+{"esc": "esesoyyo", "dura": 5.5, "antes": 0.3, "despues": 0.8, "pausa": 0.5, "texto": "Con ansiedad.||Triste.||Con dudas.||Sin ganas…||Ese soy yo.", "voz": "[thoughtfully] Con ansiedad. Triste. Con dudas. Sin ganas… [quietly] Ese soy yo."},
+{"esc": "shh", "dura": 6.5, "antes": 0.3, "despues": 5, "texto": "Shhh…||Esto léelo tú.", "voz": "[whispers] Shhh… Esto léelo tú.", "pausa": 0.4},
+{"esc": "aquien", "dura": 4, "antes": 0.5, "despues": 0.7, "pausa": 0.5, "texto": "No se me pasó todo.||Pero ya sé a quién|decírselo.", "voz": "[softly, honestly] No se me pasó todo. [tenderly] Pero ya sé a quién decírselo."},
+{"esc": "ytu", "dura": 5.5, "antes": 0.35, "despues": 2.8, "pausa": 0.45, "texto": "¿Y tú?||¿Cómo llegas|hoy?", "voz": "[warmly] ¿Y tú? [gently] ¿Cómo llegas hoy?"}
+]

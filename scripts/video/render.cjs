@@ -35,6 +35,7 @@ function pagina(video) {
   const toques = {}
   for (const f of fs.existsSync(SALE + '/clips') ? fs.readdirSync(SALE + '/clips') : []) if (f.endsWith('.json')) toques[f.slice(0, -5)] = JSON.parse(fs.readFileSync(`${SALE}/clips/${f}`))
   return fs.readFileSync(`${__dirname}/${video}.html`, 'utf8')
+    .replace('/*SERIE_CSS*/', () => fs.readFileSync(`${__dirname}/serie.css`, 'utf8')).replace('/*SERIE*/', () => fs.readFileSync(`${__dirname}/serie.js`, 'utf8'))
     .replace('/*GUION*/', () => fs.readFileSync(`${__dirname}/${video}.json`, 'utf8')).replace('/*TIEMPOS*/', () => fs.readFileSync(`${SALE}/${video}.json`, 'utf8'))
     .replace('/*TOQUES*/', () => JSON.stringify(toques)).replace('/*FACES*/', () => letras).replace('/*RULO_CSS*/', () => gestos).replace('<!--RULO-->', () => marca).replace('/*RULO_JS*/', () => entre('const lana =', 'const poner') + bordes)
 }
