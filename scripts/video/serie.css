@@ -1,0 +1,12 @@
+/* Lo común a los videos de la serie de Rulo. */
+*{box-sizing:border-box;transition:none!important}
+body{margin:0;background:#000}
+#v{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Alegreya Sans';font-weight:800}
+#v>*{position:absolute}
+.hoja{inset:0;overflow:hidden}.hoja>svg{position:absolute;left:0;bottom:0;width:1080px;height:1920px}
+.hoja img{position:absolute;inset:0;width:1080px;height:1920px;object-fit:cover}
+.w{display:inline-block;margin:0 .13em}.l{display:block;white-space:nowrap}
+#globo{left:50%;width:max-content;border-radius:60px;background:#fff;color:#0c2238;padding:36px 54px 46px;text-align:center;line-height:1.04;letter-spacing:-.01em;filter:drop-shadow(0 14px 26px rgb(6 20 32/.22))}
+#globo svg{position:absolute;bottom:-62px;width:92px;height:72px}
+.oveja{transform-origin:50% 95%}
+#mano{width:520px;height:900px;transform-origin:0 0}
